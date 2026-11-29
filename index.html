@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Wireable</title>
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <div id="app">
+    <header id="topbar">
+      <div class="brand">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="6" r="2.2"/><circle cx="19" cy="18" r="2.2"/><path d="M7.2 6H12v12h4.8"/></svg>
+        <span>Wireable</span>
+      </div>
+      <div class="tb-group">
+        <button id="btn-new" title="New diagram">New</button>
+        <button id="btn-open" title="Open a .wireable.json file (Ctrl+O)">Open</button>
+        <button id="btn-save" title="Download as .wireable.json (Ctrl+S)">Save</button>
+        <button id="btn-export" title="Export a PNG image">Export PNG</button>
+      </div>
+      <div class="tb-group">
+        <button id="btn-undo" class="icon" title="Undo (Ctrl+Z)">↶</button>
+        <button id="btn-redo" class="icon" title="Redo (Ctrl+Y)">↷</button>
+      </div>
+      <div class="file-info">
+        <input id="file-name" spellcheck="false" aria-label="File name">
+        <span id="file-status"></span>
+      </div>
+      <div class="spacer"></div>
+      <div class="tb-group">
+        <button id="btn-zoom-out" class="icon" title="Zoom out">−</button>
+        <span id="zoom-label">100%</span>
+        <button id="btn-zoom-in" class="icon" title="Zoom in">+</button>
+        <button id="btn-fit" title="Fit diagram (Home)">Fit</button>
+      </div>
+      <button id="btn-help" class="icon round" title="Keys and controls (?)">?</button>
+      <input id="file-input" type="file" accept=".json,application/json" hidden>
+    </header>
+    <div id="main">
+      <nav id="toolbar"></nav>
+      <div id="stage">
+        <canvas id="canvas"></canvas>
+        <input id="inline-editor" spellcheck="false" autocomplete="off">
+        <aside id="inspector" hidden></aside>
+        <div id="hud"></div>
+      </div>
+    </div>
+  </div>
+  <div id="help" hidden>
+    <div class="help-card">
+      <header><h2>Keys &amp; controls</h2><button class="close icon" title="Close">×</button></header>
+      <div id="help-body"></div>
+    </div>
+  </div>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
