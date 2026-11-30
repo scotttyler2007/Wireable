@@ -260,3 +260,17 @@ button.primary { background: var(--accent); color: #fff; border-color: var(--acc
 #inspector .field-row input { width: 0; flex: 1 1 auto; }
 #inspector .insp-title { flex-wrap: wrap; overflow-wrap: anywhere; }
 #inspector .insp-note, #inspector .check { overflow-wrap: anywhere; }
+
+/* demos menu */
+#demo-menu {
+  position: fixed; z-index: 30; width: min(340px, calc(100vw - 24px)); padding: 6px;
+  background: #fff; border: 1px solid var(--border); border-radius: 10px; box-shadow: 0 10px 30px rgba(20, 24, 28, 0.14);
+}
+#demo-menu[hidden] { display: none; }
+#demo-menu button {
+  display: grid; gap: 2px; width: 100%; padding: 8px 10px; text-align: left; border: 0; border-radius: 7px; background: transparent; cursor: pointer;
+}
+#demo-menu button:hover { background: var(--accent-soft); }
+#demo-menu button b { font-weight: 600; font-size: 13px; }
+#demo-menu button span { font-size: 12px; color: var(--muted); }
+#demo-menu p { margin: 8px 10px; font-size: 12px; }

@@ -1,0 +1,796 @@
+{
+ "app": "wireable",
+ "version": 2,
+ "comps": [
+  {
+   "id": 1,
+   "seq": "PB6",
+   "x": 2,
+   "y": 6,
+   "rot": 1,
+   "mir": false,
+   "label": "BAT 12V",
+   "pinLabels": {}
+  },
+  {
+   "id": 2,
+   "seq": "G",
+   "x": 2,
+   "y": 8,
+   "rot": 0,
+   "mir": false,
+   "label": "",
+   "pinLabels": {}
+  },
+  {
+   "id": 3,
+   "seq": "CL",
+   "x": 6,
+   "y": 0,
+   "rot": 0,
+   "mir": false,
+   "label": "FUSIBLE LINK",
+   "pinLabels": {}
+  },
+  {
+   "id": 5,
+   "seq": "C",
+   "x": 60,
+   "y": 0,
+   "rot": 0,
+   "mir": false,
+   "label": "HEAD 20A",
+   "pinLabels": {}
+  },
+  {
+   "id": 7,
+   "seq": "K",
+   "x": 21,
+   "y": 4,
+   "rot": 0,
+   "mir": false,
+   "label": "STARTER RELAY",
+   "pinLabels": {}
+  },
+  {
+   "id": 8,
+   "seq": "N",
+   "x": 20,
+   "y": 0,
+   "rot": 0,
+   "mir": false,
+   "label": "",
+   "pinLabels": {},
+   "auto": true,
+   "host": 6
+  },
+  {
+   "id": 10,
+   "seq": "M",
+   "x": 29,
+   "y": 2,
+   "rot": 0,
+   "mir": false,
+   "label": "STARTER",
+   "pinLabels": {}
+  },
+  {
+   "id": 12,
+   "seq": "G",
+   "x": 30,
+   "y": 2,
+   "rot": 0,
+   "mir": false,
+   "label": "",
+   "pinLabels": {}
+  },
+  {
+   "id": 13,
+   "seq": "G",
+   "x": 23,
+   "y": 6,
+   "rot": 0,
+   "mir": false,
+   "label": "",
+   "pinLabels": {}
+  },
+  {
+   "id": 14,
+   "seq": "SR3",
+   "x": 11,
+   "y": 10,
+   "rot": 0,
+   "mir": false,
+   "label": "IGN SW",
+   "pinLabels": {
+    "0_1": "OFF",
+    "0_2": "RUN",
+    "0_3": "START"
+   }
+  },
+  {
+   "id": 15,
+   "seq": "N",
+   "x": 10,
+   "y": 0,
+   "rot": 0,
+   "mir": false,
+   "label": "",
+   "pinLabels": {},
+   "auto": true,
+   "host": 6
+  },
+  {
+   "id": 18,
+   "seq": "B",
+   "x": 38,
+   "y": 9,
+   "rot": 0,
+   "mir": false,
+   "label": "VOLT REG",
+   "pinLabels": {},
+   "pins": [
+    {
+     "id": "ign",
+     "side": "L",
+     "row": 0,
+     "label": "IGN",
+     "func": "IGN"
+    },
+    {
+     "id": "gnd",
+     "side": "L",
+     "row": 1,
+     "label": "GND",
+     "func": "GND"
+    },
+    {
+     "id": "fld",
+     "side": "R",
+     "row": 0,
+     "label": "FLD",
+     "func": "FIELD"
+    }
+   ]
+  },
+  {
+   "id": 20,
+   "seq": "G",
+   "x": 36,
+   "y": 11,
+   "rot": 0,
+   "mir": false,
+   "label": "",
+   "pinLabels": {}
+  },
+  {
+   "id": 21,
+   "seq": "PG3",
+   "x": 50,
+   "y": 6,
+   "rot": 0,
+   "mir": false,
+   "label": "ALTERNATOR",
+   "pinLabels": {}
+  },
+  {
+   "id": 22,
+   "seq": "N",
+   "x": 50,
+   "y": 0,
+   "rot": 0,
+   "mir": false,
+   "label": "",
+   "pinLabels": {},
+   "auto": true,
+   "host": 6
+  },
+  {
+   "id": 25,
+   "seq": "N",
+   "x": 34,
+   "y": 10,
+   "rot": 0,
+   "mir": false,
+   "label": "",
+   "pinLabels": {},
+   "auto": true,
+   "host": 19
+  },
+  {
+   "id": 27,
+   "seq": "G",
+   "x": 50,
+   "y": 11,
+   "rot": 0,
+   "mir": false,
+   "label": "",
+   "pinLabels": {}
+  },
+  {
+   "id": 29,
+   "seq": "S",
+   "x": 65,
+   "y": 0,
+   "rot": 0,
+   "mir": false,
+   "label": "HEAD SW",
+   "pinLabels": {}
+  },
+  {
+   "id": 31,
+   "seq": "H",
+   "x": 74,
+   "y": 0,
+   "rot": 0,
+   "mir": false,
+   "label": "LH HEADLAMP",
+   "pinLabels": {}
+  },
+  {
+   "id": 32,
+   "seq": "H",
+   "x": 74,
+   "y": 4,
+   "rot": 0,
+   "mir": false,
+   "label": "RH HEADLAMP",
+   "pinLabels": {}
+  },
+  {
+   "id": 34,
+   "seq": "N",
+   "x": 69,
+   "y": 0,
+   "rot": 0,
+   "mir": false,
+   "label": "",
+   "pinLabels": {},
+   "auto": true,
+   "host": 33
+  },
+  {
+   "id": 36,
+   "seq": "G",
+   "x": 75,
+   "y": 0,
+   "rot": 0,
+   "mir": false,
+   "label": "",
+   "pinLabels": {}
+  },
+  {
+   "id": 37,
+   "seq": "G",
+   "x": 75,
+   "y": 4,
+   "rot": 0,
+   "mir": false,
+   "label": "",
+   "pinLabels": {}
+  },
+  {
+   "id": 38,
+   "seq": "C",
+   "x": 59,
+   "y": 8,
+   "rot": 0,
+   "mir": false,
+   "label": "HORN 15A",
+   "pinLabels": {}
+  },
+  {
+   "id": 39,
+   "seq": "N",
+   "x": 56,
+   "y": 0,
+   "rot": 0,
+   "mir": false,
+   "label": "",
+   "pinLabels": {},
+   "auto": true,
+   "host": 6
+  },
+  {
+   "id": 41,
+   "seq": "K4",
+   "x": 65,
+   "y": 9,
+   "rot": 0,
+   "mir": false,
+   "label": "HORN RELAY",
+   "pinLabels": {}
+  },
+  {
+   "id": 43,
+   "seq": "N",
+   "x": 62,
+   "y": 8,
+   "rot": 0,
+   "mir": false,
+   "label": "",
+   "pinLabels": {},
+   "auto": true,
+   "host": 42
+  },
+  {
+   "id": 45,
+   "seq": "HS",
+   "x": 73,
+   "y": 8,
+   "rot": 0,
+   "mir": false,
+   "label": "HORN",
+   "pinLabels": {}
+  },
+  {
+   "id": 47,
+   "seq": "G",
+   "x": 72,
+   "y": 11,
+   "rot": 0,
+   "mir": false,
+   "label": "",
+   "pinLabels": {}
+  },
+  {
+   "id": 49,
+   "seq": "SM",
+   "x": 71,
+   "y": 15,
+   "rot": 0,
+   "mir": false,
+   "label": "HORN BUTTON",
+   "pinLabels": {}
+  },
+  {
+   "id": 51,
+   "seq": "G",
+   "x": 72,
+   "y": 15,
+   "rot": 0,
+   "mir": false,
+   "label": "",
+   "pinLabels": {}
+  }
+ ],
+ "wires": [
+  {
+   "id": 4,
+   "a": {
+    "c": 1,
+    "p": "1"
+   },
+   "b": {
+    "c": 3,
+    "p": "1"
+   },
+   "pts": [
+    {
+     "x": 2,
+     "y": 0
+    }
+   ],
+   "label": "",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": "RED",
+   "tracer": null
+  },
+  {
+   "id": 6,
+   "a": {
+    "c": 3,
+    "p": "2"
+   },
+   "b": {
+    "c": 5,
+    "p": "1"
+   },
+   "pts": [
+    {
+     "x": 56,
+     "y": 0,
+     "splice": 39
+    },
+    {
+     "x": 50,
+     "y": 0,
+     "splice": 22
+    },
+    {
+     "x": 10,
+     "y": 0,
+     "splice": 15
+    },
+    {
+     "x": 20,
+     "y": 0,
+     "splice": 8
+    }
+   ],
+   "label": "8 AWG RED",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": "RED",
+   "tracer": null
+  },
+  {
+   "id": 9,
+   "a": {
+    "c": 8,
+    "p": "1"
+   },
+   "b": {
+    "c": 7,
+    "p": "30"
+   },
+   "pts": [],
+   "label": "",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": "RED",
+   "tracer": null
+  },
+  {
+   "id": 11,
+   "a": {
+    "c": 7,
+    "p": "87"
+   },
+   "b": {
+    "c": 10,
+    "p": "1"
+   },
+   "pts": [],
+   "label": "4 AWG",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": "RED",
+   "tracer": null
+  },
+  {
+   "id": 16,
+   "a": {
+    "c": 15,
+    "p": "1"
+   },
+   "b": {
+    "c": 14,
+    "p": "C0"
+   },
+   "pts": [],
+   "label": "",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": "RED",
+   "tracer": null
+  },
+  {
+   "id": 17,
+   "a": {
+    "c": 14,
+    "p": "0_3"
+   },
+   "b": {
+    "c": 7,
+    "p": "86"
+   },
+   "pts": [
+    {
+     "x": 16,
+     "y": 11
+    },
+    {
+     "x": 16,
+     "y": 6
+    }
+   ],
+   "label": "",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": "YEL",
+   "tracer": "RED"
+  },
+  {
+   "id": 19,
+   "a": {
+    "c": 14,
+    "p": "0_2"
+   },
+   "b": {
+    "c": 18,
+    "p": "ign"
+   },
+   "pts": [
+    {
+     "x": 34,
+     "y": 10,
+     "splice": 25
+    }
+   ],
+   "label": "18 AWG BLU (RUN)",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": "BLU",
+   "tracer": null
+  },
+  {
+   "id": 23,
+   "a": {
+    "c": 22,
+    "p": "1"
+   },
+   "b": {
+    "c": 21,
+    "p": "BAT"
+   },
+   "pts": [],
+   "label": "",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": "RED",
+   "tracer": null
+  },
+  {
+   "id": 24,
+   "a": {
+    "c": 18,
+    "p": "fld"
+   },
+   "b": {
+    "c": 21,
+    "p": "FLD1"
+   },
+   "pts": [
+    {
+     "x": 44,
+     "y": 10
+    },
+    {
+     "x": 44,
+     "y": 7
+    }
+   ],
+   "label": "",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": "GRN",
+   "tracer": null
+  },
+  {
+   "id": 26,
+   "a": {
+    "c": 25,
+    "p": "1"
+   },
+   "b": {
+    "c": 21,
+    "p": "FLD2"
+   },
+   "pts": [
+    {
+     "x": 34,
+     "y": 13
+    },
+    {
+     "x": 54,
+     "y": 13
+    },
+    {
+     "x": 54,
+     "y": 7
+    }
+   ],
+   "label": "",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": "BLU",
+   "tracer": null
+  },
+  {
+   "id": 28,
+   "a": {
+    "c": 21,
+    "p": "GND"
+   },
+   "b": {
+    "c": 27,
+    "p": "1"
+   },
+   "pts": [],
+   "label": "",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": "BLK",
+   "tracer": null
+  },
+  {
+   "id": 30,
+   "a": {
+    "c": 5,
+    "p": "2"
+   },
+   "b": {
+    "c": 29,
+    "p": "A0"
+   },
+   "pts": [],
+   "label": "",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": "RED",
+   "tracer": null
+  },
+  {
+   "id": 33,
+   "a": {
+    "c": 29,
+    "p": "B0"
+   },
+   "b": {
+    "c": 31,
+    "p": "1"
+   },
+   "pts": [
+    {
+     "x": 69,
+     "y": 0,
+     "splice": 34
+    }
+   ],
+   "label": "",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": "ORN",
+   "tracer": null
+  },
+  {
+   "id": 35,
+   "a": {
+    "c": 34,
+    "p": "1"
+   },
+   "b": {
+    "c": 32,
+    "p": "1"
+   },
+   "pts": [
+    {
+     "x": 69,
+     "y": 4
+    }
+   ],
+   "label": "",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": "ORN",
+   "tracer": null
+  },
+  {
+   "id": 40,
+   "a": {
+    "c": 39,
+    "p": "1"
+   },
+   "b": {
+    "c": 38,
+    "p": "1"
+   },
+   "pts": [
+    {
+     "x": 56,
+     "y": 8
+    }
+   ],
+   "label": "",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": "RED",
+   "tracer": null
+  },
+  {
+   "id": 42,
+   "a": {
+    "c": 38,
+    "p": "2"
+   },
+   "b": {
+    "c": 41,
+    "p": "30"
+   },
+   "pts": [
+    {
+     "x": 62,
+     "y": 8,
+     "splice": 43
+    }
+   ],
+   "label": "",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": "RED",
+   "tracer": null
+  },
+  {
+   "id": 44,
+   "a": {
+    "c": 43,
+    "p": "1"
+   },
+   "b": {
+    "c": 41,
+    "p": "86"
+   },
+   "pts": [
+    {
+     "x": 62,
+     "y": 10
+    }
+   ],
+   "label": "",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": "RED",
+   "tracer": null
+  },
+  {
+   "id": 46,
+   "a": {
+    "c": 41,
+    "p": "87"
+   },
+   "b": {
+    "c": 45,
+    "p": "1"
+   },
+   "pts": [],
+   "label": "GRN",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": "GRN",
+   "tracer": null
+  },
+  {
+   "id": 48,
+   "a": {
+    "c": 45,
+    "p": "2"
+   },
+   "b": {
+    "c": 47,
+    "p": "1"
+   },
+   "pts": [],
+   "label": "",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": "BLK",
+   "tracer": null
+  },
+  {
+   "id": 50,
+   "a": {
+    "c": 41,
+    "p": "85"
+   },
+   "b": {
+    "c": 49,
+    "p": "1"
+   },
+   "pts": [
+    {
+     "x": 67,
+     "y": 15
+    }
+   ],
+   "label": "",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": "BLK",
+   "tracer": "WHT"
+  }
+ ],
+ "cables": [],
+ "nextId": 52
+}

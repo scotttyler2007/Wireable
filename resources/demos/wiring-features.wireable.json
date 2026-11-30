@@ -1,0 +1,667 @@
+{
+ "app": "wireable",
+ "version": 2,
+ "comps": [
+  {
+   "id": 1,
+   "seq": "PB2",
+   "x": 2,
+   "y": 3,
+   "rot": 1,
+   "mir": false,
+   "label": "BAT",
+   "pinLabels": {}
+  },
+  {
+   "id": 2,
+   "seq": "G",
+   "x": 2,
+   "y": 4,
+   "rot": 0,
+   "mir": false,
+   "label": "",
+   "pinLabels": {}
+  },
+  {
+   "id": 3,
+   "seq": "CB",
+   "x": 7,
+   "y": 0,
+   "rot": 0,
+   "mir": false,
+   "label": "CB1 5A",
+   "pinLabels": {}
+  },
+  {
+   "id": 5,
+   "seq": "S",
+   "x": 13,
+   "y": 0,
+   "rot": 0,
+   "mir": false,
+   "label": "SW1",
+   "pinLabels": {}
+  },
+  {
+   "id": 7,
+   "seq": "H",
+   "x": 26,
+   "y": 0,
+   "rot": 0,
+   "mir": false,
+   "label": "LAMP 1",
+   "pinLabels": {}
+  },
+  {
+   "id": 8,
+   "seq": "H",
+   "x": 26,
+   "y": 5,
+   "rot": 0,
+   "mir": false,
+   "label": "LAMP 2",
+   "pinLabels": {}
+  },
+  {
+   "id": 10,
+   "seq": "N",
+   "x": 18,
+   "y": 0,
+   "rot": 0,
+   "mir": false,
+   "label": "",
+   "pinLabels": {},
+   "auto": true,
+   "host": 9
+  },
+  {
+   "id": 12,
+   "seq": "G",
+   "x": 27,
+   "y": 0,
+   "rot": 0,
+   "mir": false,
+   "label": "",
+   "pinLabels": {}
+  },
+  {
+   "id": 13,
+   "seq": "G",
+   "x": 27,
+   "y": 5,
+   "rot": 0,
+   "mir": false,
+   "label": "",
+   "pinLabels": {}
+  },
+  {
+   "id": 14,
+   "seq": "T",
+   "x": 34,
+   "y": 2,
+   "rot": 0,
+   "mir": false,
+   "label": "+28V (SHEET 2)",
+   "pinLabels": {},
+   "labelPos": "N"
+  },
+  {
+   "id": 15,
+   "seq": "K4",
+   "x": 39,
+   "y": 3,
+   "rot": 0,
+   "mir": false,
+   "label": "K1",
+   "pinLabels": {}
+  },
+  {
+   "id": 17,
+   "seq": "T",
+   "x": 34,
+   "y": 4,
+   "rot": 0,
+   "mir": false,
+   "label": "K1 CMD",
+   "pinLabels": {},
+   "labelPos": "W"
+  },
+  {
+   "id": 19,
+   "seq": "G",
+   "x": 41,
+   "y": 4,
+   "rot": 0,
+   "mir": false,
+   "label": "",
+   "pinLabels": {}
+  },
+  {
+   "id": 20,
+   "seq": "H",
+   "x": 48,
+   "y": 2,
+   "rot": 0,
+   "mir": false,
+   "label": "ANNUN",
+   "pinLabels": {}
+  },
+  {
+   "id": 22,
+   "seq": "G",
+   "x": 49,
+   "y": 2,
+   "rot": 0,
+   "mir": false,
+   "label": "",
+   "pinLabels": {}
+  },
+  {
+   "id": 23,
+   "seq": "TB3",
+   "x": 5,
+   "y": 16,
+   "rot": 0,
+   "mir": false,
+   "label": "TB1",
+   "pinLabels": {}
+  },
+  {
+   "id": 24,
+   "seq": "T",
+   "x": -1,
+   "y": 14,
+   "rot": 0,
+   "mir": false,
+   "label": "IN 1",
+   "pinLabels": {},
+   "labelPos": "W"
+  },
+  {
+   "id": 26,
+   "seq": "T",
+   "x": -1,
+   "y": 16,
+   "rot": 0,
+   "mir": false,
+   "label": "IN 2",
+   "pinLabels": {},
+   "labelPos": "W"
+  },
+  {
+   "id": 28,
+   "seq": "T",
+   "x": -1,
+   "y": 18,
+   "rot": 0,
+   "mir": false,
+   "label": "IN 3",
+   "pinLabels": {},
+   "labelPos": "W"
+  },
+  {
+   "id": 30,
+   "seq": "B",
+   "x": 22,
+   "y": 12,
+   "rot": 0,
+   "mir": false,
+   "label": "CONTROL UNIT",
+   "pinLabels": {},
+   "pins": [
+    {
+     "id": "a",
+     "side": "L",
+     "row": 0,
+     "label": "1",
+     "func": "IN A",
+     "group": "g31"
+    },
+    {
+     "id": "b",
+     "side": "L",
+     "row": 1,
+     "label": "2",
+     "func": "IN B",
+     "group": "g31"
+    },
+    {
+     "id": "c",
+     "side": "L",
+     "row": 2,
+     "label": "3",
+     "func": "IN C",
+     "group": "g31"
+    },
+    {
+     "id": "o1",
+     "side": "R",
+     "row": 0,
+     "label": "7",
+     "func": "OUT HI",
+     "group": "g32"
+    },
+    {
+     "id": "o2",
+     "side": "R",
+     "row": 1,
+     "label": "8",
+     "func": "OUT LO",
+     "group": "g32"
+    },
+    {
+     "id": "sh",
+     "side": "R",
+     "row": 2,
+     "label": "9",
+     "func": "SHIELD",
+     "group": "g32"
+    },
+    {
+     "id": "sn",
+     "side": "R",
+     "row": 3,
+     "label": "10",
+     "func": "SENSE",
+     "group": "g32"
+    }
+   ],
+   "groups": [
+    {
+     "id": "g31",
+     "name": "J1",
+     "hideUnused": false
+    },
+    {
+     "id": "g32",
+     "name": "J2",
+     "hideUnused": false
+    }
+   ]
+  },
+  {
+   "id": 37,
+   "seq": "N",
+   "x": 44,
+   "y": 14,
+   "rot": 0,
+   "mir": false,
+   "label": "",
+   "pinLabels": {},
+   "auto": true
+  },
+  {
+   "id": 38,
+   "seq": "N",
+   "x": 44,
+   "y": 15,
+   "rot": 0,
+   "mir": false,
+   "label": "",
+   "pinLabels": {},
+   "auto": true
+  },
+  {
+   "id": 43,
+   "seq": "R",
+   "x": 32,
+   "y": 17,
+   "rot": 0,
+   "mir": false,
+   "label": "10K PULL-DOWN",
+   "pinLabels": {},
+   "labelPos": "E"
+  },
+  {
+   "id": 44,
+   "seq": "G",
+   "x": 33,
+   "y": 17,
+   "rot": 0,
+   "mir": false,
+   "label": "",
+   "pinLabels": {}
+  }
+ ],
+ "wires": [
+  {
+   "id": 4,
+   "a": {
+    "c": 1,
+    "p": "1"
+   },
+   "b": {
+    "c": 3,
+    "p": "1"
+   },
+   "pts": [
+    {
+     "x": 2,
+     "y": 0
+    }
+   ],
+   "label": "",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": "RED",
+   "tracer": null
+  },
+  {
+   "id": 6,
+   "a": {
+    "c": 3,
+    "p": "2"
+   },
+   "b": {
+    "c": 5,
+    "p": "A0"
+   },
+   "pts": [],
+   "label": "above",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": "RED",
+   "tracer": null
+  },
+  {
+   "id": 9,
+   "a": {
+    "c": 5,
+    "p": "B0"
+   },
+   "b": {
+    "c": 7,
+    "p": "1"
+   },
+   "pts": [
+    {
+     "x": 18,
+     "y": 0,
+     "splice": 10
+    }
+   ],
+   "label": "centred",
+   "labelSeg": 1,
+   "labelT": 0.5,
+   "color": "WHT",
+   "tracer": "RED",
+   "labelSide": 0
+  },
+  {
+   "id": 11,
+   "a": {
+    "c": 10,
+    "p": "1"
+   },
+   "b": {
+    "c": 8,
+    "p": "1"
+   },
+   "pts": [
+    {
+     "x": 18,
+     "y": 5
+    }
+   ],
+   "label": "below",
+   "labelSeg": 1,
+   "labelT": 0.5,
+   "color": "ORN",
+   "tracer": null,
+   "labelSide": -1
+  },
+  {
+   "id": 16,
+   "a": {
+    "c": 14,
+    "p": "1"
+   },
+   "b": {
+    "c": 15,
+    "p": "30"
+   },
+   "pts": [],
+   "label": "",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": "RED",
+   "tracer": null
+  },
+  {
+   "id": 18,
+   "a": {
+    "c": 17,
+    "p": "1"
+   },
+   "b": {
+    "c": 15,
+    "p": "86"
+   },
+   "pts": [],
+   "label": "",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": "YEL",
+   "tracer": null
+  },
+  {
+   "id": 21,
+   "a": {
+    "c": 15,
+    "p": "87"
+   },
+   "b": {
+    "c": 20,
+    "p": "1"
+   },
+   "pts": [],
+   "label": "",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": "GRN",
+   "tracer": null
+  },
+  {
+   "id": 25,
+   "a": {
+    "c": 24,
+    "p": "1"
+   },
+   "b": {
+    "c": 23,
+    "p": "1A"
+   },
+   "pts": [],
+   "label": "",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": "WHT",
+   "tracer": null
+  },
+  {
+   "id": 27,
+   "a": {
+    "c": 26,
+    "p": "1"
+   },
+   "b": {
+    "c": 23,
+    "p": "2A"
+   },
+   "pts": [],
+   "label": "",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": "WHT",
+   "tracer": "BLU"
+  },
+  {
+   "id": 29,
+   "a": {
+    "c": 28,
+    "p": "1"
+   },
+   "b": {
+    "c": 23,
+    "p": "3A"
+   },
+   "pts": [],
+   "label": "",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": "WHT",
+   "tracer": "ORN"
+  },
+  {
+   "id": 34,
+   "a": {
+    "c": 23,
+    "p": "1B"
+   },
+   "b": {
+    "c": 30,
+    "p": "a"
+   },
+   "pts": [],
+   "label": "",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": "WHT",
+   "tracer": null,
+   "cable": 33,
+   "ci": 0
+  },
+  {
+   "id": 35,
+   "a": {
+    "c": 23,
+    "p": "2B"
+   },
+   "b": {
+    "c": 30,
+    "p": "b"
+   },
+   "pts": [],
+   "label": "",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": "WHT",
+   "tracer": "BLU",
+   "cable": 33,
+   "ci": 1
+  },
+  {
+   "id": 36,
+   "a": {
+    "c": 23,
+    "p": "3B"
+   },
+   "b": {
+    "c": 30,
+    "p": "c"
+   },
+   "pts": [],
+   "label": "",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": "WHT",
+   "tracer": "ORN",
+   "cable": 33,
+   "ci": 2
+  },
+  {
+   "id": 40,
+   "a": {
+    "c": 30,
+    "p": "o1"
+   },
+   "b": {
+    "c": 37,
+    "p": "1"
+   },
+   "pts": [],
+   "label": "",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": "WHT",
+   "tracer": null,
+   "cable": 39,
+   "ci": 0
+  },
+  {
+   "id": 41,
+   "a": {
+    "c": 30,
+    "p": "o2"
+   },
+   "b": {
+    "c": 38,
+    "p": "1"
+   },
+   "pts": [],
+   "label": "",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": "WHT",
+   "tracer": "BLU",
+   "cable": 39,
+   "ci": 1
+  },
+  {
+   "id": 42,
+   "a": {
+    "c": 39,
+    "p": "shield:A"
+   },
+   "b": {
+    "c": 30,
+    "p": "sh"
+   },
+   "pts": [],
+   "label": "",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": null,
+   "tracer": null
+  }
+ ],
+ "cables": [
+  {
+   "id": 33,
+   "pts": [
+    {
+     "x": 9,
+     "y": 15
+    },
+    {
+     "x": 15,
+     "y": 15
+    }
+   ],
+   "label": "20 AWG 3C",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "shield": false,
+   "color": "WHT"
+  },
+  {
+   "id": 39,
+   "pts": [
+    {
+     "x": 34,
+     "y": 14
+    },
+    {
+     "x": 40,
+     "y": 14
+    }
+   ],
+   "label": "22 AWG 2C SHLD (loose ends)",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "shield": true,
+   "color": "WHT"
+  }
+ ],
+ "nextId": 45
+}

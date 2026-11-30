@@ -1,0 +1,606 @@
+{
+ "app": "wireable",
+ "version": 2,
+ "comps": [
+  {
+   "id": 1,
+   "seq": "P",
+   "x": 3,
+   "y": 1,
+   "rot": 0,
+   "mir": false,
+   "label": "P · DC power source",
+   "pinLabels": {}
+  },
+  {
+   "id": 2,
+   "seq": "PA",
+   "x": 12,
+   "y": 1,
+   "rot": 0,
+   "mir": false,
+   "label": "PA · AC power source",
+   "pinLabels": {}
+  },
+  {
+   "id": 3,
+   "seq": "PB",
+   "x": 20,
+   "y": 2,
+   "rot": 0,
+   "mir": false,
+   "label": "PB · Battery, 1 cell",
+   "pinLabels": {}
+  },
+  {
+   "id": 4,
+   "seq": "PB2",
+   "x": 29,
+   "y": 2,
+   "rot": 0,
+   "mir": false,
+   "label": "PB2 · Battery, 2 cells",
+   "pinLabels": {}
+  },
+  {
+   "id": 5,
+   "seq": "PG",
+   "x": 37,
+   "y": 1,
+   "rot": 0,
+   "mir": false,
+   "label": "PG · Generator",
+   "pinLabels": {}
+  },
+  {
+   "id": 6,
+   "seq": "PGA",
+   "x": 46,
+   "y": 1,
+   "rot": 0,
+   "mir": false,
+   "label": "PGA · Alternator (schematic)",
+   "pinLabels": {}
+  },
+  {
+   "id": 7,
+   "seq": "PG3",
+   "x": 58,
+   "y": 4,
+   "rot": 0,
+   "mir": false,
+   "label": "PG3 · Alternator, 3-wire (Chrysler style)",
+   "pinLabels": {}
+  },
+  {
+   "id": 8,
+   "seq": "PG6",
+   "x": 70,
+   "y": 4,
+   "rot": 0,
+   "mir": false,
+   "label": "PG6 · Alternator, 6-diode",
+   "pinLabels": {}
+  },
+  {
+   "id": 9,
+   "seq": "PG9",
+   "x": 80,
+   "y": 4,
+   "rot": 0,
+   "mir": false,
+   "label": "PG9 · Alternator, 9-diode",
+   "pinLabels": {}
+  },
+  {
+   "id": 10,
+   "seq": "PI",
+   "x": 90,
+   "y": 1,
+   "rot": 0,
+   "mir": false,
+   "label": "PI · Current source",
+   "pinLabels": {}
+  },
+  {
+   "id": 11,
+   "seq": "C",
+   "x": 2,
+   "y": 11,
+   "rot": 0,
+   "mir": false,
+   "label": "C · Fuse",
+   "pinLabels": {}
+  },
+  {
+   "id": 12,
+   "seq": "CB",
+   "x": 9,
+   "y": 11,
+   "rot": 0,
+   "mir": false,
+   "label": "CB · Circuit breaker",
+   "pinLabels": {}
+  },
+  {
+   "id": 13,
+   "seq": "CP",
+   "x": 19,
+   "y": 12,
+   "rot": 0,
+   "mir": false,
+   "label": "CP · Pull-type circuit breaker",
+   "pinLabels": {}
+  },
+  {
+   "id": 14,
+   "seq": "CL",
+   "x": 29,
+   "y": 11,
+   "rot": 0,
+   "mir": false,
+   "label": "CL · Fusible link",
+   "pinLabels": {}
+  },
+  {
+   "id": 15,
+   "seq": "CI",
+   "x": 37,
+   "y": 11,
+   "rot": 0,
+   "mir": false,
+   "label": "CI · Current limiter",
+   "pinLabels": {}
+  },
+  {
+   "id": 16,
+   "seq": "G",
+   "x": 1,
+   "y": 17,
+   "rot": 0,
+   "mir": false,
+   "label": "G · Ground",
+   "pinLabels": {}
+  },
+  {
+   "id": 17,
+   "seq": "GC",
+   "x": 9,
+   "y": 17,
+   "rot": 0,
+   "mir": false,
+   "label": "GC · Chassis ground",
+   "pinLabels": {}
+  },
+  {
+   "id": 18,
+   "seq": "S",
+   "x": 2,
+   "y": 24,
+   "rot": 0,
+   "mir": false,
+   "label": "S · SPST switch",
+   "pinLabels": {}
+  },
+  {
+   "id": 19,
+   "seq": "S2",
+   "x": 10,
+   "y": 25,
+   "rot": 0,
+   "mir": false,
+   "label": "S2 · SPDT switch",
+   "pinLabels": {}
+  },
+  {
+   "id": 20,
+   "seq": "S12",
+   "x": 18,
+   "y": 25,
+   "rot": 0,
+   "mir": false,
+   "label": "S12 · DPST switch",
+   "pinLabels": {}
+  },
+  {
+   "id": 21,
+   "seq": "S13",
+   "x": 26,
+   "y": 26,
+   "rot": 0,
+   "mir": false,
+   "label": "S13 · 3PST switch",
+   "pinLabels": {}
+  },
+  {
+   "id": 22,
+   "seq": "S14",
+   "x": 34,
+   "y": 27,
+   "rot": 0,
+   "mir": false,
+   "label": "S14 · 4PST switch",
+   "pinLabels": {}
+  },
+  {
+   "id": 23,
+   "seq": "S22",
+   "x": 42,
+   "y": 27,
+   "rot": 0,
+   "mir": false,
+   "label": "S22 · DPDT switch",
+   "pinLabels": {}
+  },
+  {
+   "id": 24,
+   "seq": "S23",
+   "x": 50,
+   "y": 28,
+   "rot": 0,
+   "mir": false,
+   "label": "S23 · 3PDT switch",
+   "pinLabels": {}
+  },
+  {
+   "id": 25,
+   "seq": "S24",
+   "x": 58,
+   "y": 30,
+   "rot": 0,
+   "mir": false,
+   "label": "S24 · 4PDT switch",
+   "pinLabels": {}
+  },
+  {
+   "id": 26,
+   "seq": "SR",
+   "x": 68,
+   "y": 26,
+   "rot": 0,
+   "mir": false,
+   "label": "SR · Rotary switch, 4 positions",
+   "pinLabels": {}
+  },
+  {
+   "id": 27,
+   "seq": "SR2",
+   "x": 80,
+   "y": 25,
+   "rot": 0,
+   "mir": false,
+   "label": "SR2 · Rotary switch, 2 positions",
+   "pinLabels": {}
+  },
+  {
+   "id": 28,
+   "seq": "SR22",
+   "x": 93,
+   "y": 26,
+   "rot": 0,
+   "mir": false,
+   "label": "SR22 · Rotary switch, 2 positions, 2 layers",
+   "pinLabels": {}
+  },
+  {
+   "id": 29,
+   "seq": "SM",
+   "x": 108,
+   "y": 24,
+   "rot": 0,
+   "mir": false,
+   "label": "SM · Push button, normally open",
+   "pinLabels": {}
+  },
+  {
+   "id": 30,
+   "seq": "SMC",
+   "x": 5,
+   "y": 40,
+   "rot": 0,
+   "mir": false,
+   "label": "SMC · Push button, normally closed",
+   "pinLabels": {}
+  },
+  {
+   "id": 31,
+   "seq": "K",
+   "x": 2,
+   "y": 48,
+   "rot": 0,
+   "mir": false,
+   "label": "K · Relay, 5-pin SPDT",
+   "pinLabels": {}
+  },
+  {
+   "id": 32,
+   "seq": "K4",
+   "x": 11,
+   "y": 47,
+   "rot": 0,
+   "mir": false,
+   "label": "K4 · Relay, 4-pin SPST",
+   "pinLabels": {}
+  },
+  {
+   "id": 33,
+   "seq": "H",
+   "x": 2,
+   "y": 55,
+   "rot": 0,
+   "mir": false,
+   "label": "H · Lamp",
+   "pinLabels": {}
+  },
+  {
+   "id": 34,
+   "seq": "HB",
+   "x": 8,
+   "y": 56,
+   "rot": 0,
+   "mir": false,
+   "label": "HB · Buzzer",
+   "pinLabels": {}
+  },
+  {
+   "id": 35,
+   "seq": "HS",
+   "x": 16,
+   "y": 55,
+   "rot": 0,
+   "mir": false,
+   "label": "HS · Horn / speaker",
+   "pinLabels": {}
+  },
+  {
+   "id": 36,
+   "seq": "A",
+   "x": 2,
+   "y": 62,
+   "rot": 0,
+   "mir": false,
+   "label": "A · Audio jack, TRS",
+   "pinLabels": {}
+  },
+  {
+   "id": 37,
+   "seq": "A2",
+   "x": 11,
+   "y": 62,
+   "rot": 0,
+   "mir": false,
+   "label": "A2 · Audio jack, mono (TS)",
+   "pinLabels": {}
+  },
+  {
+   "id": 38,
+   "seq": "A4",
+   "x": 22,
+   "y": 63,
+   "rot": 0,
+   "mir": false,
+   "label": "A4 · Audio jack, TRRS",
+   "pinLabels": {}
+  },
+  {
+   "id": 39,
+   "seq": "M",
+   "x": 2,
+   "y": 69,
+   "rot": 0,
+   "mir": false,
+   "label": "M · Motor",
+   "pinLabels": {}
+  },
+  {
+   "id": 40,
+   "seq": "MB",
+   "x": 10,
+   "y": 69,
+   "rot": 0,
+   "mir": false,
+   "label": "MB · Brushed DC motor",
+   "pinLabels": {}
+  },
+  {
+   "id": 41,
+   "seq": "R",
+   "x": 2,
+   "y": 74,
+   "rot": 0,
+   "mir": false,
+   "label": "R · Resistor",
+   "pinLabels": {}
+  },
+  {
+   "id": 42,
+   "seq": "RV",
+   "x": 9,
+   "y": 74,
+   "rot": 0,
+   "mir": false,
+   "label": "RV · Variable resistor",
+   "pinLabels": {}
+  },
+  {
+   "id": 43,
+   "seq": "RP",
+   "x": 18,
+   "y": 76,
+   "rot": 0,
+   "mir": false,
+   "label": "RP · Potentiometer",
+   "pinLabels": {}
+  },
+  {
+   "id": 44,
+   "seq": "F",
+   "x": 2,
+   "y": 81,
+   "rot": 0,
+   "mir": false,
+   "label": "F · Capacitor",
+   "pinLabels": {}
+  },
+  {
+   "id": 45,
+   "seq": "FP",
+   "x": 10,
+   "y": 81,
+   "rot": 0,
+   "mir": false,
+   "label": "FP · Polarized capacitor",
+   "pinLabels": {}
+  },
+  {
+   "id": 46,
+   "seq": "L",
+   "x": 3,
+   "y": 86,
+   "rot": 0,
+   "mir": false,
+   "label": "L · Inductor / coil",
+   "pinLabels": {}
+  },
+  {
+   "id": 47,
+   "seq": "LS",
+   "x": 10,
+   "y": 86,
+   "rot": 0,
+   "mir": false,
+   "label": "LS · Solenoid",
+   "pinLabels": {}
+  },
+  {
+   "id": 48,
+   "seq": "D",
+   "x": 2,
+   "y": 91,
+   "rot": 0,
+   "mir": false,
+   "label": "D · Diode",
+   "pinLabels": {}
+  },
+  {
+   "id": 49,
+   "seq": "DL",
+   "x": 8,
+   "y": 92,
+   "rot": 0,
+   "mir": false,
+   "label": "DL · LED",
+   "pinLabels": {}
+  },
+  {
+   "id": 50,
+   "seq": "DZ",
+   "x": 15,
+   "y": 91,
+   "rot": 0,
+   "mir": false,
+   "label": "DZ · Zener diode",
+   "pinLabels": {}
+  },
+  {
+   "id": 51,
+   "seq": "DS",
+   "x": 23,
+   "y": 91,
+   "rot": 0,
+   "mir": false,
+   "label": "DS · Schottky diode",
+   "pinLabels": {}
+  },
+  {
+   "id": 52,
+   "seq": "B",
+   "x": 1,
+   "y": 97,
+   "rot": 0,
+   "mir": false,
+   "label": "B · Black box (LRU)",
+   "pinLabels": {},
+   "pins": [
+    {
+     "id": "a1",
+     "side": "L",
+     "row": 0,
+     "label": "1",
+     "func": "28V PWR"
+    },
+    {
+     "id": "a2",
+     "side": "L",
+     "row": 1,
+     "label": "2",
+     "func": "GND"
+    },
+    {
+     "id": "b1",
+     "side": "R",
+     "row": 0,
+     "label": "21",
+     "func": "AUDIO HI",
+     "group": "g53"
+    },
+    {
+     "id": "b2",
+     "side": "R",
+     "row": 1,
+     "label": "22",
+     "func": "AUDIO LO",
+     "group": "g53"
+    },
+    {
+     "id": "b3",
+     "side": "R",
+     "row": 2,
+     "label": "45",
+     "func": "PTT",
+     "group": "g53"
+    }
+   ],
+   "groups": [
+    {
+     "id": "g53",
+     "name": "P1001",
+     "hideUnused": false
+    }
+   ]
+  },
+  {
+   "id": 54,
+   "seq": "T",
+   "x": 2,
+   "y": 106,
+   "rot": 0,
+   "mir": false,
+   "label": "T · Terminal",
+   "pinLabels": {}
+  },
+  {
+   "id": 55,
+   "seq": "T2",
+   "x": 11,
+   "y": 108,
+   "rot": 0,
+   "mir": false,
+   "label": "T2 · Terminal strip, 2 poles",
+   "pinLabels": {}
+  },
+  {
+   "id": 56,
+   "seq": "TB",
+   "x": 22,
+   "y": 108,
+   "rot": 0,
+   "mir": false,
+   "label": "TB · Terminal block, 2 poles",
+   "pinLabels": {}
+  }
+ ],
+ "wires": [],
+ "cables": [],
+ "nextId": 57
+}
