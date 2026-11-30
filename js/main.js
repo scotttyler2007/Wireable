@@ -1,13 +1,9 @@
-import { state, loadAutosave, reindex, emit, invalidate } from './model.js';
-import { initInteraction, fitView, clampView } from './interact.js';
-import { render } from './render.js';
-import { initUI } from './ui.js';
-import { buildExample } from './example.js';
-
+// Entry point. Loaded last; every other script has already defined its globals.
 const canvas = document.getElementById('canvas');
 initInteraction(canvas, document.getElementById('inline-editor'));
 state.renderer = render;
 initUI();
+initTemplates();
 
 if (!loadAutosave()) {
   buildExample();
@@ -25,6 +21,3 @@ new ResizeObserver(() => {
 }).observe(canvas);
 canvas.focus();
 
-// Debug handle for poking at the app from the devtools console.
-import * as model from './model.js';
-window.wireable = { state, model };

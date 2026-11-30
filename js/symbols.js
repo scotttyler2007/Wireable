@@ -1,9 +1,9 @@
 // Symbol library. Every symbol is defined in grid units (1 unit = G world px)
 // with connection points on integer grid coordinates, so everything snaps.
 
-export const G = 20;
+const G = 20;
 
-export const COLORS = {
+const COLORS = {
   ink: '#1d2125',
   paper: '#fbfbf8',
   boxFill: '#ffffff',
@@ -11,22 +11,27 @@ export const COLORS = {
   accentSoft: 'rgba(37, 99, 235, 0.16)',
   accentFaint: 'rgba(37, 99, 235, 0.07)',
   muted: '#5f6670',
+  danger: '#c8423b',
+  version: '#8a9099',
+  ghost: '#1d2125', // a wire or cable being drawn, whatever color it will get
   grid: '#d8d8d0',
   gridMajor: '#bdbdb3',
 };
 
 const FF = `"Segoe UI", Inter, system-ui, -apple-system, sans-serif`;
-export const FONT_FAMILY = FF;
-export const FONTS = {
+const FONT_FAMILY = FF;
+const FONTS = {
   comp: { weight: 600, size: 12 },
   pin: { weight: 600, size: 10 },
   func: { weight: 500, size: 11 },
   wire: { weight: 500, size: 11 },
+  ver: { weight: 500, size: 9 },
+  group: { weight: 700, size: 10 },
 };
-export const fontCss = (f, scale = 1) => `${f.weight} ${f.size * scale}px ${FF}`;
+const fontCss = (f, scale = 1) => `${f.weight} ${f.size * scale}px ${FF}`;
 
 // Standard wire color abbreviations.
-export const WIRE_COLORS = [
+const WIRE_COLORS = [
   ['BLK', 'Black', '#1f1f1f'],
   ['BRN', 'Brown', '#7a4a24'],
   ['RED', 'Red', '#d7263d'],
@@ -40,12 +45,18 @@ export const WIRE_COLORS = [
   ['PNK', 'Pink', '#f28cb8'],
   ['TAN', 'Tan', '#d2b48c'],
 ];
-export const colorHex = (code) => WIRE_COLORS.find((c) => c[0] === code)?.[2] ?? null;
+const colorHex = (code) => WIRE_COLORS.find((c) => c[0] === code)?.[2] ?? null;
 
 const mctx = document.createElement('canvas').getContext('2d');
-export function measure(text, font) {
+function measure(text, font) {
   mctx.font = fontCss(font);
   return mctx.measureText(text || '').width;
+}
+// How far the drawn letters reach above and below the baseline (not the font's whole line box).
+function measureInk(text, font) {
+  mctx.font = fontCss(font);
+  const m = mctx.measureText(text || 'M');
+  return { asc: m.actualBoundingBoxAscent || 0, desc: m.actualBoundingBoxDescent || 0 };
 }
 
 // ---------- drawing helpers (local grid frame) ----------
@@ -70,8 +81,8 @@ function zig(c, x0, x1, a = 0.3, n = 6) {
 }
 
 // A connection point. `la` = label anchor (local), text is always drawn upright.
-const pin = (id, x, y, label = '', lax = x, lay = y - 0.55) => ({ id, x, y, label, la: { x: lax, y: lay } });
-const twoPins = (len, labels = ['', '']) => [pin('1', 0, 0, labels[0], 0.5, -0.55), pin('2', len, 0, labels[1], len - 0.5, -0.55)];
+const pin = (id, x, y, label = '', lax = x, lay = y - 0.45) => ({ id, x, y, label, la: { x: lax, y: lay } });
+const twoPins = (len, labels = ['', '']) => [pin('1', 0, 0, labels[0], 0.5, -0.45), pin('2', len, 0, labels[1], len - 0.5, -0.45)];
 const sym = (pins, bounds, draw, extra = {}) => ({
   pins, bounds, draw,
   center: extra.center ?? { x: Math.round((bounds.x0 + bounds.x1) / 2), y: 0 },
@@ -79,16 +90,57 @@ const sym = (pins, bounds, draw, extra = {}) => ({
   texts: extra.texts,
   box: extra.box,
   labelAt: extra.labelAt,
+  glyphs: extra.glyphs,
+  under: extra.under, // optional layer drawn beneath wires (wires then cross over it)
 });
 
+// A boxed area in symbol colour with paper fill, so it hides any line beneath it.
+function solid(c, f) {
+  c.save(); c.fillStyle = COLORS.boxFill; F(c, f); c.restore();
+  S(c, f);
+}
+
+// Letters/signs inside a symbol stay upright however the part is rotated or mirrored.
+// Call with ctx in the symbol's local frame; `unit` = screen px per grid unit (for crisp text).
+function drawGlyphs(c, sym, rot = 0, mir = false, unit = G) {
+  if (!sym.glyphs) return;
+  for (const g of sym.glyphs) {
+    c.save();
+    c.translate(g.x, g.y);
+    if (mir) c.scale(-1, 1);
+    c.rotate(-rot * Math.PI / 2);
+    c.scale(1 / unit, 1 / unit);
+    c.font = `700 ${g.size * unit}px ${FF}`;
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    // `dy` offsets in the upright frame, so stacked marks stay stacked when the part is rotated.
+    c.fillText(g.s, 0, ((g.dy || 0) + g.size * 0.04) * unit);
+    c.restore();
+  }
+}
+
 // ---------- symbol builders ----------
+function terminalRows(n, xs) {
+  const x0 = xs[0] - 1, x1 = xs[xs.length - 1] + 1, top = -1.6, bottom = 2 * (n - 1) + 0.6;
+  const pins = [];
+  for (let i = 0; i < n; i++) {
+    xs.forEach((x, k) => pins.push(pin(xs.length > 1 ? `${i + 1}${'AB'[k]}` : `${i + 1}`, x, 2 * i, '')));
+  }
+  const mid = (xs[0] + xs[xs.length - 1]) / 2;
+  const glyphs = [...Array(n).keys()].map((i) => ({ x: mid, y: 2 * i - 0.95, s: String(i + 1), size: 0.5 }));
+  return sym(pins, { x0, y0: top, x1, y1: bottom }, (c) => S(c, (c) => {
+    c.rect(x0, top, x1 - x0, bottom - top);
+    for (let i = 0; i < n - 1; i++) L(c, x0, 2 * i + 0.6, x1, 2 * i + 0.6);
+  }), { center: { x: Math.round(mid), y: n - 1 }, glyphs });
+}
+
 const BUILDERS = {
   resistor: (p) => sym(twoPins(3), { x0: 0, y0: p.variable ? -0.7 : -0.4, x1: 3, y1: p.variable ? 0.7 : 0.4 }, (c) => {
     S(c, (c) => { L(c, 0, 0, 0.75, 0); zig(c, 0.75, 2.25); L(c, 2.25, 0, 3, 0); });
     if (p.variable) arrowTo(c, 0.95, 0.6, 2.1, -0.62);
   }),
 
-  pot: () => sym([pin('1', 0, 0, '', 0.5, -0.55), pin('2', 4, 0, '', 3.5, -0.55), pin('W', 2, -2, '', 2.55, -1.6)],
+  pot: () => sym([pin('1', 0, 0, '', 0.5, -0.45), pin('2', 4, 0, '', 3.5, -0.45), pin('W', 2, -2, '', 2.55, -1.6)],
     { x0: 0, y0: -2, x1: 4, y1: 0.4 }, (c) => {
       S(c, (c) => { L(c, 0, 0, 1.25, 0); zig(c, 1.25, 2.75); L(c, 2.75, 0, 4, 0); });
       arrowTo(c, 2, -2, 2, -0.36);
@@ -117,7 +169,9 @@ const BUILDERS = {
   diode: (p) => sym(twoPins(3), { x0: 0, y0: p.led ? -0.95 : -0.45, x1: 3, y1: 0.45 }, (c) => {
     S(c, (c) => {
       L(c, 0, 0, 1.2, 0); L(c, 1.8, 0, 3, 0);
-      if (p.zener) L(c, 1.66, -0.45, 1.8, -0.35, 1.8, 0.35, 1.94, 0.45); else L(c, 1.8, -0.35, 1.8, 0.35);
+      if (p.zener) L(c, 1.66, -0.45, 1.8, -0.35, 1.8, 0.35, 1.94, 0.45);
+      else if (p.schottky) L(c, 1.66, -0.24, 1.66, -0.35, 1.8, -0.35, 1.8, 0.35, 1.94, 0.35, 1.94, 0.24);
+      else L(c, 1.8, -0.35, 1.8, 0.35);
     });
     F(c, (c) => { c.moveTo(1.2, -0.35); c.lineTo(1.8, 0); c.lineTo(1.2, 0.35); c.closePath(); });
     if (p.led) { arrowTo(c, 1.45, -0.42, 1.8, -0.85, 0.18); arrowTo(c, 1.75, -0.32, 2.1, -0.75, 0.18); }
@@ -154,10 +208,141 @@ const BUILDERS = {
     L(c, 0, 0, 1, 0); O(c, 1.5, 0, 0.5); L(c, 1.5 - d, -d, 1.5 + d, d); L(c, 1.5 - d, d, 1.5 + d, -d); L(c, 2, 0, 3, 0);
   })),
 
-  motor: () => sym(twoPins(3), { x0: 0, y0: -0.6, x1: 3, y1: 0.6 }, (c) => S(c, (c) => {
-    L(c, 0, 0, 0.95, 0); O(c, 1.5, 0, 0.55); L(c, 2.05, 0, 3, 0);
-    L(c, 1.27, 0.22, 1.27, -0.22, 1.5, 0.05, 1.73, -0.22, 1.73, 0.22);
+  motor: (p) => p.brushed
+    // Brushed DC motor: the two square bumps on the case are the brushes.
+    // Brushed DC motor: brush blocks sit behind the armature circle, half of each showing.
+    ? sym(twoPins(3), { x0: 0, y0: -0.6, x1: 3, y1: 0.6 }, (c) => {
+      S(c, (c) => { L(c, 0, 0, 0.69, 0); L(c, 2.31, 0, 3, 0); });
+      solid(c, (c) => c.rect(0.69, -0.28, 0.61, 0.56));
+      solid(c, (c) => c.rect(1.7, -0.28, 0.61, 0.56));
+      solid(c, (c) => O(c, 1.5, 0, 0.55));
+    })
+    : sym(twoPins(3), { x0: 0, y0: -0.6, x1: 3, y1: 0.6 }, (c) => S(c, (c) => {
+      L(c, 0, 0, 0.95, 0); O(c, 1.5, 0, 0.55); L(c, 2.05, 0, 3, 0);
+    }), { glyphs: [{ x: 1.5, y: 0, s: 'M', size: 0.62 }] }),
+
+  // Fusible link: IEC-style fuse body on the wire.
+  fuselink: () => sym(twoPins(3), { x0: 0, y0: -0.3, x1: 3, y1: 0.3 }, (c) => S(c, (c) => {
+    L(c, 0, 0, 3, 0); c.rect(0.75, -0.2, 1.5, 0.4);
   })),
+
+  // Current limiter (aviation): a tall body with a circled fuse wave in the middle.
+  limiter: () => sym(twoPins(3), { x0: 0, y0: -0.5, x1: 3, y1: 0.5 }, (c) => {
+    S(c, (c) => {
+      L(c, 0, 0, 1.16, 0);
+      c.arc(1.33, 0, 0.17, PI, 0);
+      c.arc(1.67, 0, 0.17, PI, 0, true);
+      L(c, 1.84, 0, 3, 0);
+      c.rect(0.6, -0.45, 1.8, 0.9);
+    });
+    S(c, (c) => O(c, 1.5, 0, 0.38));
+  }),
+
+  // Rotary switch: contacts on an arc around the lever. Layers stack vertically,
+  // their levers joined by a dashed mechanical link like a multi-pole switch.
+  rotary: (p) => {
+    const n = p.n || 4, layers = p.layers || 1, m = Math.floor((n - 1) / 2), pitch = n + 1;
+    const b = Math.max(m, n - 1 - m) + 0.5, a = 1.15;
+    const arcX = (dy) => 1 + a * Math.sqrt(Math.max(0, 1 - (dy / b) ** 2));
+    const pins = [];
+    for (let l = 0; l < layers; l++) {
+      const oy = l * pitch, pre = layers > 1 ? String.fromCharCode(65 + l) : '';
+      pins.push(pin(`C${l}`, 0, oy + m, `${pre}C`, 0.45, oy + m - 0.45));
+      for (let k = 0; k < n; k++) pins.push(pin(`${l}_${k + 1}`, 3, oy + k, `${pre}${k + 1}`, 2.62, oy + k - 0.42));
+    }
+    const x0 = arcX(-m); // first contact, where the lever points
+    const lastTop = (layers - 1) * pitch;
+    return sym(pins, { x0: 0, y0: -0.75, x1: 3, y1: lastTop + n - 1 + 0.25 }, (c) => {
+      for (let l = 0; l < layers; l++) {
+        const oy = l * pitch, py = oy + m;
+        S(c, (c) => {
+          L(c, 0, py, 0.92, py); O(c, 1, py, 0.08);
+          for (let k = 0; k < n; k++) { const x = arcX(k - m); O(c, x, oy + k, 0.08); L(c, x + 0.08, oy + k, 3, oy + k); }
+        });
+        const dx = x0 - 1, dy = oy - py, len = Math.hypot(dx, dy), ux = dx / len, uy = dy / len;
+        arrowTo(c, 1 + ux * 0.1, py + uy * 0.1, x0 - ux * 0.13, oy - uy * 0.13, 0.2);
+      }
+      if (layers > 1) {
+        // join the levers nearer the pivot so the link stays clear of the contacts
+        const t = 0.35, mx = 1 + (x0 - 1) * t, my = m * (1 - t);
+        dash(c, (c) => L(c, mx, my, mx, lastTop + my));
+      }
+    }, { center: { x: 1, y: Math.round((lastTop + n - 1) / 2) } });
+  },
+
+  // Audio jack: terminals on the left; the plug goes into the sleeve body on the right.
+  // The tip contact ends in a hook, each ring in a peak, and the sleeve line climbs into the body.
+  // n = conductors: 2 = TS (mono), 3 = TRS, 4 = TRRS.
+  jack: (p) => {
+    const n = p.n || 3;
+    const names = n === 2 ? ['T', 'S'] : n === 3 ? ['T', 'R', 'S'] : ['T', 'R1', 'R2', 'S'];
+    const pins = names.map((nm, i) => pin(nm, 0, i, nm, 0.85, i - 0.34));
+    const yS = n - 1, r = 0.12, bodyBot = Math.max(0.4, n - 2 + 0.4);
+    return sym(pins, { x0: -0.2, y0: -0.45, x1: 3, y1: yS + 0.2 }, (c) => {
+      S(c, (c) => {
+        L(c, r, 0, 1.9, 0, 2.2, 0.28); // tip
+        for (let i = 1; i < n - 1; i++) L(c, r, i, 1.75, i, 2.0, i - 0.28, 2.25, i); // rings
+        L(c, r, yS, 2.75, yS, 2.75, bodyBot); // sleeve
+        c.rect(2.6, -0.4, 0.3, bodyBot + 0.4); // sleeve body
+      });
+    }, { center: { x: 1, y: Math.round(yS / 2) } });
+  },
+
+  // Solenoid / coil actuator, drawn like a relay coil.
+  solenoid: () => sym(twoPins(3), { x0: 0, y0: -0.45, x1: 3, y1: 0.45 }, (c) => S(c, (c) => {
+    L(c, 0, 0, 0.9, 0); c.rect(0.9, -0.4, 1.2, 0.8); L(c, 0.9, 0.4, 2.1, -0.4); L(c, 2.1, 0, 3, 0);
+  })),
+
+  buzzer: () => sym(twoPins(3), { x0: 0, y0: -0.9, x1: 3, y1: 0.1 }, (c) => S(c, (c) => {
+    L(c, 0, 0, 1.15, 0, 1.15, -0.2); L(c, 3, 0, 1.85, 0, 1.85, -0.2);
+    L(c, 0.85, -0.2, 2.15, -0.2);
+    c.moveTo(2.15, -0.2); c.arc(1.5, -0.2, 0.65, 0, PI, true);
+  })),
+
+  // Horn / speaker: both leads enter the driver from the left.
+  horn: () => sym([pin('1', 0, 0, '', 0.5, -0.45), pin('2', 0, 1, '', 0.5, 0.55)], { x0: 0, y0: -0.5, x1: 1.9, y1: 1.5 }, (c) => S(c, (c) => {
+    L(c, 0, 0, 1, 0); L(c, 0, 1, 1, 1);
+    c.rect(1, -0.1, 0.35, 1.2);
+    L(c, 1.35, -0.1, 1.85, -0.45, 1.85, 1.45, 1.35, 1.1);
+  }), { center: { x: 1, y: 0 } }),
+
+  // Alternator drawn as seen from the rear: case, pulley, and terminal studs placed around it.
+  // The case sits under the wires; the studs sit on top so wires end at them.
+  altrear: (p) => {
+    const layouts = {
+      3: [['BAT', 0, -2, 'BAT'], ['FLD1', -2, 1, 'FLD'], ['FLD2', 2, 1, 'FLD'], ['GND', 0, 2, 'GND']],
+      6: [['A+', 0, -2, 'A+'], ['FLD', -2, 1, 'FLD'], ['STA', 2, 1, 'STA'], ['GND', 0, 2, 'GND']],
+      9: [['B+', 0, -2, 'B+'], ['D+', -2, -1, 'D+'], ['DF', -2, 1, 'DF'], ['W', 2, 1, 'W'], ['D-', 0, 2, 'D−']],
+    }[p.type];
+    // labels sit inward from each stud, toward the pulley
+    const pins = layouts.map(([id, x, y, label]) => pin(id, x, y, label, x * 0.62, y * 0.62));
+    return sym(pins, { x0: -3, y0: -3, x1: 3, y1: 3 }, (c) => {
+      for (const p of pins) solid(c, (c) => O(c, p.x, p.y, 0.2));
+    }, {
+      center: { x: 0, y: 0 },
+      under: (c) => {
+        c.save(); c.fillStyle = COLORS.boxFill; F(c, (c) => O(c, 0, 0, 2.9)); c.restore();
+        c.save(); c.lineWidth *= 1.3; S(c, (c) => O(c, 0, 0, 2.9)); c.restore();
+        S(c, (c) => { O(c, 0, 0, 0.72); O(c, 0, 0, 0.5); O(c, 0, 0, 0.16); });
+      },
+    });
+  },
+
+  // Power sources: a circle on the line. Pin 1 (left / top when rotated) is positive.
+  source: (p) => {
+    const glyphs = {
+      dc: [{ x: 1.24, y: 0, s: '+', size: 0.6 }, { x: 1.76, y: 0, s: '−', size: 0.6 }],
+      gen: [{ x: 1.5, y: 0, s: 'G', size: 0.62 }],
+      alt: [{ x: 1.5, y: 0, dy: -0.12, s: 'G', size: 0.5 }, { x: 1.5, y: 0, dy: 0.24, s: '~', size: 0.5 }],
+    }[p.type];
+    return sym(twoPins(3), { x0: 0, y0: -0.65, x1: 3, y1: 0.65 }, (c) => {
+      S(c, (c) => {
+        L(c, 0, 0, 0.9, 0); O(c, 1.5, 0, 0.6); L(c, 2.1, 0, 3, 0);
+        if (p.type === 'ac') { c.moveTo(1.12, 0); c.quadraticCurveTo(1.31, -0.48, 1.5, 0); c.quadraticCurveTo(1.69, 0.48, 1.88, 0); }
+      });
+      if (p.type === 'current') arrowTo(c, 1.12, 0, 1.92, 0, 0.22);
+    }, { glyphs });
+  },
 
   ground: (p) => sym([pin('1', 0, 0, '', 0.5, -0.4)], { x0: -0.55, y0: 0, x1: 0.55, y1: 1.05 }, (c) => S(c, (c) => {
     L(c, 0, 0, 0, 0.6); L(c, -0.5, 0.6, 0.5, 0.6);
@@ -168,10 +353,16 @@ const BUILDERS = {
   node: () => sym([pin('1', 0, 0, '', 0.5, -0.5)], { x0: -0.25, y0: -0.25, x1: 0.25, y1: 0.25 },
     (c) => F(c, (c) => O(c, 0, 0, 0.16)), { center: { x: 0, y: 0 } }),
 
-  terminal: () => sym([pin('1', 0, 0, '', 0.55, -0.55)], { x0: -0.3, y0: -0.3, x1: 0.3, y1: 0.3 }, (c) => {
+  terminal: () => sym([pin('1', 0, 0, '', 0.55, -0.45)], { x0: -0.3, y0: -0.3, x1: 0.3, y1: 0.3 }, (c) => {
     c.save(); c.fillStyle = COLORS.paper; F(c, (c) => O(c, 0, 0, 0.2)); c.restore();
     S(c, (c) => O(c, 0, 0, 0.2));
   }, { center: { x: 0, y: 0 } }),
+
+  // Terminal strip and terminal block: a rectangle with its connection points inside, one pole per
+  // cell (cells two grid steps tall, split by horizontal lines), the pole number above its point(s).
+  // A strip has one point per pole; a block has two side by side, one for each wire.
+  tstrip: (p) => terminalRows(p.n || 2, [0]),
+  tblock: (p) => terminalRows(p.n || 2, [0, 1]), // a pole's two points side by side, no gap
 
   switch: (p) => {
     const t = p.t || 1, np = p.p || 1, pitch = t === 1 ? 2 : 3;
@@ -179,7 +370,7 @@ const BUILDERS = {
     for (let k = 0; k < np; k++) {
       const oy = k * pitch, s = np > 1 ? String(k + 1) : '';
       if (t === 1) {
-        pins.push(pin(`A${k}`, 0, oy, '', 0.5, oy - 0.55), pin(`B${k}`, 3, oy, '', 2.5, oy - 0.55));
+        pins.push(pin(`A${k}`, 0, oy, '', 0.5, oy - 0.45), pin(`B${k}`, 3, oy, '', 2.5, oy - 0.45));
         mids.push(oy - 0.32);
       } else {
         pins.push(pin(`C${k}`, 0, oy, 'C' + s, 0.45, oy - 0.5), pin(`NO${k}`, 3, oy - 1, 'NO' + s, 2.6, oy - 1.5), pin(`NC${k}`, 3, oy + 1, 'NC' + s, 2.6, oy + 0.5));
@@ -215,7 +406,7 @@ const BUILDERS = {
     const dt = (p.n || 5) === 5, cy = dt ? 3 : 2;
     const pins = dt
       ? [pin('30', 0, 0, '30', 0.45, -0.5), pin('87', 3, -1, '87', 2.6, -1.5), pin('87a', 3, 1, '87a', 2.6, 0.5)]
-      : [pin('30', 0, 0, '30', 0.5, -0.55), pin('87', 3, 0, '87', 2.5, -0.55)];
+      : [pin('30', 0, 0, '30', 0.5, -0.45), pin('87', 3, 0, '87', 2.5, -0.45)];
     pins.push(pin('86', 0, cy, '86', 0.45, cy - 0.5), pin('85', 3, cy, '85', 2.55, cy - 0.5));
     const mid = dt ? 0.48 : -0.32;
     return sym(pins, { x0: 0, y0: dt ? -1.2 : -0.75, x1: 3, y1: cy + 0.45 }, (c) => {
@@ -233,31 +424,44 @@ const BUILDERS = {
   },
 };
 
-export function buildSymbol(kind, params = {}) {
+function buildSymbol(kind, params = {}) {
   return BUILDERS[kind](params);
 }
 
 // The black box (LRU): sized automatically from its pins and their labels.
 // Local frame: box left edge at x=0, top at y=0. Pin rows sit at y = row + 1.
-export function buildBox(comp) {
+function buildBox(comp) {
   const pins = comp.pins || [];
-  const left = pins.filter((p) => p.side === 'L');
-  const right = pins.filter((p) => p.side === 'R');
+  const groups = comp.groups || [];
+  const lay = boxLayout({ ...comp, pins, groups });
+  const shown = pins.filter((p) => lay.rows.has(p.id));
+  const left = shown.filter((p) => p.side === 'L');
+  const right = shown.filter((p) => p.side === 'R');
+  const gname = (side) => lay.heads.filter((h) => h.side === side).map((h) => ({ label: groups.find((g) => g.id === h.group)?.name || '' }));
   const mw = (arr, key, font) => arr.reduce((m, p) => Math.max(m, measure(p[key] || '', font)), 0);
-  const LL = Math.max(1, Math.ceil((mw(left, 'label', FONTS.pin) + 10) / G));
-  const RL = Math.max(1, Math.ceil((mw(right, 'label', FONTS.pin) + 10) / G));
+  const LL = Math.max(1, Math.ceil((Math.max(mw(left, 'label', FONTS.pin), mw(gname('L'), 'label', FONTS.group)) + 10) / G));
+  const RL = Math.max(1, Math.ceil((Math.max(mw(right, 'label', FONTS.pin), mw(gname('R'), 'label', FONTS.group)) + 10) / G));
   const fl = mw(left, 'func', FONTS.func), fr = mw(right, 'func', FONTS.func);
   const inner = Math.max(4, Math.ceil((fl + fr + (fl && fr ? 24 : 0) + 16) / G));
-  const maxRow = pins.reduce((m, p) => Math.max(m, p.row), -1);
+  const maxRow = Math.max(-1, lay.used.L - 1, lay.used.R - 1);
   const H = Math.max(2, maxRow + 2);
-  const spins = pins.map((p) => {
-    const y = p.row + 1;
+  const spins = shown.map((p) => {
+    const y = lay.rows.get(p.id) + 1;
     return p.side === 'L'
-      ? { id: p.id, x: -LL, y, label: p.label || '', la: { x: -LL / 2, y: y - 0.4 }, side: 'L' }
-      : { id: p.id, x: inner + RL, y, label: p.label || '', la: { x: inner + RL / 2, y: y - 0.4 }, side: 'R' };
+      ? { id: p.id, x: -LL, y, label: p.label || '', la: { x: -LL / 2, y: y - 0.35 }, side: 'L' }
+      : { id: p.id, x: inner + RL, y, label: p.label || '', la: { x: inner + RL / 2, y: y - 0.35 }, side: 'R' };
   });
-  const texts = pins.map((p) => ({
-    pin: p.id, text: p.func || '', x: p.side === 'L' ? 0.35 : inner - 0.35, y: p.row + 1, align: p.side === 'L' ? 'left' : 'right',
+  const texts = shown.map((p) => ({
+    pin: p.id, text: p.func || '', x: p.side === 'L' ? 0.35 : inner - 0.35, y: lay.rows.get(p.id) + 1, align: p.side === 'L' ? 'left' : 'right',
+  }));
+  // a group: a solid outline from the box's edge out to the pin tips, its name on the top edge
+  const outlines = lay.heads.map((h) => {
+    const top = h.row + 1, bottom = h.last > h.row ? h.last + 1.5 : top + 0.5;
+    const [x0, x1] = h.side === 'L' ? [-LL, 0] : [inner, inner + RL];
+    return { group: h.group, side: h.side, x0, x1, top, bottom };
+  });
+  const groupLabels = outlines.map((o) => ({
+    group: o.group, side: o.side, text: groups.find((g) => g.id === o.group)?.name || '', x: (o.x0 + o.x1) / 2, y: o.top - 0.35,
   }));
   return {
     pins: spins,
@@ -265,11 +469,14 @@ export function buildBox(comp) {
     center: { x: 0, y: 0 },
     rotatable: false,
     texts,
+    groupLabels,
     labelAt: { x: inner / 2, y: 0 },
-    box: { LL, RL, inner, H, maxRow },
+    box: { LL, RL, inner, H, maxRow, lay, outlines },
     draw: (c) => {
       c.save(); c.fillStyle = COLORS.boxFill; F(c, (c) => c.rect(0, 0, inner, H)); c.restore();
       c.save(); c.lineWidth *= 1.3; S(c, (c) => c.rect(0, 0, inner, H)); c.restore();
+      // group outlines: clearly lighter than the leaders, so a pin never reads as part of the frame
+      c.save(); c.lineWidth *= 0.55; S(c, (c) => { for (const o of outlines) c.rect(o.x0, o.top, o.x1 - o.x0, o.bottom - o.top); }); c.restore();
       S(c, (c) => { for (const p of spins) { if (p.side === 'L') L(c, p.x, p.y, 0, p.y); else L(c, inner, p.y, p.x, p.y); } });
     },
   };

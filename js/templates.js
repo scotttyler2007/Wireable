@@ -1,0 +1,185 @@
+// Black box templates.
+//  - Repo templates: JSON files under resources/templates/, listed in resources/templates/index.json
+//    (regenerate it with `node tools/index-templates.mjs` after adding or changing a file).
+//  - My templates: the user's own, kept in this browser's storage. Added by importing a file or by
+//    saving a box as a template; each can be downloaded back out as a file.
+// A templated box is a black box created from a template: its pins are copied into the drawing,
+// and it remembers which template (and version) it came from. A plain box never becomes one.
+
+const TEMPLATE_FORMAT = 1;
+const TPL_DIR = 'resources/templates/';
+const MY_TPL_KEY = 'wireable.templates.v1';
+const slug = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+
+const tplState = { repo: [], repoStatus: 'loading', mine: [], cache: new Map() };
+
+// Check a template object and return a clean copy, or throw an Error saying what's wrong.
+function checkTemplate(t) {
+  if (!t || typeof t !== 'object' || t.wireable !== 'template') throw new Error('not a Wireable template (missing "wireable": "template")');
+  if ((t.format || 1) > TEMPLATE_FORMAT) throw new Error('made by a newer version of Wireable');
+  const name = String(t.name || '').trim();
+  if (!name) throw new Error('the template has no name');
+  if (!Array.isArray(t.pins)) throw new Error('the template has no "pins" list');
+  // optional connector groups, named; a pin names the group it belongs to
+  const groups = (Array.isArray(t.groups) ? t.groups : []).map((g) => ({ name: String(g?.name ?? g ?? '').trim(), hideUnused: !!g?.hideUnused })).filter((g) => g.name);
+  const pins = t.pins.map((p, i) => {
+    if (p?.side !== 'L' && p?.side !== 'R') throw new Error(`pin ${i + 1} needs "side": "L" or "R"`);
+    const out = { side: p.side, label: String(p.label ?? ''), func: String(p.func ?? '') };
+    const gname = p.group == null ? '' : String(p.group).trim();
+    if (gname) {
+      if (!groups.some((g) => g.name === gname)) groups.push({ name: gname, hideUnused: false });
+      out.group = gname;
+    }
+    return out;
+  });
+  const maker = String(t.maker || '').trim();
+  return {
+    wireable: 'template', format: TEMPLATE_FORMAT,
+    id: slug(t.id) || slug(`${maker} ${name}`),
+    name, maker,
+    model: String(t.model || ''),
+    partNumber: String(t.partNumber || ''),
+    version: String(t.version || '1.0'),
+    keywords: Array.isArray(t.keywords) ? t.keywords.map(String) : [],
+    label: String(t.label || name),
+    notes: String(t.notes || ''),
+    groups,
+    pins,
+  };
+}
+
+// ---------- My templates (browser storage) ----------
+function loadMine() {
+  try {
+    const list = JSON.parse(localStorage.getItem(MY_TPL_KEY) || '[]');
+    tplState.mine = (Array.isArray(list) ? list : []).flatMap((t) => { try { return [checkTemplate(t)]; } catch { return []; } });
+  } catch { tplState.mine = []; }
+}
+function storeMine() {
+  try { localStorage.setItem(MY_TPL_KEY, JSON.stringify(tplState.mine)); return true; } catch { return false; }
+}
+const findMine = (id) => tplState.mine.find((t) => t.id === id);
+// Add or replace a template in My templates. Asks before replacing one with the same name.
+function saveMine(t) {
+  const i = tplState.mine.findIndex((x) => x.id === t.id);
+  if (i >= 0 && !confirm(`"${t.name}" is already in My templates. Replace it?`)) return false;
+  if (i >= 0) tplState.mine[i] = t; else tplState.mine.push(t);
+  if (!storeMine()) { alert('Could not save: this browser\'s storage is full or blocked.'); return false; }
+  emit();
+  return true;
+}
+function deleteMine(id) {
+  const t = findMine(id);
+  if (!t || !confirm(`Remove "${t.name}" from My templates? Boxes already placed from it are not affected.`)) return;
+  tplState.mine = tplState.mine.filter((x) => x !== t);
+  storeMine();
+  emit();
+}
+const templateFileName = (t) => `${slug(t.maker ? `${t.maker} ${t.name}` : t.name) || 'template'}.json`;
+function downloadTemplate(t) { download(templateFileName(t), JSON.stringify(t, null, 2), 'application/json'); }
+
+// Import template files picked by the user; returns the names that were added.
+async function importTemplateFiles(files) {
+  const added = [], failed = [];
+  for (const f of files) {
+    try {
+      const t = checkTemplate(JSON.parse(await f.text()));
+      if (saveMine(t)) added.push(t.name);
+    } catch (err) { failed.push(`${f.name}: ${err.message}`); }
+  }
+  if (failed.length) alert(`Could not import:\n${failed.join('\n')}`);
+  return added;
+}
+
+// ---------- repo templates ----------
+async function loadRepoTemplates() {
+  try {
+    const r = await fetch(`${TPL_DIR}index.json`, { cache: 'no-cache' });
+    if (!r.ok) throw new Error(r.statusText);
+    const idx = await r.json();
+    tplState.repo = (idx.templates || []).filter((t) => t.path && t.name);
+    tplState.repoStatus = 'ok';
+  } catch {
+    tplState.repoStatus = 'unavailable';
+  }
+  emit();
+}
+
+// ---------- search ----------
+// Every template, repo and mine, as list entries: { id, name, maker, model, version, source, ... }.
+function templateEntries() {
+  const mine = tplState.mine.map((t) => ({ id: t.id, name: t.name, maker: t.maker, model: t.model, partNumber: t.partNumber, version: t.version, keywords: t.keywords, source: 'mine' }));
+  const repo = tplState.repo.map((t) => ({ ...t, id: t.id || slug(`${t.maker} ${t.name}`), source: 'repo' }));
+  return [...mine, ...repo];
+}
+function searchTemplates(q) {
+  const words = q.toLowerCase().split(/\s+/).filter(Boolean);
+  return templateEntries()
+    .filter((e) => {
+      const hay = [e.name, e.maker, e.model, e.partNumber, ...(e.keywords || [])].join(' ').toLowerCase();
+      return words.every((w) => hay.includes(w));
+    })
+    .sort((a, b) => (a.maker || '').localeCompare(b.maker || '') || a.name.localeCompare(b.name) || (a.source === 'mine' ? -1 : 1));
+}
+async function getTemplate(entry) {
+  if (entry.source === 'mine') return findMine(entry.id);
+  if (tplState.cache.has(entry.path)) return tplState.cache.get(entry.path);
+  const r = await fetch(TPL_DIR + entry.path, { cache: 'no-cache' });
+  if (!r.ok) throw new Error(`${entry.path}: ${r.statusText}`);
+  const t = checkTemplate(await r.json());
+  tplState.cache.set(entry.path, t);
+  return t;
+}
+
+// ---------- boxes from templates, templates from boxes ----------
+// The template's groups and pins as a box's, packed in order on each side.
+function templateBox(t) {
+  const groups = (t.groups || []).map((g, i) => ({ id: `tg${i + 1}`, name: g.name, hideUnused: !!g.hideUnused }));
+  const gid = new Map(groups.map((g) => [g.name, g.id]));
+  const rows = { L: 0, R: 0 };
+  const pins = t.pins.map((p, i) => {
+    const pin = { id: `t${i + 1}`, side: p.side, row: rows[p.side]++, label: p.label, func: p.func };
+    if (p.group && gid.has(p.group)) pin.group = gid.get(p.group);
+    return pin;
+  });
+  const box = { pins, groups };
+  packBox(box);
+  return box;
+}
+function boxFromTemplate(t, source, x, y) {
+  const { pins, groups } = templateBox(t);
+  return addComp('B', x, y, {
+    label: t.label,
+    pins, groups,
+    template: { id: t.id, name: t.name, maker: t.maker, version: t.version, source },
+  });
+}
+function templateFromBox(c, meta) {
+  const gname = (id) => boxGroup(c, id)?.name;
+  const pins = ['L', 'R'].flatMap((side) => sidePins(c, side).map((p) => {
+    const out = { side, label: p.label || '', func: p.func || '' };
+    if (p.group && gname(p.group)) out.group = gname(p.group);
+    return out;
+  }));
+  const groups = (c.groups || []).map((g) => ({ name: g.name, hideUnused: !!g.hideUnused }));
+  return checkTemplate({ wireable: 'template', ...meta, label: c.label || meta.name, groups, pins });
+}
+
+// Pick up a template for placing: the next click on the canvas places a templated box.
+async function startTemplatePlace(entry) {
+  let t;
+  try { t = await getTemplate(entry); } catch (err) { alert(`Could not load the template: ${err.message}`); return; }
+  if (!t) return;
+  closeEditor();
+  state.wire = null; state.cableDraft = null;
+  state.tool = 'place';
+  const { pins, groups } = templateBox(t);
+  Object.assign(state.place, { seq: 'B', committed: false, rot: 0, mir: false, template: { ...t, source: entry.source, boxPins: pins, boxGroups: groups } });
+  selectOnly(null);
+  emit(); invalidate(); updateCursor();
+}
+
+function initTemplates() {
+  loadMine();
+  loadRepoTemplates();
+}

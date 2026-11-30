@@ -1,16 +1,15 @@
 // A small starter diagram shown on first launch (when there is no autosave).
-import { state, newDoc, addComp, addWire, reindex } from './model.js';
 
-export function buildExample() {
+function buildExample() {
   state.doc = newDoc();
   reindex();
   const C = (seq, x, y, extra) => addComp(seq, x, y, extra);
   const W = (a, ap, b, bp, pts = [], extra = {}) => addWire({ c: a.id, p: ap }, { c: b.id, p: bp }, pts.map(([x, y]) => ({ x, y })), extra);
 
   // --- a simple relay-switched lamp circuit: power on top, ground on the bottom ---
-  const bat = C('P2', 4, 8, { rot: 1, label: 'BAT 12V' });
+  const bat = C('PB2', 4, 8, { rot: 1, label: 'BAT 12V' });
   const g1 = C('G', 4, 11);
-  const cb = C('FB', 8, 3, { label: 'CB1 5A' });
+  const cb = C('CB', 8, 3, { label: 'CB1 5A' });
   const n1 = C('N', 11, 3, { auto: true });
   const sw = C('S', 14, 3, { label: 'SW1' });
   const k1 = C('K', 21, 7, { label: 'K1' });
@@ -30,7 +29,7 @@ export function buildExample() {
 
   // --- two black boxes (LRUs) wired point to point ---
   const bus = C('T', -4, 17, { label: '28V BUS' });
-  const cb2 = C('FBP', 0, 17, { label: 'CB2 3A' });
+  const cb2 = C('CP', 0, 17, { label: 'CB2 3A' });
   const gtn = C('B', 8, 16, {
     label: 'NAV/COM #1',
     pins: [
@@ -38,7 +37,7 @@ export function buildExample() {
       { id: 'a2', side: 'L', row: 1, label: 'P1001-2', func: 'PWR GND' },
       { id: 'a3', side: 'R', row: 0, label: 'P1001-21', func: 'COM AUDIO HI' },
       { id: 'a4', side: 'R', row: 1, label: 'P1001-22', func: 'COM AUDIO LO' },
-      { id: 'a5', side: 'R', row: 3, label: 'P1001-45', func: 'MIC KEY' },
+      { id: 'a5', side: 'R', row: 2, label: 'P1001-45', func: 'MIC KEY' },
     ],
   });
   const gma = C('B', 30, 16, {
@@ -46,7 +45,7 @@ export function buildExample() {
     pins: [
       { id: 'b1', side: 'L', row: 0, label: 'J2-7', func: 'COM1 AUDIO HI' },
       { id: 'b2', side: 'L', row: 1, label: 'J2-8', func: 'COM1 AUDIO LO' },
-      { id: 'b3', side: 'L', row: 3, label: 'J2-30', func: 'COM1 PTT' },
+      { id: 'b3', side: 'L', row: 2, label: 'J2-30', func: 'COM1 PTT' },
     ],
   });
   const g4 = C('G', 3, 20);
