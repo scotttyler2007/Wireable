@@ -53,6 +53,19 @@
       <div id="help-body"></div>
     </div>
   </div>
-  <script type="module" src="js/main.js"></script>
+  <!--
+    Plain classic scripts sharing one global scope, loaded in dependency order.
+    No build step: the app is meant to be used from GitHub Pages (any static host works).
+    Opened straight from disk it still runs, but can't load the repo's templates.
+  -->
+  <script src="js/symbols.js"></script>
+  <script src="js/catalog.js"></script>
+  <script src="js/model.js"></script>
+  <script src="js/render.js"></script>
+  <script src="js/interact.js"></script>
+  <script src="js/templates.js"></script>
+  <script src="js/example.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/main.js"></script>
 </body>
 </html>

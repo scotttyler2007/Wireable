@@ -10,18 +10,24 @@ def('R', 'resistor', {}, 'Resistor', 'Resistor');
 def('RV', 'resistor', { variable: true }, 'Variable resistor', 'Variable');
 def('RP', 'pot', {}, 'Potentiometer', 'Potentiometer');
 
-def('C', 'cap', {}, 'Capacitor', 'Capacitor');
-def('CP', 'cap', { polar: true }, 'Polarized capacitor', 'Polarized');
+// F for farad: C is taken by circuit protection.
+def('F', 'cap', {}, 'Capacitor', 'Capacitor');
+def('FP', 'cap', { polar: true }, 'Polarized capacitor', 'Polarized');
 
 def('L', 'inductor', {}, 'Inductor / coil', 'Inductor');
+def('LS', 'solenoid', {}, 'Solenoid', 'Solenoid');
 
 def('D', 'diode', {}, 'Diode', 'Diode');
 def('DL', 'diode', { led: true }, 'LED', 'LED');
 def('DZ', 'diode', { zener: true }, 'Zener diode', 'Zener');
+def('DS', 'diode', { schottky: true }, 'Schottky diode', 'Schottky');
 
-def('F', 'fuse', {}, 'Fuse', 'Fuse');
-def('FB', 'breaker', {}, 'Circuit breaker', 'Breaker');
-def('FBP', 'breaker', { pull: true }, 'Pull-type circuit breaker', 'Pullable');
+// C = circuit protection
+def('C', 'fuse', {}, 'Fuse', 'Protection');
+def('CB', 'breaker', {}, 'Circuit breaker', 'Breaker');
+def('CP', 'breaker', { pull: true }, 'Pull-type circuit breaker', 'Pullable breaker');
+def('CL', 'fuselink', {}, 'Fusible link', 'Fusible link');
+def('CI', 'limiter', {}, 'Current limiter', 'Current limiter');
 
 const poleName = (p) => (p === 1 ? 'SP' : p === 2 ? 'DP' : `${p}P`);
 def('S', 'switch', { t: 1, p: 1 }, 'SPST switch', 'Switch');
@@ -32,12 +38,31 @@ for (const t of [1, 2]) {
     def(`S${t}${p}`, 'switch', { t, p }, `${poleName(p)}${t === 1 ? 'ST' : 'DT'} switch`, `${p} pole${p > 1 ? 's' : ''}`, p > 1);
   }
 }
+// Rotary: SR, then the position count (2–9), then the layer count (1–4).
+const rotaryName = (n, l) => `Rotary switch, ${n} positions${l > 1 ? `, ${l} layers` : ''}`;
+def('SR', 'rotary', { n: 4, layers: 1 }, rotaryName(4, 1), 'Rotary');
+for (let n = 2; n <= 9; n++) {
+  def(`SR${n}`, 'rotary', { n, layers: 1 }, rotaryName(n, 1), `${n} positions`, n === 2);
+  for (let l = 1; l <= 4; l++) def(`SR${n}${l}`, 'rotary', { n, layers: l }, rotaryName(n, l), `${l} layer${l > 1 ? 's' : ''}`, n === 2 && l === 2);
+}
+Object.assign(SEQS.get('SR2'), { helpKeys: ['S', 'R', '2–9'], helpName: 'Rotary switch, 2–9 positions' });
+Object.assign(SEQS.get('SR22'), { helpKeys: ['S', 'R', 'n', '1–4'], helpName: 'Rotary switch, 1–4 layers' });
 def('SM', 'push', {}, 'Push button, normally open', 'Momentary');
 def('SMC', 'push', { nc: true }, 'Push button, normally closed', 'Norm. closed');
 
-def('P', 'battery', { n: 1 }, 'Battery, 1 cell', 'Battery');
-for (let n = 1; n <= 9; n++) def(`P${n}`, 'battery', { n }, `Battery, ${n} cell${n > 1 ? 's' : ''}`, `${n} cell${n > 1 ? 's' : ''}`, n === 2);
-Object.assign(SEQS.get('P2'), { helpKeys: ['P', '2–9'], helpName: 'Battery, 2–9 cells' });
+// P = power sources
+def('P', 'source', { type: 'dc' }, 'DC power source', 'Power');
+def('PA', 'source', { type: 'ac' }, 'AC power source', 'AC source');
+def('PB', 'battery', { n: 1 }, 'Battery, 1 cell', 'Battery');
+for (let n = 1; n <= 9; n++) def(`PB${n}`, 'battery', { n }, `Battery, ${n} cell${n > 1 ? 's' : ''}`, `${n} cell${n > 1 ? 's' : ''}`, n === 2);
+Object.assign(SEQS.get('PB2'), { helpKeys: ['P', 'B', '2–9'], helpName: 'Battery, 2–9 cells' });
+def('PG', 'source', { type: 'gen' }, 'Generator', 'Generator');
+def('PGA', 'source', { type: 'alt' }, 'Alternator (schematic)', 'Alternator');
+// Rear-view alternators: terminal studs laid out around the case.
+def('PG3', 'altrear', { type: 3 }, 'Alternator, 3-wire (Chrysler style)', '3-wire');
+def('PG6', 'altrear', { type: 6 }, 'Alternator, 6-diode', '6-diode');
+def('PG9', 'altrear', { type: 9 }, 'Alternator, 9-diode', '9-diode');
+def('PI', 'source', { type: 'current' }, 'Current source', 'Current source');
 
 def('K', 'relay', { n: 5 }, 'Relay, 5-pin SPDT', 'Relay');
 def('K5', 'relay', { n: 5 }, 'Relay, 5-pin SPDT', '5-pin', false);
@@ -47,15 +72,34 @@ def('G', 'ground', {}, 'Ground', 'Ground');
 def('GC', 'ground', { chassis: true }, 'Chassis ground', 'Chassis');
 
 def('H', 'lamp', {}, 'Lamp', 'Lamp');
+def('HB', 'buzzer', {}, 'Buzzer', 'Buzzer');
+def('HS', 'horn', {}, 'Horn / speaker', 'Horn');
+// A = audio jacks; the digit is the conductor count.
+def('A', 'jack', { n: 3 }, 'Audio jack, TRS', 'Audio');
+def('A2', 'jack', { n: 2 }, 'Audio jack, mono (TS)', 'Mono TS');
+def('A3', 'jack', { n: 3 }, 'Audio jack, TRS', 'TRS', false);
+def('A4', 'jack', { n: 4 }, 'Audio jack, TRRS', 'TRRS');
 def('M', 'motor', {}, 'Motor', 'Motor');
-def('N', 'node', {}, 'Junction point', 'Junction');
+def('MB', 'motor', { brushed: true }, 'Brushed DC motor', 'Brushed');
+// Splices aren't placed by hand: wiring onto a wire makes one. 'N' stays defined because every
+// splice and loose wire end is stored as one.
+def('N', 'node', {}, 'Splice', 'Splice', false);
+const NOT_PLACEABLE = new Set(['N']);
+// T = terminal: a labelled anchor for a wire leaving the drawing (a bus, stud or external
+// reference). A digit makes a terminal strip with that many poles.
 def('T', 'terminal', {}, 'Terminal', 'Terminal');
+for (let n = 2; n <= 9; n++) def(`T${n}`, 'tstrip', { n }, `Terminal strip, ${n} poles`, `${n} poles`, n === 2);
+// TB = terminal block: two connection points per pole (a wire in, a wire out); a digit sets the poles
+def('TB', 'tblock', { n: 2 }, 'Terminal block, 2 poles', 'Block');
+for (let n = 2; n <= 9; n++) def(`TB${n}`, 'tblock', { n }, `Terminal block, ${n} poles`, `${n} poles`, n === 2);
+Object.assign(SEQS.get('T2'), { helpKeys: ['T', '2–9'], helpName: 'Terminal strip, 2–9 poles' });
+Object.assign(SEQS.get('TB2'), { helpKeys: ['T', 'B', '2–9'], helpName: 'Terminal block, 2–9 poles' });
 def('B', 'box', {}, 'Black box (LRU)', 'Black box');
 
-export const resolveSeq = (seq) => SEQS.get(seq) || null;
+const resolveSeq = (seq) => SEQS.get(seq) || null;
 
 // Keys that would extend the current sequence, for the HUD.
-export function nextOptions(seq) {
+function nextOptions(seq) {
   const out = [];
   for (const [k, v] of SEQS) {
     if (k.length === seq.length + 1 && k.startsWith(seq)) out.push({ key: k.slice(-1), hint: v.hint });
@@ -63,21 +107,25 @@ export function nextOptions(seq) {
   return out;
 }
 
-export const FAMILY_LIST = [
-  { key: 'R', title: 'Resistor' },
-  { key: 'C', title: 'Capacitor' },
-  { key: 'L', title: 'Inductor' },
-  { key: 'D', title: 'Diode' },
-  { key: 'F', title: 'Fuse / breaker' },
-  { key: 'S', title: 'Switch' },
-  { key: 'P', title: 'Battery' },
-  { key: 'K', title: 'Relay' },
-  { key: 'H', title: 'Lamp' },
-  { key: 'M', title: 'Motor' },
-  { key: 'G', title: 'Ground' },
+// Families grouped for the toolbar and the idle hotkey bar. `name` is the short caption under the key.
+const FAMILY_GROUPS = [
+  [{ key: 'P', name: 'Power', title: 'Power sources' }, { key: 'C', name: 'Protection', title: 'Circuit protection' }, { key: 'G', name: 'Ground', title: 'Ground' }],
+  [{ key: 'S', name: 'Switch', title: 'Switches' }, { key: 'K', name: 'Relay', title: 'Relays' }],
+  [{ key: 'H', name: 'Lamp', title: 'Lamps & signals' }, { key: 'A', name: 'Audio', title: 'Audio jacks' }, { key: 'M', name: 'Motor', title: 'Motors' }],
+  [{ key: 'R', name: 'Resistor', title: 'Resistors' }, { key: 'F', name: 'Capacitor', title: 'Capacitors' }, { key: 'L', name: 'Inductor', title: 'Inductor / solenoid' }, { key: 'D', name: 'Diode', title: 'Diodes' }],
+  [{ key: 'B', name: 'Black box', title: 'Black box (LRU)' }, { key: 'T', name: 'Terminal', title: 'Terminal (digit: terminal strip)' }],
 ];
 
-export function helpEntries() {
+// Documents saved before the key remap (version 1) used other sequences.
+const V1_SEQS = { F: 'C', FB: 'CB', FBP: 'CP', C: 'F', CP: 'FP', P: 'PB' };
+function migrateSeq(seq, version) {
+  if (version >= 2) return seq;
+  if (V1_SEQS[seq]) return V1_SEQS[seq];
+  if (/^P\d$/.test(seq)) return `PB${seq.slice(1)}`;
+  return seq;
+}
+
+function helpEntries() {
   const groups = new Map();
   for (const v of SEQS.values()) {
     if (!v.doc) continue;
