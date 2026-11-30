@@ -1,0 +1,25 @@
+{
+ "format": 1,
+ "demos": [
+  {
+   "file": "parts-showcase.wireable.json",
+   "title": "Parts showcase",
+   "description": "Every part, labelled with the keys that place it."
+  },
+  {
+   "file": "wiring-features.wireable.json",
+   "title": "Wiring features",
+   "description": "Wire colors and labels, a splice, parts attached pin to pin, a terminal block, cables, a shield and loose ends."
+  },
+  {
+   "file": "automotive-starting-charging-lights.wireable.json",
+   "title": "Automotive: starting, charging & lights",
+   "description": "Battery, starter relay, ignition switch, 3-wire alternator and regulator, headlights and horn."
+  },
+  {
+   "file": "avionics-com-audio-headsets.wireable.json",
+   "title": "Avionics: COM radio, audio panel & headsets",
+   "description": "A 28V avionics bus, connector groups, shielded audio and mic cables, and headset jacks."
+  }
+ ]
+}

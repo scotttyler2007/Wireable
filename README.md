@@ -8,6 +8,8 @@ Instead of hunting through a parts list, you type a component's key. Keep typing
 
 Use it from this repository's GitHub Pages site. (Opening `index.html` straight from disk still works for drawing, but can't load the repo's templates.)
 
+New here? Open **Demos** in the top bar: a parts showcase with every symbol and its keys, a tour of the wiring features, an automotive starting/charging/lights circuit, and an avionics COM radio and audio panel with shielded cables.
+
 Your work autosaves in the browser. **Save** downloads a `.wireable.json` file, which you can **Open** again later. **Export PNG** saves an image.
 
 ## Keys
@@ -105,7 +107,7 @@ The scripts are plain classic scripts with no modules and no bundler. `index.htm
 8. `js/ui.js`: top bar, toolbar, hotkey bar, inspector, template search panel, help.
 9. `js/main.js`: entry point.
 
-`resources/templates/` holds the repo's templates; `tools/index-templates.mjs` rebuilds their index (`node tools/index-templates.mjs`).
+`resources/demos/` holds the demo drawings (listed in its `index.json`); `resources/templates/` holds the repo's templates; `tools/index-templates.mjs` rebuilds their index (`node tools/index-templates.mjs`).
 
 ## License
 

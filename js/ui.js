@@ -528,12 +528,63 @@ const actions = {
   help() { const h = $('#help'); h.hidden = !h.hidden; },
   templates() { openTemplatePanel(); },
 };
+// ---------- demos ----------
+// Example drawings in resources/demos (listed in its index.json), opened from the top bar's Demos menu.
+const DEMO_DIR = 'resources/demos/';
+let demoList = null;
+async function loadDemoList() {
+  if (demoList) return demoList;
+  try {
+    const r = await fetch(`${DEMO_DIR}index.json`, { cache: 'no-cache' });
+    demoList = r.ok ? (await r.json()).demos || [] : [];
+  } catch { demoList = []; }
+  return demoList;
+}
+async function openDemo(d) {
+  if (state.doc.comps.length && state.dirty && !confirm(`Open the "${d.title}" demo? Unsaved changes to the current drawing will be lost.`)) return;
+  try {
+    const r = await fetch(DEMO_DIR + d.file, { cache: 'no-cache' });
+    if (!r.ok) throw new Error(r.statusText);
+    closeEditor();
+    loadDoc(await r.json(), d.title);
+    fitView();
+  } catch (err) {
+    alert(`Could not open the demo: ${err.message}`);
+  }
+}
+function bindDemos() {
+  const btn = $('#btn-demos');
+  document.body.insertAdjacentHTML('beforeend', '<div id="demo-menu" hidden></div>');
+  const menu = $('#demo-menu');
+  const close = () => { menu.hidden = true; };
+  btn.onclick = async (e) => {
+    e.stopPropagation();
+    if (!menu.hidden) { close(); return; }
+    const list = await loadDemoList();
+    menu.innerHTML = list.length
+      ? list.map((d, i) => `<button data-demo="${i}"><b>${esc(d.title)}</b><span>${esc(d.description || '')}</span></button>`).join('')
+      : '<p class="muted">Demos load when the app is served (e.g. from GitHub Pages).</p>';
+    const r = btn.getBoundingClientRect();
+    menu.style.left = `${r.left}px`; menu.style.top = `${r.bottom + 6}px`;
+    menu.hidden = false;
+  };
+  menu.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-demo]');
+    if (!b) return;
+    close();
+    openDemo(demoList[Number(b.dataset.demo)]);
+  });
+  document.addEventListener('pointerdown', (e) => { if (!menu.hidden && !menu.contains(e.target) && e.target !== btn) close(); }, true);
+  window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !menu.hidden) { e.stopImmediatePropagation(); close(); } }, true);
+}
+
 function bindTopbar() {
   state.actions = actions;
   $('#btn-new').onclick = actions.new;
   $('#btn-open').onclick = actions.open;
   $('#btn-save').onclick = actions.save;
   $('#btn-export').onclick = actions.exportPng;
+  bindDemos();
   $('#btn-undo').onclick = () => { undo(); state.canvas.focus(); };
   $('#btn-redo').onclick = () => { redo(); state.canvas.focus(); };
   $('#btn-zoom-out').onclick = () => zoomCenter(1 / 1.25);
