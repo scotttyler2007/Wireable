@@ -41,7 +41,7 @@ function compLabels(comp) {
   }
   // The part's own label: on the side chosen in the inspector (labelPos N/E/S/W), or by default
   // above it, or beside it for a vertical part (its wires leave from the top).
-  const text = comp.label || '';
+  const text = compText(comp);
   const w = text ? measure(text, FONTS.comp) : 24;
   const pos = labelSide(comp);
   const b = worldBounds(comp);
@@ -112,9 +112,10 @@ function wireLabelLayout(wire) {
   const px = a.x + (b.x - a.x) * t, py = a.y + (b.y - a.y) * t;
   // Placed by the letters actually drawn, so the text's near edge keeps the same gap from the wire
   // on either side (and centred really is centred), whatever the letters are.
-  const ink = measureInk(wire.label, FONTS.wire), half = (ink.asc + ink.desc) / 2;
+  const text = wireText(wire);
+  const ink = measureInk(text, FONTS.wire), half = (ink.asc + ink.desc) / 2;
   const off = side ? side * (WIRE_LABEL_CLEAR + half) : 0;
-  const w = wire.label ? measure(wire.label, FONTS.wire) : 24;
+  const w = text ? measure(text, FONTS.wire) : 24;
   // `base`: where the baseline goes, in the label's own frame, to centre the letters on (x, y)
   return { x: px * G + nx * off, y: py * G + ny * off, angle: ang, w, h: Math.max(LINE_H.wire, ink.asc + ink.desc + 4), seg: i, base: (ink.asc - ink.desc) / 2 };
 }
@@ -127,9 +128,13 @@ function cableLabelLayout(cb) {
   const t = cb.labelT ?? 0.5;
   const f = labelFrame(a, b);
   const mx = (a.x + (b.x - a.x) * t) * G, my = (a.y + (b.y - a.y) * t) * G;
-  const off = cableRadius(cb) * G + 6;
-  const w = cb.label ? measure(cb.label, FONTS.wire) : 24;
-  return { x: mx + f.nx * off, y: my + f.ny * off, angle: f.ang, w, h: LINE_H.wire };
+  // like a wire's label: on its usual side (1), the other side (-1) or centred on the band (0),
+  // and turned over if asked
+  const side = cb.labelSide === -1 ? -1 : cb.labelSide === 0 ? 0 : 1;
+  const off = side * (cableRadius(cb) * G + 6);
+  const text = cableText(cb);
+  const w = text ? measure(text, FONTS.wire) : 24;
+  return { x: mx + f.nx * off, y: my + f.ny * off, angle: f.ang + (cb.labelFlip ? Math.PI : 0), w, h: LINE_H.wire };
 }
 
 // Shield: a dotted capsule around the route, a constant SHIELD_R from it. Its ends and the outside
@@ -243,18 +248,86 @@ function trimToRim(pts) {
 }
 const shieldEndRef = (ref) => typeof ref.p === 'string' && ref.p.startsWith('shield:') && getCable(ref.c)?.shield;
 // A wire as drawn: trimmed to the rim at any shield end, plus the contact dot(s) where it meets a shield.
+// `hidden` is the index (in pts) of the stretch inside a cable's band, or -1.
 function drawnPath(w) {
   let pts = wirePath(w);
   const contacts = [];
-  if (pts.length < 2) return { pts, contacts };
-  for (const [ref, atEnd] of [[w.a, false], [w.b, true]]) {
-    if (!shieldEndRef(ref)) continue;
-    if (atEnd) pts.reverse();
-    pts = trimToRim(pts);
-    contacts.push({ p: pts[0], cb: getCable(ref.c), wire: w });
-    if (atEnd) pts.reverse();
+  let hidden = hiddenSeg(w);
+  if (pts.length < 2) return { pts, contacts, hidden };
+  const dr = drainArcs(w);
+  if (dr.a) {
+    pts = [...dr.a, ...pts.slice(1)];
+    if (hidden >= 0) hidden += dr.a.length - 1;
+    contacts.push({ p: dr.a[0], cb: getCable(w.cable), wire: w });
   }
-  return { pts, contacts };
+  if (dr.b) {
+    pts = [...pts.slice(0, -1), ...[...dr.b].reverse()];
+    contacts.push({ p: dr.b[0], cb: getCable(w.cable), wire: w });
+  }
+  for (const [ref, atEnd] of [[w.a, false], [w.b, true]]) {
+    if (!shieldEndRef(ref) || (atEnd ? dr.b : dr.a)) continue;
+    if (atEnd) pts.reverse();
+    const n = pts.length;
+    pts = trimToRim(pts);
+    if (atEnd) pts.reverse();
+    else if (hidden >= 0) hidden = Math.max(-1, hidden - (n - pts.length));
+    contacts.push({ p: atEnd ? pts[pts.length - 1] : pts[0], cb: getCable(ref.c), wire: w });
+  }
+  return { pts, contacts, hidden };
+}
+
+// A cable's conductor wired to that same cable's shield, at the same end and with no bends on that
+// lead (a drain wire), is drawn as a shepherd's hook: a straight shaft out of the band's end, past
+// the tip of the shield's round end, then a circular hook that leaves the shaft tangent to it,
+// curls up and over, and comes down onto the shield. Several at one end nest: every hook starts at
+// the same point on the shaft, each a size bigger, so they never cross. "Up" is the side of the
+// cable towards the top of the page (the left of a vertical cable). Returns the hook as points from
+// where it lands on the shield back to the band's end.
+const DRAIN_SHAFT = 0.6, DRAIN_R0 = 0.48, DRAIN_STEP = 0.18;
+function drainArc(cb, end, k) {
+  const P = cableSpine(cb);
+  if (P.length < 2) return null;
+  const E = end === 'A' ? P[0] : P[P.length - 1], Q = end === 'A' ? P[1] : P[P.length - 2];
+  let dx = E.x - Q.x, dy = E.y - Q.y;
+  const l = Math.hypot(dx, dy) || 1; dx /= l; dy /= l;
+  let nx = dy, ny = -dx;
+  if (ny > 1e-6 || (Math.abs(ny) <= 1e-6 && nx > 0)) { nx = -nx; ny = -ny; }
+  // in the hook's own frame: origin at the band's end, x out along the cable, y up
+  const R = SHIELD_R, s = DRAIN_SHAFT, rho = DRAIN_R0 + DRAIN_STEP * k;
+  const at = (t) => ({ x: s + rho * Math.cos(t), y: rho + rho * Math.sin(t) }); // t = -90°: on the shaft
+  // inside the shield's capsule: its round end, or under its straight top edge behind that
+  const inside = (p) => (p.x >= 0 ? p.x * p.x + p.y * p.y <= R * R : p.y <= R);
+  // follow the hook over the top until it first comes down into the shield, then pin that point down
+  const t0 = -Math.PI / 2, step = Math.PI / 90;
+  let hi = null;
+  for (let t = Math.PI / 2; t <= 1.5 * Math.PI; t += step) if (inside(at(t))) { hi = t; break; }
+  if (hi == null) hi = 1.5 * Math.PI;
+  else {
+    let lo = hi - step;
+    for (let i = 0; i < 20; i++) { const m = (lo + hi) / 2; if (inside(at(m))) hi = m; else lo = m; }
+  }
+  const world = (p) => ({ x: E.x + dx * p.x + nx * p.y, y: E.y + dy * p.x + ny * p.y });
+  const N = Math.max(12, Math.ceil((hi - t0) / (Math.PI / 24))), out = [];
+  for (let i = N; i >= 0; i--) out.push(world(at(t0 + ((hi - t0) * i) / N)));
+  out.push({ x: E.x, y: E.y }); // the shaft, straight back into the band's end
+  return out;
+}
+const drainsAt = (w, end) => {
+  const cb = w.cable != null && getCable(w.cable), ref = end === 'A' ? w.a : w.b;
+  if (!cb || !cb.shield || isSolo(cb) || ref.c !== cb.id || ref.p !== `shield:${end}`) return false;
+  const mid = legSplit(w);
+  return end === 'A' ? mid === 0 : mid === w.pts.length;
+};
+function drainArcs(w) {
+  const out = { a: null, b: null };
+  if (w.cable == null) return out;
+  const cb = getCable(w.cable);
+  for (const end of ['A', 'B']) {
+    if (!drainsAt(w, end)) continue;
+    const k = cableMembers(cb).filter((m) => drainsAt(m, end)).indexOf(w);
+    out[end === 'A' ? 'a' : 'b'] = drainArc(cb, end, k);
+  }
+  return out;
 }
 
 function haloText(ctx, text, x, y, font, align, color, baseline = 'middle', halo = 4) {
@@ -280,18 +353,19 @@ function drawWire(ctx, wire, pts) {
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
   const col = colorHex(wire.color);
+  const W = wireWidths(wire); // three widths, by gauge class
   tracePath(ctx, pts);
   if (!col) {
-    ctx.strokeStyle = COLORS.ink; ctx.lineWidth = 2; ctx.stroke();
+    ctx.strokeStyle = COLORS.ink; ctx.lineWidth = W.plain; ctx.stroke();
     return;
   }
-  ctx.strokeStyle = '#2b2f33'; ctx.lineWidth = 4.4; ctx.stroke();
-  ctx.strokeStyle = col; ctx.lineWidth = 2.6; ctx.stroke();
+  ctx.strokeStyle = '#2b2f33'; ctx.lineWidth = W.casing; ctx.stroke();
+  ctx.strokeStyle = col; ctx.lineWidth = W.fill; ctx.stroke();
   const tr = colorHex(wire.tracer);
   if (tr) {
     ctx.save();
     ctx.setLineDash([6, 6]); ctx.lineCap = 'butt';
-    ctx.strokeStyle = tr; ctx.lineWidth = 2.6; ctx.stroke();
+    ctx.strokeStyle = tr; ctx.lineWidth = W.fill; ctx.stroke();
     ctx.restore();
   }
 }
@@ -301,12 +375,12 @@ function drawWire(ctx, wire, pts) {
 function drawBundle(ctx, cb, highlight) {
   const P = cableSpine(cb);
   if (P.length < 2 || cableMembers(cb).length < 2) return;
-  const W = CABLE_W * G;
+  const W = cableWidth(cb) * G;
   tracePath(ctx, P);
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   if (highlight) { ctx.strokeStyle = highlight; ctx.lineWidth = W + 8; ctx.stroke(); }
   ctx.strokeStyle = '#2b2f33'; ctx.lineWidth = W; ctx.stroke();
-  ctx.strokeStyle = colorHex(cb.color || 'WHT') || '#ffffff'; ctx.lineWidth = W - 3.2; ctx.stroke();
+  ctx.strokeStyle = colorHex(cb.color || 'WHT') || '#ffffff'; ctx.lineWidth = W - 3.2 * W / (CABLE_W_MED * G); ctx.stroke();
 }
 // A cable conductor is drawn as its two leads; the stretch inside the bundle is hidden.
 function wireRuns(w, pts) {
@@ -374,9 +448,10 @@ function drawScene(ctx, opts = {}) {
     const dp = drawnPath(w), pts = dp.pts;
     contacts.push(...dp.contacts);
     if (pts.length < 2) continue;
+    const runs = dp.hidden < 0 ? [pts] : [pts.slice(0, dp.hidden + 1), pts.slice(dp.hidden + 1)];
     const selected = !exp && sel.has(`w${w.id}`);
     const hovered = hov && (hov.t === 'wire' || hov.t === 'wlabel') && hov.wire === w;
-    for (const run of wireRuns(w, pts)) {
+    for (const run of runs) {
       if (run.length < 2) continue;
       if (selected || hovered) {
         tracePath(ctx, run);
@@ -443,6 +518,7 @@ function drawScene(ctx, opts = {}) {
     if (isPointish(c)) continue;
     const sym = symbolFor(c);
     for (const p of sym.pins) {
+      if (p.blank) continue; // a blank box pin is a space, not a connection point
       const w = xf(c, sym, p.x, p.y);
       const joined = (spots.get(spotKey(w)) || []).some((o) => o.c !== c);
       const on = joined || counts.has(`${c.id}:${p.id}`);
@@ -474,23 +550,25 @@ function drawScene(ctx, opts = {}) {
     }
   }
   for (const cb of doc.cables) {
-    if (!cb.label || isSolo(cb)) continue;
+    const text = cableText(cb);
+    if (!text || isSolo(cb)) continue;
     const L = cableLabelLayout(cb);
     ctx.save();
     ctx.translate(L.x, L.y);
     ctx.rotate(L.angle);
-    haloText(ctx, cb.label, 0, 0, { weight: 600, size: 11 }, 'center', cableSel(cb) ? COLORS.accent : COLORS.ink);
+    haloText(ctx, text, 0, 0, { weight: 600, size: 11 }, 'center', cableSel(cb) ? COLORS.accent : COLORS.ink);
     ctx.restore();
   }
   for (const w of doc.wires) {
-    if (!w.label) continue;
+    const text = wireText(w);
+    if (!text) continue;
     const L = wireLabelLayout(w);
     if (!L) continue;
     ctx.save();
     ctx.translate(L.x, L.y);
     ctx.rotate(L.angle);
     // one halo for every label position, centred on the wire included
-    haloText(ctx, w.label, 0, L.base, FONTS.wire, 'center', !exp && sel.has(`w${w.id}`) ? COLORS.accent : COLORS.ink, 'alphabetic');
+    haloText(ctx, text, 0, L.base, FONTS.wire, 'center', !exp && sel.has(`w${w.id}`) ? COLORS.accent : COLORS.ink, 'alphabetic');
     ctx.restore();
   }
 
@@ -624,8 +702,28 @@ function drawOverlays(ctx) {
     if (!p) return;
     const a = xf(comp, sym, p.x, p.y), b = xf(comp, sym, p.side === 'L' ? 0 : sym.box.inner, p.y);
     ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = 12; ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.moveTo(a.x * G, a.y * G); ctx.lineTo(b.x * G, b.y * G); ctx.stroke(); ctx.restore();
+    ctx.beginPath(); ctx.moveTo(a.x * G, a.y * G); ctx.lineTo(b.x * G, b.y * G); ctx.stroke();
+    // the pin's function label is part of the pin too: it glows with the leader
+    const f = compLabels(comp).find((it) => it.type === 'func' && it.pin === pinId && it.text);
+    if (f) { ctx.fillStyle = color; roundRect(ctx, f.rect.x0 - 4, f.rect.y0 - 1, f.rect.x1 - f.rect.x0 + 8, f.rect.y1 - f.rect.y0 + 2, 6); ctx.fill(); }
+    ctx.restore();
   };
+  // a selected box's blank pins (spaces) show as a faint dashed leader, so they can be found,
+  // dragged and removed
+  for (const c of state.doc.comps) {
+    if (!editingBox(c)) continue;
+    const sym = symbolFor(c);
+    if (!sym.box) continue;
+    ctx.save(); ctx.strokeStyle = COLORS.accent; ctx.globalAlpha = 0.45; ctx.lineWidth = 1.5; ctx.setLineDash([3, 4]); ctx.lineCap = 'round';
+    for (const p of sym.pins) {
+      if (!p.blank) continue;
+      const a = xf(c, sym, p.x, p.y), b = xf(c, sym, p.side === 'L' ? 0 : sym.box.inner, p.y);
+      ctx.beginPath(); ctx.moveTo(a.x * G, a.y * G); ctx.lineTo(b.x * G, b.y * G); ctx.stroke();
+    }
+    ctx.restore();
+  }
+  // a selected pin (its tip clicked) glows like a picked one
+  for (const it of state.sel.values()) if (it.t === 'bpin') { const c = getComp(it.id); if (c && symbolFor(c).box) leadGlow(c, it.pin, COLORS.accentSoft); }
   const outlineGlow = (comp, gid, color) => {
     const sym = symbolFor(comp), o = sym.box.outlines.find((x) => x.group === gid);
     if (!o) return;
@@ -691,9 +789,31 @@ function drawOverlays(ctx) {
     for (const p of [startPos, ...state.wire.pts]) { ctx.beginPath(); ctx.arc(p.x * G, p.y * G, 3, 0, Math.PI * 2); ctx.fill(); }
   }
 
+  // a conductor being added to a cable: the finished first end, and the end being routed now, each
+  // from its end of the band
+  const cnd = state.cond, ccb = cnd && getCable(cnd.cable);
+  if (ccb) {
+    let to = { x: Math.round(state.mouse.x), y: Math.round(state.mouse.y) };
+    if (hov && hov.t === 'pin') to = pinWorld({ c: hov.comp.id, p: hov.pin }) || to;
+    if (hov && hov.t === 'spin') to = shieldPinPos(hov.cable, hov.end);
+    const end = condEnd(), from = condEndPos(ccb, end);
+    const legs = [[from, ...cnd.pts, to]];
+    if (cnd.done) legs.push([condEndPos(ccb, cnd.done.end), ...cnd.done.pts, specPosOf(cnd.done.spec)]);
+    ctx.save();
+    ctx.strokeStyle = COLORS.ghost; ctx.globalAlpha = 0.85; ctx.lineWidth = 2.4; ctx.setLineDash([6, 4]); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    for (const P of legs) { tracePath(ctx, P); ctx.stroke(); }
+    ctx.restore();
+    ctx.fillStyle = COLORS.accent;
+    for (const P of legs) for (const p of P.slice(0, -1)) { ctx.beginPath(); ctx.arc(p.x * G, p.y * G, 3, 0, Math.PI * 2); ctx.fill(); }
+    if (cnd.done) { const p = specPosOf(cnd.done.spec); ctx.beginPath(); ctx.arc(p.x * G, p.y * G, 3, 0, Math.PI * 2); ctx.fill(); }
+    // the band end being routed out of
+    ctx.strokeStyle = COLORS.accent; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(from.x * G, from.y * G, 7, 0, Math.PI * 2); ctx.stroke();
+  }
+
   // marquee
-  // marquee: dragged left-to-right selects what's fully inside (solid outline);
-  // right-to-left selects anything it touches (dashed outline). Up or down doesn't matter.
+  // marquee: dragged top to bottom selects what's fully inside (solid outline);
+  // bottom to top selects anything it touches (dashed outline). Left or right doesn't matter.
   const d = state.drag;
   if (d && d.kind === 'marquee') {
     const x0 = Math.min(d.x0, d.x1) * G, y0 = Math.min(d.y0, d.y1) * G;

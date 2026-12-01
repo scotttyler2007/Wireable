@@ -32,22 +32,28 @@ Your work autosaves in the browser. **Save** downloads a `.wireable.json` file, 
 | `/` | Templated black box | search the repo's templates and My templates |
 | `T` | Terminal: a labelled end point for a wire leaving the drawing (a bus, stud or external reference) | `2`–`9` terminal strip with that many poles (one connection point each) · `B` terminal block, then `2`–`9` poles (two connection points each) |
 | `W` | Wire tool (always opens on a plain wire) | `2`–`9` multi-conductor cable (press another digit to change the count) |
-| `⇧W` | Shield tool | click a wire or cable to shield it, or a shielded one to remove its shield |
 
 Press `?` in the app for the full list and the mouse controls.
+
+**The hotkey bar.** While you're placing a part or drawing, the bar at the bottom shows what you're making, the keys that refine it, and what `Esc` does. Its back button (top left, or `⌫`) steps back one level: one key of a part's sequence, or the last point of a wire. Each key shown in the bar is a button too: click one to jump back to that step.
+
+**Parts list.** [`docs/parts-hierarchy.json`](docs/parts-hierarchy.json) lists every part by group, names only. It isn't read by the app: edit it to propose a new organisation or new parts.
 
 ## Black boxes
 
 A black box (`B`) is an LRU drawn as a rectangle with pins down its left and right sides. Its pin controls work while it is the only thing selected:
 
-- **Add a pin:** click the **+** below the last pin on either side. Type the pin name, `Enter` for its function, `Enter` again for the next pin. Names are optional: a pin added with **+** stays even if you skip them.
+- **Add a pin:** click the **+** below the last pin on either side. Type the pin name, `Enter` for its function, `Enter` again for the next pin.
+- **Spaces:** a pin left with no name and no function is a space. It keeps its row but draws no leader and has no connection point. While the box is selected it shows as a faint dashed leader, so it can still be dragged or removed.
+- **Pick a pin:** click its leader, its name or its function. A picked pin's leader and function glow.
+- **Direction:** with pins picked (or a pin's tip selected), the panel sets them to **Input**, **Output** or **Not set**. An input has an arrow on its leader pointing into the box, its point on the box's outline; an output's arrow points out, its point at the pin's connection mark.
 - **Remove a pin:** hover it and click the **−** where its leader meets the box.
-- **Reorder:** drag a pin's leader (or its name) up or down, or across to the other side. Pins always sit in consecutive rows; its wires stay attached.
+- **Reorder:** drag a pin's leader (or its name or function) up or down, or across to the other side. Pins always sit in consecutive rows; its wires stay attached.
 - Dragging the tip of a leader draws a wire, as on any pin.
 
 **Connectors (pin groups).** Group a box's pins into connectors such as `P1001`. Each is drawn as a solid outline from the box's edge out to the pin tips, with its name on the top edge and a blank row before the next block.
 
-- **Pick pins:** click a leader (`Shift`-click adds, or takes the run from the last pick), or drag a selection box over the leaders. A left-to-right box picks the leaders fully inside it; a right-to-left box picks any leader it touches. `Esc` clears the picks.
+- **Pick pins:** click a leader or a pin's function (`Shift`-click adds, or takes the run from the last pick), or drag a selection box over the leaders. A box dragged downwards picks the leaders fully inside it; one dragged upwards picks any leader it touches. `Esc` clears the picks.
 - **Group:** `Ctrl`+`G` (or **Group pins** in the panel). The picked pins move together below any existing groups, and a name field opens with a suggestion taken from the pin names. `Ctrl`+`Shift`+`G` ungroups the picked pins' groups.
 - **Edit:** double-click a connector's name to rename it. Its own **+** adds a pin inside it, and the **−** on its top edge ungroups it (the pins stay). Drag a pin's leader into or out of a connector, and drag a connector's top edge to move the whole group, including to the other side.
 - **Hide unused:** each connector in the panel can show only its wired pins, which keeps big templated connectors short. The panel shows how many are hidden.
@@ -67,7 +73,17 @@ A cable bundles several conductors along one shared route, drawn as one band twi
 - **Cable color:** white by default; change it in the inspector when the whole cable is selected.
 - **Conductor colors:** all white. Conductor 1 has no tracer, 2 has a blue tracer, 3 orange, then green, red, black, yellow, violet, gray. Change any conductor in the inspector.
 - **Edit:** click the band to select the whole cable. Drag along the band to pull out a new route point, drag a route point to move it, and double-click a route point to remove it. Drag a single conductor's lead to give that lead its own bend point. Click a lead to edit that conductor.
-- **Shield:** use the shield tool (`⇧W`) or the inspector's **Shielded** checkbox. The shield is drawn as a dotted capsule around the route, the same size on every wire and cable, with round ends and round outer corners. Its connection points are its two round ends: draw a wire from either end (the wire tool takes the whole end, the select tool its rim). A contact dot appears on the rim only once a wire is connected. Shields are drawn over the wires and cables they cross. Neighbouring shields may touch; where two are wired straight to each other at the point they touch, that joint is shown as one filled dot. Wire an end to ground where the shield terminates, or leave it open. Shielding a single wire turns it into a one-conductor cable.
+- **Add a conductor:** select a cable and click **Add conductor** in the panel. Route the new conductor out of one end of the band (whichever end the pointer is nearer when you first click): click to place points and click a connection to finish, or end it loose with `Esc`, `Enter`, a right-click or a double-click. Then do the same out of the other end. It can't connect to its own cable, but it can connect to the cable's shield. It takes the next standard conductor color.
+- **Label:** like a wire's label, its buttons turn it over and move it top, centre or bottom of the band.
+- **Drain wires:** a conductor wired to its own cable's shield, at the same end and with no bends on that lead, is drawn as a shepherd's hook: straight out of the band's end, then a hook that leaves the wire tangent to it, curls up and over, and comes down onto the shield. Several at one end nest inside each other. Drag one to give it a bend, and it's drawn as an ordinary lead again.
+- **Shield:** switch the inspector's **Shielded** chip on a wire or cable (the same chip as in the wire bar when drawing a cable). The shield is drawn as a dotted capsule around the route, the same size on every wire and cable, with round ends and round outer corners. Its connection points are its two round ends: draw a wire from either end (the wire tool takes the whole end, the select tool its rim). A contact dot appears on the rim only once a wire is connected. Shields are drawn over the wires and cables they cross. Neighbouring shields may touch; where two are wired straight to each other at the point they touch, that joint is shown as one filled dot. Wire an end to ground where the shield terminates, or leave it open. Shielding a single wire turns it into a one-conductor cable.
+
+## Gauge, ratings and labels
+
+- **Gauge:** wires and cables have an AWG gauge in the inspector. Type a size (`22`, `4/0`, `0000`...) or use the arrows, which step through the standard sizes from 30 up to 4/0. A cable's gauge applies to all its conductors; a conductor can set its own instead. Lines are drawn in three widths: small (22 and thinner), medium (20 to 12, and when no gauge is set) and large (10 and thicker). A cable's band is twice the width of its wires.
+- **Current rating:** fuses, breakers, fusible links and current limiters have a **Rating** in amps, with arrows that step through standard ratings. Other parts will get their own values the same way.
+- **Label variables:** a label can hold variables in curly brackets, filled in from the thing it labels: `{gauge}` (22 AWG), `{color}` (WHT/BLU), `{shield}` (SHLD), `{conductors}` (2C, drain wires included), `{rating}` (5A) and `{part}` (the part's name). In the inspector each variable is a chip showing its value. Drag a chip to move it; drag it out of the field, or double-click it, to remove it. Typing `{gauge}` turns into a chip too. Field titles marked ⠿ (Gauge, Color, Shield, Conductors, Rating, and a part's name) can be dragged into a label to insert their variable.
+- **Auto label:** the wand button beside a label adds a label made of variables: `{gauge} {color}` for a wire, `{gauge} {conductors} {shield}` for a cable, `{rating}` for circuit protection, `{part}` for other parts.
 
 ## Drawing and selecting
 
@@ -78,9 +94,10 @@ A cable bundles several conductors along one shared route, drawn as one band twi
 - **Reconnect a wire:** select it, then drag either end point (the round handles) to another pin, wire or empty spot.
 - **Splices:** there's no splice part to place: wiring onto a wire makes one. The wire isn't cut; it gets a control point there with the splice attached, and the splice is that point's handle (they move together, and the point stays hidden behind it). A splice can carry a label like any part. Delete a splice and its point stays as a bend; a splice whose own wire is deleted or disconnected removes itself.
 - **Selected wires come first:** while a wire is selected, its end points and control points take priority over anything under them. That includes a point under a splice: drag it and the splice comes along.
-- **Label position:** the button beside a part's **Label** field moves the label round the part (above, right, below, left). A wire's label runs along its segment; its two buttons turn the text over, and move it above, below or centred on the wire (a centred label breaks the wire around it). Labels keep the same gap from the wire on either side.
+- **Label position:** the button beside a part's **Label** field moves the label round the part (above, right, below, left). A wire's label runs along its segment; its two buttons turn the text over, and move it top, centre or bottom of the wire (in that order) (a centred label breaks the wire around it). Labels keep the same gap from the wire on either side.
 - **Deleting a part keeps its wires:** their ends come loose where its pins were (ends that met at one pin stay joined there). The same goes for removing a black box pin.
-- **Selection box:** drag left to right, up or down, to select only what is fully inside the box, plus any wire bend points and cable route points inside it, so they move together with the parts. Drag right to left, up or down, to select anything the box touches; this box has a dashed outline. Hold `Shift` to add to the selection.
+- **Selection box:** drag top to bottom, left or right, to select only what is fully inside the box, plus any wire bend points and cable route points inside it, so they move together with the parts. Drag bottom to top, left or right, to select anything the box touches; this box has a dashed outline. Hold `Shift` to add to the selection.
+- **Overlapping nodes:** drag a wire's bend point and drop it on the point next to it (another bend, its end, or a cable's end) and the two become one when you let go (nudging with the arrow keys never merges them); the same goes for a cable's route points.
 
 ## Drawing style
 

@@ -25,6 +25,7 @@ function checkTemplate(t) {
   const pins = t.pins.map((p, i) => {
     if (p?.side !== 'L' && p?.side !== 'R') throw new Error(`pin ${i + 1} needs "side": "L" or "R"`);
     const out = { side: p.side, label: String(p.label ?? ''), func: String(p.func ?? '') };
+    if (p.dir === 'in' || p.dir === 'out') out.dir = p.dir; // input or output; absent when not set
     const gname = p.group == null ? '' : String(p.group).trim();
     if (gname) {
       if (!groups.some((g) => g.name === gname)) groups.push({ name: gname, hideUnused: false });
@@ -139,6 +140,7 @@ function templateBox(t) {
   const rows = { L: 0, R: 0 };
   const pins = t.pins.map((p, i) => {
     const pin = { id: `t${i + 1}`, side: p.side, row: rows[p.side]++, label: p.label, func: p.func };
+    if (p.dir) pin.dir = p.dir;
     if (p.group && gid.has(p.group)) pin.group = gid.get(p.group);
     return pin;
   });
@@ -158,6 +160,7 @@ function templateFromBox(c, meta) {
   const gname = (id) => boxGroup(c, id)?.name;
   const pins = ['L', 'R'].flatMap((side) => sidePins(c, side).map((p) => {
     const out = { side, label: p.label || '', func: p.func || '' };
+    if (p.dir) out.dir = p.dir;
     if (p.group && gname(p.group)) out.group = gname(p.group);
     return out;
   }));

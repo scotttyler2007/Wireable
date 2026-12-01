@@ -68,8 +68,10 @@ function hitPin(w, includePoints) {
     if (pointish && (!includePoints || (includePoints === 'unselected' && state.sel.has(`c${c.id}`)))) continue;
     const sym = symbolFor(c);
     if (sym.box) {
-      // a box pin's connection point is its tip, like any pin: the leader isn't part of it
+      // a box pin's connection point is its tip, like any pin: the leader isn't part of it.
+      // A blank pin (no name, no function) is a space, with no connection point.
       for (const p of sym.pins) {
+        if (p.blank) continue;
         const pw = xf(c, sym, p.x, p.y), d = Math.hypot(pw.x - w.x, pw.y - w.y);
         if (d < bd) { bd = d; best = { t: 'pin', comp: c, pin: p.id }; }
       }
@@ -102,7 +104,7 @@ function hitShieldPin(w, rimOnly = false) {
 function hitCableLabel(w) {
   const mx = w.x * G, my = w.y * G;
   for (const cb of state.doc.cables) {
-    if (!cb.label || isSolo(cb)) continue;
+    if (!cableText(cb) || isSolo(cb)) continue;
     const L = cableLabelLayout(cb);
     const dx = mx - L.x, dy = my - L.y, cs = Math.cos(L.angle), sn = Math.sin(L.angle);
     if (Math.abs(dx * cs + dy * sn) <= L.w / 2 + 3 && Math.abs(-dx * sn + dy * cs) <= L.h / 2 + 2) return { t: 'cblabel', cable: cb };
@@ -126,6 +128,16 @@ function hitWireSeg(w, skipCables = false) {
       if (ends.some((e) => Math.hypot(q.x - e.x, q.y - e.y) < SHIELD_R)) continue;
       bd = r.d; best = { t: 'wire', wire, seg: i, segT: r.t };
     }
+    // a drain wire's curl onto its shield: dragging it pulls a bend out of that lead
+    if (wire.cable == null) continue;
+    const dr = drainArcs(wire);
+    for (const [arc, seg] of [[dr.a, 0], [dr.b, path.length - 2]]) {
+      if (!arc) continue;
+      for (let i = 0; i < arc.length - 1; i++) {
+        const r = distSeg(w, arc[i], arc[i + 1]);
+        if (r.d < bd) { bd = r.d; best = { t: 'wire', wire, seg, segT: 0 }; }
+      }
+    }
   }
   return best;
 }
@@ -135,7 +147,7 @@ function hitCableBand(w) {
   let best = null, bd = Infinity;
   for (const cb of state.doc.cables) {
     if (isSolo(cb)) continue; // a shielded wire is hit as the wire itself
-    const P = cableSpine(cb), lim = CABLE_W / 2 + 0.15;
+    const P = cableSpine(cb), lim = cableWidth(cb) / 2 + 0.15;
     for (let i = 0; i < P.length - 1; i++) {
       const r = distSeg(w, P[i], P[i + 1]);
       if (r.d < lim && r.d < bd) { bd = r.d; best = { t: 'cable', cable: cb, seg: i, segT: r.t }; }
@@ -171,8 +183,8 @@ function hitBoxDel(w) {
 function groupDelPos(comp, sym, o) {
   return xf(comp, sym, o.side === 'L' ? 0 : sym.box.inner, o.top);
 }
-// On a selected box, a pin's leader (between the minus and the tip) and its name are drag handles
-// for reordering. The tip itself still starts a wire.
+// On a selected box, a pin's leader (between the minus and the tip), its name and its function are
+// handles: click to pick the pin, drag to reorder. The tip itself still starts a wire.
 function hitBoxLead(w) {
   for (const c of state.doc.comps) {
     if (!editingBox(c)) continue;
@@ -191,7 +203,7 @@ function hitBoxLead(w) {
     }
     const mx = w.x * G, my = w.y * G;
     for (const it of compLabels(c)) {
-      if (it.type === 'pin' && it.text && inRect(mx, my, it.rect, 2)) return { t: 'blead', comp: c, pin: it.pin };
+      if ((it.type === 'pin' || it.type === 'func') && it.text && inRect(mx, my, it.rect, 2)) return { t: 'blead', comp: c, pin: it.pin };
       if (it.type === 'glabel' && inRect(mx, my, it.rect, 2)) return { t: 'ghead', comp: c, group: it.group };
     }
   }
@@ -269,7 +281,7 @@ function hitTest(w, mode = 'select') {
   if (cbl) return cbl;
   const mx = w.x * G, my = w.y * G;
   for (const wire of doc.wires) {
-    if (!wire.label) continue;
+    if (!wireText(wire)) continue;
     const L = wireLabelLayout(wire);
     if (!L) continue;
     const dx = mx - L.x, dy = my - L.y, cs = Math.cos(L.angle), sn = Math.sin(L.angle);
@@ -331,6 +343,7 @@ function setTool(t) {
   // menus start fresh every time: the wire tool always opens on a plain wire
   if (t === 'wire') { state.cableN = 0; state.cableShield = false; state.cableDraft = null; }
   if (t !== 'wire') { state.wire = null; state.cableDraft = null; }
+  if (t !== 'conductor') state.cond = null;
   state.tool = t;
   if (t !== 'place') { state.place.seq = ''; state.place.committed = false; state.place.template = null; }
   state.hover = null;
@@ -347,6 +360,25 @@ function copySelectedWireStyle() {
 }
 
 function flash() { state.flash = performance.now(); emit(); }
+
+// One step back in whatever the bar is showing: its back button and Backspace both do this. Each
+// mode undoes its last step (a point, a picked end, a key), and from its first step goes back to
+// the bar of every family.
+function stepBack() {
+  if (state.tool === 'conductor') { condBack(); return; }
+  if (state.tool === 'wire') {
+    if (state.cableDraft) undoCableStep();
+    else if (state.wire) undoWireStep();
+    else if (state.cableN) setCableN(0);
+    else setTool('select');
+    return;
+  }
+  if (state.tool === 'place') {
+    const p = state.place;
+    if (!p.template && p.seq.length > 1) { p.seq = p.seq.slice(0, -1); p.committed = false; emit(); invalidate(); }
+    else setTool('select');
+  }
+}
 
 function pressSeqKey(k) {
   k = k.toUpperCase();
@@ -369,6 +401,7 @@ function pressSeqKey(k) {
   if (resolveSeq(k) && !NOT_PLACEABLE.has(k)) {
     state.wire = null;
     state.cableDraft = null;
+    state.cond = null;
     state.tool = 'place';
     if (p.seq[0] !== k) { p.rot = 0; p.mir = false; }
     p.seq = k; p.committed = false; p.template = null;
@@ -582,16 +615,126 @@ function setCableN(n) {
   state.wire = null;
   emit(); invalidate();
 }
-// Shield tool: click a wire to shield it, or a shielded cable to remove its shield.
-function shieldClick(w) {
-  const h = hitWireSeg(w) || hitCableBand(w);
-  if (!h) { flash(); return; }
-  checkpoint();
-  const cb = h.cable || (h.wire.cable != null ? getCable(h.wire.cable) : null);
-  if (cb) setShield(cb, !cb.shield);
-  else wireToCable(h.wire);
+// ----- adding a conductor to a cable -----
+// Two phases, one per end: the new conductor is routed out of one end of the cable's band, then out
+// of the other. Each phase draws like a wire: a click on empty canvas places a point, a click on a
+// connection finishes that end, and Esc, Enter, right-click or a double-click leave it loose. The
+// cable itself (its band, its conductors and their loose ends) is no place to connect it; the
+// cable's shield ends are. Nothing is added until both ends are done.
+function startAddConductor(cb) {
+  setTool('conductor');
+  state.cond = { cable: cb.id, phase: 1, end: null, pts: [], done: null, at: 0 };
+  emit(); invalidate(); updateCursor();
+}
+const condCable = () => (state.cond ? getCable(state.cond.cable) : null);
+const condEndPos = (cb, end) => { const P = cableSpine(cb); return end === 'A' ? P[0] : P[P.length - 1]; };
+// The band end this phase routes out of. Until the first click, phase one follows whichever end the
+// pointer is nearer.
+function condEnd() {
+  const cd = state.cond, cb = condCable();
+  if (!cd || !cb) return 'A';
+  if (cd.end) return cd.end;
+  const a = condEndPos(cb, 'A'), b = condEndPos(cb, 'B'), m = state.mouse;
+  return Math.hypot(a.x - m.x, a.y - m.y) <= Math.hypot(b.x - m.x, b.y - m.y) ? 'A' : 'B';
+}
+// What a click there would connect to: a hit, null for empty canvas, or false for the cable itself.
+function condHit(w) {
+  const cb = condCable();
+  if (!cb) return null;
+  const h = hitTest(w, 'wire');
+  if (h?.t === 'pin') {
+    const le = looseEndOf({ c: h.comp.id, p: h.pin });
+    if (le && le.wire.cable === cb.id) return false;
+  }
+  if (h) return h;
+  if (hitCableBand(w)?.cable === cb || hitWireSeg(w)?.wire.cable === cb.id) return false;
+  return null;
+}
+function condClick(w) {
+  const cd = state.cond, cb = condCable();
+  if (!cd || !cb) return;
+  const h = condHit(w);
+  if (h === false) { flash(); return; }
+  const spec = h ? specFromHit(h, w) : null;
+  // the second click of a double-click that finished phase one lands on the same spot: ignore it
+  if (cd.phase === 2 && !cd.pts.length && spec && sameSpec(spec, cd.done.spec)) return;
+  if (!cd.end) cd.end = condEnd();
+  if (spec && (spec.ref || spec.split)) { condPhaseDone(spec); return; }
+  const P = snapP(w), last = cd.pts.at(-1) || condEndPos(cb, cd.end);
+  if (!eqP(last, P)) cd.pts.push(P);
+  emit(); invalidate();
+}
+// End this phase where it is: its last point becomes a loose end. Phase one with nothing placed
+// cancels; phase two with nothing placed leaves a short loose end straight out of the band.
+function condFinishLoose() {
+  const cd = state.cond, cb = condCable();
+  if (!cd || !cb) return;
+  if (cd.pts.length) { condPhaseDone({ pos: cd.pts.pop() }); return; }
+  if (cd.phase === 1) { cancelConductor(); return; }
+  if (performance.now() - cd.at < 450) return; // the double-click that finished phase one
+  const P = cableSpine(cb), [q, r] = cd.end === 'A' ? [P[0], P[1]] : [P[P.length - 1], P[P.length - 2]];
+  let dx = Math.sign(q.x - r.x), dy = Math.sign(q.y - r.y);
+  if (!dx && !dy) dx = 1;
+  condPhaseDone({ pos: { x: Math.round(q.x + dx * 2), y: Math.round(q.y + dy * 2) } });
+}
+function condPhaseDone(spec) {
+  const cd = state.cond;
+  const leg = { end: cd.end || condEnd(), pts: cd.pts, spec };
+  if (cd.phase === 1) {
+    Object.assign(cd, { done: leg, phase: 2, end: leg.end === 'A' ? 'B' : 'A', pts: [], at: performance.now() });
+    emit(); invalidate();
+    return;
+  }
+  commitConductor(cd.done, leg);
+}
+// A wire spliced in phase one may have gained a bend there: find phase two's segment again.
+function resplit(s) {
+  if (!s.split) return s;
+  const wire = getWire(s.split.wire);
+  if (!wire) return { pos: s.pos };
+  const path = wirePath(wire);
+  let seg = 0, bd = Infinity;
+  for (let i = 0; i < path.length - 1; i++) { const r = distSeg(s.pos, path[i], path[i + 1]); if (r.d < bd) { bd = r.d; seg = i; } }
+  return { ...s, split: { wire: wire.id, seg } };
+}
+function commitConductor(l1, l2) {
+  const cb = condCable();
+  state.cond = null;
+  if (!cb) { setTool('select'); return; }
+  const snap = JSON.stringify(state.doc);
+  const [A, B] = l1.end === 'A' ? [l1, l2] : [l2, l1];
+  const a = materialize(A.spec);
+  const b = materialize(resplit(B.spec));
+  // a conductor's path: end a, its lead into band end A, the band, its lead out of band end B, end b
+  const legA = [...A.pts].reverse(), legB = [...B.pts];
+  const ms = cableMembers(cb);
+  const ci = ms.reduce((m, w) => Math.max(m, w.ci ?? 0), -1) + 1;
+  // the first standard conductor color the cable doesn't use yet
+  const free = CABLE_COLORS.find(([c, t]) => !ms.some((w) => w.color === c && (w.tracer || null) === t)) || CABLE_COLORS[ci % CABLE_COLORS.length];
+  const wire = addWire(a, b, [...legA, ...legB], { cable: cb.id, ci, mid: legA.length, color: free[0], tracer: free[1] });
   cleanupNodes();
+  pushUndo(snap);
+  setTool('select');
+  selectOnly({ t: 'wire', id: wire.id });
   touch();
+}
+function cancelConductor() {
+  const cb = condCable();
+  setTool('select');
+  if (cb) selectCable(cb);
+  emit(); invalidate();
+}
+// Back: drop the last point; at the start of phase two, return to phase one as it was.
+function condBack() {
+  const cd = state.cond;
+  if (!cd) { setTool('select'); return; }
+  if (cd.pts.length) cd.pts.pop();
+  else if (cd.phase === 2) {
+    const l = cd.done;
+    // a loose end was phase one's last point: it comes back as a point
+    Object.assign(cd, { phase: 1, end: l.end, pts: [...l.pts, ...(l.spec.ref || l.spec.split ? [] : [l.spec.pos])], done: null });
+  } else { cancelConductor(); return; }
+  emit(); invalidate();
 }
 
 // ----- moving -----
@@ -690,6 +833,7 @@ function deleteSelection() {
   touch();
 }
 function cancelAction() {
+  if (state.cond) { condFinishLoose(); return; } // Esc ends this end of the new conductor where it is
   if (boxPicks()) { state.pick = null; invalidate(); emit(); return; }
   if (state.wire) { finishLoose(); return; } // Esc finishes the wire where it is
   if (state.cableDraft) { state.cableDraft = null; invalidate(); emit(); return; }
@@ -943,7 +1087,7 @@ function updateCursor() {
   else if (state.spaceDown) cur = 'grab';
   else if (state.tool === 'place') cur = 'copy';
   else if (state.tool === 'wire') cur = 'crosshair';
-  else if (state.tool === 'shield') cur = h && (h.t === 'wire' || h.t === 'cable') ? 'pointer' : 'default';
+  else if (state.tool === 'conductor') cur = state.mouse.inside && condHit(state.mouse) === false ? 'not-allowed' : 'crosshair';
   else if (h) {
     if (h.t === 'pin') cur = 'crosshair';
     else if (h.t === 'boxadd' || h.t === 'boxdel') cur = 'pointer';
@@ -983,6 +1127,7 @@ function onPointerDown(e) {
   if (e.button === 2) { if (state.tool === 'wire' && endCableRoute()) return; cancelAction(); return; }
   if (e.button !== 0) return;
   if (state.tool === 'place') { placeAt(w); return; }
+  if (state.tool === 'conductor') { condClick(w); return; }
   if (state.tool === 'wire') {
     // Smart wiring: a click starts (or continues) a point-to-point wire; pressing and dragging
     // out of a point instead ends the wire wherever the button is released.
@@ -990,7 +1135,6 @@ function onPointerDown(e) {
     if (state.cableN === 0 && state.wire) state.drag = { kind: 'wiredrag', sx, sy, moved: false };
     return;
   }
-  if (state.tool === 'shield') { shieldClick(w); return; }
 
   const h = hitTest(w);
   down = { sx, sy, w, hit: h, shift: e.shiftKey, ctrl: e.ctrlKey || e.metaKey };
@@ -1184,7 +1328,8 @@ function onPointerUp(e) {
         state.wire = ws;
       }
     }
-    else if (d.kind === 'wend') finishEndDrag(d, w);
+    else if (d.kind === 'wend') { finishEndDrag(d, w); if (collapseNodes()) touch(); }
+    else if (d.kind === 'move' && d.moved) { if (collapseNodes()) touch(); } // nodes dropped on each other become one
     else if (d.kind === 'reorder' || d.kind === 'gmove') { if (JSON.stringify(state.doc) !== d.snap) pushUndo(d.snap); }
     else if (d.kind === 'pendingReorder') pickPin(d.comp, d.pin, d.shift);
     else if (d.kind === 'wiredrag') {
@@ -1196,6 +1341,10 @@ function onPointerUp(e) {
     else if (d.kind === 'pendingPin') {
       const it = itemFromHit(d.hit);
       if (down?.shift) toggleSel(it); else selectOnly(it);
+    } else if (d.kind === 'pendingMove' && !down?.shift && down?.hit?.t === 'flabel' && kindOf(down.hit.comp) === 'box') {
+      // a click on a box's pin function selects the box with that pin picked
+      selectOnly({ t: 'comp', id: down.hit.comp.id });
+      pickPin(down.hit.comp, down.hit.pin, false);
     } else if (d.kind === 'pendingMove' && !down?.shift && state.sel.size > 1) {
       selectOnly(itemFromHit(down.hit));
     } else if (d.kind === 'marquee' && d.pickBox) {
@@ -1215,8 +1364,9 @@ function onPointerUp(e) {
   emit(); invalidate(); updateCursor();
 }
 
-// Only the horizontal direction counts: dragging right-to-left (up or down) makes a crossing selection.
-const marqueeCrossing = (d) => d.x1 < d.x0;
+// Only the vertical direction counts: dragging top to bottom (left or right) selects what's fully
+// inside; dragging bottom to top makes a crossing selection.
+const marqueeCrossing = (d) => d.y1 < d.y0;
 // Does segment a-b touch rectangle r? (Liang-Barsky clip)
 function segHitsRect(a, b, r) {
   let t0 = 0, t1 = 1;
@@ -1304,13 +1454,14 @@ function finishEndDrag(d, w) {
 
 function hoverAt(w) {
   if (state.tool === 'wire') return hitTest(w, 'wire');
-  if (state.tool === 'shield') return hitWireSeg(w) || hitCableBand(w);
+  if (state.tool === 'conductor') return condHit(w) || null;
   return state.tool === 'select' ? hitTest(w) : null;
 }
 
 function onDblClick(e) {
   const { w } = eventPos(e);
   if (state.tool === 'wire') { if (state.wire) finishLoose(); return; }
+  if (state.tool === 'conductor') { condFinishLoose(); return; }
   if (state.tool !== 'select') return;
   // A black box's pin names and function labels edit the same way whether or not the box is
   // selected: double-click the text (or a pin's leader, for its name).
@@ -1377,20 +1528,17 @@ function onKeyDown(e) {
   if (k === ' ') { e.preventDefault(); if (!state.spaceDown) { state.spaceDown = true; updateCursor(); } return; }
   if (k === 'Escape') { cancelAction(); return; }
   if (k === 'Tab') { e.preventDefault(); if (e.shiftKey) mirrorSel(); else rotateSel(1); return; }
-  if (k === 'Backspace' && state.cableDraft) { e.preventDefault(); undoCableStep(); return; }
-  if (k === 'Backspace' && state.wire) { e.preventDefault(); undoWireStep(); return; }
+  // Backspace is the bar's back button, in any mode that has one
+  if (k === 'Backspace' && (state.tool === 'wire' || state.tool === 'conductor' || (state.tool === 'place' && !state.place.committed))) {
+    e.preventDefault(); stepBack(); return;
+  }
+  if (k === 'Enter' && state.cond) { e.preventDefault(); condFinishLoose(); return; }
   if (k === 'Enter' && state.wire) { e.preventDefault(); finishLoose(); return; }
   if (k === 'Enter' && state.cableDraft) { e.preventDefault(); endCableRoute(); return; }
   if (state.tool === 'wire' && /^[0-9]$/.test(k)) {
     e.preventDefault();
     if (k === '1') flash(); // a one-conductor "cable" is just a wire
     else setCableN(Number(k));
-    return;
-  }
-  if (k === 'Backspace' && state.tool === 'place' && !state.place.committed) {
-    e.preventDefault();
-    if (state.place.seq.length > 1) { state.place.seq = state.place.seq.slice(0, -1); emit(); invalidate(); }
-    else setTool('select');
     return;
   }
   if (k === 'Delete' || k === 'Backspace') { e.preventDefault(); deleteSelection(); return; }
@@ -1406,7 +1554,6 @@ function onKeyDown(e) {
   }
   if (k.length === 1 && /[a-z0-9]/i.test(k)) {
     e.preventDefault();
-    if (k.toLowerCase() === 'w' && e.shiftKey) { setTool('shield'); return; }
     if (k.toLowerCase() === 'w') { setTool('wire'); return; }
     pressSeqKey(k);
   }
