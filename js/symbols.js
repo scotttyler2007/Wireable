@@ -430,6 +430,9 @@ function buildSymbol(kind, params = {}) {
 
 // The black box (LRU): sized automatically from its pins and their labels.
 // Local frame: box left edge at x=0, top at y=0. Pin rows sit at y = row + 1.
+// Pin direction arrows (grid units): length and half-width of the head, and the gap an output's
+// point leaves for the pin's connection mark (its radius, in world px, over the grid).
+const ARROW_LEN = 0.42, ARROW_HALF = 0.19, PIN_TIP_GAP = 4 / 20;
 function buildBox(comp) {
   const pins = comp.pins || [];
   const groups = comp.groups || [];
@@ -445,11 +448,16 @@ function buildBox(comp) {
   const inner = Math.max(4, Math.ceil((fl + fr + (fl && fr ? 24 : 0) + 16) / G));
   const maxRow = Math.max(-1, lay.used.L - 1, lay.used.R - 1);
   const H = Math.max(2, maxRow + 2);
+  // A pin with no name and no function is a space: it holds its row but draws no leader and has no
+  // connection point (unless a wire is already on it, which keeps it a pin).
+  const wired = comp.id != null ? boxWiredPins(comp) : new Set();
   const spins = shown.map((p) => {
     const y = lay.rows.get(p.id) + 1;
+    const blank = !p.label && !p.func && !wired.has(p.id);
+    const dir = p.dir === 'in' || p.dir === 'out' ? p.dir : null;
     return p.side === 'L'
-      ? { id: p.id, x: -LL, y, label: p.label || '', la: { x: -LL / 2, y: y - 0.35 }, side: 'L' }
-      : { id: p.id, x: inner + RL, y, label: p.label || '', la: { x: inner + RL / 2, y: y - 0.35 }, side: 'R' };
+      ? { id: p.id, x: -LL, y, label: p.label || '', la: { x: -LL / 2, y: y - 0.35 }, side: 'L', blank, dir }
+      : { id: p.id, x: inner + RL, y, label: p.label || '', la: { x: inner + RL / 2, y: y - 0.35 }, side: 'R', blank, dir };
   });
   const texts = shown.map((p) => ({
     pin: p.id, text: p.func || '', x: p.side === 'L' ? 0.35 : inner - 0.35, y: lay.rows.get(p.id) + 1, align: p.side === 'L' ? 'left' : 'right',
@@ -477,7 +485,19 @@ function buildBox(comp) {
       c.save(); c.lineWidth *= 1.3; S(c, (c) => c.rect(0, 0, inner, H)); c.restore();
       // group outlines: clearly lighter than the leaders, so a pin never reads as part of the frame
       c.save(); c.lineWidth *= 0.55; S(c, (c) => { for (const o of outlines) c.rect(o.x0, o.top, o.x1 - o.x0, o.bottom - o.top); }); c.restore();
-      S(c, (c) => { for (const p of spins) { if (p.side === 'L') L(c, p.x, p.y, 0, p.y); else L(c, inner, p.y, p.x, p.y); } });
+      S(c, (c) => { for (const p of spins) { if (p.blank) continue; if (p.side === 'L') L(c, p.x, p.y, 0, p.y); else L(c, inner, p.y, p.x, p.y); } });
+      // Direction arrows on the leaders: an input points in, its point on the box's outline; an
+      // output points out, its point on the rim of the pin's connection mark.
+      for (const p of spins) {
+        if (p.blank || !p.dir) continue;
+        const outward = p.side === 'L' ? -1 : 1, edge = p.side === 'L' ? 0 : inner;
+        const tipX = p.dir === 'in' ? edge : p.x - outward * PIN_TIP_GAP;
+        const aim = p.dir === 'in' ? -outward : outward, baseX = tipX - aim * ARROW_LEN;
+        c.save(); c.lineWidth *= 0.8;
+        const tri = (c) => { L(c, tipX, p.y, baseX, p.y - ARROW_HALF, baseX, p.y + ARROW_HALF); c.closePath(); };
+        F(c, tri); S(c, tri);
+        c.restore();
+      }
     },
   };
 }

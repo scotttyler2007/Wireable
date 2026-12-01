@@ -89,6 +89,14 @@ kbd {
   user-select: none;
 }
 #hud.placing { border-color: #c9d8fb; box-shadow: 0 6px 24px rgba(37, 99, 235, 0.12); }
+/* every mode's bar has a back button in its top left corner */
+#hud.has-back { padding-left: 46px; }
+.hud-back {
+  position: absolute; left: 9px; top: 9px; width: 28px; height: 28px; display: grid; place-items: center;
+  border: 1px solid var(--border); border-radius: 8px; background: #fff; color: var(--ink); cursor: pointer;
+}
+.hud-back:hover { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+.hud-row .phase { font-size: 11px; font-weight: 600; color: var(--accent); background: var(--accent-soft); border-radius: 9px; padding: 1px 7px; }
 #hud.shake { animation: shake 0.28s; }
 @keyframes shake { 25% { transform: translateX(calc(-50% - 5px)); } 75% { transform: translateX(calc(-50% + 5px)); } }
 .hud-row { display: flex; align-items: center; gap: 9px; white-space: nowrap; }
@@ -131,6 +139,8 @@ kbd {
 /* ---------- inspector ---------- */
 #inspector {
   position: absolute; top: 12px; right: 12px; z-index: 4; width: 252px; padding: 12px;
+  /* taller than the canvas has room for: it scrolls */
+  max-height: calc(100% - 24px); overflow-y: auto; overscroll-behavior: contain; box-sizing: border-box;
   background: rgba(255, 255, 255, 0.97); border: 1px solid var(--border); border-radius: 12px;
   box-shadow: 0 6px 24px rgba(20, 24, 28, 0.08);
 }
@@ -181,11 +191,17 @@ kbd {
   width: 22px; height: 7px; border-radius: 4px; border: 1px solid rgba(0, 0, 0, 0.35);
   background: repeating-linear-gradient(90deg, var(--c) 0 5px, var(--t) 5px 10px);
 }
+/* an on/off chip (Shielded, a pin's direction): the same in the bar and the inspector */
 button.toggle {
-  height: 24px; padding: 0 10px; border: 1px solid var(--border); border-radius: 12px; background: #fff;
-  font-size: 12px; cursor: pointer;
+  flex: none; height: 24px; padding: 0 10px; border: 1px solid var(--border); border-radius: 12px; background: #fff;
+  font: 12px var(--font); color: var(--ink); white-space: nowrap; cursor: pointer;
 }
+button.toggle:hover { border-color: var(--accent); }
 button.toggle.on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+.chip-row { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 7px; margin-bottom: 10px; }
+.chip-row .muted { font-size: 11.5px; }
+.field .chip-row { margin-bottom: 0; }
+#inspector button.toggle { min-width: max-content; }
 .insp-section { margin: 2px 0 10px; padding-top: 10px; border-top: 1px solid var(--border); }
 .check { display: flex; align-items: center; gap: 7px; margin-bottom: 8px; font-size: 13px; cursor: pointer; }
 .check .muted { font-size: 11.5px; }
@@ -274,3 +290,52 @@ button.primary { background: var(--accent); color: #fff; border-color: var(--acc
 #demo-menu button b { font-weight: 600; font-size: 13px; }
 #demo-menu button span { font-size: 12px; color: var(--muted); }
 #demo-menu p { margin: 8px 10px; font-size: 12px; }
+
+/* inspector action rows: buttons keep their words on one line and wrap to a new row instead */
+#inspector .insp-actions { flex-wrap: wrap; }
+#inspector .insp-actions button { min-width: max-content; white-space: nowrap; padding: 0 10px; }
+
+/* a label field: text with {variables} shown as chips */
+.tok-field {
+  flex: 1 1 auto; min-height: 30px; padding: 4px 8px; box-sizing: border-box; font: 13px/20px var(--font);
+  border: 1px solid var(--border); border-radius: 7px; background: #fff; outline: none; white-space: pre-wrap; overflow-wrap: anywhere; cursor: text;
+}
+.tok-field:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.tok-field:empty::before { content: attr(data-placeholder); color: #a7acb3; }
+.tok {
+  display: inline-block; margin: 0 1px; padding: 0 6px; line-height: 18px; border-radius: 9px; font-size: 12px; font-weight: 600;
+  color: var(--accent); background: var(--accent-soft); border: 1px solid #b9cbf5; cursor: grab; user-select: none; white-space: nowrap;
+}
+.tok.empty { color: var(--muted); font-weight: 500; font-style: italic; background: #f3f4f6; border-color: var(--border); }
+/* a field title that is also a variable: drag it into a label */
+.var-title { cursor: grab; border-radius: 4px; }
+.var-title::before { content: '⠿'; margin-right: 3px; font-size: 10px; color: #b4b9c0; }
+.var-title:hover { color: var(--accent); background: var(--accent-soft); }
+.insp-title .var-title { padding: 0 2px; }
+.field.inline { grid-template-columns: auto 1fr; align-items: center; gap: 8px; }
+.field.inline .val { font-size: 13px; }
+
+/* a number field with up/down arrows */
+.step-field { display: flex; align-items: center; gap: 4px; height: 30px; border: 1px solid var(--border); border-radius: 7px; background: #fff; padding-left: 8px; }
+.step-field:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+#inspector .step-field input { flex: 1 1 auto; width: 0; height: 28px; padding: 0; border: 0; box-shadow: none; outline: none; font: 13px var(--font); background: transparent; }
+.step-field .unit { font-size: 11.5px; color: var(--muted); }
+.step-btns { display: flex; flex-direction: column; height: 100%; border-left: 1px solid var(--border); }
+.step-btns button { flex: 1; width: 24px; display: grid; place-items: center; padding: 0; border: 0; background: transparent; color: var(--ink); cursor: pointer; }
+.step-btns button:first-child { border-radius: 0 6px 0 0; border-bottom: 1px solid var(--border); }
+.step-btns button:last-child { border-radius: 0 0 6px 0; }
+.step-btns button:hover { background: var(--accent-soft); color: var(--accent); }
+
+/* the keys typed so far in the bar: each one jumps back to its step */
+.hud-row .keys .keystep { padding: 0; border: 0; background: transparent; cursor: pointer; border-radius: 6px; }
+.hud-row .keys .keystep:hover kbd { background: var(--accent-soft); border-color: var(--accent); }
+.hud-row .keys .keystep.cur { cursor: default; }
+
+/* a small button inline with a field's title (auto label), the size of a key shown in running text */
+.field > .field-title { display: flex; align-items: center; gap: 6px; }
+.inline-btn {
+  display: inline-grid; place-items: center; width: 18px; height: 17px; padding: 0;
+  border: 1px solid var(--border); border-radius: 4px; background: #fff; color: var(--ink); cursor: pointer;
+}
+.inline-btn svg { width: 11px; height: 11px; }
+.inline-btn:hover { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }

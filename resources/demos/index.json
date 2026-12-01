@@ -4,22 +4,22 @@
   {
    "file": "parts-showcase.wireable.json",
    "title": "Parts showcase",
-   "description": "Every part, labelled with the keys that place it."
+   "description": "Every part, labelled with the keys that place it. Circuit protection shows its current rating; the black box has input and output pins and a space."
   },
   {
    "file": "wiring-features.wireable.json",
    "title": "Wiring features",
-   "description": "Wire colors and labels, a splice, parts attached pin to pin, a terminal block, cables, a shield and loose ends."
+   "description": "Wire gauges in three widths, labels built from variables (top, centre, bottom), a splice, parts attached pin to pin, a terminal block, cables, a shield with a drain wire, and a black box with pin directions and a space."
   },
   {
    "file": "automotive-starting-charging-lights.wireable.json",
    "title": "Automotive: starting, charging & lights",
-   "description": "Battery, starter relay, ignition switch, 3-wire alternator and regulator, headlights and horn."
+   "description": "Battery and starter cables in heavy gauge, a starter relay, ignition switch, 3-wire alternator and regulator, and fused headlights and horn with their ratings."
   },
   {
    "file": "avionics-com-audio-headsets.wireable.json",
    "title": "Avionics: COM radio, audio panel & headsets",
-   "description": "A 28V avionics bus, connector groups, shielded audio and mic cables, and headset jacks."
+   "description": "A 28V avionics bus with rated breakers, connector groups with input and output pins, shielded audio and mic cables labelled from their gauge, conductor count and shield, a drain wire, and headset jacks."
   }
  ]
 }

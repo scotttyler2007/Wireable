@@ -142,13 +142,105 @@ function wirePath(w) {
 // end point at each end. Each conductor keeps its own endpoints, color, label and lead bend points;
 // it is a wire with `cable` + `ci`. A one-conductor cable is a shielded wire: it draws as that wire,
 // one continuous line through the shield.
-const CABLE_W = 8.8 / G; // the band's width: twice a colored wire's
 const SHIELD_R = 0.5; // the shield capsule's radius, the same for every wire and cable
+
+// ---------- wire gauge ----------
+// Standard AWG sizes, thinnest first, so "up" goes towards 4/0 (0000). Stored as these strings.
+const GAUGES = ['30', '28', '26', '24', '22', '20', '18', '16', '14', '12', '10', '8', '6', '4', '2', '1', '1/0', '2/0', '3/0', '4/0'];
+// "0000", "4/0", "4-0" -> "4/0"; "22", "22 AWG" -> "22"; anything else -> null
+function parseGauge(s) {
+  const t = String(s ?? '').trim().toUpperCase().replace(/\s*AWG$/, '');
+  if (!t) return null;
+  if (/^0{1,4}$/.test(t)) return `${t.length}/0`;
+  let m = t.match(/^([1-4])\s*[/-]\s*0$/);
+  if (m) return `${m[1]}/0`;
+  m = t.match(/^\d{1,2}$/);
+  return m && Number(t) >= 1 && Number(t) <= 40 ? String(Number(t)) : null;
+}
+// A gauge as a number on the AWG scale: 22 -> 22, 1/0 -> 0, 4/0 -> -3.
+const gaugeNum = (g) => (/\/0$/.test(g) ? 1 - Number(g[0]) : Number(g));
+// The next standard size up (dir 1, thicker) or down (dir -1) from g; from nothing, `from` or 22.
+function stepGauge(g, dir, from = '22') {
+  if (!g) return from;
+  const n = gaugeNum(g);
+  const list = GAUGES.map(gaugeNum);
+  if (dir > 0) { const i = list.findIndex((x) => x < n); return i < 0 ? g : GAUGES[i]; }
+  for (let i = list.length - 1; i >= 0; i--) if (list[i] > n) return GAUGES[i];
+  return g;
+}
+// The drawn width class: small (22 and thinner), medium (20 to 12, and no gauge set), large (10 and thicker).
+function gaugeClass(g) {
+  if (!g) return 'medium';
+  const n = gaugeNum(g);
+  return n > 20 ? 'small' : n > 10 ? 'medium' : 'large';
+}
+// Line widths (world px) for each class: a plain wire, a colored wire's dark casing and its color.
+const WIRE_W = {
+  small: { plain: 1.4, casing: 3.2, fill: 1.8 },
+  medium: { plain: 2, casing: 4.4, fill: 2.6 },
+  large: { plain: 3, casing: 6.4, fill: 4.4 },
+};
+// A wire's gauge: its own, else its cable's (a conductor follows its cable unless it sets one).
+const wireGauge = (w) => w.gauge || (w.cable != null ? getCable(w.cable)?.gauge : null) || null;
+const wireWidths = (w) => WIRE_W[gaugeClass(wireGauge(w))];
+// A cable's band is twice the width of a colored wire of its gauge class.
+const cableWidth = (cb) => (2 * WIRE_W[gaugeClass(cb.gauge)].casing) / G;
+const CABLE_W_MED = (2 * WIRE_W.medium.casing) / G;
+
+// ---------- label variables ----------
+// A label may hold {name} variables, filled in from the thing it labels. Each belongs to a field
+// in the inspector, whose title can be dragged into a label to insert it.
+const colorText = (w) => [w.color, w.tracer].filter(Boolean).join('/');
+const LABEL_VARS = {
+  gauge: { title: 'Gauge', wire: (w) => (wireGauge(w) ? `${wireGauge(w)} AWG` : ''), cable: (cb) => (cb.gauge ? `${cb.gauge} AWG` : '') },
+  color: { title: 'Color', wire: colorText },
+  // every conductor counts, drain wires included
+  conductors: { title: 'Conductors', cable: (cb) => `${cableMembers(cb).length}C` },
+  shield: { title: 'Shield', wire: (w) => (w.cable != null && getCable(w.cable)?.shield && isSolo(getCable(w.cable)) ? 'SHLD' : ''), cable: (cb) => (cb.shield ? 'SHLD' : '') },
+  rating: { title: 'Rating', comp: (c) => (c.rating ? `${c.rating}A` : '') },
+  part: { title: 'Part', comp: (c) => c.template?.name || resolveSeq(c.seq)?.name || '' },
+};
+// What a variable reads for `obj` (a wire, cable or comp: `kind`), or undefined if it doesn't apply.
+function varValue(name, kind, obj) {
+  const f = LABEL_VARS[name]?.[kind];
+  return f ? f(obj) : undefined;
+}
+// A label with its variables filled in. Unknown {words} stay as typed; spaces left by an empty
+// variable are tidied up.
+function labelText(raw, kind, obj) {
+  if (!raw || !raw.includes('{')) return raw || '';
+  let used = false;
+  const s = raw.replace(/\{(\w+)\}/g, (m, name) => { const v = varValue(name, kind, obj); if (v === undefined) return m; used = true; return v; });
+  return used ? s.replace(/[ \t]{2,}/g, ' ').trim() : s;
+}
+const wireText = (w) => labelText(w.label, 'wire', w);
+const cableText = (cb) => labelText(cb.label, 'cable', cb);
+const compText = (c) => labelText(c.label, 'comp', c);
+// What the auto label button puts in, for each kind of thing.
+function autoLabel(kind, obj) {
+  if (kind === 'cable') return '{gauge} {conductors} {shield}';
+  if (kind === 'wire') return varValue('shield', 'wire', obj) ? '{gauge} {color} {shield}' : '{gauge} {color}';
+  return partParams(obj).some((p) => p.key === 'rating') ? '{rating}' : '{part}';
+}
+
+// ---------- part parameters ----------
+// Values a part carries besides its label, by kind. Each shows in the inspector as a number field
+// with up/down arrows that step through `steps` (any value can be typed). Start: circuit protection.
+const RATING_STEPS = [0.5, 1, 2, 3, 4, 5, 7.5, 10, 15, 20, 25, 30, 35, 40, 50, 60, 70, 80, 100, 125, 150, 175, 200, 225, 250, 300, 350, 400];
+const RATING = { key: 'rating', title: 'Rating', unit: 'A', steps: RATING_STEPS, from: 5 };
+const PART_PARAMS = { fuse: [RATING], breaker: [RATING], fuselink: [RATING], limiter: [RATING] };
+const partParams = (c) => PART_PARAMS[kindOf(c)] || [];
+function stepNumber(v, dir, steps, from) {
+  if (!(v > 0)) return from;
+  if (dir > 0) return steps.find((x) => x > v + 1e-9) ?? v;
+  for (let i = steps.length - 1; i >= 0; i--) if (steps[i] < v - 1e-9) return steps[i];
+  return v;
+}
 const CABLE_COLORS = [['WHT', null], ['WHT', 'BLU'], ['WHT', 'ORN'], ['WHT', 'GRN'], ['WHT', 'RED'], ['WHT', 'BLK'], ['WHT', 'YEL'], ['WHT', 'VIO'], ['WHT', 'GRY']];
 const cableMembers = (cb) => state.doc.wires.filter((w) => w.cable === cb.id).sort((a, b) => a.ci - b.ci);
 const isSolo = (cb) => cableMembers(cb).length === 1;
 // Clearance from the route to whatever sits beside it: the shield, or the band's edge.
-const cableRadius = (cb) => (cb.shield ? SHIELD_R : CABLE_W / 2);
+const cableRadius = (cb) => (cb.shield ? SHIELD_R : cableWidth(cb) / 2);
 
 // Direction of travel, used when the route is a single point: the main axis from starts to ends.
 const dirBusy = new Set();
@@ -599,6 +691,37 @@ function removeCp(wire, i) {
   if (condLayout(wire) && i < legSplit(wire)) wire.mid = legSplit(wire) - 1;
   wire.pts.splice(i, 1);
   if (wire.labelSeg >= j) wire.labelSeg--;
+}
+// Nodes that land on top of each other become one: a wire's bend point on the point before or after
+// it along the wire (another bend, a cable's band end, the wire's own end) is removed, and so is a
+// cable route point on its neighbour (a cable keeps its two). A bend holding a splice stays; the
+// point on it goes instead. Returns true if anything was removed.
+function collapseNodes() {
+  let any = false;
+  for (const w of state.doc.wires) {
+    for (let again = true; again;) {
+      again = false;
+      const path = wirePath(w);
+      if (path.length < 2) break;
+      for (let i = 0; i < w.pts.length; i++) {
+        const j = ptPathIndex(w, i), p = path[j];
+        const near = [path[j - 1], path[j + 1]].filter(Boolean);
+        if (!near.some((q) => eqP(q, p))) continue;
+        // a splice's point stays: drop a plain neighbouring bend instead (the loop comes back to it)
+        if (p.splice && getComp(p.splice)) continue;
+        removeCp(w, i);
+        any = again = true;
+        break;
+      }
+    }
+  }
+  for (const cb of state.doc.cables) {
+    for (let i = cb.pts.length - 1; i > 0 && cb.pts.length > MIN_ROUTE_PTS; i--) {
+      if (eqP(cb.pts[i], cb.pts[i - 1])) { removeRoutePt(cb, i); any = true; }
+    }
+  }
+  if (any) for (const [k, it] of state.sel) if (it.t === 'cp' || it.t === 'tp') state.sel.delete(k);
+  return any;
 }
 // Remove auto-created splices that nothing connects to any more, and tidy cables:
 // renumber their conductors, and drop cables (and their shield wires) left with none.

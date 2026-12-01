@@ -11,8 +11,9 @@ function symbolIcon(seq, size = 34) {
   cv.style.width = cv.style.height = `${size}px`;
   const ctx = cv.getContext('2d');
   const r = resolveSeq(seq);
+  // a black box: a tall body with a row of pins down each side, unlike a resistor's single rectangle
   const sym = r.kind === 'box'
-    ? buildBox({ pins: [{ id: 'a', side: 'L', row: 0 }, { id: 'b', side: 'R', row: 1 }] })
+    ? buildBox({ pins: ['L', 'L', 'L', 'R', 'R', 'R'].map((side, i) => ({ id: `p${i}`, side, row: i % 3, label: '1' })) })
     : buildSymbol(r.kind, r.params);
   const b = sym.bounds, bw = b.x1 - b.x0, bh = b.y1 - b.y0;
   const sc = Math.min((size - 8) / bw, (size - 8) / bh, 10);
@@ -22,12 +23,12 @@ function symbolIcon(seq, size = 34) {
   sym.under?.(ctx);
   sym.draw(ctx);
   drawGlyphs(ctx, sym, 0, false, sc);
+  if (sym.box) for (const p of sym.pins) { ctx.beginPath(); ctx.arc(p.x, p.y, 2.4 / sc, 0, Math.PI * 2); ctx.fill(); }
   return cv;
 }
 const SVG = {
   select: '<svg viewBox="0 0 24 24" width="20" height="20"><path d="M5 3l13 8.5-6 1.2 3.4 6.6-2.6 1.3-3.4-6.6L5 18z" fill="#1d2125"/></svg>',
   wire: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#1d2125" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="4.5" cy="18.5" r="2"/><circle cx="19.5" cy="5.5" r="2"/><path d="M6.5 18.5H12V5.5h5.5"/></svg>',
-  shield: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#1d2125" stroke-linecap="round"><path d="M2 10.5h20M2 13.5h20" stroke-width="1.8"/><rect x="4.5" y="7" width="15" height="10" rx="5" stroke-width="1.5" stroke-dasharray="1.2 2.2"/></svg>',
 };
 
 // ---------- toolbar ----------
@@ -53,7 +54,6 @@ function buildToolbar() {
   group([
     { id: 'select', title: 'Select / move', key: 'Esc', icon: SVG.select, onClick: () => setTool('select') },
     { id: 'wire', title: 'Wire / cable (digits pick conductors)', key: 'W', icon: SVG.wire, onClick: () => setTool('wire') },
-    { id: 'shield', title: 'Shield a wire or cable', key: '⇧W', icon: SVG.shield, onClick: () => setTool('shield') },
   ]);
   for (const g of FAMILY_GROUPS) {
     group(g.map((f) => ({ id: `fam-${f.key}`, title: f.title, key: f.key, icon: symbolIcon(f.key), onClick: () => pressSeqKey(f.key) })));
@@ -125,57 +125,88 @@ function rangeNoun(hint) {
 }
 
 let lastFlash = 0;
-function refreshHUD() {
-  const hud = $('#hud');
-  let html = '';
+// The Shielded switch, wherever it appears (the wire bar, the inspector): one chip, one look.
+function shieldChip(on, attr) {
+  return `<button class="toggle${on ? ' on' : ''}" ${attr} aria-pressed="${on}">${on ? '✓ ' : ''}Shielded</button>`;
+}
+// What the bar shows for the current mode. Every mode is described the same way and drawn by
+// refreshHUD, so each one gets the back button, the hint line and its Esc hint for free:
+//   keys, name, after (html beside the name), status, chips (html), rows ([{ label, html }]),
+//   hints ([[key, text]]), esc (what Esc does). Null means the idle bar listing every family.
+function hudSpec() {
   if (state.tool === 'place' && state.place.template) {
     const t = state.place.template;
-    html += `<div class="hud-row"><span class="keys">${kbd('/')}</span><span class="name">${esc(t.name)}</span><span class="ver">v${esc(t.version)}</span><span class="muted">templated box · click to place</span></div>`;
-    html += `<div class="hud-hint">${kbd('/')} another template ${kbd('Esc')} cancel</div>`;
-  } else if (state.tool === 'place') {
-    const seq = state.place.seq;
-    const r = resolveSeq(seq);
-    const next = state.place.committed ? [] : nextOptions(seq);
-    html += `<div class="hud-row"><span class="keys">${[...seq].map(kbd).join('')}</span><span class="name">${esc(r?.name)}</span>`;
-    if (state.place.committed) html += '<span class="muted">placed · click to place another, or type a new key</span>';
-    html += '</div>';
-    const chips = [...countChip(seq), ...(state.place.committed ? [] : optionChips(seq))];
-    if (r?.kind === 'box' && !state.place.committed) chips.push(`<button data-templates="1">${kbd('/')}From a template</button>`);
-    if (chips.length) html += `<div class="hud-next">${chips.join('')}</div>`;
-    html += `<div class="hud-hint">${r?.kind === 'box' ? '' : `${kbd('Tab')} rotate ${kbd('⇧ Tab')} mirror `}${kbd('⌫')} back ${kbd('Esc')} done</div>`;
-  } else if (state.tool === 'wire') {
-    const n = state.cableN;
-    const cd = state.cableDraft;
+    return { keys: ['/'], name: t.name, after: `<span class="ver">v${esc(t.version)}</span>`, status: 'templated box · click to place',
+      hints: [['/', 'another template']], esc: 'cancel' };
+  }
+  if (state.tool === 'place') {
+    const seq = state.place.seq, r = resolveSeq(seq), done = state.place.committed;
+    const chips = [...countChip(seq), ...(done ? [] : optionChips(seq))];
+    if (r?.kind === 'box' && !done) chips.push(`<button data-templates="1">${kbd('/')}From a template</button>`);
+    return { keys: [...seq], name: r?.name, status: done ? 'placed · click to place another, or type a new key' : '',
+      chips, hints: r?.kind === 'box' ? [] : [['Tab', 'rotate'], ['⇧ Tab', 'mirror']], esc: 'done' };
+  }
+  if (state.tool === 'wire') {
+    const n = state.cableN, cd = state.cableDraft;
     let status;
-    if (!n) status = state.wire ? 'click empty canvas to place a point · click a connection to finish · Esc, Enter or double-click leaves the end loose' : 'click a pin, a wire, a loose end or the canvas to start · or drag out from it';
+    if (!n) status = state.wire ? 'click empty canvas to place a point · click a connection to finish · Enter or double-click leaves the end loose' : 'click a pin, a wire, a loose end or the canvas to start · or drag out from it';
     else if (!cd || cd.starts.length < n) status = `click where conductor ${(cd?.starts.length || 0) + 1} of ${n} starts`;
     else if (!cd.ends.length && !cd.routeDone) status = 'click to route the cable · right-click or Enter to place the ends · or click a pin to start them';
     else status = `click where conductor ${cd.ends.length + 1} of ${n} ends`;
-    html += `<div class="hud-row"><span class="keys">${kbd('W')}${n ? kbd(String(n)) : ''}</span><span class="name">${n ? `${n}-conductor cable` : 'Wire'}</span><span class="muted">${status}</span></div>`;
     // the row says what's being drawn; the chips are only the other choices
     const mc = `<button data-cn="${n || 2}" class="${n ? 'on' : ''}">${kbd('2')}–${kbd('9')}Multi Conductor</button>`;
-    html += `<div class="hud-next">${n ? stepper(mc, n, 2, 9, 'data-cstep') : mc}</div>`;
-    if (!n) {
-      html += `<div class="hud-colors"><span class="muted">Color</span>${swatches(state.wireColor, 'wcolor')}</div>`;
-      html += `<div class="hud-colors"><span class="muted">Tracer</span>${swatches(state.wireTracer, 'wtracer')}</div>`;
-    } else {
-      const legend = CABLE_COLORS.slice(0, n).map(([c, t], i) =>
-        `<span class="cond"><span class="cond-sw" style="--c:${colorHex(c)};--t:${colorHex(t) || colorHex(c)}"></span>${i + 1}</span>`).join('');
-      html += `<div class="hud-colors"><span class="muted">Colors</span>${legend}<span class="sep"></span><button class="toggle${state.cableShield ? ' on' : ''}" data-cshield="1">${state.cableShield ? '✓ ' : ''}Shielded</button></div>`;
-    }
-    html += `<div class="hud-hint">${kbd('0')}–${kbd('9')} conductors ${state.cableDraft || state.wire ? `${kbd('⌫')} back ` : ''}${kbd('Esc')} ${state.wire ? 'finish here' : state.cableDraft ? 'cancel' : 'done'}</div>`;
-  } else if (state.tool === 'shield') {
-    html += `<div class="hud-row"><span class="keys">${kbd('⇧')}${kbd('W')}</span><span class="name">Shield</span><span class="muted">click a wire or cable to shield it · click a shielded one to remove it</span></div>`;
-    html += `<div class="hud-hint">Each shield end has a connection point: wire it to ground where the shield terminates. ${kbd('Esc')} done</div>`;
+    const rows = n
+      ? [{ label: 'Colors', html: CABLE_COLORS.slice(0, n).map(([c, t], i) =>
+        `<span class="cond"><span class="cond-sw" style="--c:${colorHex(c)};--t:${colorHex(t) || colorHex(c)}"></span>${i + 1}</span>`).join('')
+        + `<span class="sep"></span>${shieldChip(state.cableShield, 'data-cshield="1"')}` }]
+      : [{ label: 'Color', html: swatches(state.wireColor, 'wcolor') }, { label: 'Tracer', html: swatches(state.wireTracer, 'wtracer') }];
+    return { keys: n ? ['W', String(n)] : ['W'], name: n ? `${n}-conductor cable` : 'Wire', status,
+      chips: [n ? stepper(mc, n, 2, 9, 'data-cstep') : mc], rows,
+      hints: [['2–9', 'conductors']], esc: state.wire ? 'finish here' : cd ? 'cancel' : 'done' };
+  }
+  if (state.tool === 'conductor' && state.cond) {
+    const cd = state.cond, cb = getCable(cd.cable);
+    const where = cd.phase === 1 && !cd.end ? 'whichever end of the cable is nearer' : `end ${cd.end} of the cable`;
+    return { keys: [], name: `Add conductor${cb ? ` ${cableMembers(cb).length + 1}` : ''}`, after: `<span class="phase">${cd.phase === 1 ? 'first end' : 'second end'}</span>`,
+      status: `route it out of ${where}: click to place points, click a connection to finish`,
+      hints: [['Enter', 'leave this end loose']], esc: cd.pts.length || cd.phase === 2 ? 'leave this end loose' : 'cancel' };
+  }
+  return null;
+}
+// A click on the i-th key in the bar: go back to the step that key made.
+function hudJump(i) {
+  if (state.tool === 'place' && state.place.template) { actions.templates(); return; }
+  if (state.tool === 'place') {
+    const p = state.place;
+    if (i < p.seq.length - 1 || p.committed) { p.seq = p.seq.slice(0, i + 1); p.committed = false; emit(); invalidate(); }
+    return;
+  }
+  if (state.tool === 'wire' && i === 0 && state.cableN) setCableN(0);
+}
+const BACK_ICON = '<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 8H3.5M7.5 3.5 3 8l4.5 4.5"/></svg>';
+function refreshHUD() {
+  const hud = $('#hud');
+  const m = hudSpec();
+  let html = '';
+  if (m) {
+    html += `<button class="hud-back" data-back="1" title="Back one step (⌫)" aria-label="Back">${BACK_ICON}</button>`;
+    // each key pressed so far is a button that jumps back to that step
+    const keys = m.keys.map((k, i) => `<button class="keystep${i === m.keys.length - 1 ? ' cur' : ''}" data-keystep="${i}" title="${i === m.keys.length - 1 ? 'This step' : 'Back to this step'}">${kbd(k)}</button>`).join('');
+    html += `<div class="hud-row">${m.keys.length ? `<span class="keys">${keys}</span>` : ''}<span class="name">${esc(m.name)}</span>${m.after || ''}${m.status ? `<span class="muted">${esc(m.status)}</span>` : ''}</div>`;
+    if (m.chips?.length) html += `<div class="hud-next">${m.chips.join('')}</div>`;
+    for (const r of m.rows || []) html += `<div class="hud-colors"><span class="muted">${esc(r.label)}</span>${r.html}</div>`;
+    const hints = [...(m.hints || []), ['Esc', m.esc || 'done']];
+    html += `<div class="hud-hint">${hints.map(([k, t]) => `${kbd(k)} ${esc(t)}`).join(' ')}</div>`;
   } else {
     // Each key carries its family name as a small caption underneath, like a keycap legend.
     const cap = (key, name, attr = `data-key="${key}"`) => `<button class="cap" ${attr}>${kbd(key)}<span>${esc(name)}</span></button>`;
     const groups = FAMILY_GROUPS.map((g) => g.map((f) => cap(f.key, f.name)).join(''));
-    groups.push(cap('/', 'Templates', 'data-templates="1"') + cap('W', 'Wire', 'data-tool="wire"') + cap('⇧W', 'Shield', 'data-tool="shield"') + cap('?', 'All keys', 'data-help="1"'));
+    groups.push(cap('/', 'Templates', 'data-templates="1"') + cap('W', 'Wire', 'data-tool="wire"') + cap('?', 'All keys', 'data-help="1"'));
     html += `<div class="hud-row idle">${groups.map((g) => `<span class="cap-group">${g}</span>`).join('<span class="sep"></span>')}</div>`;
   }
   hud.innerHTML = html;
-  hud.classList.toggle('placing', state.tool !== 'select');
+  hud.classList.toggle('placing', !!m);
+  hud.classList.toggle('has-back', !!m);
   if (state.flash !== lastFlash) {
     lastFlash = state.flash;
     hud.classList.remove('shake'); void hud.offsetWidth; hud.classList.add('shake');
@@ -185,7 +216,9 @@ function bindHUD() {
   $('#hud').addEventListener('click', (e) => {
     const b = e.target.closest('button');
     if (!b) return;
-    if (b.dataset.tool) setTool(b.dataset.tool);
+    if (b.dataset.back) stepBack();
+    else if ('keystep' in b.dataset) hudJump(Number(b.dataset.keystep));
+    else if (b.dataset.tool) setTool(b.dataset.tool);
     else if (b.dataset.help) { actions.help(); return; }
     else if (b.dataset.templates) { actions.templates(); return; }
     else if (b.dataset.key) pressSeqKey(b.dataset.key);
@@ -212,10 +245,12 @@ function selectionSig() {
     const w = it.t === 'wire' ? getWire(it.id) : null;
     const cb = w?.cable != null ? getCable(w.cable) : it.t === 'tp' ? getCable(it.id) : null;
     const wl = w ? `${w.labelFlip ? 'f' : ''}${w.labelSide ?? ''}` : '';
-    return (cb ? `${cb.id}${cb.shield ? 's' : ''}${cableMembers(cb).length}:${cb.pts.length}` : '') + wl;
+    const cl = cb ? `${cb.labelFlip ? 'f' : ''}${cb.labelSide ?? ''}` : '';
+    const pd = it.t === 'bpin' ? getComp(it.id)?.pins?.find((p) => p.id === it.pin)?.dir || '-' : '';
+    return (cb ? `${cb.id}${cb.shield ? 's' : ''}${cableMembers(cb).length}:${cb.pts.length}${cl}g${cb.gauge || ''}` : '') + wl + pd;
   }).join(',');
   const box = state.sel.size === 1 && [...state.sel.values()][0].t === 'comp' ? getComp([...state.sel.values()][0].id) : null;
-  const grp = box?.pins ? JSON.stringify([boxPicks()?.pins, (box.groups || []).map((g) => [g.id, g.hideUnused, box.pins.filter((p) => p.group === g.id).length]), [...boxLayout(box).hidden]]) : '';
+  const grp = box?.pins ? JSON.stringify([boxPicks()?.pins, (box.groups || []).map((g) => [g.id, g.hideUnused, box.pins.filter((p) => p.group === g.id).length]), [...boxLayout(box).hidden], box.pins.map((p) => p.dir || '')]) : '';
   const joints = (box && !isPointish(box) ? jointsOf(box).size : 0) + (box ? labelSide(box) : '');
   return [...state.sel.keys()].join(',') + '|' + state.tool + '|' + extra + '|' + tplForm + '|' + tplSavedFor + '|' + grp + '|' + joints;
 }
@@ -229,13 +264,74 @@ function selectedCable(items) {
   }
   return cb;
 }
-function shieldField(cb) {
-  return `<label class="check"><input type="checkbox" data-cshield-toggle ${cb.shield ? 'checked' : ''}> Shielded${cb.shield ? ' <span class="muted">· wire either shield end to ground</span>' : ''}</label>`;
+// ---------- label fields with variables ----------
+// A label can hold {variables}. In its field each one is a chip showing its current value: drag a
+// chip to move it, drag it out of the field or double-click it to remove it. A field title with a
+// variable behind it (Gauge, Color...) can be dragged into a label to insert that variable, and
+// typing {name} turns into a chip too.
+const VAR_MIME = 'application/x-wireable-var';
+// A field title that is also a variable: drag it into a label field.
+function varTitle(name, text = LABEL_VARS[name].title) {
+  return `<span class="var-title" draggable="true" data-var="${name}" title="Drag into a label to insert {${name}}">${esc(text)}</span>`;
+}
+function tokHtml(raw, kind, obj) {
+  return String(raw || '').split(/(\{\w+\})/).map((part) => {
+    const m = part.match(/^\{(\w+)\}$/);
+    const v = m && obj ? varValue(m[1], kind, obj) : undefined;
+    if (v === undefined) return esc(part);
+    const t = LABEL_VARS[m[1]].title;
+    return `<span class="tok${v ? '' : ' empty'}" contenteditable="false" draggable="true" data-tok="${m[1]}" title="{${m[1]}}: ${esc(t)}. Drag to move it; drag it out or double-click to remove it.">${esc(v || t)}</span>`;
+  }).join('');
+}
+// The label text a chip field holds: its text with each chip as {name}.
+function tokValue(el) {
+  let s = '';
+  for (const n of el.childNodes) s += n.nodeType === 1 && n.dataset.tok ? `{${n.dataset.tok}}` : n.textContent;
+  return s.replace(/[​\r\n]/g, ' ').replace(/ /g, ' ');
+}
+// What a label field labels: its kind (as label variables know it) and the thing itself.
+function labelOwner(bind) {
+  const items = [...state.sel.values()], it = items[0];
+  if (!it) return {};
+  if (bind === 'label') return { kind: 'comp', obj: getComp(it.id) };
+  if (bind === 'wlabel') return { kind: 'wire', obj: getWire(it.id) };
+  if (bind === 'cblabel') return { kind: 'cable', obj: selectedCable(items) };
+  return {};
+}
+const AUTO_ICON = '<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 13.5 10 6M9 3.2V1.6M12.8 7h1.6M11.7 4.3l1.1-1.1M6.3 4.3 5.2 3.2M11.7 9.7l1.1 1.1"/></svg>';
+function labelField(bind, title, raw, kind, obj, placeholder, buttons = '') {
+  // the auto label button sits in the title, small, like a key shown inline with text
+  return `<div class="field"><span class="field-title">${esc(title)}<button class="inline-btn" data-act="autolabel" data-for="${bind}" title="Auto label: add ${esc(autoLabel(kind, obj))}" aria-label="Auto label">${AUTO_ICON}</button></span><div class="field-row">
+      <div class="tok-field" contenteditable="true" spellcheck="false" role="textbox" aria-label="${esc(title)}" data-bind="${bind}" data-placeholder="${esc(placeholder)}">${tokHtml(raw, kind, obj)}</div>${buttons}
+    </div></div>`;
+}
+// A number field with up and down arrows (also the arrow keys), e.g. a gauge or a current rating.
+const ARROW = (up) => `<svg viewBox="0 0 10 6" width="10" height="6"><path d="${up ? 'M1.5 5 5 1.5 8.5 5' : 'M1.5 1 5 4.5 8.5 1'}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+function stepField(title, varName, bind, value, placeholder, unit) {
+  return `<div class="field">${varName ? varTitle(varName, title) : `<span>${esc(title)}</span>`}<div class="step-field">
+      <input data-bind="${bind}" value="${esc(value)}" placeholder="${esc(placeholder)}" autocomplete="off" spellcheck="false">
+      <span class="unit">${esc(unit)}</span>
+      <span class="step-btns"><button data-step-bind="${bind}" data-dir="1" title="Up a size" aria-label="Up">${ARROW(true)}</button><button data-step-bind="${bind}" data-dir="-1" title="Down a size" aria-label="Down">${ARROW(false)}</button></span>
+    </div></div>`;
+}
+// The Shielded chip for a wire or cable, with a reminder about grounding once it's on.
+function shieldField(on) {
+  return `<div class="field">${varTitle('shield')}<div class="chip-row">${shieldChip(on, 'data-act="shield-toggle"')}${on ? '<span class="muted">wire either shield end to ground</span>' : ''}</div></div>`;
 }
 function cableFields(cb) {
-  return `<label class="field"><span>Cable label</span><input data-bind="cblabel" value="${esc(cb.label)}" placeholder="e.g. 22 AWG 2C SHLD"></label>
+  const n = cableMembers(cb).length;
+  return `${labelField('cblabel', 'Cable label', cb.label, 'cable', cb, 'e.g. 22 AWG 2C SHLD', wireLabelButtons(cb, 'cl', 'cable'))}
+    ${stepField('Cable gauge', 'gauge', 'cbgauge', cb.gauge || '', 'e.g. 22', 'AWG')}
+    <div class="field inline">${varTitle('conductors')}<span class="val">${n}</span></div>
     <div class="field"><span>Cable color</span><div class="sw-grid">${swatches(cb.color || 'WHT', 'ccolor', false)}</div></div>
-    <label class="check"><input type="checkbox" data-cshield-toggle ${cb.shield ? 'checked' : ''}> Shielded${cb.shield ? ' <span class="muted">· wire either shield end to ground</span>' : ''}</label>`;
+    ${shieldField(cb.shield)}`;
+}
+// A box pin's direction: input, output or not set. Mixed picks show no chip as on.
+const PIN_DIRS = [['in', 'Input'], ['out', 'Output'], ['', 'Not set']];
+function pinDirField(pins) {
+  const cur = pins.every((p) => (p.dir || '') === (pins[0].dir || '')) ? pins[0].dir || '' : null;
+  return `<div class="field"><span>Direction</span><div class="chip-row">${PIN_DIRS.map(([v, name]) =>
+    `<button class="toggle${cur === v ? ' on' : ''}" data-pdir="${v}" aria-pressed="${cur === v}">${name}</button>`).join('')}</div></div>`;
 }
 // Connector groups on the selected box: picked pins, then each group with its options.
 function boxGroupsHtml(c) {
@@ -245,8 +341,9 @@ function boxGroupsHtml(c) {
   const anyGrouped = c.pins.some((p) => picked.includes(p.id) && p.group);
   const head = picked.length
     ? `<p class="insp-note"><b>${picked.length} pin${picked.length > 1 ? 's' : ''} picked.</b> <kbd>Esc</kbd> clears.</p>
+       ${pinDirField(c.pins.filter((p) => picked.includes(p.id)))}
        <div class="insp-actions"><button data-act="g-group" class="primary">Group pins <kbd>Ctrl</kbd><kbd>G</kbd></button>${anyGrouped ? '<button data-act="g-ungroup">Ungroup</button>' : ''}</div>`
-    : '<p class="insp-note">Click pin leaders to pick pins (<kbd>Shift</kbd> adds, or picks a run), then <kbd>Ctrl</kbd><kbd>G</kbd> groups them into a connector.</p>';
+    : '<p class="insp-note">Click a pin\'s leader or function to pick it (<kbd>Shift</kbd> adds, or picks a run), then <kbd>Ctrl</kbd><kbd>G</kbd> groups them into a connector.</p>';
   const rows = (c.groups || []).map((g) => {
     const n = c.pins.filter((p) => p.group === g.id).length, hid = lay.hidden.get(g.id) || 0;
     return `<div class="grp-row">
@@ -270,16 +367,17 @@ function labelPosButton(c) {
   </button>`;
 }
 
-// A wire label's two buttons: turn the text over, and put it on the other side of the wire.
-function wireLabelButtons(w) {
+// A wire's (or cable's) label buttons: turn the text over, and move it above, below or onto the line.
+// `p` prefixes the actions: wl for a wire, cl for a cable.
+function wireLabelButtons(w, p = 'wl', noun = 'wire') {
   const flipped = !!w.labelFlip, side = w.labelSide === -1 ? 'below' : w.labelSide === 0 ? 'on' : 'above';
   const sideIcon = side === 'on'
     ? '<path d="M1.5 8h13" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><rect x="4" y="5.3" width="8" height="5.4" rx="1.2" fill="currentColor"/>'
     : `<g style="transform:rotate(${side === 'below' ? 180 : 0}deg);transform-origin:8px 8px"><path d="M1.5 11h13" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><rect x="4" y="3" width="8" height="4.5" rx="1.2" fill="currentColor"/></g>`;
-  return `<button class="icon lpos" data-act="wl-flip" title="Turn the label over (${flipped ? 'turned' : 'upright'})" aria-label="Turn label over">
+  return `<button class="icon lpos" data-act="${p}-flip" title="Turn the label over (${flipped ? 'turned' : 'upright'})" aria-label="Turn label over">
       <svg viewBox="0 0 16 16" width="16" height="16"><path d="M3 6.5a5 5 0 0 1 9.2-1.6M13 9.5a5 5 0 0 1-9.2 1.6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M12.6 1.8v3.3H9.3M3.4 14.2v-3.3h3.3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
     </button>
-    <button class="icon lpos" data-act="wl-side" title="Label ${side === 'on' ? 'centred on' : side} the wire (click to move it: above, below, centred)" aria-label="Label position: ${side === 'on' ? 'centred on' : side} the wire">
+    <button class="icon lpos" data-act="${p}-side" title="Label ${side === 'on' ? 'centred on' : side} the ${noun} (click to move it: top, centre, bottom)" aria-label="Label position: ${side === 'on' ? 'centred on' : side} the ${noun}">
       <svg viewBox="0 0 16 16" width="16" height="16">${sideIcon}</svg>
     </button>`;
 }
@@ -326,7 +424,7 @@ function refreshInspector() {
     html = `<div class="insp-title">Cable <span class="muted">${n} conductor${n > 1 ? 's' : ''}</span></div>
       ${cableFields(cbSel)}
       <p class="insp-note">Click a single conductor to change its color or label. Drag along the cable to add a route point.</p>
-      <div class="insp-actions"><button data-act="delete" class="danger">Delete cable</button></div>`;
+      <div class="insp-actions"><button data-act="add-cond">Add conductor</button><button data-act="delete" class="danger">Delete cable</button></div>`;
   } else if (items.length > 1) {
     html = `<div class="insp-title">${items.length} items selected</div>
       <div class="insp-actions"><button data-act="rotate">Rotate</button><button data-act="mirror">Mirror</button><button data-act="delete" class="danger">Delete</button></div>`;
@@ -338,11 +436,14 @@ function refreshInspector() {
       const r = resolveSeq(c.seq);
       const rot = symbolFor(c).rotatable;
       const tp = c.template;
-      const title = tp ? `${esc(tp.name)} <span class="ver">v${esc(tp.version)}</span> <span class="src">${tp.source === 'repo' ? 'Repo' : 'My templates'}</span>`
-        : `${esc(r.name)} <span class="seq">${[...c.seq].map(kbd).join('')}</span>`;
+      // the part's name is its {part} variable: drag it into the label
+      const title = tp ? `${varTitle('part', tp.name)} <span class="ver">v${esc(tp.version)}</span> <span class="src">${tp.source === 'repo' ? 'Repo' : 'My templates'}</span>`
+        : `${varTitle('part', r.name)} <span class="seq">${[...c.seq].map(kbd).join('')}</span>`;
+      const params = partParams(c).map((p) => stepField(p.title, p.key, `param:${p.key}`, c[p.key] ?? '', `e.g. ${p.from}`, p.unit)).join('');
       html = `<div class="insp-title">${title}</div>${tp ? '<div class="insp-kind">Templated black box</div>' : ''}
-        <div class="field"><span>Label</span><div class="field-row"><input data-bind="label" value="${esc(c.label)}" placeholder="e.g. ${r.kind === 'box' ? 'GTN 750' : 'SW1'}">${labelPosButton(c)}</div></div>
-        ${r.kind === 'box' ? '<p class="insp-note">Hover either side of the box and click <b>+</b> to add a pin; hover a pin and click <b>−</b> to remove it. Type the pin name, <kbd>Enter</kbd> for its function, <kbd>Enter</kbd> again for the next pin. Names are optional. <kbd>Esc</kbd> stops.</p>' : ''}
+        ${labelField('label', 'Label', c.label, 'comp', c, `e.g. ${r.kind === 'box' ? 'GTN 750' : 'SW1'}`, labelPosButton(c))}
+        ${params}
+        ${r.kind === 'box' ? '<p class="insp-note">Hover either side of the box and click <b>+</b> to add a pin; hover a pin and click <b>−</b> to remove it. Type the pin name, <kbd>Enter</kbd> for its function, <kbd>Enter</kbd> again for the next pin. A pin left with no name and no function is a space. <kbd>Esc</kbd> stops.</p>' : ''}
         ${jointsHtml(c)}
         ${r.kind === 'box' ? boxGroupsHtml(c) + boxTemplateHtml(c) : ''}
         <div class="insp-actions">${rot ? '<button data-act="rotate">Rotate</button><button data-act="mirror">Mirror</button>' : ''}<button data-act="delete" class="danger">Delete</button></div>`;
@@ -353,13 +454,14 @@ function refreshInspector() {
       const n = cb ? cableMembers(cb).length : 0;
       const solo = cb && n === 1; // a shielded wire: still just a wire, with a shield
       html = `<div class="insp-title">${solo ? 'Shielded wire' : cb ? `Conductor ${w.ci + 1} <span class="muted">of ${n}</span>` : 'Wire'}</div>
-        <div class="field"><span>Label</span><div class="field-row"><input data-bind="wlabel" value="${esc(w.label)}" placeholder="e.g. 22 AWG WHT/BLU">${wireLabelButtons(w)}</div></div>
-        <div class="field"><span>Color</span><div class="sw-grid">${swatches(w.color, 'icolor')}</div></div>
+        ${labelField('wlabel', 'Label', w.label, 'wire', w, 'e.g. 22 AWG WHT/BLU', wireLabelButtons(w))}
+        ${stepField('Gauge', 'gauge', 'wgauge', w.gauge || '', cb && !solo ? (cb.gauge ? `${cb.gauge} (cable)` : 'as the cable') : 'e.g. 22', 'AWG')}
+        <div class="field">${varTitle('color')}<div class="sw-grid">${swatches(w.color, 'icolor')}</div></div>
         <div class="field"><span>Tracer</span><div class="sw-grid">${swatches(w.tracer, 'itracer')}</div></div>
-        ${solo ? `<div class="insp-section">${shieldField(cb)}</div>`
-          : cb ? `<div class="insp-section">${cableFields(cb)}<button class="link" data-act="select-cable">Select whole cable</button></div>`
-          : '<p class="insp-note">Drag a segment to bend it. Double-click a bend point to remove it. Drag the label along the wire.</p>'}
-        <div class="insp-actions">${cb ? '' : '<button data-act="shield">Add shield</button>'}<button data-act="delete" class="danger">${cb && !solo ? 'Delete conductor' : 'Delete'}</button></div>`;
+        ${solo || !cb ? shieldField(!!cb) : ''}
+        ${cb && !solo ? `<div class="insp-section">${cableFields(cb)}<button class="link" data-act="select-cable">Select whole cable</button></div>` : ''}
+        ${cb ? '' : '<p class="insp-note">Drag a segment to bend it. Double-click a bend point to remove it. Drag the label along the wire.</p>'}
+        <div class="insp-actions">${cb && !solo ? '<button data-act="add-cond">Add conductor</button>' : ''}<button data-act="delete" class="danger">${cb && !solo ? 'Delete conductor' : 'Delete'}</button></div>`;
     } else if (it.t === 'tp' || it.t === 'cp') {
       el.hidden = true; inspSig = ''; return; // nodes have no panel: double-click one to remove it
     } else if (it.t === 'bpin') {
@@ -369,6 +471,7 @@ function refreshInspector() {
       html = `<div class="insp-title">Connection point</div>
         <label class="field"><span>Pin</span><input data-bind="pinlabel" value="${esc(p.label)}" placeholder="e.g. J1-12"></label>
         <label class="field"><span>Function</span><input data-bind="pinfunc" value="${esc(p.func)}" placeholder="e.g. 28V PWR"></label>
+        ${pinDirField([p])}
         <div class="insp-actions"><button data-act="delete" class="danger">Delete pin</button></div>`;
     }
   }
@@ -381,6 +484,14 @@ function bound(input) {
   if (b === 'label') { const c = getComp(it.id); return c && { get: () => c.label, set: (v) => { c.label = v; } }; }
   if (b === 'wlabel') { const w = getWire(it.id); return w && { get: () => w.label, set: (v) => { w.label = v; } }; }
   if (b === 'cblabel') { const cb = selectedCable([it]); return cb && { get: () => cb.label, set: (v) => { cb.label = v; } }; }
+  // a gauge takes any AWG size typed (22, 4/0, 0000...); emptied, it goes back to none (or the cable's)
+  const gaugeOf = (o) => o && { get: () => o.gauge || '', set: (v) => { const g = parseGauge(v); if (g) o.gauge = g; else if (!v.trim()) delete o.gauge; } };
+  if (b === 'wgauge') return gaugeOf(getWire(it.id));
+  if (b === 'cbgauge') return gaugeOf(selectedCable([...state.sel.values()]));
+  if (b.startsWith('param:')) {
+    const c = getComp(it.id), key = b.slice(6);
+    return c && { get: () => (c[key] != null ? String(c[key]) : ''), set: (v) => { const n = parseFloat(v); if (n > 0) c[key] = n; else if (!v.trim()) delete c[key]; } };
+  }
   const c = getComp(it.id);
   const p = c?.pins?.find((p) => p.id === it.pin);
   if (!p) return null;
@@ -390,7 +501,9 @@ function syncInspectorValues() {
   document.querySelectorAll('#inspector [data-bind]').forEach((inp) => {
     if (inp === document.activeElement) return;
     const b = bound(inp);
-    if (b) inp.value = b.get() || '';
+    if (!b) return;
+    if (inp.classList.contains('tok-field')) renderTokField(inp, b.get());
+    else inp.value = b.get() || '';
   });
   const it = [...state.sel.values()][0];
   if (it?.t === 'wire') {
@@ -401,8 +514,99 @@ function syncInspectorValues() {
   const cb = selectedCable([...state.sel.values()]);
   if (cb) document.querySelectorAll('#inspector [data-ccolor]').forEach((s) => s.classList.toggle('on', s.dataset.ccolor === (cb.color || 'WHT')));
 }
+// Redraw a chip field from its label (only when something changed, so a drag in progress survives).
+function renderTokField(f, raw) {
+  const o = labelOwner(f.dataset.bind);
+  const html = tokHtml(raw, o.kind, o.obj);
+  if (f._html !== html) { f.innerHTML = html; f._html = html; }
+}
+// Store a chip field's contents as its label, as one undo step.
+function commitTokField(f) {
+  const b = bound(f);
+  if (!b) return;
+  const v = tokValue(f).replace(/ {2,}/g, ' ').trim(), snap = JSON.stringify(state.doc);
+  if (v === (b.get() || '')) { renderTokField(f, v); return; }
+  b.set(v);
+  pushUndo(snap);
+  f._html = null;
+  renderTokField(f, v);
+  touch();
+}
+function caretRangeAt(x, y) {
+  if (document.caretRangeFromPoint) return document.caretRangeFromPoint(x, y);
+  const p = document.caretPositionFromPoint?.(x, y);
+  if (!p) return null;
+  const r = document.createRange(); r.setStart(p.offsetNode, p.offset); return r;
+}
+// Step a number field up or down: a gauge through the AWG sizes, a part value through its steps.
+function stepBound(bind, dir) {
+  const items = [...state.sel.values()], it = items[0];
+  if (!it) return;
+  checkpoint();
+  if (bind === 'wgauge') { const w = getWire(it.id); if (w) w.gauge = stepGauge(w.gauge || wireGauge(w), dir); }
+  else if (bind === 'cbgauge') { const cb = selectedCable(items); if (cb) cb.gauge = stepGauge(cb.gauge, dir); }
+  else if (bind.startsWith('param:')) {
+    const c = getComp(it.id), p = c && partParams(c).find((q) => q.key === bind.slice(6));
+    if (p) c[p.key] = stepNumber(c[p.key], dir, p.steps, p.from);
+  }
+  touch();
+}
 function bindInspector() {
   const el = $('#inspector');
+  // ---- variable chips: drag to move, drag out or double-click to remove; titles drag in ----
+  let dragTok = null; // the chip being dragged, its field, and where it was dropped
+  el.addEventListener('dragstart', (e) => {
+    const chip = e.target.closest?.('.tok'), title = e.target.closest?.('.var-title');
+    const name = chip?.dataset.tok || title?.dataset.var;
+    if (!name) return;
+    e.dataTransfer.setData(VAR_MIME, name);
+    e.dataTransfer.setData('text/plain', `{${name}}`);
+    e.dataTransfer.effectAllowed = chip ? 'move' : 'copy';
+    dragTok = chip ? { chip, field: chip.closest('.tok-field'), into: null } : null;
+  });
+  el.addEventListener('dragover', (e) => {
+    const f = e.target.closest?.('.tok-field');
+    if (!f || !e.dataTransfer.types.includes(VAR_MIME)) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = dragTok ? 'move' : 'copy';
+  });
+  el.addEventListener('drop', (e) => {
+    const f = e.target.closest?.('.tok-field');
+    const name = f && e.dataTransfer.getData(VAR_MIME);
+    if (!name) return;
+    e.preventDefault();
+    const o = labelOwner(f.dataset.bind);
+    if (varValue(name, o.kind, o.obj) === undefined) { flash(); return; } // not a variable this thing has
+    const chip = document.createElement('span');
+    chip.dataset.tok = name;
+    const r = caretRangeAt(e.clientX, e.clientY);
+    if (r && f.contains(r.startContainer)) r.insertNode(chip); else f.appendChild(chip);
+    if (dragTok) { dragTok.into = f; if (dragTok.field === f) dragTok.chip.remove(); }
+    // a dropped variable keeps a space between it and whatever is either side
+    const near = (n, dir) => { while (n && n.nodeType === 3 && !n.textContent) n = n[dir]; return n; };
+    const prev = near(chip.previousSibling, 'previousSibling'), next = near(chip.nextSibling, 'nextSibling');
+    if (prev && !(prev.nodeType === 3 && /\s$/.test(prev.textContent))) chip.before(' ');
+    if (next && !(next.nodeType === 3 && /^\s/.test(next.textContent))) chip.after(' ');
+    commitTokField(f);
+  });
+  el.addEventListener('dragend', () => {
+    const d = dragTok;
+    dragTok = null;
+    // dropped outside its field (anywhere but another label field, or into another one): it leaves this one
+    if (d && d.into !== d.field && d.chip.isConnected) { d.chip.remove(); commitTokField(d.field); }
+  });
+  el.addEventListener('dblclick', (e) => {
+    const chip = e.target.closest?.('.tok');
+    if (!chip) return;
+    const f = chip.closest('.tok-field');
+    chip.remove();
+    commitTokField(f);
+  });
+  el.addEventListener('paste', (e) => {
+    if (!e.target.closest?.('.tok-field')) return;
+    e.preventDefault(); // plain text only
+    document.execCommand('insertText', false, (e.clipboardData.getData('text/plain') || '').replace(/[\r\n]+/g, ' '));
+  });
   el.addEventListener('focusin', (e) => { if (e.target.dataset.bind || e.target.dataset.gname) inspSnap = JSON.stringify(state.doc); });
   el.addEventListener('focusout', (e) => {
     if (!(e.target.dataset.bind || e.target.dataset.gname) || inspSnap == null) return;
@@ -416,7 +620,19 @@ function bindInspector() {
       return;
     }
     const b = e.target.dataset.bind && bound(e.target);
-    if (b) { b.set(e.target.value); touch(); }
+    if (!b) return;
+    if (e.target.classList.contains('tok-field')) {
+      const f = e.target, v = tokValue(f);
+      b.set(v);
+      // a {variable} typed out in full becomes a chip (the caret goes to the end)
+      const o = labelOwner(f.dataset.bind);
+      if ([...v.matchAll(/\{(\w+)\}/g)].some((m) => varValue(m[1], o.kind, o.obj) !== undefined) && [...f.childNodes].some((n) => n.nodeType === 3 && /\{\w+\}/.test(n.textContent))) {
+        f._html = null; renderTokField(f, v);
+        const r = document.createRange(); r.selectNodeContents(f); r.collapse(false);
+        const s = getSelection(); s.removeAllRanges(); s.addRange(r);
+      }
+    } else b.set(e.target.value);
+    touch();
   });
   el.addEventListener('change', (e) => {
     if (e.target.dataset.ghide) {
@@ -425,34 +641,70 @@ function bindInspector() {
       state.canvas.focus();
       return;
     }
-    if (!('cshieldToggle' in e.target.dataset)) return;
-    const cb = selectedCable([...state.sel.values()]);
-    if (!cb) return;
-    checkpoint();
-    setShield(cb, e.target.checked);
-    cleanupNodes();
-    touch();
-    state.canvas.focus();
   });
   el.addEventListener('keydown', (e) => {
     if (e.target.dataset.tf && e.key === 'Enter') { e.preventDefault(); $('#inspector [data-act="tpl-save"]')?.click(); e.stopPropagation(); return; }
     if (e.target.dataset.tf && e.key === 'Escape') { $('#inspector [data-act="tpl-cancel"]')?.click(); e.stopPropagation(); return; }
-    if (e.key === 'Enter' || e.key === 'Escape') { e.target.blur(); state.canvas.focus(); }
+    const stepper = e.target.closest?.('.step-field') && e.target.dataset.bind;
+    if (stepper && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
+      e.preventDefault(); e.stopPropagation();
+      stepBound(stepper, e.key === 'ArrowUp' ? 1 : -1);
+      e.target.value = bound(e.target)?.get() || '';
+      return;
+    }
+    if (e.key === 'Enter' || e.key === 'Escape') { e.preventDefault(); e.target.blur(); state.canvas.focus(); }
     e.stopPropagation();
   });
   el.addEventListener('click', (e) => {
     const b = e.target.closest('button');
     if (!b) return;
-    const it = [...state.sel.values()][0];
+    const items = [...state.sel.values()], it = items[0];
     if (b.dataset.act === 'select-cable') { const cb = selectedCable([it]); if (cb) { selectCable(cb); emit(); invalidate(); } return; }
-    if (b.dataset.act === 'shield') { const w = getWire(it.id); if (w) { checkpoint(); wireToCable(w); touch(); } return; }
-    if (b.dataset.act === 'wl-flip' || b.dataset.act === 'wl-side') {
-      const w = getWire(it.id);
+    if (b.dataset.act === 'shield-toggle') {
+      // a cable (or shielded wire) switches its shield; a plain wire becomes a shielded one
+      const cb = selectedCable(items), w = it.t === 'wire' ? getWire(it.id) : null;
+      if (!cb && !w) return;
+      checkpoint();
+      if (cb) setShield(cb, !cb.shield); else wireToCable(w);
+      cleanupNodes();
+      touch();
+      state.canvas.focus();
+      return;
+    }
+    if (b.dataset.act === 'add-cond') { const cb = selectedCable(items); if (cb) startAddConductor(cb); return; }
+    if (b.dataset.stepBind) { stepBound(b.dataset.stepBind, Number(b.dataset.dir)); return; }
+    if (b.dataset.act === 'autolabel') {
+      // the generated label goes in as variables: into an empty label, or after what's there
+      const f = $(`#inspector .tok-field[data-bind="${b.dataset.for}"]`), bd = f && bound(f), o = f && labelOwner(f.dataset.bind);
+      if (!bd || !o.obj) return;
+      const auto = autoLabel(o.kind, o.obj), cur = (bd.get() || '').trim();
+      if (cur.includes(auto)) return;
+      checkpoint();
+      bd.set(cur ? `${cur} ${auto}` : auto);
+      f._html = null;
+      touch();
+      renderTokField(f, bd.get());
+      return;
+    }
+    if ('pdir' in b.dataset) {
+      // the picked pins, or the one selected pin
+      const c = getComp(it.id), pk = boxPicks();
+      const ids = it.t === 'bpin' ? [it.pin] : pk && pk.comp === c ? pk.pins : [];
+      const pins = c?.pins?.filter((p) => ids.includes(p.id)) || [];
+      if (!pins.length) return;
+      checkpoint();
+      for (const p of pins) { if (b.dataset.pdir) p.dir = b.dataset.pdir; else delete p.dir; }
+      touch();
+      state.canvas.focus();
+      return;
+    }
+    if (/^(wl|cl)-(flip|side)$/.test(b.dataset.act || '')) {
+      const w = b.dataset.act.startsWith('wl') ? getWire(it.id) : selectedCable(items);
       if (w) {
         checkpoint();
-        // side cycles above (1) -> below (-1) -> centred on the wire (0) -> above
-        if (b.dataset.act === 'wl-flip') w.labelFlip = !w.labelFlip;
-        else w.labelSide = w.labelSide === -1 ? 0 : w.labelSide === 0 ? 1 : -1;
+        // side cycles top (1, the default) -> centre (0) -> bottom (-1) -> top
+        if (b.dataset.act.endsWith('flip')) w.labelFlip = !w.labelFlip;
+        else w.labelSide = w.labelSide === 0 ? -1 : w.labelSide === -1 ? 1 : 0;
         touch();
       }
       return;
@@ -633,7 +885,7 @@ function buildHelp() {
       <div class="help-row"><span class="seq">${kbd('W')}</span><span>Wire tool</span></div>
       <div class="help-row"><span class="seq">drag a pin</span><span>Draw a wire from any pin (wire tool: click or drag)</span></div>
       <div class="help-row"><span class="seq">${kbd('W')} then ${kbd('2')}–${kbd('9')}</span><span>Cable: pick each start, click the route, pick each end</span></div>
-      <div class="help-row"><span class="seq">${kbd('⇧')}${kbd('W')}</span><span>Shield tool: click a wire or cable</span></div>
+      <div class="help-row"><span class="seq">inspector</span><span>Shielded chip shields a wire or cable; Add conductor routes one more out of a cable</span></div>
       <div class="help-row"><span class="seq">drag a wire</span><span>Pull out a bend point</span></div>
       <div class="help-row"><span class="seq">drag a cable</span><span>Pull out a route point</span></div>
       <div class="help-row"><span class="seq">drag a selected wire's end</span><span>Reconnect that end</span></div>
@@ -645,8 +897,8 @@ function buildHelp() {
       <div class="help-row"><span class="seq">box selected</span><span>${kbd('+')} adds a pin, ${kbd('−')} removes one, drag a leader to reorder</span></div>
       <div class="help-row"><span class="seq">click / box-select leaders</span><span>Pick a box's pins (${kbd('⇧')} adds)</span></div>
       <div class="help-row"><span class="seq">${kbd('Ctrl')}${kbd('G')}</span><span>Group picked pins into a connector (${kbd('⇧')} ungroups)</span></div>
-      <div class="help-row"><span class="seq">drag →</span><span>Select what's fully inside, plus bend points</span></div>
-      <div class="help-row"><span class="seq">drag ←</span><span>Select anything the box touches (dashed)</span></div>
+      <div class="help-row"><span class="seq">drag ↓</span><span>Select what's fully inside, plus bend points</span></div>
+      <div class="help-row"><span class="seq">drag ↑</span><span>Select anything the box touches (dashed)</span></div>
       <div class="help-row"><span class="seq">double-click</span><span>Edit a label, or remove a bend point</span></div>
       <div class="help-row"><span class="seq">${kbd('Enter')}</span><span>Edit label of selection</span></div>
       <div class="help-row"><span class="seq">${kbd('Tab')} ${kbd('⇧ Tab')}</span><span>Rotate / mirror</span></div>
