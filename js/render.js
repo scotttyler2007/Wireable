@@ -17,28 +17,27 @@ function rectFor(x, y, w, h, align) {
   return { x0, y0: y - h / 2, x1: x0 + w, y1: y + h / 2 };
 }
 
+// Every text a part shows: pin names, connector names, box pin functions, its label and version.
+// Each item: { type, text, font, align, x, y (world px), w, rect, pin?/group? }.
 function compLabels(comp) {
   const sym = symbolFor(comp);
   const out = [];
   const isBox = !!sym.box;
   let top = worldBounds(comp).y0;
+  // a text at local point (lx, ly); `emptyW` is the hit width it keeps while it has no text
+  const add = (type, extra, lx, ly, text, font, align, emptyW, lineH) => {
+    const a = xf(comp, sym, lx, ly), x = a.x * G, y = a.y * G;
+    const w = text ? measure(text, font) : emptyW;
+    out.push({ type, ...extra, text, font, align, x, y, w, rect: rectFor(x, y, w, lineH, align) });
+    return a;
+  };
   for (const p of sym.pins) {
     const text = isBox ? p.label : (comp.pinLabels?.[p.id] ?? p.label ?? '');
-    const a = xf(comp, sym, p.la.x, p.la.y);
-    const w = text ? measure(text, FONTS.pin) : 10;
-    out.push({ type: 'pin', pin: p.id, text, font: FONTS.pin, align: 'center', x: a.x * G, y: a.y * G, w, rect: rectFor(a.x * G, a.y * G, w, LINE_H.pin, 'center') });
+    const a = add('pin', { pin: p.id }, p.la.x, p.la.y, text, FONTS.pin, 'center', 10, LINE_H.pin);
     if (text) top = Math.min(top, a.y - 0.35);
   }
-  for (const t of sym.groupLabels || []) {
-    const a = xf(comp, sym, t.x, t.y);
-    const w = t.text ? measure(t.text, FONTS.group) : 24;
-    out.push({ type: 'glabel', group: t.group, text: t.text, font: FONTS.group, align: 'center', x: a.x * G, y: a.y * G, w, rect: rectFor(a.x * G, a.y * G, w, LINE_H.pin, 'center') });
-  }
-  for (const t of sym.texts || []) {
-    const a = xf(comp, sym, t.x, t.y);
-    const w = t.text ? measure(t.text, FONTS.func) : 10;
-    out.push({ type: 'func', pin: t.pin, text: t.text, font: FONTS.func, align: t.align, x: a.x * G, y: a.y * G, w, rect: rectFor(a.x * G, a.y * G, w, LINE_H.func, t.align) });
-  }
+  for (const t of sym.groupLabels || []) add('glabel', { group: t.group }, t.x, t.y, t.text, FONTS.group, 'center', 24, LINE_H.pin);
+  for (const t of sym.texts || []) add('func', { pin: t.pin }, t.x, t.y, t.text, FONTS.func, t.align, 10, LINE_H.func);
   // The part's own label: on the side chosen in the inspector (labelPos N/E/S/W), or by default
   // above it, or beside it for a vertical part (its wires leave from the top).
   const text = compText(comp);
@@ -246,7 +245,7 @@ function trimToRim(pts) {
   }
   return [pts[pts.length - 1]];
 }
-const shieldEndRef = (ref) => typeof ref.p === 'string' && ref.p.startsWith('shield:') && getCable(ref.c)?.shield;
+const shieldEndRef = (ref) => isShieldPin(ref) && getCable(ref.c)?.shield;
 // A wire as drawn: trimmed to the rim at any shield end, plus the contact dot(s) where it meets a shield.
 // `hidden` is the index (in pts) of the stretch inside a cable's band, or -1.
 function drawnPath(w) {
@@ -343,10 +342,25 @@ function haloText(ctx, text, x, y, font, align, color, baseline = 'middle', halo
 }
 
 // ---------- primitives ----------
+// Paths from points in grid units.
 function tracePath(ctx, pts) {
   ctx.beginPath();
   ctx.moveTo(pts[0].x * G, pts[0].y * G);
   for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x * G, pts[i].y * G);
+}
+// A circle of radius r (world px) around grid point p.
+function traceCircle(ctx, p, r) {
+  ctx.beginPath();
+  ctx.arc(p.x * G, p.y * G, r, 0, TAU);
+}
+const fillCircle = (ctx, p, r, color) => { traceCircle(ctx, p, r); if (color) ctx.fillStyle = color; ctx.fill(); };
+const strokeCircle = (ctx, p, r, color, width) => { traceCircle(ctx, p, r); ctx.strokeStyle = color; ctx.lineWidth = width; ctx.stroke(); };
+// A connection mark: a filled dot when connected, else an open ring on paper.
+function connectionMark(ctx, p, on, { r, fill, ring, ringW }) {
+  traceCircle(ctx, p, r);
+  if (on) { ctx.fillStyle = fill; ctx.fill(); return; }
+  ctx.fillStyle = COLORS.paper; ctx.fill();
+  ctx.strokeStyle = ring; ctx.lineWidth = ringW; ctx.stroke();
 }
 
 function drawWire(ctx, wire, pts) {
@@ -359,7 +373,7 @@ function drawWire(ctx, wire, pts) {
     ctx.strokeStyle = COLORS.ink; ctx.lineWidth = W.plain; ctx.stroke();
     return;
   }
-  ctx.strokeStyle = '#2b2f33'; ctx.lineWidth = W.casing; ctx.stroke();
+  ctx.strokeStyle = COLORS.casing; ctx.lineWidth = W.casing; ctx.stroke();
   ctx.strokeStyle = col; ctx.lineWidth = W.fill; ctx.stroke();
   const tr = colorHex(wire.tracer);
   if (tr) {
@@ -379,14 +393,13 @@ function drawBundle(ctx, cb, highlight) {
   tracePath(ctx, P);
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   if (highlight) { ctx.strokeStyle = highlight; ctx.lineWidth = W + 8; ctx.stroke(); }
-  ctx.strokeStyle = '#2b2f33'; ctx.lineWidth = W; ctx.stroke();
+  ctx.strokeStyle = COLORS.casing; ctx.lineWidth = W; ctx.stroke();
   ctx.strokeStyle = colorHex(cb.color || 'WHT') || '#ffffff'; ctx.lineWidth = W - 3.2 * W / (CABLE_W_MED * G); ctx.stroke();
 }
-// A cable conductor is drawn as its two leads; the stretch inside the bundle is hidden.
-function wireRuns(w, pts) {
-  const h = hiddenSeg(w);
-  return h < 0 ? [pts] : [pts.slice(0, h + 1), pts.slice(h + 1)];
-}
+// A cable conductor is drawn as its two leads: `pts` split around the stretch `hidden` inside the
+// bundle (-1 when nothing is hidden).
+const splitRuns = (pts, hidden) => (hidden < 0 ? [pts] : [pts.slice(0, hidden + 1), pts.slice(hidden + 1)]);
+const wireRuns = (w, pts) => splitRuns(pts, hiddenSeg(w));
 
 // layer: 'all' | 'under' (the part beneath wires) | 'top' (everything else)
 function drawComp(ctx, comp, color, alpha = 1, layer = 'all') {
@@ -413,15 +426,15 @@ function roundRect(ctx, x, y, w, h, r) {
   ctx.roundRect ? ctx.roundRect(x, y, w, h, r) : ctx.rect(x, y, w, h);
 }
 
-const selKeyComp = (id) => `c${id}`;
-
 // ---------- scene ----------
 function drawScene(ctx, opts = {}) {
   const exp = !!opts.export;
   const { doc } = state;
-  const sel = state.sel;
   const hov = exp ? null : state.hover;
-  const isSelComp = (c) => !exp && sel.has(selKeyComp(c.id));
+  // an export shows no selection
+  const isSelComp = (c) => !exp && isCompSel(c);
+  const isSelWire = (w) => !exp && isWireSel(w);
+  const compColor = (c) => (isSelComp(c) ? COLORS.accent : COLORS.ink);
 
   // wire counts per pin (for the pin connection marks)
   const counts = new Map();
@@ -437,10 +450,11 @@ function drawScene(ctx, opts = {}) {
 
   // component layers that sit beneath wires (e.g. an alternator's case)
   for (const c of doc.comps) {
-    if (symbolFor(c).under) drawComp(ctx, c, isSelComp(c) ? COLORS.accent : COLORS.ink, 1, 'under');
+    if (symbolFor(c).under) drawComp(ctx, c, compColor(c), 1, 'under');
   }
 
-  const cableSel = (cb) => !exp && cableMembers(cb).some((w) => sel.has(`w${w.id}`));
+  // any of its conductors selected
+  const cableSel = (cb) => !exp && cableMembers(cb).some(isWireSel);
 
   // wires (cable conductors as their two leads); wires on a shield end start at the capsule's rim
   const contacts = [];
@@ -448,8 +462,8 @@ function drawScene(ctx, opts = {}) {
     const dp = drawnPath(w), pts = dp.pts;
     contacts.push(...dp.contacts);
     if (pts.length < 2) continue;
-    const runs = dp.hidden < 0 ? [pts] : [pts.slice(0, dp.hidden + 1), pts.slice(dp.hidden + 1)];
-    const selected = !exp && sel.has(`w${w.id}`);
+    const runs = splitRuns(pts, dp.hidden);
+    const selected = isSelWire(w);
     const hovered = hov && (hov.t === 'wire' || hov.t === 'wlabel') && hov.wire === w;
     for (const run of runs) {
       if (run.length < 2) continue;
@@ -464,8 +478,7 @@ function drawScene(ctx, opts = {}) {
 
   // cable bundles, over the ends of their leads
   for (const cb of doc.cables) {
-    const ms = cableMembers(cb);
-    const all = !exp && ms.length && ms.every((w) => sel.has(`w${w.id}`));
+    const all = !exp && cableMembers(cb).length && isCableSel(cb);
     const hovered = hov && hov.t === 'cable' && hov.cable === cb;
     drawBundle(ctx, cb, all ? COLORS.accentSoft : hovered || (!exp && cableSel(cb)) ? COLORS.accentFaint : null);
   }
@@ -482,61 +495,50 @@ function drawScene(ctx, opts = {}) {
 
   // shield contacts: a contact only exists where a wire is connected, so it's the ordinary filled
   // connection dot, on the capsule's rim (shields joined where they touch share one)
-  ctx.fillStyle = COLORS.ink;
-  for (const { p } of contacts) {
-    ctx.beginPath(); ctx.arc(p.x * G, p.y * G, PIN_DOT, 0, Math.PI * 2); ctx.fill();
-  }
+  for (const { p } of contacts) fillCircle(ctx, p, PIN_DOT, COLORS.ink);
 
   // components; splices and terminals are drawn by the connection rule below instead
-  for (const c of doc.comps) if (!isPointish(c)) drawComp(ctx, c, isSelComp(c) ? COLORS.accent : COLORS.ink, 1, symbolFor(c).under ? 'top' : 'all');
+  for (const c of doc.comps) if (!isPointish(c)) drawComp(ctx, c, compColor(c), 1, symbolFor(c).under ? 'top' : 'all');
 
   // Design rule: a connection point with nothing connected is an empty circle; a connected one is
   // filled. A splice (placed, or the automatic point where wires meet or a wire ends) is connected
   // once two or more things meet at it, so a wire's loose end is an empty circle. A terminal is
   // connected once anything is. Empty circles are an editing aid and are left out of exports.
-  {
-    const spots = pinSpots();
-    for (const c of doc.comps) {
-      if (!isPointish(c)) continue;
-      const k = kindOf(c), at = xf(c, symbolFor(c), 0, 0);
-      const n = (counts.get(`${c.id}:1`) || 0) + (c.host ? 1 : 0) + (spots.get(spotKey(at)) || []).filter((o) => o.c !== c).length;
-      const on = k === 'terminal' ? n >= 1 : n >= 2;
-      const col = isSelComp(c) ? COLORS.accent : COLORS.ink;
-      const r = k === 'terminal' ? 0.2 * G : on ? PIN_DOT : PIN_RING;
-      if (!on && exp && k !== 'terminal') continue;
-      ctx.beginPath(); ctx.arc(at.x * G, at.y * G, r, 0, Math.PI * 2);
-      if (on) { ctx.fillStyle = col; ctx.fill(); }
-      else { ctx.fillStyle = COLORS.paper; ctx.fill(); ctx.strokeStyle = col; ctx.lineWidth = k === 'terminal' ? 2 : PIN_RING_W; ctx.stroke(); }
-    }
+  const spots = pinSpots();
+  const othersAt = (c, p) => (spots.get(spotKey(p)) || []).filter((o) => o.c !== c);
+  for (const c of doc.comps) {
+    if (!isPointish(c)) continue;
+    const terminal = kindOf(c) === 'terminal', at = xf(c, symbolFor(c), 0, 0);
+    const n = (counts.get(`${c.id}:1`) || 0) + (c.host ? 1 : 0) + othersAt(c, at).length;
+    const on = terminal ? n >= 1 : n >= 2;
+    if (!on && exp && !terminal) continue;
+    const col = compColor(c);
+    connectionMark(ctx, at, on, terminal
+      ? { r: 0.2 * G, fill: col, ring: col, ringW: 2 }
+      : { r: on ? PIN_DOT : PIN_RING, fill: col, ring: col, ringW: PIN_RING_W });
   }
 
   // connection status on every pin: a filled dot when something is connected (a wire, or another
   // part's pin stacked on it), an open circle when nothing is. Open circles are an editing aid and
   // stay out of exports. Splices and terminals are connection points themselves and draw their own.
-  const spots = pinSpots();
   for (const c of doc.comps) {
     if (isPointish(c)) continue;
     const sym = symbolFor(c);
     for (const p of sym.pins) {
       if (p.blank) continue; // a blank box pin is a space, not a connection point
       const w = xf(c, sym, p.x, p.y);
-      const joined = (spots.get(spotKey(w)) || []).some((o) => o.c !== c);
-      const on = joined || counts.has(`${c.id}:${p.id}`);
+      const on = othersAt(c, w).length > 0 || counts.has(`${c.id}:${p.id}`);
       if (!on && exp) continue;
-      ctx.beginPath(); ctx.arc(w.x * G, w.y * G, on ? PIN_DOT : PIN_RING, 0, Math.PI * 2);
-      if (on) { ctx.fillStyle = COLORS.ink; ctx.fill(); }
-      else { ctx.fillStyle = COLORS.paper; ctx.fill(); ctx.strokeStyle = isSelComp(c) ? COLORS.accent : COLORS.ink; ctx.lineWidth = PIN_RING_W; ctx.stroke(); }
+      connectionMark(ctx, w, on, { r: on ? PIN_DOT : PIN_RING, fill: COLORS.ink, ring: compColor(c), ringW: PIN_RING_W });
     }
   }
 
   // selected box pins
   if (!exp) {
-    for (const it of sel.values()) {
+    for (const it of state.sel.values()) {
       if (it.t !== 'bpin') continue;
       const p = pinWorld({ c: it.id, p: it.pin });
-      if (!p) continue;
-      ctx.strokeStyle = COLORS.accent; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.arc(p.x * G, p.y * G, 6, 0, Math.PI * 2); ctx.stroke();
+      if (p) strokeCircle(ctx, p, 6, COLORS.accent, 2);
     }
   }
 
@@ -545,7 +547,7 @@ function drawScene(ctx, opts = {}) {
     const selected = isSelComp(c);
     for (const it of compLabels(c)) {
       if (!it.text) continue;
-      const color = it.type === 'comp' ? (selected ? COLORS.accent : COLORS.ink) : it.type === 'pin' ? '#4a5058' : it.type === 'ver' ? COLORS.version : COLORS.ink;
+      const color = it.type === 'comp' ? (selected ? COLORS.accent : COLORS.ink) : it.type === 'pin' ? COLORS.pinText : it.type === 'ver' ? COLORS.version : COLORS.ink;
       haloText(ctx, it.text, it.x, it.y, it.font, it.align, color);
     }
   }
@@ -556,7 +558,7 @@ function drawScene(ctx, opts = {}) {
     ctx.save();
     ctx.translate(L.x, L.y);
     ctx.rotate(L.angle);
-    haloText(ctx, text, 0, 0, { weight: 600, size: 11 }, 'center', cableSel(cb) ? COLORS.accent : COLORS.ink);
+    haloText(ctx, text, 0, 0, FONTS.cable, 'center', cableSel(cb) ? COLORS.accent : COLORS.ink);
     ctx.restore();
   }
   for (const w of doc.wires) {
@@ -568,11 +570,49 @@ function drawScene(ctx, opts = {}) {
     ctx.translate(L.x, L.y);
     ctx.rotate(L.angle);
     // one halo for every label position, centred on the wire included
-    haloText(ctx, text, 0, L.base, FONTS.wire, 'center', !exp && sel.has(`w${w.id}`) ? COLORS.accent : COLORS.ink, 'alphabetic');
+    haloText(ctx, text, 0, L.base, FONTS.wire, 'center', isSelWire(w) ? COLORS.accent : COLORS.ink, 'alphabetic');
     ctx.restore();
   }
 
   if (!exp) drawOverlays(ctx);
+}
+
+// Where a wire being drawn would end now: the hovered pin or shield end, else the grid point under
+// the pointer.
+function pointerTarget(hov) {
+  const p = snapP(state.mouse);
+  if (hov?.t === 'pin') return pinWorld({ c: hov.comp.id, p: hov.pin }) || p;
+  if (hov?.t === 'spin') return shieldPinPos(hov.cable, hov.end);
+  return p;
+}
+// A wire or conductor being drawn: dashed legs in the ghost color, a dot at each placed point.
+function drawGhostLegs(ctx, legs) {
+  ctx.save();
+  ctx.strokeStyle = COLORS.ghost; ctx.globalAlpha = 0.85; // the wire takes its color once it's made
+  ctx.lineWidth = 2.4; ctx.setLineDash([6, 4]); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  for (const P of legs) { tracePath(ctx, P); ctx.stroke(); }
+  ctx.restore();
+  for (const P of legs) for (const p of P.slice(0, -1)) fillCircle(ctx, p, 3, COLORS.accent);
+}
+// A round button on the canvas: − (remove, red) or + (add, blue).
+function roundButton(ctx, q, kind, hot) {
+  const x = q.x * G, y = q.y * G;
+  ctx.save();
+  if (kind === 'minus') {
+    ctx.fillStyle = hot ? COLORS.danger : '#fff';
+    ctx.strokeStyle = COLORS.danger; ctx.lineWidth = 1.6;
+    traceCircle(ctx, q, 7); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = hot ? '#fff' : COLORS.danger;
+  } else {
+    fillCircle(ctx, q, 7, COLORS.accent);
+    ctx.strokeStyle = '#fff';
+  }
+  ctx.lineWidth = 2; ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(x - 3.5, y); ctx.lineTo(x + 3.5, y);
+  if (kind === 'plus') { ctx.moveTo(x, y - 3.5); ctx.lineTo(x, y + 3.5); }
+  ctx.stroke();
+  ctx.restore();
 }
 
 function drawOverlays(ctx) {
@@ -581,7 +621,7 @@ function drawOverlays(ctx) {
 
   // control points on selected / hovered wires
   for (const w of doc.wires) {
-    const show = state.sel.has(`w${w.id}`) || (hov && hov.wire === w) || w.pts.some((_, i) => state.sel.has(`p${w.id}:${i}`));
+    const show = isWireSel(w) || (hov && hov.wire === w) || w.pts.some((_, i) => state.sel.has(`p${w.id}:${i}`));
     if (!show) continue;
     w.pts.forEach((p, i) => {
       if (p.splice) return; // the splice on this point is its handle
@@ -597,31 +637,27 @@ function drawOverlays(ctx) {
   // a selected or hovered wire's shield contacts get a ring: a jumper between two touching shields
   // has nothing else to show
   for (const w of doc.wires) {
-    const selected = state.sel.has(`w${w.id}`), hot = hov && hov.t === 'wire' && hov.wire === w;
+    const selected = isWireSel(w), hot = hov && hov.t === 'wire' && hov.wire === w;
     if (!selected && !hot) continue;
-    for (const c of drawnPath(w).contacts) {
-      ctx.strokeStyle = selected ? COLORS.accent : COLORS.accentSoft; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.arc(c.p.x * G, c.p.y * G, 7, 0, Math.PI * 2); ctx.stroke();
-    }
+    for (const c of drawnPath(w).contacts) strokeCircle(ctx, c.p, 7, selected ? COLORS.accent : COLORS.accentSoft, 2);
   }
 
   // end point handles on selected wires: drag one to reconnect that end
   for (const w of doc.wires) {
-    if (!state.sel.has(`w${w.id}`)) continue;
+    if (!isWireSel(w)) continue;
     for (const end of ['a', 'b']) {
       const p = pinWorld(w[end]);
       if (!p) continue;
       const hot = (hov && hov.t === 'wend' && hov.wire === w && hov.end === end) || (state.drag?.kind === 'wend' && state.drag.wire === w && state.drag.end === end);
       // a handle is a blue ring around the end, leaving its connection mark visible inside
-      ctx.strokeStyle = COLORS.accent; ctx.lineWidth = hot ? 2.4 : 1.8;
-      ctx.beginPath(); ctx.arc(p.x * G, p.y * G, hot ? 7.5 : 6.5, 0, Math.PI * 2); ctx.stroke();
+      strokeCircle(ctx, p, hot ? 7.5 : 6.5, COLORS.accent, hot ? 2.4 : 1.8);
     }
   }
 
   // cable route handles, shown while any of its conductors is selected or hovered
   for (const cb of doc.cables) {
     const ms = cableMembers(cb);
-    const show = ms.some((w) => state.sel.has(`w${w.id}`) || (hov && hov.wire === w)) || (hov && hov.cable === cb)
+    const show = ms.some((w) => isWireSel(w) || (hov && hov.wire === w)) || (hov && hov.cable === cb)
       || cb.pts.some((_, i) => state.sel.has(`q${cb.id}:${i}`));
     if (!show) continue;
     cb.pts.forEach((p, i) => {
@@ -629,8 +665,7 @@ function drawOverlays(ctx) {
       const hot = hov && hov.t === 'tp' && hov.cable === cb && hov.i === i;
       ctx.fillStyle = s ? COLORS.accent : '#fff';
       ctx.strokeStyle = COLORS.accent; ctx.lineWidth = 1.5;
-      const r = hot ? 5 : 4;
-      ctx.beginPath(); ctx.arc(p.x * G, p.y * G, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      traceCircle(ctx, p, hot ? 5 : 4); ctx.fill(); ctx.stroke();
     });
   }
 
@@ -639,16 +674,15 @@ function drawOverlays(ctx) {
     const c = shieldPinPos(hov.cable, hov.end);
     const dx = state.mouse.x - c.x, dy = state.mouse.y - c.y, l = Math.hypot(dx, dy) || 1;
     const p = l > 0.05 ? { x: c.x + (dx / l) * SHIELD_R, y: c.y + (dy / l) * SHIELD_R } : c;
-    ctx.strokeStyle = COLORS.accent; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.arc(p.x * G, p.y * G, 5.5, 0, Math.PI * 2); ctx.stroke();
+    strokeCircle(ctx, p, 5.5, COLORS.accent, 2);
   }
 
   // cable in progress: picked starts, route so far, picked ends
   const cd = state.cableDraft;
   if (cd) {
-    const mouse = { x: Math.round(state.mouse.x), y: Math.round(state.mouse.y) };
-    if (hov && hov.t === 'pin') Object.assign(mouse, pinWorld({ c: hov.comp.id, p: hov.pin }));
-    const starts = cd.starts.map(specPosOf), ends = cd.ends.map(specPosOf);
+    // (a cable's ends snap to pins only)
+    const mouse = hov?.t === 'pin' ? pointerTarget(hov) : snapP(state.mouse);
+    const starts = cd.starts.map(specPos), ends = cd.ends.map(specPos);
     ctx.save();
     ctx.strokeStyle = COLORS.ghost; ctx.fillStyle = COLORS.accent; ctx.lineWidth = 2; ctx.setLineDash([6, 4]);
     if (cd.pts.length) {
@@ -662,11 +696,11 @@ function drawOverlays(ctx) {
       for (const s0 of starts) { tracePath(ctx, [s0, mouse]); ctx.stroke(); }
     }
     ctx.setLineDash([]);
-    for (const q of [...starts, ...cd.pts, ...ends]) { ctx.beginPath(); ctx.arc(q.x * G, q.y * G, 3.5, 0, Math.PI * 2); ctx.fill(); }
+    for (const q of [...starts, ...cd.pts, ...ends]) fillCircle(ctx, q, 3.5);
     ctx.font = fontCss({ weight: 700, size: 10 }); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     [...starts, ...ends].forEach((q, i) => {
       const n = (i % cd.n) + 1;
-      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(q.x * G + 9, q.y * G - 9, 6.5, 0, Math.PI * 2); ctx.fill();
+      fillCircle(ctx, { x: q.x + 9 / G, y: q.y - 9 / G }, 6.5, '#fff');
       ctx.fillStyle = COLORS.accent; ctx.fillText(String(n), q.x * G + 9, q.y * G - 8.5);
     });
     ctx.restore();
@@ -675,34 +709,19 @@ function drawOverlays(ctx) {
   // hovered pin ring
   if (hov && hov.t === 'pin') {
     const p = pinWorld({ c: hov.comp.id, p: hov.pin });
-    if (p) {
-      ctx.strokeStyle = COLORS.accent; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.arc(p.x * G, p.y * G, 6, 0, Math.PI * 2); ctx.stroke();
-    }
+    if (p) strokeCircle(ctx, p, 6, COLORS.accent, 2);
   }
   // split marker when wiring onto an existing wire
   if (hov && hov.t === 'wire' && (state.tool === 'wire' || state.drag?.kind === 'pinwire' || state.drag?.kind === 'wend')) {
-    const x = Math.round(state.mouse.x), y = Math.round(state.mouse.y);
-    ctx.fillStyle = COLORS.accent;
-    ctx.beginPath(); ctx.arc(x * G, y * G, 4, 0, Math.PI * 2); ctx.fill();
+    fillCircle(ctx, snapP(state.mouse), 4, COLORS.accent);
   }
 
   // black box editing: picked pins, the pin or group being dragged, and the minus buttons
-  const minus = (q, hot) => {
-    ctx.save();
-    ctx.fillStyle = hot ? COLORS.danger : '#fff';
-    ctx.strokeStyle = COLORS.danger; ctx.lineWidth = 1.6;
-    ctx.beginPath(); ctx.arc(q.x * G, q.y * G, 7, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    ctx.strokeStyle = hot ? '#fff' : COLORS.danger; ctx.lineWidth = 2; ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.moveTo(q.x * G - 3.5, q.y * G); ctx.lineTo(q.x * G + 3.5, q.y * G); ctx.stroke();
-    ctx.restore();
-  };
   const leadGlow = (comp, pinId, color) => {
     const sym = symbolFor(comp), p = sym.pinMap.get(pinId);
     if (!p) return;
-    const a = xf(comp, sym, p.x, p.y), b = xf(comp, sym, p.side === 'L' ? 0 : sym.box.inner, p.y);
     ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = 12; ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.moveTo(a.x * G, a.y * G); ctx.lineTo(b.x * G, b.y * G); ctx.stroke();
+    tracePath(ctx, leaderEnds(comp, sym, p)); ctx.stroke();
     // the pin's function label is part of the pin too: it glows with the leader
     const f = compLabels(comp).find((it) => it.type === 'func' && it.pin === pinId && it.text);
     if (f) { ctx.fillStyle = color; roundRect(ctx, f.rect.x0 - 4, f.rect.y0 - 1, f.rect.x1 - f.rect.x0 + 8, f.rect.y1 - f.rect.y0 + 2, 6); ctx.fill(); }
@@ -715,11 +734,7 @@ function drawOverlays(ctx) {
     const sym = symbolFor(c);
     if (!sym.box) continue;
     ctx.save(); ctx.strokeStyle = COLORS.accent; ctx.globalAlpha = 0.45; ctx.lineWidth = 1.5; ctx.setLineDash([3, 4]); ctx.lineCap = 'round';
-    for (const p of sym.pins) {
-      if (!p.blank) continue;
-      const a = xf(c, sym, p.x, p.y), b = xf(c, sym, p.side === 'L' ? 0 : sym.box.inner, p.y);
-      ctx.beginPath(); ctx.moveTo(a.x * G, a.y * G); ctx.lineTo(b.x * G, b.y * G); ctx.stroke();
-    }
+    for (const p of sym.pins) if (p.blank) { tracePath(ctx, leaderEnds(c, sym, p)); ctx.stroke(); }
     ctx.restore();
   }
   // a selected pin (its tip clicked) glows like a picked one
@@ -744,15 +759,15 @@ function drawOverlays(ctx) {
     // a pin's minus beside the hovered pin; a group's minus (ungroup) on the hovered group's top edge
     if (hov.t === 'boxdel' || hov.t === 'blead' || (hov.t === 'pin' && symbolFor(hov.comp).box && editingBox(hov.comp))) {
       const sym = symbolFor(hov.comp), p = sym.pinMap.get(hov.pin);
-      if (p) minus(boxDelPos(hov.comp, sym, p), hov.t === 'boxdel');
+      if (p) roundButton(ctx, boxDelPos(hov.comp, sym, p), 'minus', hov.t === 'boxdel');
     }
     if (hov.t === 'ghead' || hov.t === 'gdel') {
       const sym = symbolFor(hov.comp), o = sym.box.outlines.find((x) => x.group === hov.group);
-      if (o) minus(groupDelPos(hov.comp, sym, o), hov.t === 'gdel');
+      if (o) roundButton(ctx, groupDelPos(hov.comp, sym, o), 'minus', hov.t === 'gdel');
     }
   }
 
-  // black box "add pin" hot zone
+  // black box "add pin" hot zone: a dashed leader where the pin would go, a + at its tip
   if (hov && hov.t === 'boxadd') {
     const sym = symbolFor(hov.comp);
     const { LL, RL, inner } = sym.box;
@@ -761,57 +776,27 @@ function drawOverlays(ctx) {
     const to = hov.side === 'L' ? xf(hov.comp, sym, 0, y) : xf(hov.comp, sym, inner, y);
     ctx.save();
     ctx.strokeStyle = COLORS.accent; ctx.lineWidth = 2; ctx.setLineDash([4, 3]);
-    ctx.beginPath(); ctx.moveTo(from.x * G, from.y * G); ctx.lineTo(to.x * G, to.y * G); ctx.stroke();
-    ctx.setLineDash([]);
-    ctx.fillStyle = COLORS.accent;
-    ctx.beginPath(); ctx.arc(from.x * G, from.y * G, 7, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(from.x * G - 3.5, from.y * G); ctx.lineTo(from.x * G + 3.5, from.y * G);
-    ctx.moveTo(from.x * G, from.y * G - 3.5); ctx.lineTo(from.x * G, from.y * G + 3.5);
-    ctx.stroke();
+    tracePath(ctx, [from, to]); ctx.stroke();
     ctx.restore();
+    roundButton(ctx, from, 'plus');
   }
 
   // wire in progress
-  if (state.wire) {
-    const startPos = state.wire.start.ref ? pinWorld(state.wire.start.ref) : state.wire.start.pos;
-    let end = { x: Math.round(state.mouse.x), y: Math.round(state.mouse.y) };
-    if (hov && hov.t === 'pin') end = pinWorld({ c: hov.comp.id, p: hov.pin }) || end;
-    if (hov && hov.t === 'spin') end = shieldPinPos(hov.cable, hov.end);
-    const pts = [startPos, ...state.wire.pts, end];
-    ctx.save();
-    tracePath(ctx, pts);
-    ctx.strokeStyle = COLORS.ghost; ctx.globalAlpha = 0.85; // the wire takes its color once it's made
-    ctx.lineWidth = 2.4; ctx.setLineDash([6, 4]); ctx.lineCap = 'round'; ctx.stroke();
-    ctx.restore();
-    ctx.fillStyle = COLORS.accent;
-    for (const p of [startPos, ...state.wire.pts]) { ctx.beginPath(); ctx.arc(p.x * G, p.y * G, 3, 0, Math.PI * 2); ctx.fill(); }
-  }
+  if (state.wire) drawGhostLegs(ctx, [[specPos(state.wire.start), ...state.wire.pts, pointerTarget(hov)]]);
 
   // a conductor being added to a cable: the finished first end, and the end being routed now, each
   // from its end of the band
   const cnd = state.cond, ccb = cnd && getCable(cnd.cable);
   if (ccb) {
-    let to = { x: Math.round(state.mouse.x), y: Math.round(state.mouse.y) };
-    if (hov && hov.t === 'pin') to = pinWorld({ c: hov.comp.id, p: hov.pin }) || to;
-    if (hov && hov.t === 'spin') to = shieldPinPos(hov.cable, hov.end);
-    const end = condEnd(), from = condEndPos(ccb, end);
-    const legs = [[from, ...cnd.pts, to]];
-    if (cnd.done) legs.push([condEndPos(ccb, cnd.done.end), ...cnd.done.pts, specPosOf(cnd.done.spec)]);
-    ctx.save();
-    ctx.strokeStyle = COLORS.ghost; ctx.globalAlpha = 0.85; ctx.lineWidth = 2.4; ctx.setLineDash([6, 4]); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-    for (const P of legs) { tracePath(ctx, P); ctx.stroke(); }
-    ctx.restore();
-    ctx.fillStyle = COLORS.accent;
-    for (const P of legs) for (const p of P.slice(0, -1)) { ctx.beginPath(); ctx.arc(p.x * G, p.y * G, 3, 0, Math.PI * 2); ctx.fill(); }
-    if (cnd.done) { const p = specPosOf(cnd.done.spec); ctx.beginPath(); ctx.arc(p.x * G, p.y * G, 3, 0, Math.PI * 2); ctx.fill(); }
+    const from = condEndPos(ccb, condEnd());
+    const legs = [[from, ...cnd.pts, pointerTarget(hov)]];
+    if (cnd.done) legs.push([condEndPos(ccb, cnd.done.end), ...cnd.done.pts, specPos(cnd.done.spec)]);
+    drawGhostLegs(ctx, legs);
+    if (cnd.done) fillCircle(ctx, specPos(cnd.done.spec), 3);
     // the band end being routed out of
-    ctx.strokeStyle = COLORS.accent; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.arc(from.x * G, from.y * G, 7, 0, Math.PI * 2); ctx.stroke();
+    strokeCircle(ctx, from, 7, COLORS.accent, 2);
   }
 
-  // marquee
   // marquee: dragged top to bottom selects what's fully inside (solid outline);
   // bottom to top selects anything it touches (dashed outline). Left or right doesn't matter.
   const d = state.drag;
@@ -831,28 +816,22 @@ function drawOverlays(ctx) {
   if (state.tool === 'place' && state.mouse.inside) {
     const r = resolveSeq(state.place.seq);
     if (r) {
-      const ghost = ghostComp();
-      ghost.x = Math.round(state.mouse.x); ghost.y = Math.round(state.mouse.y);
-      ghost.rot = r.kind === 'box' ? 0 : state.place.rot; ghost.mir = r.kind === 'box' ? false : state.place.mir;
-      ghost.seq = state.place.seq;
-      ghost.pins = state.place.template ? state.place.template.boxPins : [];
-      ghost.groups = state.place.template ? state.place.template.boxGroups : [];
+      const box = r.kind === 'box', tpl = state.place.template;
+      Object.assign(ghost, {
+        ...snapP(state.mouse), seq: state.place.seq,
+        rot: box ? 0 : state.place.rot, mir: box ? false : state.place.mir,
+        pins: tpl ? tpl.boxPins : [], groups: tpl ? tpl.boxGroups : [],
+      });
       symCache.delete(ghost); // a template ghost's pins change while the seq stays 'B'
       drawComp(ctx, ghost, COLORS.accent, 0.7);
       const sym = symbolFor(ghost);
-      ctx.fillStyle = COLORS.accent;
-      for (const p of sym.pins) {
-        const w = xf(ghost, sym, p.x, p.y);
-        ctx.beginPath(); ctx.arc(w.x * G, w.y * G, 2.5, 0, Math.PI * 2); ctx.fill();
-      }
+      for (const p of sym.pins) fillCircle(ctx, xf(ghost, sym, p.x, p.y), 2.5, COLORS.accent);
     }
   }
 }
 
-const specPosOf = (s) => (s.ref ? pinWorld(s.ref) : s.pos);
-
-const _ghost = { id: -1, seq: 'R', x: 0, y: 0, rot: 0, mir: false, label: '', pinLabels: {}, pins: [] };
-const ghostComp = () => _ghost;
+// The part under the pointer while placing (one object, reused).
+const ghost = { id: -1, seq: 'R', x: 0, y: 0, rot: 0, mir: false, label: '', pinLabels: {}, pins: [] };
 
 // ---------- grid ----------
 function drawGrid(ctx, W, H) {
@@ -903,12 +882,5 @@ function exportPNG(fileName) {
   ctx.fillRect(0, 0, cv.width, cv.height);
   ctx.setTransform(scale, 0, 0, scale, -(b.x0 - pad) * G * scale, -(b.y0 - pad) * G * scale);
   drawScene(ctx, { export: true });
-  cv.toBlob((blob) => {
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = `${fileName || 'wireable'}.png`;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-  });
+  cv.toBlob((blob) => downloadBlob(`${fileName || 'wireable'}.png`, blob));
 }
-

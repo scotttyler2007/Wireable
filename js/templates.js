@@ -95,9 +95,7 @@ async function importTemplateFiles(files) {
 // ---------- repo templates ----------
 async function loadRepoTemplates() {
   try {
-    const r = await fetch(`${TPL_DIR}index.json`, { cache: 'no-cache' });
-    if (!r.ok) throw new Error(r.statusText);
-    const idx = await r.json();
+    const idx = await fetchJson(`${TPL_DIR}index.json`);
     tplState.repo = (idx.templates || []).filter((t) => t.path && t.name);
     tplState.repoStatus = 'ok';
   } catch {
@@ -125,9 +123,7 @@ function searchTemplates(q) {
 async function getTemplate(entry) {
   if (entry.source === 'mine') return findMine(entry.id);
   if (tplState.cache.has(entry.path)) return tplState.cache.get(entry.path);
-  const r = await fetch(TPL_DIR + entry.path, { cache: 'no-cache' });
-  if (!r.ok) throw new Error(`${entry.path}: ${r.statusText}`);
-  const t = checkTemplate(await r.json());
+  const t = checkTemplate(await fetchJson(TPL_DIR + entry.path));
   tplState.cache.set(entry.path, t);
   return t;
 }
@@ -174,12 +170,8 @@ async function startTemplatePlace(entry) {
   try { t = await getTemplate(entry); } catch (err) { alert(`Could not load the template: ${err.message}`); return; }
   if (!t) return;
   closeEditor();
-  state.wire = null; state.cableDraft = null;
-  state.tool = 'place';
   const { pins, groups } = templateBox(t);
-  Object.assign(state.place, { seq: 'B', committed: false, rot: 0, mir: false, template: { ...t, source: entry.source, boxPins: pins, boxGroups: groups } });
-  selectOnly(null);
-  emit(); invalidate(); updateCursor();
+  enterPlace('B', { ...t, source: entry.source, boxPins: pins, boxGroups: groups });
 }
 
 function initTemplates() {

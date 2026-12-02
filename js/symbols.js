@@ -13,18 +13,20 @@ const COLORS = {
   muted: '#5f6670',
   danger: '#c8423b',
   version: '#8a9099',
+  pinText: '#4a5058',
+  casing: '#2b2f33', // the dark edge of a colored wire or a cable's band
   ghost: '#1d2125', // a wire or cable being drawn, whatever color it will get
   grid: '#d8d8d0',
   gridMajor: '#bdbdb3',
 };
 
 const FF = `"Segoe UI", Inter, system-ui, -apple-system, sans-serif`;
-const FONT_FAMILY = FF;
 const FONTS = {
   comp: { weight: 600, size: 12 },
   pin: { weight: 600, size: 10 },
   func: { weight: 500, size: 11 },
   wire: { weight: 500, size: 11 },
+  cable: { weight: 600, size: 11 },
   ver: { weight: 500, size: 9 },
   group: { weight: 700, size: 10 },
 };
@@ -66,7 +68,11 @@ const S = (c, f) => { c.beginPath(); f(c); c.stroke(); };
 const F = (c, f) => { c.beginPath(); f(c); c.fill(); };
 const L = (c, ...p) => { c.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) c.lineTo(p[i], p[i + 1]); };
 const O = (c, x, y, r) => { c.moveTo(x + r, y); c.arc(x, y, r, 0, TAU); };
-function dash(c, f) { c.save(); c.setLineDash([0.2, 0.15]); c.lineWidth *= 0.8; S(c, f); c.restore(); }
+// Stroke or fill with a temporary style; the context's own style is restored afterwards.
+function styled(c, style, draw) { c.save(); style(c); draw(); c.restore(); }
+const dash = (c, f) => styled(c, (c) => { c.setLineDash([0.2, 0.15]); c.lineWidth *= 0.8; }, () => S(c, f));
+const thick = (c, k, f) => styled(c, (c) => { c.lineWidth *= k; }, () => S(c, f));
+const fillWith = (c, color, f) => styled(c, (c) => { c.fillStyle = color; }, () => F(c, f));
 function arrowTo(c, x1, y1, x2, y2, h = 0.24) {
   const dx = x2 - x1, dy = y2 - y1, l = Math.hypot(dx, dy), ux = dx / l, uy = dy / l;
   const bx = x2 - ux * h, by = y2 - uy * h, w = h * 0.5;
@@ -96,8 +102,20 @@ const sym = (pins, bounds, draw, extra = {}) => ({
 
 // A boxed area in symbol colour with paper fill, so it hides any line beneath it.
 function solid(c, f) {
-  c.save(); c.fillStyle = COLORS.boxFill; F(c, f); c.restore();
+  fillWith(c, COLORS.boxFill, f);
   S(c, f);
+}
+// Switch contacts, shared by switches and relays: the common lead and pivot at row y, then one
+// contact (single throw, lever open upwards) or two (double throw, lever resting on the lower one).
+function spstContact(c, y) {
+  L(c, 0, y, 0.92, y); O(c, 1, y, 0.08);
+  O(c, 2, y, 0.08); L(c, 2.08, y, 3, y); L(c, 1.06, y - 0.05, 1.95, y - 0.62);
+}
+function spdtContact(c, y) {
+  L(c, 0, y, 0.92, y); O(c, 1, y, 0.08);
+  O(c, 2, y - 1, 0.08); O(c, 2, y + 1, 0.08);
+  L(c, 2.08, y - 1, 3, y - 1); L(c, 2.08, y + 1, 3, y + 1);
+  L(c, 1.06, y + 0.06, 1.93, y + 0.9);
 }
 
 // Letters/signs inside a symbol stay upright however the part is rotated or mirrored.
@@ -209,7 +227,6 @@ const BUILDERS = {
   })),
 
   motor: (p) => p.brushed
-    // Brushed DC motor: the two square bumps on the case are the brushes.
     // Brushed DC motor: brush blocks sit behind the armature circle, half of each showing.
     ? sym(twoPins(3), { x0: 0, y0: -0.6, x1: 3, y1: 0.6 }, (c) => {
       S(c, (c) => { L(c, 0, 0, 0.69, 0); L(c, 2.31, 0, 3, 0); });
@@ -321,8 +338,8 @@ const BUILDERS = {
     }, {
       center: { x: 0, y: 0 },
       under: (c) => {
-        c.save(); c.fillStyle = COLORS.boxFill; F(c, (c) => O(c, 0, 0, 2.9)); c.restore();
-        c.save(); c.lineWidth *= 1.3; S(c, (c) => O(c, 0, 0, 2.9)); c.restore();
+        fillWith(c, COLORS.boxFill, (c) => O(c, 0, 0, 2.9));
+        thick(c, 1.3, (c) => O(c, 0, 0, 2.9));
         S(c, (c) => { O(c, 0, 0, 0.72); O(c, 0, 0, 0.5); O(c, 0, 0, 0.16); });
       },
     });
@@ -354,7 +371,7 @@ const BUILDERS = {
     (c) => F(c, (c) => O(c, 0, 0, 0.16)), { center: { x: 0, y: 0 } }),
 
   terminal: () => sym([pin('1', 0, 0, '', 0.55, -0.45)], { x0: -0.3, y0: -0.3, x1: 0.3, y1: 0.3 }, (c) => {
-    c.save(); c.fillStyle = COLORS.paper; F(c, (c) => O(c, 0, 0, 0.2)); c.restore();
+    fillWith(c, COLORS.paper, (c) => O(c, 0, 0, 0.2));
     S(c, (c) => O(c, 0, 0, 0.2));
   }, { center: { x: 0, y: 0 } }),
 
@@ -380,18 +397,8 @@ const BUILDERS = {
     const last = (np - 1) * pitch;
     const bounds = t === 1 ? { x0: 0, y0: -0.75, x1: 3, y1: last + 0.2 } : { x0: 0, y0: -1.2, x1: 3, y1: last + 1.2 };
     return sym(pins, bounds, (c) => {
-      S(c, (c) => {
-        for (let k = 0; k < np; k++) {
-          const oy = k * pitch;
-          L(c, 0, oy, 0.92, oy); O(c, 1, oy, 0.08);
-          if (t === 1) { O(c, 2, oy, 0.08); L(c, 2.08, oy, 3, oy); L(c, 1.06, oy - 0.05, 1.95, oy - 0.62); }
-          else {
-            O(c, 2, oy - 1, 0.08); O(c, 2, oy + 1, 0.08);
-            L(c, 2.08, oy - 1, 3, oy - 1); L(c, 2.08, oy + 1, 3, oy + 1);
-            L(c, 1.06, oy + 0.06, 1.93, oy + 0.9);
-          }
-        }
-      });
+      const contact = t === 1 ? spstContact : spdtContact;
+      S(c, (c) => { for (let k = 0; k < np; k++) contact(c, k * pitch); });
       if (np > 1) dash(c, (c) => L(c, 1.5, mids[0], 1.5, mids[np - 1]));
     }, { center: { x: 1, y: Math.round(last / 2) } });
   },
@@ -411,12 +418,7 @@ const BUILDERS = {
     const mid = dt ? 0.48 : -0.32;
     return sym(pins, { x0: 0, y0: dt ? -1.2 : -0.75, x1: 3, y1: cy + 0.45 }, (c) => {
       S(c, (c) => {
-        L(c, 0, 0, 0.92, 0); O(c, 1, 0, 0.08);
-        if (dt) {
-          O(c, 2, -1, 0.08); O(c, 2, 1, 0.08); L(c, 2.08, -1, 3, -1); L(c, 2.08, 1, 3, 1); L(c, 1.06, 0.06, 1.93, 0.9);
-        } else {
-          O(c, 2, 0, 0.08); L(c, 2.08, 0, 3, 0); L(c, 1.06, -0.05, 1.95, -0.62);
-        }
+        (dt ? spdtContact : spstContact)(c, 0);
         L(c, 0, cy, 1, cy); c.rect(1, cy - 0.4, 1, 0.8); L(c, 1, cy + 0.4, 2, cy - 0.4); L(c, 2, cy, 3, cy);
       });
       dash(c, (c) => L(c, 1.5, mid, 1.5, cy - 0.4));
@@ -432,19 +434,23 @@ function buildSymbol(kind, params = {}) {
 // Local frame: box left edge at x=0, top at y=0. Pin rows sit at y = row + 1.
 // Pin direction arrows (grid units): length and half-width of the head, and the gap an output's
 // point leaves for the pin's connection mark (its radius, in world px, over the grid).
-const ARROW_LEN = 0.42, ARROW_HALF = 0.19, PIN_TIP_GAP = 4 / 20;
+const ARROW_LEN = 0.42, ARROW_HALF = 0.19, PIN_TIP_GAP = 4 / G;
 function buildBox(comp) {
   const pins = comp.pins || [];
   const groups = comp.groups || [];
   const lay = boxLayout({ ...comp, pins, groups });
   const shown = pins.filter((p) => lay.rows.has(p.id));
-  const left = shown.filter((p) => p.side === 'L');
-  const right = shown.filter((p) => p.side === 'R');
-  const gname = (side) => lay.heads.filter((h) => h.side === side).map((h) => ({ label: groups.find((g) => g.id === h.group)?.name || '' }));
-  const mw = (arr, key, font) => arr.reduce((m, p) => Math.max(m, measure(p[key] || '', font)), 0);
-  const LL = Math.max(1, Math.ceil((Math.max(mw(left, 'label', FONTS.pin), mw(gname('L'), 'label', FONTS.group)) + 10) / G));
-  const RL = Math.max(1, Math.ceil((Math.max(mw(right, 'label', FONTS.pin), mw(gname('R'), 'label', FONTS.group)) + 10) / G));
-  const fl = mw(left, 'func', FONTS.func), fr = mw(right, 'func', FONTS.func);
+  const groupName = (id) => groups.find((g) => g.id === id)?.name || '';
+  const widest = (texts, font) => texts.reduce((m, t) => Math.max(m, measure(t || '', font)), 0);
+  const onSide = (side) => shown.filter((p) => p.side === side);
+  // each side's leaders are long enough for its pin names and its connector names
+  const leadLen = (side) => {
+    const names = widest(onSide(side).map((p) => p.label), FONTS.pin);
+    const conns = widest(lay.heads.filter((h) => h.side === side).map((h) => groupName(h.group)), FONTS.group);
+    return Math.max(1, Math.ceil((Math.max(names, conns) + 10) / G));
+  };
+  const LL = leadLen('L'), RL = leadLen('R');
+  const fl = widest(onSide('L').map((p) => p.func), FONTS.func), fr = widest(onSide('R').map((p) => p.func), FONTS.func);
   const inner = Math.max(4, Math.ceil((fl + fr + (fl && fr ? 24 : 0) + 16) / G));
   const maxRow = Math.max(-1, lay.used.L - 1, lay.used.R - 1);
   const H = Math.max(2, maxRow + 2);
@@ -455,9 +461,8 @@ function buildBox(comp) {
     const y = lay.rows.get(p.id) + 1;
     const blank = !p.label && !p.func && !wired.has(p.id);
     const dir = p.dir === 'in' || p.dir === 'out' ? p.dir : null;
-    return p.side === 'L'
-      ? { id: p.id, x: -LL, y, label: p.label || '', la: { x: -LL / 2, y: y - 0.35 }, side: 'L', blank, dir }
-      : { id: p.id, x: inner + RL, y, label: p.label || '', la: { x: inner + RL / 2, y: y - 0.35 }, side: 'R', blank, dir };
+    const [x, lax] = p.side === 'L' ? [-LL, -LL / 2] : [inner + RL, inner + RL / 2];
+    return { id: p.id, x, y, label: p.label || '', la: { x: lax, y: y - 0.35 }, side: p.side, blank, dir };
   });
   const texts = shown.map((p) => ({
     pin: p.id, text: p.func || '', x: p.side === 'L' ? 0.35 : inner - 0.35, y: lay.rows.get(p.id) + 1, align: p.side === 'L' ? 'left' : 'right',
@@ -469,7 +474,7 @@ function buildBox(comp) {
     return { group: h.group, side: h.side, x0, x1, top, bottom };
   });
   const groupLabels = outlines.map((o) => ({
-    group: o.group, side: o.side, text: groups.find((g) => g.id === o.group)?.name || '', x: (o.x0 + o.x1) / 2, y: o.top - 0.35,
+    group: o.group, side: o.side, text: groupName(o.group), x: (o.x0 + o.x1) / 2, y: o.top - 0.35,
   }));
   return {
     pins: spins,
@@ -481,10 +486,10 @@ function buildBox(comp) {
     labelAt: { x: inner / 2, y: 0 },
     box: { LL, RL, inner, H, maxRow, lay, outlines },
     draw: (c) => {
-      c.save(); c.fillStyle = COLORS.boxFill; F(c, (c) => c.rect(0, 0, inner, H)); c.restore();
-      c.save(); c.lineWidth *= 1.3; S(c, (c) => c.rect(0, 0, inner, H)); c.restore();
+      fillWith(c, COLORS.boxFill, (c) => c.rect(0, 0, inner, H));
+      thick(c, 1.3, (c) => c.rect(0, 0, inner, H));
       // group outlines: clearly lighter than the leaders, so a pin never reads as part of the frame
-      c.save(); c.lineWidth *= 0.55; S(c, (c) => { for (const o of outlines) c.rect(o.x0, o.top, o.x1 - o.x0, o.bottom - o.top); }); c.restore();
+      thick(c, 0.55, (c) => { for (const o of outlines) c.rect(o.x0, o.top, o.x1 - o.x0, o.bottom - o.top); });
       S(c, (c) => { for (const p of spins) { if (p.blank) continue; if (p.side === 'L') L(c, p.x, p.y, 0, p.y); else L(c, inner, p.y, p.x, p.y); } });
       // Direction arrows on the leaders: an input points in, its point on the box's outline; an
       // output points out, its point on the rim of the pin's connection mark.
