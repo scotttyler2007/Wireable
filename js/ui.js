@@ -241,7 +241,7 @@ function bindHUD() {
 let inspSig = '';
 let inspSnap = null;
 function selectionSig() {
-  const extra = [...state.sel.values()].map((it) => {
+  const extra = selItems().map((it) => {
     const w = it.t === 'wire' ? getWire(it.id) : null;
     const cb = w?.cable != null ? getCable(w.cable) : it.t === 'tp' ? getCable(it.id) : null;
     const wl = w ? `${w.labelFlip ? 'f' : ''}${w.labelSide ?? ''}` : '';
@@ -249,7 +249,7 @@ function selectionSig() {
     const pd = it.t === 'bpin' ? getComp(it.id)?.pins?.find((p) => p.id === it.pin)?.dir || '-' : '';
     return (cb ? `${cb.id}${cb.shield ? 's' : ''}${cableMembers(cb).length}:${cb.pts.length}${cl}g${cb.gauge || ''}` : '') + wl + pd;
   }).join(',');
-  const box = state.sel.size === 1 && [...state.sel.values()][0].t === 'comp' ? getComp([...state.sel.values()][0].id) : null;
+  const sole = soleSel(), box = sole?.t === 'comp' ? getComp(sole.id) : null;
   const grp = box?.pins ? JSON.stringify([boxPicks()?.pins, (box.groups || []).map((g) => [g.id, g.hideUnused, box.pins.filter((p) => p.group === g.id).length]), [...boxLayout(box).hidden], box.pins.map((p) => p.dir || '')]) : '';
   const joints = (box && !isPointish(box) ? jointsOf(box).size : 0) + (box ? labelSide(box) : '');
   return [...state.sel.keys()].join(',') + '|' + state.tool + '|' + extra + '|' + tplForm + '|' + tplSavedFor + '|' + grp + '|' + joints;
@@ -291,7 +291,7 @@ function tokValue(el) {
 }
 // What a label field labels: its kind (as label variables know it) and the thing itself.
 function labelOwner(bind) {
-  const items = [...state.sel.values()], it = items[0];
+  const items = selItems(), it = items[0];
   if (!it) return {};
   if (bind === 'label') return { kind: 'comp', obj: getComp(it.id) };
   if (bind === 'wlabel') return { kind: 'wire', obj: getWire(it.id) };
@@ -411,7 +411,7 @@ function boxTemplateHtml(c) {
 }
 function refreshInspector() {
   const el = $('#inspector');
-  const items = [...state.sel.values()];
+  const items = selItems();
   if (!items.length || state.tool !== 'select') { el.hidden = true; inspSig = ''; return; }
   el.hidden = false;
   const sig = selectionSig();
@@ -477,8 +477,9 @@ function refreshInspector() {
   }
   el.innerHTML = html;
 }
+// The value an inspector field (data-bind) edits on the selection: { get, set }, or null.
 function bound(input) {
-  const it = [...state.sel.values()][0];
+  const items = selItems(), it = items[0];
   if (!it) return null;
   const b = input.dataset.bind;
   if (b === 'label') { const c = getComp(it.id); return c && { get: () => c.label, set: (v) => { c.label = v; } }; }
@@ -487,7 +488,7 @@ function bound(input) {
   // a gauge takes any AWG size typed (22, 4/0, 0000...); emptied, it goes back to none (or the cable's)
   const gaugeOf = (o) => o && { get: () => o.gauge || '', set: (v) => { const g = parseGauge(v); if (g) o.gauge = g; else if (!v.trim()) delete o.gauge; } };
   if (b === 'wgauge') return gaugeOf(getWire(it.id));
-  if (b === 'cbgauge') return gaugeOf(selectedCable([...state.sel.values()]));
+  if (b === 'cbgauge') return gaugeOf(selectedCable(items));
   if (b.startsWith('param:')) {
     const c = getComp(it.id), key = b.slice(6);
     return c && { get: () => (c[key] != null ? String(c[key]) : ''), set: (v) => { const n = parseFloat(v); if (n > 0) c[key] = n; else if (!v.trim()) delete c[key]; } };
@@ -505,13 +506,13 @@ function syncInspectorValues() {
     if (inp.classList.contains('tok-field')) renderTokField(inp, b.get());
     else inp.value = b.get() || '';
   });
-  const it = [...state.sel.values()][0];
+  const items = selItems(), it = items[0];
   if (it?.t === 'wire') {
     const w = getWire(it.id);
     document.querySelectorAll('#inspector [data-icolor]').forEach((s) => s.classList.toggle('on', (s.dataset.icolor || null) === w?.color));
     document.querySelectorAll('#inspector [data-itracer]').forEach((s) => s.classList.toggle('on', (s.dataset.itracer || null) === w?.tracer));
   }
-  const cb = selectedCable([...state.sel.values()]);
+  const cb = selectedCable(items);
   if (cb) document.querySelectorAll('#inspector [data-ccolor]').forEach((s) => s.classList.toggle('on', s.dataset.ccolor === (cb.color || 'WHT')));
 }
 // Redraw a chip field from its label (only when something changed, so a drag in progress survives).
@@ -524,7 +525,7 @@ function renderTokField(f, raw) {
 function commitTokField(f) {
   const b = bound(f);
   if (!b) return;
-  const v = tokValue(f).replace(/ {2,}/g, ' ').trim(), snap = JSON.stringify(state.doc);
+  const v = tokValue(f).replace(/ {2,}/g, ' ').trim(), snap = snapshot();
   if (v === (b.get() || '')) { renderTokField(f, v); return; }
   b.set(v);
   pushUndo(snap);
@@ -540,16 +541,103 @@ function caretRangeAt(x, y) {
 }
 // Step a number field up or down: a gauge through the AWG sizes, a part value through its steps.
 function stepBound(bind, dir) {
-  const items = [...state.sel.values()], it = items[0];
+  const items = selItems(), it = items[0];
   if (!it) return;
-  checkpoint();
-  if (bind === 'wgauge') { const w = getWire(it.id); if (w) w.gauge = stepGauge(w.gauge || wireGauge(w), dir); }
-  else if (bind === 'cbgauge') { const cb = selectedCable(items); if (cb) cb.gauge = stepGauge(cb.gauge, dir); }
-  else if (bind.startsWith('param:')) {
-    const c = getComp(it.id), p = c && partParams(c).find((q) => q.key === bind.slice(6));
-    if (p) c[p.key] = stepNumber(c[p.key], dir, p.steps, p.from);
+  change(() => {
+    if (bind === 'wgauge') { const w = getWire(it.id); if (w) w.gauge = stepGauge(w.gauge || wireGauge(w), dir); }
+    else if (bind === 'cbgauge') { const cb = selectedCable(items); if (cb) cb.gauge = stepGauge(cb.gauge, dir); }
+    else if (bind.startsWith('param:')) {
+      const c = getComp(it.id), p = c && partParams(c).find((q) => q.key === bind.slice(6));
+      if (p) c[p.key] = stepNumber(c[p.key], dir, p.steps, p.from);
+    }
+  });
+}
+
+// What the inspector's buttons do, by their data-act. Each gets the selection
+// ({ items, it: the first item }) and the button.
+const tplField = (k) => $(`#inspector [data-tf="${k}"]`);
+const INSPECTOR_ACTIONS = {
+  'select-cable'({ it }) { const cb = selectedCable([it]); if (cb) { selectCable(cb); emit(); invalidate(); } },
+  'shield-toggle'({ items, it }) {
+    // a cable (or shielded wire) switches its shield; a plain wire becomes a shielded one
+    const cb = selectedCable(items), w = it.t === 'wire' ? getWire(it.id) : null;
+    if (!cb && !w) return;
+    change(() => {
+      if (cb) setShield(cb, !cb.shield); else wireToCable(w);
+      cleanupNodes();
+    });
+    state.canvas.focus();
+  },
+  'add-cond'({ items }) { const cb = selectedCable(items); if (cb) startAddConductor(cb); },
+  autolabel(_, b) {
+    // the generated label goes in as variables: into an empty label, or after what's there
+    const f = $(`#inspector .tok-field[data-bind="${b.dataset.for}"]`), bd = f && bound(f), o = f && labelOwner(f.dataset.bind);
+    if (!bd || !o.obj) return;
+    const auto = autoLabel(o.kind, o.obj), cur = (bd.get() || '').trim();
+    if (cur.includes(auto)) return;
+    change(() => bd.set(cur ? `${cur} ${auto}` : auto));
+    f._html = null;
+    renderTokField(f, bd.get());
+  },
+  // a wire's or cable's label: turn it over, or move it round top (1, the default) -> centre (0) -> bottom (-1)
+  'wl-flip'({ it }) { flipLabel(getWire(it.id)); },
+  'cl-flip'({ items }) { flipLabel(selectedCable(items)); },
+  'wl-side'({ it }) { cycleLabelSide(getWire(it.id)); },
+  'cl-side'({ items }) { cycleLabelSide(selectedCable(items)); },
+  labelpos({ it }) {
+    const c = getComp(it.id);
+    if (c) change(() => { c.labelPos = LABEL_SIDES[(LABEL_SIDES.indexOf(labelSide(c)) + 1) % 4]; });
+  },
+  detach({ it }) {
+    const c = getComp(it.id);
+    if (!c) return;
+    const snap = snapshot();
+    if (detachComp(c)) { pushUndo(snap); touch(); } else flash();
+  },
+  'g-group'() { groupPicked(); },
+  'g-ungroup'() { ungroupPicked(); },
+  'tpl-open'({ it }) { tplForm = it.id; tplSavedFor = null; refreshInspector(); tplField('name')?.select(); },
+  'tpl-cancel'() { tplForm = null; refreshInspector(); state.canvas.focus(); },
+  'tpl-import'() { $('#tpl-input').click(); },
+  'tpl-save'({ it }) {
+    const c = getComp(it.id);
+    const val = (k) => tplField(k)?.value.trim() || '';
+    if (!c || !val('name')) { tplField('name')?.focus(); return; }
+    let t;
+    try { t = templateFromBox(c, { name: val('name'), maker: val('maker'), version: val('version') || '1.0' }); } catch (err) { alert(err.message); return; }
+    if (saveMine(t)) { tplForm = null; tplSavedFor = c.id; refreshInspector(); state.canvas.focus(); }
+  },
+  rotate() { rotateSel(1); },
+  mirror() { mirrorSel(); },
+  delete() { deleteSelection(); },
+};
+function flipLabel(o) { if (o) change(() => { o.labelFlip = !o.labelFlip; }); }
+function cycleLabelSide(o) { if (o) change(() => { o.labelSide = o.labelSide === 0 ? -1 : o.labelSide === -1 ? 1 : 0; }); }
+// Buttons that carry their value in a data attribute instead of a data-act.
+function inspectorValueButton({ items, it }, b) {
+  const d = b.dataset;
+  if (d.stepBind) { stepBound(d.stepBind, Number(d.dir)); return; }
+  if ('pdir' in d) {
+    // the picked pins, or the one selected pin
+    const c = getComp(it.id), pk = boxPicks();
+    const ids = it.t === 'bpin' ? [it.pin] : pk && pk.comp === c ? pk.pins : [];
+    const pins = c?.pins?.filter((p) => ids.includes(p.id)) || [];
+    if (!pins.length) return;
+    change(() => { for (const p of pins) { if (d.pdir) p.dir = d.pdir; else delete p.dir; } });
+    state.canvas.focus();
+    return;
   }
-  touch();
+  if (d.gungroup) { const c = getComp(it.id); if (c) change(() => ungroup(c, d.gungroup)); return; }
+  if ('ccolor' in d) { const cb = selectedCable(items); if (cb) change(() => { cb.color = d.ccolor; }); return; }
+  if ('icolor' in d || 'itracer' in d) {
+    const w = getWire(it.id);
+    if (!w) return;
+    // the wire tool takes the color picked last, for the next wire drawn
+    change(() => {
+      if ('icolor' in d) { w.color = d.icolor || null; state.wireColor = w.color; }
+      else { w.tracer = d.itracer || null; state.wireTracer = w.tracer; }
+    });
+  }
 }
 function bindInspector() {
   const el = $('#inspector');
@@ -607,15 +695,16 @@ function bindInspector() {
     e.preventDefault(); // plain text only
     document.execCommand('insertText', false, (e.clipboardData.getData('text/plain') || '').replace(/[\r\n]+/g, ' '));
   });
-  el.addEventListener('focusin', (e) => { if (e.target.dataset.bind || e.target.dataset.gname) inspSnap = JSON.stringify(state.doc); });
+  // typing in a field is one undo step, from focus to blur
+  el.addEventListener('focusin', (e) => { if (e.target.dataset.bind || e.target.dataset.gname) inspSnap = snapshot(); });
   el.addEventListener('focusout', (e) => {
     if (!(e.target.dataset.bind || e.target.dataset.gname) || inspSnap == null) return;
-    if (JSON.stringify(state.doc) !== inspSnap) pushUndo(inspSnap);
+    pushUndoIfChanged(inspSnap);
     inspSnap = null;
   });
   el.addEventListener('input', (e) => {
     if (e.target.dataset.gname) {
-      const c = getComp([...state.sel.values()][0]?.id), g = c && boxGroup(c, e.target.dataset.gname);
+      const c = getComp(selItems()[0]?.id), g = c && boxGroup(c, e.target.dataset.gname);
       if (g) { g.name = e.target.value; touch(); }
       return;
     }
@@ -636,8 +725,8 @@ function bindInspector() {
   });
   el.addEventListener('change', (e) => {
     if (e.target.dataset.ghide) {
-      const c = getComp([...state.sel.values()][0]?.id), g = c && boxGroup(c, e.target.dataset.ghide);
-      if (g) { checkpoint(); g.hideUnused = e.target.checked; touch(); }
+      const c = getComp(selItems()[0]?.id), g = c && boxGroup(c, e.target.dataset.ghide);
+      if (g) change(() => { g.hideUnused = e.target.checked; });
       state.canvas.focus();
       return;
     }
@@ -658,116 +747,25 @@ function bindInspector() {
   el.addEventListener('click', (e) => {
     const b = e.target.closest('button');
     if (!b) return;
-    const items = [...state.sel.values()], it = items[0];
-    if (b.dataset.act === 'select-cable') { const cb = selectedCable([it]); if (cb) { selectCable(cb); emit(); invalidate(); } return; }
-    if (b.dataset.act === 'shield-toggle') {
-      // a cable (or shielded wire) switches its shield; a plain wire becomes a shielded one
-      const cb = selectedCable(items), w = it.t === 'wire' ? getWire(it.id) : null;
-      if (!cb && !w) return;
-      checkpoint();
-      if (cb) setShield(cb, !cb.shield); else wireToCable(w);
-      cleanupNodes();
-      touch();
-      state.canvas.focus();
-      return;
-    }
-    if (b.dataset.act === 'add-cond') { const cb = selectedCable(items); if (cb) startAddConductor(cb); return; }
-    if (b.dataset.stepBind) { stepBound(b.dataset.stepBind, Number(b.dataset.dir)); return; }
-    if (b.dataset.act === 'autolabel') {
-      // the generated label goes in as variables: into an empty label, or after what's there
-      const f = $(`#inspector .tok-field[data-bind="${b.dataset.for}"]`), bd = f && bound(f), o = f && labelOwner(f.dataset.bind);
-      if (!bd || !o.obj) return;
-      const auto = autoLabel(o.kind, o.obj), cur = (bd.get() || '').trim();
-      if (cur.includes(auto)) return;
-      checkpoint();
-      bd.set(cur ? `${cur} ${auto}` : auto);
-      f._html = null;
-      touch();
-      renderTokField(f, bd.get());
-      return;
-    }
-    if ('pdir' in b.dataset) {
-      // the picked pins, or the one selected pin
-      const c = getComp(it.id), pk = boxPicks();
-      const ids = it.t === 'bpin' ? [it.pin] : pk && pk.comp === c ? pk.pins : [];
-      const pins = c?.pins?.filter((p) => ids.includes(p.id)) || [];
-      if (!pins.length) return;
-      checkpoint();
-      for (const p of pins) { if (b.dataset.pdir) p.dir = b.dataset.pdir; else delete p.dir; }
-      touch();
-      state.canvas.focus();
-      return;
-    }
-    if (/^(wl|cl)-(flip|side)$/.test(b.dataset.act || '')) {
-      const w = b.dataset.act.startsWith('wl') ? getWire(it.id) : selectedCable(items);
-      if (w) {
-        checkpoint();
-        // side cycles top (1, the default) -> centre (0) -> bottom (-1) -> top
-        if (b.dataset.act.endsWith('flip')) w.labelFlip = !w.labelFlip;
-        else w.labelSide = w.labelSide === 0 ? -1 : w.labelSide === -1 ? 1 : 0;
-        touch();
-      }
-      return;
-    }
-    if (b.dataset.act === 'labelpos') {
-      const c = getComp(it.id);
-      if (c) { checkpoint(); c.labelPos = LABEL_SIDES[(LABEL_SIDES.indexOf(labelSide(c)) + 1) % 4]; touch(); }
-      return;
-    }
-    if (b.dataset.act === 'detach') {
-      const c = getComp(it.id);
-      if (c) { const snap = JSON.stringify(state.doc); if (detachComp(c)) { pushUndo(snap); touch(); } else flash(); }
-      return;
-    }
-    if (b.dataset.act === 'g-group') { groupPicked(); return; }
-    if (b.dataset.act === 'g-ungroup') { ungroupPicked(); return; }
-    if (b.dataset.gungroup) { const c = getComp(it.id); if (c) { checkpoint(); ungroup(c, b.dataset.gungroup); touch(); } return; }
-    if (b.dataset.act === 'tpl-open') { tplForm = it.id; tplSavedFor = null; refreshInspector(); $('#inspector [data-tf="name"]')?.select(); return; }
-    if (b.dataset.act === 'tpl-cancel') { tplForm = null; refreshInspector(); state.canvas.focus(); return; }
-    if (b.dataset.act === 'tpl-import') { $('#tpl-input').click(); return; }
-    if (b.dataset.act === 'tpl-save') {
-      const c = getComp(it.id);
-      const val = (k) => $(`#inspector [data-tf="${k}"]`)?.value.trim() || '';
-      if (!c || !val('name')) { $('#inspector [data-tf="name"]')?.focus(); return; }
-      let t;
-      try { t = templateFromBox(c, { name: val('name'), maker: val('maker'), version: val('version') || '1.0' }); } catch (err) { alert(err.message); return; }
-      if (saveMine(t)) { tplForm = null; tplSavedFor = c.id; refreshInspector(); state.canvas.focus(); }
-      return;
-    }
-    if ('ccolor' in b.dataset) {
-      const cb = selectedCable([...state.sel.values()]);
-      if (cb) { checkpoint(); cb.color = b.dataset.ccolor; touch(); }
-      return;
-    }
-    if (b.dataset.act === 'rotate') rotateSel(1);
-    else if (b.dataset.act === 'mirror') mirrorSel();
-    else if (b.dataset.act === 'delete') deleteSelection();
-    else if ('icolor' in b.dataset || 'itracer' in b.dataset) {
-      const w = getWire(it.id);
-      if (!w) return;
-      checkpoint();
-      if ('icolor' in b.dataset) { w.color = b.dataset.icolor || null; state.wireColor = w.color; }
-      else { w.tracer = b.dataset.itracer || null; state.wireTracer = w.tracer; }
-      touch();
-    }
+    const items = selItems(), sel = { items, it: items[0] };
+    const act = INSPECTOR_ACTIONS[b.dataset.act];
+    if (act) act(sel, b); else inspectorValueButton(sel, b);
   });
 }
 
 // ---------- top bar ----------
-function download(name, text, type) {
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([text], { type }));
-  a.download = name;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-}
 const safeName = () => (state.fileName || 'Untitled').replace(/[\\/:*?"<>|]+/g, '_');
+// Unsaved work is only thrown away once the user agrees.
+const okToDiscard = (question) => !(state.doc.comps.length && state.dirty) || confirm(question);
+// Show a document (new, opened or a demo) in place of the current one.
+function openDocument(doc, name) {
+  closeEditor();
+  loadDoc(doc, name);
+  fitView();
+}
 const actions = {
   new() {
-    if (state.doc.comps.length && state.dirty && !confirm('Discard the current diagram and start a new one?')) return;
-    closeEditor();
-    loadDoc(newDoc(), 'Untitled');
-    fitView();
+    if (okToDiscard('Discard the current diagram and start a new one?')) openDocument(newDoc(), 'Untitled');
   },
   open() { $('#file-input').click(); },
   save() {
@@ -786,20 +784,13 @@ const DEMO_DIR = 'resources/demos/';
 let demoList = null;
 async function loadDemoList() {
   if (demoList) return demoList;
-  try {
-    const r = await fetch(`${DEMO_DIR}index.json`, { cache: 'no-cache' });
-    demoList = r.ok ? (await r.json()).demos || [] : [];
-  } catch { demoList = []; }
+  try { demoList = (await fetchJson(`${DEMO_DIR}index.json`)).demos || []; } catch { demoList = []; }
   return demoList;
 }
 async function openDemo(d) {
-  if (state.doc.comps.length && state.dirty && !confirm(`Open the "${d.title}" demo? Unsaved changes to the current drawing will be lost.`)) return;
+  if (!okToDiscard(`Open the "${d.title}" demo? Unsaved changes to the current drawing will be lost.`)) return;
   try {
-    const r = await fetch(DEMO_DIR + d.file, { cache: 'no-cache' });
-    if (!r.ok) throw new Error(r.statusText);
-    closeEditor();
-    loadDoc(await r.json(), d.title);
-    fitView();
+    openDocument(await fetchJson(DEMO_DIR + d.file), d.title);
   } catch (err) {
     alert(`Could not open the demo: ${err.message}`);
   }
@@ -855,9 +846,7 @@ function bindTopbar() {
     e.target.value = '';
     if (!f) return;
     try {
-      const doc = JSON.parse(await f.text());
-      loadDoc(doc, f.name.replace(/\.wireable\.json$|\.json$/i, ''));
-      fitView();
+      openDocument(JSON.parse(await f.text()), f.name.replace(/\.wireable\.json$|\.json$/i, ''));
     } catch (err) {
       alert(`Could not open ${f.name}: ${err.message}`);
     }

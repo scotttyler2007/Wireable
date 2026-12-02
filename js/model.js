@@ -1,9 +1,16 @@
 // Document model, geometry, history and persistence.
 
+const DOC_VERSION = 2;
 function newDoc() {
   return { app: 'wireable', version: DOC_VERSION, comps: [], wires: [], cables: [], nextId: 1 };
 }
-const DOC_VERSION = 2;
+
+// ---------- small geometry helpers ----------
+const eqP = (a, b) => a && b && a.x === b.x && a.y === b.y;
+const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+const snapP = (w) => ({ x: Math.round(w.x), y: Math.round(w.y) });
+// A polyline without consecutive repeated points.
+const uniquePts = (pts) => pts.filter((p, i) => i === 0 || !eqP(p, pts[i - 1]));
 
 // Bring older documents up to date and drop anything this version can't draw.
 function normalizeDoc(doc) {
@@ -33,6 +40,8 @@ const state = {
   cableN: 0, // conductors for the wire tool: 0 = plain wire, 1-9 = cable
   cableShield: false,
   cableDraft: null, // cable being drawn: { n, starts: [], pts: [], ends: [] }
+  cond: null, // conductor being added to a cable (the 'conductor' tool)
+  pick: null, // pins picked on the selected black box: { comp, pins: [], anchor }
   wireColor: null,
   wireTracer: null,
   sel: new Map(),
@@ -72,6 +81,15 @@ const getCable = (id) => state.doc.cables.find((c) => c.id === id);
 const uid = () => state.doc.nextId++;
 const kindOf = (comp) => resolveSeq(comp.seq)?.kind;
 const isPointish = (comp) => { const k = kindOf(comp); return k === 'node' || k === 'terminal'; };
+const isShieldPin = (ref) => typeof ref.p === 'string' && ref.p.startsWith('shield:');
+
+// ---------- selection queries ----------
+// state.sel maps a key (c12, w7, p7:2, q3:0, b12:pin) to { t, id, ... }; see selKey in interact.js.
+const selItems = () => [...state.sel.values()];
+const isWireSel = (w) => state.sel.has(`w${w.id}`);
+const isCompSel = (c) => state.sel.has(`c${c.id}`);
+// Every conductor of the cable is selected (the whole cable is).
+const isCableSel = (cb) => cableMembers(cb).every(isWireSel);
 
 let saveTimer = 0;
 function touch() {
@@ -118,7 +136,7 @@ function worldBounds(comp) {
   };
 }
 function pinWorld(ref) {
-  if (typeof ref.p === 'string' && ref.p.startsWith('shield:')) {
+  if (isShieldPin(ref)) {
     const cb = getCable(ref.c);
     return cb && cb.shield ? shieldPinPos(cb, ref.p.slice(7)) : null;
   }
@@ -261,7 +279,7 @@ function cableDir(cb) {
 }
 // The cable's centre line: the route, or a short stub through a single route point.
 function cableSpine(cb) {
-  const P = cb.pts.filter((p, i) => i === 0 || !eqP(p, cb.pts[i - 1]));
+  const P = uniquePts(cb.pts);
   if (P.length > 1) return P;
   if (!P.length) return [];
   const d = cableDir(cb), h = 0.6;
@@ -361,7 +379,7 @@ function removeRoutePt(cb, i) {
 
 // Offset a polyline sideways by d (grid units), mitring the corners.
 function offsetPolyline(pts, d) {
-  const P = pts.filter((p, i) => i === 0 || !eqP(p, pts[i - 1]));
+  const P = uniquePts(pts);
   if (P.length < 2) return P.map((p) => ({ ...p }));
   const nrm = [];
   for (let i = 0; i < P.length - 1; i++) {
@@ -387,9 +405,13 @@ function shieldPinPos(cb, end) {
   return { x: p.x, y: p.y };
 }
 
-function addCable(starts, ends, pts, extra = {}) {
+function newCable(pts, extra = {}) {
   const cb = { id: uid(), pts, label: '', labelSeg: 0, labelT: 0.5, shield: false, color: 'WHT', ...extra };
   state.doc.cables.push(cb);
+  return cb;
+}
+function addCable(starts, ends, pts, extra = {}) {
+  const cb = newCable(pts, extra);
   starts.forEach((a, i) => {
     const [color, tracer] = CABLE_COLORS[i % CABLE_COLORS.length];
     addWire(a, ends[i], [], { cable: cb.id, ci: i, color, tracer });
@@ -419,15 +441,10 @@ function wireToCable(w) {
     };
     pts = pts.length === 1 ? [at(0.15), pts[0], at(0.85)] : [at(0.25), at(0.75)];
     // keep route points off the wire's own end pins
-    pts = pts.filter((p, i) => (i === 0 || !eqP(p, pts[i - 1])) && !eqP(p, path[0]) && !eqP(p, path[path.length - 1]));
-    if (!pts.length) {
-      const a = path[0], b = path[path.length - 1];
-      pts = twoRoutePts(a, b);
-    }
+    pts = uniquePts(pts).filter((p) => !eqP(p, path[0]) && !eqP(p, path[path.length - 1]));
     if (pts.length < MIN_ROUTE_PTS) pts = twoRoutePts(path[0], path[path.length - 1]);
   }
-  const cb = { id: uid(), pts, label: '', labelSeg: 0, labelT: 0.5, shield: true, color: 'WHT' };
-  state.doc.cables.push(cb);
+  const cb = newCable(pts, { shield: true });
   // the wire keeps its label on the same stretch: its path is unchanged, only the bends became the route
   Object.assign(w, { cable: cb.id, ci: 0, pts: [], mid: 0 });
   if (bends < 2) w.labelSeg = Math.min(pts.length, (w.labelSeg || 0) + (bends === 0 ? Math.floor(pts.length / 2) : 1));
@@ -442,12 +459,16 @@ function cableToWire(cb) {
   delete w.cable; delete w.ci; delete w.mid;
   state.doc.cables = state.doc.cables.filter((c) => c !== cb);
 }
-const isShieldRef = (ref, cb) => ref.c === cb.id && typeof ref.p === 'string' && ref.p.startsWith('shield:');
+// Drop the wires connected to the cable's shield ends.
+function removeShieldWires(cb) {
+  const onShield = (ref) => ref.c === cb.id && isShieldPin(ref);
+  state.doc.wires = state.doc.wires.filter((w) => !onShield(w.a) && !onShield(w.b));
+}
 function setShield(cb, on) {
   cb.shield = !!on;
   if (!on) {
-    state.doc.wires = state.doc.wires.filter((w) => !(isShieldRef(w.a, cb) || isShieldRef(w.b, cb)));
-    if (cableMembers(cb).length === 1) cableToWire(cb);
+    removeShieldWires(cb);
+    if (isSolo(cb)) cableToWire(cb);
   }
 }
 function contentBounds() {
@@ -532,12 +553,32 @@ function boxLayout(c) {
   return { rows, heads, end, used, lastIsGroup, hidden };
 }
 
+// Put `block` (pins of this box) into `list` (the side's pins, in order) at index `at`, on `side`,
+// then renumber the rows of every side that changed and tidy the box.
+function insertPins(c, list, at, block, side) {
+  const from = new Set(block.map((p) => p.side));
+  list.splice(at, 0, ...block);
+  for (const p of block) p.side = side;
+  list.forEach((p, i) => { p.row = i; });
+  for (const s of from) if (s !== side) sidePins(c, s).forEach((p, i) => { p.row = i; });
+  packBox(c);
+}
+// Where each block of `list` starts: an ungrouped pin, or a group's first pin. Returns that block's
+// display row (a group's header row), or null for a pin inside a group.
+function blockRow(list, lay, i) {
+  const p = list[i];
+  if (p.group && list.findIndex((q) => q.group === p.group) !== i) return null;
+  return p.group ? lay.heads.find((h) => h.group === p.group)?.row : lay.rows.get(p.id);
+}
+// The pin layout, for telling whether a drop changed anything.
+const pinOrder = (c) => JSON.stringify(c.pins.map((p) => [p.side, p.row, p.group || '']));
+
 // Move a pin to display row `y` (grid units, may be fractional) on `side`: into the group whose
 // outline that row falls in, or ungrouped otherwise. Returns true if anything changed.
 function dropPin(c, pinId, side, y) {
   const pin = c.pins.find((p) => p.id === pinId);
   if (!pin) return false;
-  const before = JSON.stringify(c.pins.map((p) => [p.side, p.row, p.group || '']));
+  const before = pinOrder(c);
   const rest = { ...c, pins: c.pins.filter((p) => p !== pin) };
   const lay = boxLayout(rest);
   const head = lay.heads.find((h) => h.side === side && y > h.row + 0.5 && y <= h.last + 1);
@@ -549,45 +590,25 @@ function dropPin(c, pinId, side, y) {
     at = next ? list.indexOf(next) : list.indexOf(members[members.length - 1]) + 1;
   } else {
     // before the first block (an ungrouped pin, or a whole group from its header) below the pointer
-    for (let i = 0; i < list.length; i++) {
-      const p = list[i];
-      if (p.group && list.findIndex((q) => q.group === p.group) !== i) continue; // inside a group
-      const ref = p.group ? lay.heads.find((h) => h.group === p.group)?.row : lay.rows.get(p.id);
-      if (ref != null && ref >= y) { at = i; break; }
-    }
+    const i = list.findIndex((_, i) => { const ref = blockRow(list, lay, i); return ref != null && ref >= y; });
+    if (i >= 0) at = i;
   }
-  const from = pin.side;
-  list.splice(at, 0, pin);
-  pin.side = side;
   if (head) pin.group = head.group; else delete pin.group;
-  list.forEach((p, i) => { p.row = i; });
-  if (from !== side) sidePins(c, from).forEach((p, i) => { p.row = i; });
-  packBox(c);
-  return JSON.stringify(c.pins.map((p) => [p.side, p.row, p.group || ''])) !== before;
+  insertPins(c, list, at, [pin], side);
+  return pinOrder(c) !== before;
 }
 
 // Move a whole group to display row `y` on `side`, between blocks (never into another group).
 function dropGroup(c, gid, side, y) {
-  const before = JSON.stringify(c.pins.map((p) => [p.side, p.row]));
+  const before = pinOrder(c);
   const block = c.pins.filter((p) => p.group === gid).sort((a, b) => a.row - b.row);
   if (!block.length) return false;
   const rest = { ...c, pins: c.pins.filter((p) => p.group !== gid) };
   const lay = boxLayout(rest);
   const list = sidePins(rest, side);
-  let at = list.length;
-  for (let i = 0; i < list.length; i++) {
-    const p = list[i];
-    if (p.group && list.findIndex((q) => q.group === p.group) !== i) continue; // not a block start
-    const ref = p.group ? lay.heads.find((h) => h.group === p.group)?.row : lay.rows.get(p.id);
-    if (ref != null && y < ref + 0.5) { at = i; break; }
-  }
-  const from = block[0].side;
-  list.splice(at, 0, ...block);
-  for (const p of block) p.side = side;
-  list.forEach((p, i) => { p.row = i; });
-  if (from !== side) sidePins(c, from).forEach((p, i) => { p.row = i; });
-  packBox(c);
-  return JSON.stringify(c.pins.map((p) => [p.side, p.row])) !== before;
+  const i = list.findIndex((_, i) => { const ref = blockRow(list, lay, i); return ref != null && y < ref + 0.5; });
+  insertPins(c, list, i >= 0 ? i : list.length, block, side);
+  return pinOrder(c) !== before;
 }
 
 // A starting name for a new group: what its pin names share (P1001-1, P1001-2 -> P1001).
@@ -609,16 +630,11 @@ function groupPins(c, pinIds) {
   const side = picked[0].side;
   const g = { id: `g${uid()}`, name: suggestGroupName(picked), hideUnused: false };
   c.groups = [...(c.groups || []), g];
-  for (const p of picked) { p.group = g.id; }
+  for (const p of picked) p.group = g.id;
   const rest = sidePins(c, side).filter((p) => !picked.includes(p));
   let at = 0;
   rest.forEach((p, i) => { if (p.group) at = i + 1; }); // just below the last existing group
-  const from = new Set(picked.map((p) => p.side));
-  rest.splice(at, 0, ...picked);
-  for (const p of picked) p.side = side;
-  rest.forEach((p, i) => { p.row = i; });
-  for (const s of from) if (s !== side) sidePins(c, s).forEach((p, i) => { p.row = i; });
-  packBox(c);
+  insertPins(c, rest, at, picked, side);
   return g;
 }
 // Ungroup: the pins stay where they are, only the grouping goes.
@@ -731,17 +747,16 @@ function cleanupNodes() {
     const ms = cableMembers(cb);
     ms.forEach((w, i) => { w.ci = i; });
     if (!ms.length) {
-      doc.wires = doc.wires.filter((w) => !(isShieldRef(w.a, cb) || isShieldRef(w.b, cb)));
+      removeShieldWires(cb);
       doc.cables = doc.cables.filter((c) => c !== cb);
     }
   }
   doc.wires = doc.wires.filter((w) => w.cable == null || getCable(w.cable));
   const used = new Set();
-  for (const w of state.doc.wires) { used.add(w.a.c); used.add(w.b.c); }
-  state.doc.comps = state.doc.comps.filter((c) => !(c.auto && !used.has(c.id)));
+  for (const w of doc.wires) { used.add(w.a.c); used.add(w.b.c); }
+  doc.comps = doc.comps.filter((c) => !(c.auto && !used.has(c.id)));
   reindex();
 }
-const eqP = (a, b) => a && b && a.x === b.x && a.y === b.y;
 
 
 // ---------- splices ----------
@@ -795,15 +810,24 @@ function loosenRefs(match) {
 }
 
 // ---------- history ----------
+// Undo steps are whole-document JSON snapshots. An edit either calls checkpoint() before changing
+// anything, or (when it may turn out to change nothing) takes a snapshot() first and hands it to
+// pushUndo / pushUndoIfChanged once it knows.
 const undoStack = [], redoStack = [];
+const snapshot = () => JSON.stringify(state.doc);
 function pushUndo(snap) {
   undoStack.push(snap);
   if (undoStack.length > 300) undoStack.shift();
   redoStack.length = 0;
 }
-const checkpoint = () => pushUndo(JSON.stringify(state.doc));
+function pushUndoIfChanged(snap) { if (snapshot() !== snap) pushUndo(snap); }
+const checkpoint = () => pushUndo(snapshot());
+// One undoable edit: checkpoint, make the change, then redraw and autosave.
+function change(fn) { checkpoint(); fn(); touch(); }
+// Put the document back to a snapshot without touching history (an edit abandoned part way).
+function revertTo(snap) { state.doc = JSON.parse(snap); reindex(); }
 function restore(json) {
-  state.doc = JSON.parse(json);
+  revertTo(json);
   state.sel.clear();
   state.wire = null;
   state.cableDraft = null;
@@ -811,12 +835,12 @@ function restore(json) {
 }
 function undo() {
   if (!undoStack.length) return;
-  redoStack.push(JSON.stringify(state.doc));
+  redoStack.push(snapshot());
   restore(undoStack.pop());
 }
 function redo() {
   if (!redoStack.length) return;
-  undoStack.push(JSON.stringify(state.doc));
+  undoStack.push(snapshot());
   restore(redoStack.pop());
 }
 function resetHistory() { undoStack.length = 0; redoStack.length = 0; }
@@ -834,18 +858,20 @@ function loadAutosave() {
     if (!raw) return false;
     const data = JSON.parse(raw);
     if (data?.doc?.app !== 'wireable') return false;
-    state.doc = normalizeDoc(data.doc);
+    adoptDoc(data.doc);
     state.fileName = data.fileName || 'Untitled';
-    reindex();
-    upgradeCables();
     return true;
   } catch { return false; }
 }
-function loadDoc(doc, fileName) {
-  if (doc?.app !== 'wireable' || !Array.isArray(doc.comps) || !Array.isArray(doc.wires)) throw new Error('Not a Wireable file');
+// Make a loaded document (a file, a demo, the autosave) the current one.
+function adoptDoc(doc) {
   state.doc = normalizeDoc(doc);
   reindex();
   upgradeCables();
+}
+function loadDoc(doc, fileName) {
+  if (doc?.app !== 'wireable' || !Array.isArray(doc.comps) || !Array.isArray(doc.wires)) throw new Error('Not a Wireable file');
+  adoptDoc(doc);
   state.fileName = fileName || 'Untitled';
   state.sel.clear();
   state.wire = null;
@@ -855,3 +881,18 @@ function loadDoc(doc, fileName) {
   emit();
 }
 const serialize = () => JSON.stringify(state.doc, null, 1);
+
+// ---------- files ----------
+async function fetchJson(url) {
+  const r = await fetch(url, { cache: 'no-cache' });
+  if (!r.ok) throw new Error(`${url}: ${r.statusText}`);
+  return r.json();
+}
+function downloadBlob(name, blob) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+const download = (name, text, type) => downloadBlob(name, new Blob([text], { type }));
