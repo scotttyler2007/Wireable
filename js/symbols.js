@@ -232,9 +232,17 @@ const BUILDERS = {
 
   // Lamp: a circle with four short rays at the diagonals (as in the push to test lamp), the light
   // color's letter inside when one is set.
-  lamp: (p) => sym(twoPins(3), { x0: 0, y0: -0.55, x1: 3, y1: 0.55 }, (c) => S(c, (c) => {
-    L(c, 0, 0, 1.5 - LAMP_R, 0); lampBulb(c, 1.5, 0); L(c, 1.5 + LAMP_R, 0, 3, 0);
-  }), { glyphs: lampGlyphs(1.5, p.light) }),
+  lamp: (p) => (p.n === 2
+    // Dual filament: each filament's input numbered (1, 2) on the left, the shared return (C) on
+    // the right. Input 1 goes into the bulb's side, input 2 up into its bottom.
+    ? sym([pin('1', 0, 0, '1', 0.4, -0.45), pin('2', 0, 1, '2', 0.4, 0.55), pin('C', 3, 0, '', 2.5, -0.45)],
+      { x0: 0, y0: -0.55, x1: 3, y1: 1.3 }, (c) => S(c, (c) => {
+        L(c, 0, 0, 1.5 - LAMP_R, 0); lampBulb(c, 1.5, 0); L(c, 1.5 + LAMP_R, 0, 3, 0);
+        L(c, 0, 1, 1.5, 1, 1.5, LAMP_R);
+      }), { glyphs: lampGlyphs(1.5, p.light) })
+    : sym(twoPins(3), { x0: 0, y0: -0.55, x1: 3, y1: 0.55 }, (c) => S(c, (c) => {
+      L(c, 0, 0, 1.5 - LAMP_R, 0); lampBulb(c, 1.5, 0); L(c, 1.5 + LAMP_R, 0, 3, 0);
+    }), { glyphs: lampGlyphs(1.5, p.light) })),
 
   // Push to test lamp (annunciator), from reference/push to test lamp.svg: the signal (1) reaches the
   // lamp through a normally closed push contact; the test pin (T) through a normally open one below

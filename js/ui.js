@@ -1053,6 +1053,7 @@ function buildHelp() {
       <div class="help-row"><span class="seq">drag a pin</span><span>Draw a wire from any pin (wire tool: click or drag)</span></div>
       <div class="help-row"><span class="seq">${kbd('W')} then ${kbd('2')}–${kbd('9')}</span><span>Cable: pick each start, click the route, pick each end</span></div>
       <div class="help-row"><span class="seq">inspector</span><span>Shielded chip shields a wire or cable; Add conductor routes one more out of a cable</span></div>
+      <div class="help-row"><span class="seq">drag any of a selection</span><span>Move the whole selection (beats a node's or wire's own drag)</span></div>
       <div class="help-row"><span class="seq">drag a wire</span><span>Pull out a bend point</span></div>
       <div class="help-row"><span class="seq">drag a cable</span><span>Pull out a route point</span></div>
       <div class="help-row"><span class="seq">drag a selected wire's end</span><span>Reconnect that end</span></div>

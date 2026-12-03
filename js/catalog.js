@@ -66,6 +66,9 @@ def('G', 'ground', {}, 'Ground', 'Ground');
 def('GC', 'ground', { chassis: true }, 'Chassis ground', 'Chassis');
 
 def('H', 'lamp', {}, 'Lamp', 'Lamp');
+// the digit is the filament count: a dual filament lamp (e.g. a 1157 stop/tail bulb) numbers its inputs
+def('H1', 'lamp', {}, 'Lamp', 'Single filament', false);
+def('H2', 'lamp', { n: 2 }, 'Lamp, dual filament', 'Dual filament');
 def('HT', 'pttlamp', {}, 'Push to test lamp', 'Push to test');
 def('HB', 'buzzer', {}, 'Buzzer', 'Buzzer');
 def('HS', 'horn', {}, 'Horn / speaker', 'Horn');

@@ -318,6 +318,37 @@ function selectCable(cb, add = false) {
 }
 function toggleSel(it) { const k = selKey(it); if (state.sel.has(k)) state.sel.delete(k); else state.sel.set(k, it); }
 const isSel = (it) => state.sel.has(selKey(it));
+// A selection of more than one thing (a whole cable counts as one; so does a part with its pins).
+function groupSelected() {
+  const things = new Set();
+  for (const it of selItems()) {
+    const w = it.t === 'wire' && getWire(it.id);
+    things.add(it.t === 'comp' || it.t === 'bpin' ? `c${it.id}` : w && w.cable != null ? `cb${w.cable}` : it.t === 'tp' ? `cb${it.id}` : `${it.t}${it.id}:${it.i ?? ''}`);
+    if (things.size > 1) return true;
+  }
+  return false;
+}
+// Is what the pointer is on part of the selection? (A part's pin, label or body for a selected part;
+// a wire's body, node, end or label for a selected wire, or a node picked on its own; the same for
+// cables.)
+function hitInSelection(h) {
+  if (!h) return false;
+  if (h.comp) return isCompSel(h.comp);
+  if (h.cable && (h.t === 'cable' || h.t === 'tp' || h.t === 'cblabel' || h.t === 'spin')) return isCableSel(h.cable) || (h.t === 'tp' && state.sel.has(`q${h.cable.id}:${h.i}`));
+  if (h.wire) return isWireSel(h.wire) || (h.t === 'cp' && state.sel.has(`p${h.wire.id}:${h.i}`));
+  return false;
+}
+// With several things selected, pressing any of them drags the whole selection: that wins over the
+// handle under the pointer (a wire's node or body, a pin, a label), which only acts with one thing
+// selected, or with nothing.
+const dragsSelection = (h, e) => !e.shiftKey && groupSelected() && hitInSelection(h);
+// A press on a member of a group selection that ended without a drag: it does what a click on
+// that handle would have done.
+function clickHandle(h) {
+  if (h.cable && (h.t === 'cable' || h.t === 'tp' || h.t === 'cblabel')) selectCable(h.cable);
+  else if (h.wire) selectOnly({ t: 'wire', id: h.wire.id });
+  else selectOnly(itemFromHit(h));
+}
 // Select the item a click hit: Shift toggles it, a plain click selects only it (unless it already is).
 function clickSel(it, shift) { if (shift) toggleSel(it); else if (!isSel(it)) selectOnly(it); }
 // The whole cable, unless it's already selected.
@@ -805,6 +836,51 @@ function bridgeJoints(pairs) {
     addWire(a, b, [], { color: s.color, tracer: s.tracer });
   }
 }
+// The wire end nearest w (within reach), on any wire: selected wires first. { wire, end } or null.
+function hitAnyWireEnd(w) {
+  let best = null;
+  for (const wire of state.doc.wires) {
+    for (const end of ['a', 'b']) {
+      const p = wireEndSpot(wire, end), d = p && dist(p, w);
+      if (d == null || d > 0.35) continue;
+      const score = d - (isWireSel(wire) ? 1 : 0);
+      if (!best || score < best.score) best = { wire, end, score };
+    }
+  }
+  return best;
+}
+// Ready a plain wire to move as a whole: each end comes off what it's on (an end that's already a
+// loose end of this wire just comes along). Returns the move: its end points, bends and splices.
+function freeWire(wire) {
+  const comps = [];
+  for (const end of ['a', 'b']) {
+    const le = looseEndOf(wire[end]);
+    let node = le && le.wire === wire ? getComp(wire[end].c) : null;
+    if (!node) {
+      const P = snapP(pinWorld(wire[end]));
+      node = addComp('N', P.x, P.y, { auto: true });
+      wire[end] = { c: node.id, p: '1' };
+    }
+    comps.push({ c: node, x: node.x, y: node.y });
+  }
+  cleanupNodes();
+  const pts = wire.pts.map((p, i) => ({ arr: wire.pts, i, x: p.x, y: p.y }));
+  for (const p of wire.pts) {
+    const s = p.splice && getComp(p.splice);
+    if (s) comps.push({ c: s, x: s.x, y: s.y });
+  }
+  return { comps, pts };
+}
+// Ctrl-drag: the parts being moved come off everything: their wires' ends stay behind, loose,
+// where the pins were (pin-to-pin joints already part, since only the selected parts move).
+// Returns what moves now.
+function detachMoving(m) {
+  const ids = new Set(m.comps.filter((o) => !o.c.auto && !o.c.host).map((o) => o.c.id));
+  if (!ids.size) return m;
+  loosenRefs((r) => ids.has(r.c));
+  touch();
+  return collectMovable(true);
+}
 function applyMove(m, dx, dy) {
   for (const o of m.comps) { o.c.x = o.x + dx; o.c.y = o.y + dy; }
   for (const o of m.pts) o.arr[o.i] = { ...o.arr[o.i], x: o.x + dx, y: o.y + dy };
@@ -1145,6 +1221,7 @@ function updateCursor() {
   else if (state.tool === 'place') cur = 'copy';
   else if (state.tool === 'wire') cur = 'crosshair';
   else if (state.tool === 'conductor') cur = state.mouse.inside && condHit(state.mouse) === false ? 'not-allowed' : 'crosshair';
+  else if (h && groupSelected() && hitInSelection(h) && !state.spaceDown) cur = 'move'; // drags the selection
   else if (h) cur = HOVER_CURSORS[h.t] || 'move';
   state.canvas.style.cursor = cur;
 }
@@ -1186,6 +1263,19 @@ function onPointerDown(e) {
 
   const h = hitTest(w);
   down = { sx, sy, w, hit: h, shift: e.shiftKey, ctrl: e.ctrlKey || e.metaKey };
+  if (dragsSelection(h, e) && !down.ctrl) { state.drag = { kind: 'pendingMove', group: h }; return; }
+  // Ctrl on any wire's end, selected or not, drags that end (off whatever it's on); Ctrl on a
+  // wire's body moves the whole wire, its ends coming off what they're on.
+  if (down.ctrl) {
+    const we = hitAnyWireEnd(w);
+    if (we) { state.drag = { kind: 'pendingEnd', wire: we.wire, end: we.end }; return; }
+    if (h?.t === 'wire' && h.wire.cable == null) {
+      clickSel({ t: 'wire', id: h.wire.id }, e.shiftKey);
+      emit(); invalidate();
+      state.drag = { kind: 'pendingWireMove', wire: h.wire };
+      return;
+    }
+  }
   if (!h) {
     // With a black box as the one thing selected, a selection box picks that box's pins for grouping
     // (a plain click on empty canvas still deselects, when the button comes up).
@@ -1270,7 +1360,13 @@ function onPointerMove(e) {
       // too, but keeps each pin-to-pin joint it breaks as a new wire
       const solo = down.ctrl || down.shift;
       const m = collectMovable(solo);
-      state.drag = { kind: 'move', start: snapP(down.w), m, moved: false, bridge: down.shift && !down.ctrl ? jointPairs(m) : null };
+      state.drag = { kind: 'move', start: snapP(down.w), m, moved: false, bridge: down.shift && !down.ctrl ? jointPairs(m) : null, detach: down.ctrl };
+    } else if (d.kind === 'pendingWireMove') {
+      const snap = snapshot();
+      const m = freeWire(d.wire);
+      pushUndo(snap);
+      state.drag = { kind: 'move', start: snapP(down.w), m, moved: true };
+      touch();
     } else if (d.kind === 'pendingNode') {
       const h = d.hit, arr = h.t === 'cp' ? h.wire.pts : h.cable.pts, p = arr[h.i];
       const s = p.splice && getComp(p.splice); // a splice on the node goes with it
@@ -1339,6 +1435,7 @@ function onPointerMove(e) {
       if (!dx && !dy) return;
       checkpoint(); dd.moved = true;
       if (dd.bridge?.length) bridgeJoints(dd.bridge);
+      if (dd.detach) dd.m = detachMoving(dd.m);
     }
     applyMove(dd.m, dx, dy);
     touch();
@@ -1403,6 +1500,8 @@ function onPointerUp(e) {
       // a click on a box's pin function selects the box with that pin picked
       selectOnly({ t: 'comp', id: down.hit.comp.id });
       pickPin(down.hit.comp, down.hit.pin, false);
+    } else if (d.kind === 'pendingMove' && d.group) {
+      clickHandle(d.group);
     } else if (d.kind === 'pendingMove' && d.toggle) {
       toggleSel(d.toggle); // a Shift-click (not a drag) on a selected part deselects it
     } else if (d.kind === 'pendingMove' && !down?.shift && state.sel.size > 1) {
