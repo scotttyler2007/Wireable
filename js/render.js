@@ -36,7 +36,7 @@ function compLabels(comp) {
     const a = add('pin', { pin: p.id }, p.la.x, p.la.y, text, FONTS.pin, 'center', 10, LINE_H.pin);
     if (text) top = Math.min(top, a.y - 0.35);
   }
-  for (const t of sym.groupLabels || []) add('glabel', { group: t.group }, t.x, t.y, t.text, FONTS.group, 'center', 24, LINE_H.pin);
+  for (const t of sym.groupLabels || []) add('glabel', { group: t.group, side: t.side }, t.x, t.y, t.text, FONTS.group, 'center', 24, LINE_H.pin);
   for (const t of sym.texts || []) add('func', { pin: t.pin }, t.x, t.y, t.text, FONTS.func, t.align, 10, LINE_H.func);
   // The part's own label: on the side chosen in the inspector (labelPos N/E/S/W), or by default
   // above it, or beside it for a vertical part (its wires leave from the top).
@@ -274,6 +274,14 @@ function drawnPath(w) {
   }
   return { pts, contacts, hidden };
 }
+// Where a wire's end is seen to be: its pin, or for an end on a shield, the contact where the wire
+// meets the shield's rim (a drain's hook lands there, not at the cable's end point). A selected
+// wire's end handle sits here, so it is grabbed where it's drawn.
+function wireEndSpot(w, end) {
+  if (!shieldEndRef(w[end])) return pinWorld(w[end]);
+  const { pts } = drawnPath(w);
+  return end === 'a' ? pts[0] : pts[pts.length - 1];
+}
 
 // A cable's conductor wired to that same cable's shield, at the same end and with no bends on that
 // lead (a drain wire), is drawn as a shepherd's hook: a straight shaft out of the band's end, past
@@ -367,7 +375,7 @@ function drawWire(ctx, wire, pts) {
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
   const col = colorHex(wire.color);
-  const W = wireWidths(wire); // three widths, by gauge class
+  const W = wireWidths(wire); // four widths, by gauge class (XS, S, M, L)
   tracePath(ctx, pts);
   if (!col) {
     ctx.strokeStyle = COLORS.ink; ctx.lineWidth = W.plain; ctx.stroke();
@@ -394,7 +402,7 @@ function drawBundle(ctx, cb, highlight) {
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   if (highlight) { ctx.strokeStyle = highlight; ctx.lineWidth = W + 8; ctx.stroke(); }
   ctx.strokeStyle = COLORS.casing; ctx.lineWidth = W; ctx.stroke();
-  ctx.strokeStyle = colorHex(cb.color || 'WHT') || '#ffffff'; ctx.lineWidth = W - 3.2 * W / (CABLE_W_MED * G); ctx.stroke();
+  ctx.strokeStyle = colorHex(cb.color || 'WHT') || '#ffffff'; ctx.lineWidth = W - 3.2 * W / (CABLE_W_S * G); ctx.stroke();
 }
 // A cable conductor is drawn as its two leads: `pts` split around the stretch `hidden` inside the
 // bundle (-1 when nothing is hidden).
@@ -504,13 +512,12 @@ function drawScene(ctx, opts = {}) {
   // filled. A splice (placed, or the automatic point where wires meet or a wire ends) is connected
   // once two or more things meet at it, so a wire's loose end is an empty circle. A terminal is
   // connected once anything is. Empty circles are an editing aid and are left out of exports.
-  const spots = pinSpots();
-  const othersAt = (c, p) => (spots.get(spotKey(p)) || []).filter((o) => o.c !== c);
+  // (connectionStatus in model.js decides; mid-drag it's the status from the drag's start)
+  const conn = liveConnections();
   for (const c of doc.comps) {
     if (!isPointish(c)) continue;
     const terminal = kindOf(c) === 'terminal', at = xf(c, symbolFor(c), 0, 0);
-    const n = (counts.get(`${c.id}:1`) || 0) + (c.host ? 1 : 0) + othersAt(c, at).length;
-    const on = terminal ? n >= 1 : n >= 2;
+    const on = !!conn.get(`${c.id}:1`);
     if (!on && exp && !terminal) continue;
     const col = compColor(c);
     connectionMark(ctx, at, on, terminal
@@ -527,7 +534,7 @@ function drawScene(ctx, opts = {}) {
     for (const p of sym.pins) {
       if (p.blank) continue; // a blank box pin is a space, not a connection point
       const w = xf(c, sym, p.x, p.y);
-      const on = othersAt(c, w).length > 0 || counts.has(`${c.id}:${p.id}`);
+      const on = !!conn.get(`${c.id}:${p.id}`);
       if (!on && exp) continue;
       connectionMark(ctx, w, on, { r: on ? PIN_DOT : PIN_RING, fill: COLORS.ink, ring: compColor(c), ringW: PIN_RING_W });
     }
@@ -603,6 +610,15 @@ function roundButton(ctx, q, kind, hot) {
     ctx.strokeStyle = COLORS.danger; ctx.lineWidth = 1.6;
     traceCircle(ctx, q, 7); ctx.fill(); ctx.stroke();
     ctx.strokeStyle = hot ? '#fff' : COLORS.danger;
+  } else if (kind === 'ungroup') {
+    // grey and crossed: takes the outline away, the pins stay
+    ctx.fillStyle = hot ? '#5f656c' : '#fff';
+    ctx.strokeStyle = '#5f656c'; ctx.lineWidth = 1.4;
+    traceCircle(ctx, q, 6.5); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = hot ? '#fff' : '#5f656c'; ctx.lineWidth = 1.8; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(x - 2.6, y - 2.6); ctx.lineTo(x + 2.6, y + 2.6); ctx.moveTo(x + 2.6, y - 2.6); ctx.lineTo(x - 2.6, y + 2.6); ctx.stroke();
+    ctx.restore();
+    return;
   } else {
     fillCircle(ctx, q, 7, COLORS.accent);
     ctx.strokeStyle = '#fff';
@@ -634,19 +650,19 @@ function drawOverlays(ctx) {
     });
   }
 
-  // a selected or hovered wire's shield contacts get a ring: a jumper between two touching shields
-  // has nothing else to show
+  // a hovered wire's shield contacts get a ring: a jumper between two touching shields has nothing
+  // else to show (a selected wire's contacts are its end handles, drawn below)
   for (const w of doc.wires) {
-    const selected = isWireSel(w), hot = hov && hov.t === 'wire' && hov.wire === w;
-    if (!selected && !hot) continue;
-    for (const c of drawnPath(w).contacts) strokeCircle(ctx, c.p, 7, selected ? COLORS.accent : COLORS.accentSoft, 2);
+    const hot = hov && hov.t === 'wire' && hov.wire === w;
+    if (!hot || isWireSel(w)) continue;
+    for (const c of drawnPath(w).contacts) strokeCircle(ctx, c.p, 7, COLORS.accentSoft, 2);
   }
 
   // end point handles on selected wires: drag one to reconnect that end
   for (const w of doc.wires) {
     if (!isWireSel(w)) continue;
     for (const end of ['a', 'b']) {
-      const p = pinWorld(w[end]);
+      const p = wireEndSpot(w, end);
       if (!p) continue;
       const hot = (hov && hov.t === 'wend' && hov.wire === w && hov.end === end) || (state.drag?.kind === 'wend' && state.drag.wire === w && state.drag.end === end);
       // a handle is a blue ring around the end, leaving its connection mark visible inside
@@ -739,8 +755,9 @@ function drawOverlays(ctx) {
   }
   // a selected pin (its tip clicked) glows like a picked one
   for (const it of state.sel.values()) if (it.t === 'bpin') { const c = getComp(it.id); if (c && symbolFor(c).box) leadGlow(c, it.pin, COLORS.accentSoft); }
-  const outlineGlow = (comp, gid, color) => {
-    const sym = symbolFor(comp), o = sym.box.outlines.find((x) => x.group === gid);
+  // a group's block on one side (a connector split across the box has one on each side)
+  const outlineGlow = (comp, gid, side, color) => {
+    const sym = symbolFor(comp), o = sym.box.outlines.find((x) => x.group === gid && x.side === side);
     if (!o) return;
     const a = xf(comp, sym, o.x0, o.top), b = xf(comp, sym, o.x1, o.bottom);
     ctx.save(); ctx.fillStyle = color;
@@ -753,30 +770,44 @@ function drawOverlays(ctx) {
   const gd = state.drag?.kind === 'gmove' ? state.drag : null;
   if (rd) leadGlow(rd.comp, rd.pin, COLORS.accentSoft);
   else if (hov && hov.t === 'blead') leadGlow(hov.comp, hov.pin, COLORS.accentFaint);
-  if (gd) outlineGlow(gd.comp, gd.group, COLORS.accentSoft);
-  else if (hov && (hov.t === 'ghead' || hov.t === 'gdel')) outlineGlow(hov.comp, hov.group, COLORS.accentFaint);
+  if (gd) outlineGlow(gd.comp, gd.group, gd.side, COLORS.accentSoft);
+  else if (hov && (hov.t === 'ghead' || hov.t === 'gdel')) outlineGlow(hov.comp, hov.group, hov.side, COLORS.accentFaint);
   if (!rd && !gd && hov) {
-    // a pin's minus beside the hovered pin; a group's minus (ungroup) on the hovered group's top edge
+    // a pin's minus beside the hovered pin; a group's ungroup × on the hovered group's outer top corner
     if (hov.t === 'boxdel' || hov.t === 'blead' || (hov.t === 'pin' && symbolFor(hov.comp).box && editingBox(hov.comp))) {
       const sym = symbolFor(hov.comp), p = sym.pinMap.get(hov.pin);
       if (p) roundButton(ctx, boxDelPos(hov.comp, sym, p), 'minus', hov.t === 'boxdel');
     }
     if (hov.t === 'ghead' || hov.t === 'gdel') {
-      const sym = symbolFor(hov.comp), o = sym.box.outlines.find((x) => x.group === hov.group);
-      if (o) roundButton(ctx, groupDelPos(hov.comp, sym, o), 'minus', hov.t === 'gdel');
+      const sym = symbolFor(hov.comp), o = sym.box.outlines.find((x) => x.group === hov.group && x.side === hov.side);
+      if (o) roundButton(ctx, groupDelPos(hov.comp, sym, o), 'ungroup', hov.t === 'gdel');
     }
   }
 
   // black box "add pin" hot zone: a dashed leader where the pin would go, a + at its tip
   if (hov && hov.t === 'boxadd') {
     const sym = symbolFor(hov.comp);
-    const { LL, RL, inner } = sym.box;
+    const { LL, RL, inner, H } = sym.box;
     const y = hov.row + 1;
     const from = hov.side === 'L' ? xf(hov.comp, sym, -LL, y) : xf(hov.comp, sym, inner + RL, y);
     const to = hov.side === 'L' ? xf(hov.comp, sym, 0, y) : xf(hov.comp, sym, inner, y);
     ctx.save();
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     ctx.strokeStyle = COLORS.accent; ctx.lineWidth = 2; ctx.setLineDash([4, 3]);
     tracePath(ctx, [from, to]); ctx.stroke();
+    // a free pin below the box's bottom edge: the box, grown down to hold it
+    if (!hov.group && y + 1 > H) {
+      ctx.lineWidth = 1.5; ctx.setLineDash([3, 3]);
+      tracePath(ctx, [xf(hov.comp, sym, 0, H), xf(hov.comp, sym, 0, y + 1), xf(hov.comp, sym, inner, y + 1), xf(hov.comp, sym, inner, H)]);
+      ctx.stroke();
+    }
+    // added to a connector: its outline, grown down around the new pin, says the pin goes inside
+    const o = hov.group && sym.box.outlines.find((x) => x.group === hov.group && x.side === hov.side);
+    if (o) {
+      ctx.lineWidth = 1.5; ctx.setLineDash([3, 3]); ctx.lineJoin = 'round';
+      tracePath(ctx, [xf(hov.comp, sym, o.x0, o.bottom), xf(hov.comp, sym, o.x0, y + 0.5), xf(hov.comp, sym, o.x1, y + 0.5), xf(hov.comp, sym, o.x1, o.bottom)]);
+      ctx.stroke();
+    }
     ctx.restore();
     roundButton(ctx, from, 'plus');
   }

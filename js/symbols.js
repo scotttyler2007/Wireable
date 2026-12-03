@@ -105,6 +105,15 @@ function solid(c, f) {
   fillWith(c, COLORS.boxFill, f);
   S(c, f);
 }
+// A lamp's bulb: a circle of radius LAMP_R with a short ray off each diagonal, out to the corners of
+// its bounding square. Its light color's letter goes inside (lampGlyphs).
+const LAMP_R = 0.4;
+function lampBulb(c, cx, cy) {
+  const k = LAMP_R * Math.SQRT1_2;
+  O(c, cx, cy, LAMP_R);
+  for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) L(c, cx + sx * LAMP_R, cy + sy * LAMP_R, cx + sx * k, cy + sy * k);
+}
+const lampGlyphs = (cx, light) => { const s = lightLetter(light); return s ? [{ x: cx, y: 0, s, size: 0.42 }] : undefined; };
 // Switch contacts, shared by switches and relays: the common lead and pivot at row y, then one
 // contact (single throw, lever open upwards) or two (double throw, lever resting on the lower one).
 function spstContact(c, y) {
@@ -221,10 +230,33 @@ const BUILDERS = {
     }));
   },
 
-  lamp: () => sym(twoPins(3), { x0: 0, y0: -0.55, x1: 3, y1: 0.55 }, (c) => S(c, (c) => {
-    const d = 0.354;
-    L(c, 0, 0, 1, 0); O(c, 1.5, 0, 0.5); L(c, 1.5 - d, -d, 1.5 + d, d); L(c, 1.5 - d, d, 1.5 + d, -d); L(c, 2, 0, 3, 0);
-  })),
+  // Lamp: a circle with four short rays at the diagonals (as in the push to test lamp), the light
+  // color's letter inside when one is set.
+  lamp: (p) => sym(twoPins(3), { x0: 0, y0: -0.55, x1: 3, y1: 0.55 }, (c) => S(c, (c) => {
+    L(c, 0, 0, 1.5 - LAMP_R, 0); lampBulb(c, 1.5, 0); L(c, 1.5 + LAMP_R, 0, 3, 0);
+  }), { glyphs: lampGlyphs(1.5, p.light) }),
+
+  // Push to test lamp (annunciator), from reference/push to test lamp.svg: the signal (1) reaches the
+  // lamp through a normally closed push contact; the test pin (T) through a normally open one below
+  // it. The two contacts are linked (dashed): pressing the lens opens the signal path and closes the
+  // test path. The lamp, with rays round it, returns to 2.
+  pttlamp: (p) => sym([pin('1', 0, 0, '', 0.3, -0.45), pin('T', 0, 1, 'T', 0.3, 0.55), pin('2', 5, 0, '', 4.7, -0.45)],
+    { x0: 0, y0: -0.6, x1: 5, y1: 1.3 }, (c) => {
+      S(c, (c) => {
+        // normally closed contact on the signal: the bar under the contacts, the button stem through it
+        L(c, 0, 0, 0.625, 0); O(c, 0.75, 0, 0.125); O(c, 1.75, 0, 0.125);
+        L(c, 0.75, 0.15, 1.75, 0.15); L(c, 1.25, -0.125, 1.25, 0.125);
+        L(c, 1.875, 0, 3.35, 0);
+        // normally open contact from the test pin, its bar above the contacts, out to the signal side
+        L(c, 0, 1, 0.625, 1); O(c, 0.75, 1, 0.125); O(c, 1.75, 1, 0.125);
+        L(c, 0.75, 0.75, 1.75, 0.75);
+        L(c, 1.875, 1, 2.5, 1, 2.5, 0);
+        // the lamp and its rays
+        lampBulb(c, 3.75, 0);
+        L(c, 3.75 + LAMP_R, 0, 5, 0);
+      });
+      dash(c, (c) => L(c, 1.25, 0.125, 1.25, 0.75)); // the contacts move together
+    }, { glyphs: lampGlyphs(3.75, p.light) }),
 
   motor: (p) => p.brushed
     // Brushed DC motor: brush blocks sit behind the armature circle, half of each showing.

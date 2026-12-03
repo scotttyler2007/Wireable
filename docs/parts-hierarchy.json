@@ -1,62 +1,65 @@
 {
-  "_about": "Every part Wireable can place, by group. Names and groupings only: hotkeys and symbols are decided in the app. Edit freely: rename, move, regroup, delete, or add parts you want (mark new ones however you like, e.g. \"NEW: Fuel pump\"). Nothing in the app reads this file.",
-  "groups": {
-    "Power": {
-      "Sources": ["DC power source", "AC power source", "Current source"],
-      "Batteries": ["Battery (1 to 9 cells)"],
-      "Generators and alternators": [
-        "Generator",
-        "Alternator (schematic)",
-        "Alternator, 3-wire (Chrysler style, rear view)",
-        "Alternator, 6-diode (rear view)",
-        "Alternator, 9-diode (rear view)"
-      ]
-    },
-    "Circuit protection": {
-      "Fuses": ["Fuse", "Fusible link", "Current limiter"],
-      "Breakers": ["Circuit breaker", "Pull-type circuit breaker"]
-    },
-    "Grounds": {
-      "Grounds": ["Ground", "Chassis ground"]
-    },
-    "Switches": {
-      "Toggle switches": [
-        "SPST switch", "SPDT switch",
-        "DPST switch", "DPDT switch",
-        "3-pole single throw switch", "3-pole double throw switch",
-        "4-pole single throw switch", "4-pole double throw switch"
-      ],
-      "Rotary switches": ["Rotary switch (2 to 9 positions, 1 to 4 layers)"],
-      "Push buttons": ["Push button, normally open", "Push button, normally closed"]
-    },
-    "Relays": {
-      "Relays": ["Relay, 4-pin SPST", "Relay, 5-pin SPDT"]
-    },
-    "Lamps and signals": {
-      "Lamps": ["Lamp"],
-      "Audible": ["Buzzer", "Horn / speaker"]
-    },
-    "Audio": {
-      "Jacks": ["Audio jack, mono (TS)", "Audio jack, TRS", "Audio jack, TRRS"]
-    },
-    "Motors": {
-      "Motors": ["Motor", "Brushed DC motor"]
-    },
-    "Passive components": {
-      "Resistors": ["Resistor", "Variable resistor", "Potentiometer"],
-      "Capacitors": ["Capacitor", "Polarized capacitor"],
-      "Inductors": ["Inductor / coil", "Solenoid"],
-      "Diodes": ["Diode", "LED", "Zener diode", "Schottky diode"]
-    },
-    "Black boxes": {
-      "Black boxes": ["Black box (LRU)", "Templated black box"]
-    },
-    "Terminals": {
-      "Terminals": ["Terminal", "Terminal strip (2 to 9 poles)", "Terminal block (2 to 9 poles)"]
-    },
-    "Wiring": {
-      "Wires and cables": ["Wire", "Multi-conductor cable (2 to 9 conductors)", "Shielded wire", "Shielded cable"],
-      "Joins": ["Splice", "Loose wire end"]
-    }
-  }
+	"_about": "Every part Wireable can place, by group. Names and groupings only: hotkeys and symbols are decided in the app. Edit freely: rename, move, regroup, delete, or add parts you want (mark new ones however you like, e.g. \"NEW: Fuel pump\"). Nothing in the app reads this file.",
+	"groups": {
+		"Power": {
+			"Sources": ["DC power source", "AC power source", "Current source"],
+			"Batteries": ["Battery (1 to 9 cells)"]
+		},
+		"Circuit protection": {
+			"Fuses": ["Fuse", "Fusible link", "Current limiter"],
+			"Breakers": ["Circuit breaker", "Pull-type circuit breaker"]
+		},
+		"Grounds": {
+			"Grounds": ["Ground", "Chassis ground"]
+		},
+		"Switches": {
+			"Toggle switches": [
+				"SPST switch", "SPDT switch",
+				"DPST switch", "DPDT switch",
+				"3-pole single throw switch", "3-pole double throw switch",
+				"4-pole single throw switch", "4-pole double throw switch"
+			],
+			"Rotary switches": ["Rotary switch (2 to 9 positions, 1 to 4 layers)"],
+			"Push buttons": ["Push button, normally open", "Push button, normally closed"]
+		},
+		"Relays": {
+			"Relays": ["Relay, 4-pin SPST", "Relay, 5-pin SPDT"]
+		},
+		"Lamps and signals": {
+			"Lamps": ["Lamp", "Push to test lamp"],
+			"Audible": ["Buzzer", "Horn / speaker"]
+		},
+		"Connectors": {
+			"D-Sub": [],
+			"Audio": {
+				"Jacks": ["Audio jack, mono (TS)", "Audio jack, TRS", "Audio jack, TRRS"]
+			}
+		},
+		"Motors and Generators": {
+			"Motors": ["Motor", "Brushed DC motor"],
+			"Alternators and generators": [
+				"Alternator (schematic)",
+				"Alternator, 3-wire (Chrysler style, rear view)",
+				"Alternator, 6-diode (rear view)",
+				"Alternator, 9-diode (rear view)",
+				"Generator"
+			]
+		},
+		"Passive components": {
+			"Resistors": ["Resistor", "Variable resistor", "Potentiometer"],
+			"Capacitors": ["Capacitor", "Polarized capacitor"],
+			"Inductors": ["Inductor / coil", "Solenoid"],
+			"Diodes": ["Diode", "LED", "Zener diode", "Schottky diode"]
+		},
+		"Black boxes": {
+			"Black boxes": ["Black box (LRU)", "Templated black box"]
+		},
+		"Terminals": {
+			"Terminals": ["Terminal", "Terminal strip (2 to 9 poles)", "Terminal block (2 to 9 poles)"]
+		},
+		"Wiring": {
+			"Wires and cables": ["Wire", "Multi-conductor cable (2 to 9 conductors)", "Shielded wire", "Shielded cable"],
+			"Joins": ["Splice", "Loose wire end"]
+		}
+	}
 }

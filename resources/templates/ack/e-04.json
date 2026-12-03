@@ -1,0 +1,55 @@
+{
+ "wireable": "template",
+ "format": 1,
+ "id": "ack-e-04",
+ "name": "E-04 ELT",
+ "maker": "ACK Technologies",
+ "model": "E-04",
+ "partNumber": "",
+ "version": "1.0",
+ "keywords": [
+  "elt",
+  "406",
+  "emergency locator",
+  "ack",
+  "e04",
+  "e-04",
+  "gps"
+ ],
+ "label": "E-04 ELT",
+ "notes": "Source: ACK Technologies Model E-04 ELT Installation Manual / Operation Manual, P/N E04M Rev 1.6 (02/22/2012), Section 6 GPS Interface Installation (steps 2-5).\n\nPARTIAL: only the 4-pin mini-DIN GPS/power connector is given in text. The RJ-11 cable to the remote (RCPI) and the antenna coax are factory cables with no pin list in the manual.\n\nPower 10-30 VDC, 1 A fuse.\n\nPin 2 is used only to verify GPS data reception during checkout.",
+ "groups": [
+  {
+   "name": "GPS DIN"
+  }
+ ],
+ "pins": [
+  {
+   "side": "L",
+   "group": "GPS DIN",
+   "label": "1",
+   "func": "+10-30 VDC POWER",
+   "dir": "in"
+  },
+  {
+   "side": "L",
+   "group": "GPS DIN",
+   "label": "2",
+   "func": "GPS DATA VERIFY (TEST)",
+   "dir": "out"
+  },
+  {
+   "side": "L",
+   "group": "GPS DIN",
+   "label": "3",
+   "func": "GROUND"
+  },
+  {
+   "side": "L",
+   "group": "GPS DIN",
+   "label": "4",
+   "func": "RS-232 GPS DATA IN",
+   "dir": "in"
+  }
+ ]
+}

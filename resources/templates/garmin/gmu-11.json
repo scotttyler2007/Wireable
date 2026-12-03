@@ -1,0 +1,84 @@
+{
+ "wireable": "template",
+ "format": 1,
+ "id": "garmin-gmu-11",
+ "name": "GMU 11",
+ "maker": "Garmin",
+ "model": "GMU 11",
+ "partNumber": "",
+ "version": "1.0",
+ "keywords": [
+  "magnetometer",
+  "heading",
+  "g5",
+  "gmu"
+ ],
+ "label": "GMU 11",
+ "notes": "Source: Garmin G5 Electronic Flight Instrument Part 23 AML STC Installation Manual, 190-01112-10 Rev. 29 (December 2021), Appendix A Connector Information, A.2.1 J111.\n\nRS-232 and AIRCRAFT POWER 2 are not used under the G5 STC.\n\nLeave UNIT ID (pin 3) open.",
+ "groups": [
+  {
+   "name": "J111"
+  }
+ ],
+ "pins": [
+  {
+   "side": "L",
+   "group": "J111",
+   "label": "1",
+   "func": "CAN-H"
+  },
+  {
+   "side": "L",
+   "group": "J111",
+   "label": "2",
+   "func": "CAN-L"
+  },
+  {
+   "side": "L",
+   "group": "J111",
+   "label": "3",
+   "func": "UNIT ID",
+   "dir": "in"
+  },
+  {
+   "side": "L",
+   "group": "J111",
+   "label": "4",
+   "func": "RS-232 RX 1",
+   "dir": "in"
+  },
+  {
+   "side": "L",
+   "group": "J111",
+   "label": "6",
+   "func": "SIGNAL GROUND"
+  },
+  {
+   "side": "L",
+   "group": "J111",
+   "label": "7",
+   "func": "AIRCRAFT POWER 1",
+   "dir": "in"
+  },
+  {
+   "side": "L",
+   "group": "J111",
+   "label": "8",
+   "func": "AIRCRAFT POWER 2",
+   "dir": "in"
+  },
+  {
+   "side": "L",
+   "group": "J111",
+   "label": "9",
+   "func": "POWER GROUND"
+  },
+  {
+   "side": "R",
+   "group": "J111",
+   "label": "5",
+   "func": "RS-232 TX 1",
+   "dir": "out"
+  }
+ ]
+}

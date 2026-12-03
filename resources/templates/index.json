@@ -2,6 +2,252 @@
  "format": 1,
  "templates": [
   {
+   "id": "ack-a-30",
+   "name": "A-30",
+   "maker": "ACK Technologies",
+   "model": "A-30 (Mod 5 and above)",
+   "partNumber": "",
+   "version": "1.0",
+   "keywords": [
+    "encoder",
+    "altitude encoder",
+    "digitizer",
+    "blind encoder",
+    "gray code",
+    "ack",
+    "a30",
+    "a-30",
+    "mode c"
+   ],
+   "pins": 15,
+   "path": "ack/a-30.json"
+  },
+  {
+   "id": "ack-e-04",
+   "name": "E-04 ELT",
+   "maker": "ACK Technologies",
+   "model": "E-04",
+   "partNumber": "",
+   "version": "1.0",
+   "keywords": [
+    "elt",
+    "406",
+    "emergency locator",
+    "ack",
+    "e04",
+    "e-04",
+    "gps"
+   ],
+   "pins": 4,
+   "path": "ack/e-04.json"
+  },
+  {
+   "id": "bendix-king-kx-155a",
+   "name": "KX 155A",
+   "maker": "Bendix/King",
+   "model": "KX 155A",
+   "partNumber": "069-01032-0101, 069-01032-0201",
+   "version": "1.0",
+   "keywords": [
+    "nav",
+    "com",
+    "navcom",
+    "vhf",
+    "kx",
+    "155",
+    "155a",
+    "king",
+    "honeywell",
+    "glideslope"
+   ],
+   "pins": 86,
+   "path": "bendix-king/kx-155a.json"
+  },
+  {
+   "id": "bendix-king-kx-165a",
+   "name": "KX 165A",
+   "maker": "Bendix/King",
+   "model": "KX 165A",
+   "partNumber": "069-01033-0101, 069-01033-0201",
+   "version": "1.0",
+   "keywords": [
+    "nav",
+    "com",
+    "navcom",
+    "vhf",
+    "kx",
+    "165",
+    "165a",
+    "king",
+    "honeywell",
+    "glideslope",
+    "converter",
+    "resolver"
+   ],
+   "pins": 86,
+   "path": "bendix-king/kx-165a.json"
+  },
+  {
+   "id": "dynon-skyview-hdx-display",
+   "name": "SkyView HDX Display",
+   "maker": "Dynon",
+   "model": "SV-HDX800 / SV-HDX1100 (certified)",
+   "partNumber": "",
+   "version": "1.0",
+   "keywords": [
+    "efis",
+    "pfd",
+    "mfd",
+    "display",
+    "skyview",
+    "hdx",
+    "dynon",
+    "certified"
+   ],
+   "pins": 37,
+   "path": "dynon/skyview-hdx-display.json"
+  },
+  {
+   "id": "dynon-sv-adahrs-200",
+   "name": "SV-ADAHRS-200/201",
+   "maker": "Dynon",
+   "model": "SV-ADAHRS-200 / SV-ADAHRS-201",
+   "partNumber": "",
+   "version": "1.0",
+   "keywords": [
+    "adahrs",
+    "ahrs",
+    "air data",
+    "skyview",
+    "hdx",
+    "dynon",
+    "certified"
+   ],
+   "pins": 9,
+   "path": "dynon/sv-adahrs-200.json"
+  },
+  {
+   "id": "dynon-sv-adsb-472",
+   "name": "SV-ADSB-472",
+   "maker": "Dynon",
+   "model": "SV-ADSB-472",
+   "partNumber": "",
+   "version": "1.0",
+   "keywords": [
+    "ads-b",
+    "adsb",
+    "uat",
+    "traffic",
+    "weather",
+    "receiver",
+    "skyview",
+    "hdx",
+    "dynon",
+    "certified"
+   ],
+   "pins": 9,
+   "path": "dynon/sv-adsb-472.json"
+  },
+  {
+   "id": "dynon-sv-ap-panel",
+   "name": "SV-AP-PANEL",
+   "maker": "Dynon",
+   "model": "SV-AP-PANEL",
+   "partNumber": "",
+   "version": "1.0",
+   "keywords": [
+    "autopilot",
+    "control panel",
+    "trim",
+    "skyview",
+    "hdx",
+    "dynon",
+    "certified"
+   ],
+   "pins": 15,
+   "path": "dynon/sv-ap-panel.json"
+  },
+  {
+   "id": "dynon-sv-arinc-429",
+   "name": "SV-ARINC-429",
+   "maker": "Dynon",
+   "model": "SV-ARINC-429",
+   "partNumber": "",
+   "version": "1.0",
+   "keywords": [
+    "arinc 429",
+    "adapter",
+    "gps",
+    "nav",
+    "skyview",
+    "hdx",
+    "dynon",
+    "certified"
+   ],
+   "pins": 25,
+   "path": "dynon/sv-arinc-429.json"
+  },
+  {
+   "id": "dynon-sv-ems-220",
+   "name": "SV-EMS-220",
+   "maker": "Dynon",
+   "model": "SV-EMS-220",
+   "partNumber": "",
+   "version": "1.0",
+   "keywords": [
+    "ems",
+    "engine monitor",
+    "egt",
+    "cht",
+    "skyview",
+    "hdx",
+    "dynon",
+    "certified"
+   ],
+   "pins": 62,
+   "path": "dynon/sv-ems-220.json"
+  },
+  {
+   "id": "dynon-sv-servo",
+   "name": "SkyView Servo (SV32/SV42)",
+   "maker": "Dynon",
+   "model": "SkyView autopilot servo (SV-NET-SERVO harness)",
+   "partNumber": "",
+   "version": "1.0",
+   "keywords": [
+    "servo",
+    "autopilot",
+    "sv32",
+    "sv42",
+    "skyview",
+    "hdx",
+    "dynon",
+    "certified"
+   ],
+   "pins": 9,
+   "path": "dynon/sv-net-servo.json"
+  },
+  {
+   "id": "dynon-sv-xpndr-261",
+   "name": "SV-XPNDR-261",
+   "maker": "Dynon",
+   "model": "SV-XPNDR-261",
+   "partNumber": "",
+   "version": "1.0",
+   "keywords": [
+    "transponder",
+    "mode s",
+    "ads-b",
+    "skyview",
+    "hdx",
+    "dynon",
+    "certified",
+    "xpndr"
+   ],
+   "pins": 25,
+   "path": "dynon/sv-xpndr-261.json"
+  },
+  {
    "id": "wireable-sample-lru",
    "name": "Sample LRU",
    "maker": "Wireable",
@@ -15,6 +261,321 @@
    ],
    "pins": 10,
    "path": "examples/sample-lru.json"
+  },
+  {
+   "id": "garmin-config-module",
+   "name": "Config Module",
+   "maker": "Garmin",
+   "model": "Configuration module (backshell EEPROM)",
+   "partNumber": "011-00979-03",
+   "version": "1.0",
+   "keywords": [
+    "config",
+    "configuration",
+    "module",
+    "eeprom",
+    "backshell",
+    "gtn",
+    "gtx",
+    "gma",
+    "gfc",
+    "gtr",
+    "gnc"
+   ],
+   "pins": 4,
+   "path": "garmin/config-module.json"
+  },
+  {
+   "id": "garmin-g5",
+   "name": "G5",
+   "maker": "Garmin",
+   "model": "G5 (certified)",
+   "partNumber": "",
+   "version": "1.0",
+   "keywords": [
+    "efis",
+    "attitude",
+    "adi",
+    "hsi",
+    "g5",
+    "standby",
+    "turn coordinator"
+   ],
+   "pins": 9,
+   "path": "garmin/g5.json"
+  },
+  {
+   "id": "garmin-gad-13",
+   "name": "GAD 13",
+   "maker": "Garmin",
+   "model": "GAD 13",
+   "partNumber": "",
+   "version": "1.0",
+   "keywords": [
+    "oat",
+    "temperature",
+    "adapter",
+    "g5",
+    "gad"
+   ],
+   "pins": 9,
+   "path": "garmin/gad-13.json"
+  },
+  {
+   "id": "garmin-gad-29",
+   "name": "GAD 29/29B/29D",
+   "maker": "Garmin",
+   "model": "GAD 29 / GAD 29B / GAD 29D",
+   "partNumber": "",
+   "version": "1.0",
+   "keywords": [
+    "adapter",
+    "arinc 429",
+    "g5",
+    "gad",
+    "autopilot",
+    "heading",
+    "course"
+   ],
+   "pins": 34,
+   "path": "garmin/gad-29.json"
+  },
+  {
+   "id": "garmin-gma-340",
+   "name": "GMA 340",
+   "maker": "Garmin",
+   "model": "GMA 340",
+   "partNumber": "",
+   "version": "1.0",
+   "keywords": [
+    "audio panel",
+    "intercom",
+    "marker",
+    "gma",
+    "340",
+    "340h",
+    "audio"
+   ],
+   "pins": 88,
+   "path": "garmin/gma-340.json"
+  },
+  {
+   "id": "garmin-gma-345",
+   "name": "GMA 345",
+   "maker": "Garmin",
+   "model": "GMA 345 / GMA 342",
+   "partNumber": "",
+   "version": "1.0",
+   "keywords": [
+    "audio panel",
+    "intercom",
+    "marker",
+    "bluetooth",
+    "gma",
+    "345",
+    "342",
+    "audio"
+   ],
+   "pins": 88,
+   "path": "garmin/gma-345.json"
+  },
+  {
+   "id": "garmin-gmu-11",
+   "name": "GMU 11",
+   "maker": "Garmin",
+   "model": "GMU 11",
+   "partNumber": "",
+   "version": "1.0",
+   "keywords": [
+    "magnetometer",
+    "heading",
+    "g5",
+    "gmu"
+   ],
+   "pins": 9,
+   "path": "garmin/gmu-11.json"
+  },
+  {
+   "id": "garmin-gns-430w",
+   "name": "GNS 430W",
+   "maker": "Garmin",
+   "model": "GNS 430W",
+   "partNumber": "",
+   "version": "1.0",
+   "keywords": [
+    "gps",
+    "nav",
+    "com",
+    "navigator",
+    "waas",
+    "gns",
+    "430w",
+    "430aw",
+    "vor",
+    "ils",
+    "glideslope"
+   ],
+   "pins": 147,
+   "path": "garmin/gns-430w.json"
+  },
+  {
+   "id": "garmin-gns-530w",
+   "name": "GNS 530W",
+   "maker": "Garmin",
+   "model": "GNS 530W",
+   "partNumber": "",
+   "version": "1.0",
+   "keywords": [
+    "gps",
+    "nav",
+    "com",
+    "navigator",
+    "waas",
+    "gns",
+    "530w",
+    "530aw",
+    "vor",
+    "ils",
+    "glideslope"
+   ],
+   "pins": 147,
+   "path": "garmin/gns-530w.json"
+  },
+  {
+   "id": "garmin-gtx-327",
+   "name": "GTX 327",
+   "maker": "Garmin",
+   "model": "GTX 327",
+   "partNumber": "",
+   "version": "1.0",
+   "keywords": [
+    "transponder",
+    "xpdr",
+    "mode c",
+    "gtx",
+    "327"
+   ],
+   "pins": 25,
+   "path": "garmin/gtx-327.json"
+  },
+  {
+   "id": "garmin-gtx-330",
+   "name": "GTX 330",
+   "maker": "Garmin",
+   "model": "GTX 330",
+   "partNumber": "",
+   "version": "1.0",
+   "keywords": [
+    "transponder",
+    "xpdr",
+    "mode s",
+    "gtx",
+    "330",
+    "330d",
+    "tis"
+   ],
+   "pins": 62,
+   "path": "garmin/gtx-330.json"
+  },
+  {
+   "id": "garmin-gtx-335",
+   "name": "GTX 335",
+   "maker": "Garmin",
+   "model": "GTX 335",
+   "partNumber": "",
+   "version": "1.0",
+   "keywords": [
+    "transponder",
+    "xpdr",
+    "ads-b",
+    "adsb",
+    "mode s",
+    "gtx",
+    "335",
+    "gtx 335r",
+    "gtx 325"
+   ],
+   "pins": 62,
+   "path": "garmin/gtx-335.json"
+  },
+  {
+   "id": "garmin-gtx-345",
+   "name": "GTX 345",
+   "maker": "Garmin",
+   "model": "GTX 345",
+   "partNumber": "",
+   "version": "1.0",
+   "keywords": [
+    "transponder",
+    "xpdr",
+    "ads-b",
+    "adsb",
+    "mode s",
+    "gtx",
+    "345",
+    "gtx 345r",
+    "traffic",
+    "weather"
+   ],
+   "pins": 77,
+   "path": "garmin/gtx-345.json"
+  },
+  {
+   "id": "ps-engineering-pma8000bt",
+   "name": "PMA8000BT",
+   "maker": "PS Engineering",
+   "model": "PMA8000BT",
+   "partNumber": "",
+   "version": "1.0",
+   "keywords": [
+    "audio panel",
+    "intercom",
+    "marker",
+    "bluetooth",
+    "ps engineering",
+    "pma8000bt",
+    "pma8000"
+   ],
+   "pins": 88,
+   "path": "ps-engineering/pma8000bt.json"
+  },
+  {
+   "id": "trig-tc20",
+   "name": "TC20",
+   "maker": "Trig Avionics",
+   "model": "TC20 controller",
+   "partNumber": "",
+   "version": "1.0",
+   "keywords": [
+    "transponder",
+    "controller",
+    "control head",
+    "trig",
+    "tc20",
+    "tt22",
+    "tt21"
+   ],
+   "pins": 9,
+   "path": "trig/tc20.json"
+  },
+  {
+   "id": "trig-tt22",
+   "name": "TT21 / TT22",
+   "maker": "Trig Avionics",
+   "model": "TT21 / TT22",
+   "partNumber": "",
+   "version": "1.0",
+   "keywords": [
+    "transponder",
+    "mode s",
+    "ads-b",
+    "trig",
+    "tt22",
+    "tt21",
+    "remote"
+   ],
+   "pins": 25,
+   "path": "trig/tt22.json"
   }
  ]
 }

@@ -1,0 +1,51 @@
+{
+ "wireable": "template",
+ "format": 1,
+ "id": "garmin-config-module",
+ "name": "Config Module",
+ "maker": "Garmin",
+ "model": "Configuration module (backshell EEPROM)",
+ "partNumber": "011-00979-03",
+ "version": "1.0",
+ "keywords": [
+  "config",
+  "configuration",
+  "module",
+  "eeprom",
+  "backshell",
+  "gtn",
+  "gtx",
+  "gma",
+  "gfc",
+  "gtr",
+  "gnc"
+ ],
+ "label": "CONFIG MODULE",
+ "notes": "Source: Garmin GTN 6XX/7XX Part 23 AML STC System Maintenance Manual, 190-01007-A1 Rev. 5, section 6.6 Configuration Module, Table 6-2 (wire color reference chart) and Table 6-3 (kit 011-00979-03).\n\nTable 6-2 lists, column by column:\n- Red = Vcc (GTN P1001-65)\n- Black = Ground (P1001-64)\n- Yellow = Data (P1001-62)\n- White = Clock (P1001-63)\n\nThe color-to-signal pairing was read from the table's column order in a text copy of the manual. Check it against the drawing or the harness before relying on it.\n\nThe module is a small EEPROM board in the LRU's connector backshell. It keeps the unit's configuration when the unit is swapped.\n\nIts four wires land on the LRU's config module pins, which differ by unit. E.g. GTX 335: P3251-43 POWER, -23 GND, -22 DATA, -1 CLOCK (shared with the altitude encoder). Take the pin numbers from the LRU's own installation manual.\n\nKits:\n- 011-00979-03 (no spacer, recommended for all replacements)\n- 011-00979-00 (with spacer)\n\nThe supplied pin contacts take 28 AWG wire.",
+ "pins": [
+  {
+   "side": "L",
+   "label": "RED",
+   "func": "CONFIG MODULE POWER (VCC)",
+   "color": "RED"
+  },
+  {
+   "side": "L",
+   "label": "BLK",
+   "func": "CONFIG MODULE GROUND",
+   "color": "BLK"
+  },
+  {
+   "side": "L",
+   "label": "YEL",
+   "func": "CONFIG MODULE DATA",
+   "color": "YEL"
+  },
+  {
+   "side": "L",
+   "label": "WHT",
+   "func": "CONFIG MODULE CLOCK",
+   "color": "WHT"
+  }
+ ]
+}

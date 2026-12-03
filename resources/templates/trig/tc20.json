@@ -1,0 +1,85 @@
+{
+ "wireable": "template",
+ "format": 1,
+ "id": "trig-tc20",
+ "name": "TC20",
+ "maker": "Trig Avionics",
+ "model": "TC20 controller",
+ "partNumber": "",
+ "version": "1.0",
+ "keywords": [
+  "transponder",
+  "controller",
+  "control head",
+  "trig",
+  "tc20",
+  "tt22",
+  "tt21"
+ ],
+ "label": "TC20",
+ "notes": "Source: Trig TT21/TT22 Mode S Transponder Installation Manual, 00560-00 Issue AI (5 March 2010), Section 5.7.1 TC20 Interface - Pinout (9-way D connector).\n\nPin notes:\n- Power comes from the TT21/TT22 Controller Power output.\n- Remote ON goes to the transponder Power ON input.\n- Altitude Out is RS-232, 9600 bps.",
+ "groups": [
+  {
+   "name": "9-WAY D"
+  }
+ ],
+ "pins": [
+  {
+   "side": "L",
+   "group": "9-WAY D",
+   "label": "1",
+   "func": "GROUND"
+  },
+  {
+   "side": "L",
+   "group": "9-WAY D",
+   "label": "2",
+   "func": "TMAPA"
+  },
+  {
+   "side": "L",
+   "group": "9-WAY D",
+   "label": "3",
+   "func": "TMAPB"
+  },
+  {
+   "side": "L",
+   "group": "9-WAY D",
+   "label": "5",
+   "func": "RESERVED"
+  },
+  {
+   "side": "L",
+   "group": "9-WAY D",
+   "label": "6",
+   "func": "GROUND"
+  },
+  {
+   "side": "L",
+   "group": "9-WAY D",
+   "label": "8",
+   "func": "POWER",
+   "dir": "in"
+  },
+  {
+   "side": "L",
+   "group": "9-WAY D",
+   "label": "9",
+   "func": "GROUND"
+  },
+  {
+   "side": "R",
+   "group": "9-WAY D",
+   "label": "4",
+   "func": "ALTITUDE OUT",
+   "dir": "out"
+  },
+  {
+   "side": "R",
+   "group": "9-WAY D",
+   "label": "7",
+   "func": "REMOTE ON",
+   "dir": "out"
+  }
+ ]
+}

@@ -314,6 +314,11 @@ function stepField(title, varName, bind, value, placeholder, unit) {
       <span class="step-btns"><button data-step-bind="${bind}" data-dir="1" title="Up a size" aria-label="Up">${ARROW(true)}</button><button data-step-bind="${bind}" data-dir="-1" title="Down a size" aria-label="Down">${ARROW(false)}</button></span>
     </div></div>`;
 }
+// A dropdown part value (a lamp's light color): blank first, then the options.
+function selectField(p, value) {
+  const opts = [{ v: '', name: '' }, ...p.options].map((o) => `<option value="${esc(o.v)}"${(value || '') === o.v ? ' selected' : ''}>${esc(o.name)}</option>`).join('');
+  return `<label class="field"><span>${esc(p.title)}</span><select data-pselect="${esc(p.key)}">${opts}</select></label>`;
+}
 // The Shielded chip for a wire or cable, with a reminder about grounding once it's on.
 function shieldField(on) {
   return `<div class="field">${varTitle('shield')}<div class="chip-row">${shieldChip(on, 'data-act="shield-toggle"')}${on ? '<span class="muted">wire either shield end to ground</span>' : ''}</div></div>`;
@@ -342,8 +347,8 @@ function boxGroupsHtml(c) {
   const head = picked.length
     ? `<p class="insp-note"><b>${picked.length} pin${picked.length > 1 ? 's' : ''} picked.</b> <kbd>Esc</kbd> clears.</p>
        ${pinDirField(c.pins.filter((p) => picked.includes(p.id)))}
-       <div class="insp-actions"><button data-act="g-group" class="primary">Group pins <kbd>Ctrl</kbd><kbd>G</kbd></button>${anyGrouped ? '<button data-act="g-ungroup">Ungroup</button>' : ''}</div>`
-    : '<p class="insp-note">Click a pin\'s leader or function to pick it (<kbd>Shift</kbd> adds, or picks a run), then <kbd>Ctrl</kbd><kbd>G</kbd> groups them into a connector.</p>';
+       <div class="insp-actions"><button data-act="g-group" class="primary">Group pins <kbd>Ctrl</kbd><kbd>G</kbd></button>${anyGrouped ? '<button data-act="g-ungroup">Ungroup</button>' : ''}<button data-act="pins-delete" class="danger" title="Delete the picked pins (Del)">Delete pins</button></div>`
+    : '';
   const rows = (c.groups || []).map((g) => {
     const n = c.pins.filter((p) => p.group === g.id).length, hid = lay.hidden.get(g.id) || 0;
     return `<div class="grp-row">
@@ -353,7 +358,8 @@ function boxGroupsHtml(c) {
       <button class="icon" data-gungroup="${g.id}" title="Ungroup (the pins stay)">×</button>
     </div>`;
   }).join('');
-  return `<div class="insp-section"><div class="insp-sub">Connectors</div>${head}${rows}</div>`;
+  const tip = infoTip('Click a pin\'s leader or function to pick it (<kbd>Shift</kbd> adds, or picks a run), then <kbd>Ctrl</kbd><kbd>G</kbd> groups them into a connector. Picked pins drag together; <kbd>↑</kbd><kbd>↓</kbd> step them through the pins and in and out of connectors, <kbd>←</kbd><kbd>→</kbd> take them to that side.');
+  return `<div class="insp-section"><div class="insp-sub">Connectors${tip}</div>${head}${rows}</div>`;
 }
 
 // The label-side button: an arrow pointing to the side the label is on; a click moves it round
@@ -386,21 +392,145 @@ function wireLabelButtons(w, p = 'wl', noun = 'wire') {
 function jointsHtml(c) {
   const n = isPointish(c) ? 0 : jointsOf(c).size;
   if (!n) return '';
-  return `<div class="insp-section"><p class="insp-note">Attached pin to pin to ${n} part${n > 1 ? 's' : ''}: they move together. <kbd>Ctrl</kbd>-drag moves just this one.</p>
+  return `<div class="insp-section"><p class="insp-note">Attached pin to pin to ${n} part${n > 1 ? 's' : ''}.${infoTip('Attached parts move together. <kbd>Ctrl</kbd>-drag moves just this one, and <b>Detach</b> pulls it off.')}</p>
     <div class="insp-actions"><button data-act="detach">Detach</button></div></div>`;
+}
+
+// ---- help bubbles ----
+// The inspector's help text sits behind a small "i" beside a section's label. Hovering (or
+// focusing) it opens a bubble with the text; the pointer can move onto the bubble, and it closes
+// TIP_HIDE_MS after the pointer has left both. It opens only after resting TIP_SHOW_MS on the "i".
+const TIP_SLOT = '\u0000tip\u0000';
+const TIP_SHOW_MS = 300, TIP_HIDE_MS = 500;
+const infoTip = (html) => `<span class="info-i" tabindex="0" role="button" aria-label="Help" data-tip="${esc(html)}">i</span>`;
+let tipFor = null, tipTimer = 0;
+function showTipSoon(icon) {
+  clearTimeout(tipTimer);
+  if (tipFor === icon) return;
+  tipTimer = setTimeout(() => showTip(icon), TIP_SHOW_MS);
+}
+function showTip(icon) {
+  clearTimeout(tipTimer);
+  if (!icon.isConnected) return;
+  const b = $('#tip-bubble');
+  if (tipFor !== icon) {
+    tipFor = icon;
+    b.innerHTML = icon.dataset.tip;
+    b.hidden = false;
+    // below the icon, kept inside the window
+    const r = icon.getBoundingClientRect(), w = b.offsetWidth, h = b.offsetHeight;
+    const x = Math.max(8, Math.min(r.left + r.width / 2 - w / 2, innerWidth - w - 8));
+    const below = r.bottom + 6 + h <= innerHeight - 8;
+    b.style.left = `${x}px`;
+    b.style.top = `${below ? r.bottom + 6 : r.top - 6 - h}px`;
+  }
+  icon.classList.add('on');
+}
+function hideTipSoon() {
+  clearTimeout(tipTimer);
+  tipTimer = setTimeout(hideTip, TIP_HIDE_MS);
+}
+function hideTip() {
+  clearTimeout(tipTimer);
+  tipFor?.classList.remove('on');
+  tipFor = null;
+  $('#tip-bubble').hidden = true;
+}
+function bindTips() {
+  const b = document.createElement('div');
+  b.id = 'tip-bubble'; b.hidden = true; b.setAttribute('role', 'tooltip');
+  document.body.appendChild(b);
+  const iconOf = (e) => e.target.closest?.('.info-i');
+  document.addEventListener('pointerover', (e) => {
+    const i = iconOf(e);
+    if (i) showTipSoon(i);
+    else if (e.target.closest?.('#tip-bubble')) clearTimeout(tipTimer);
+  });
+  document.addEventListener('pointerout', (e) => {
+    const from = iconOf(e) || e.target.closest?.('#tip-bubble');
+    const to = e.relatedTarget?.closest?.('.info-i, #tip-bubble');
+    // left before it opened: it doesn't open
+    if (from && !to) { if (tipFor) hideTipSoon(); else clearTimeout(tipTimer); }
+  });
+  document.addEventListener('focusin', (e) => { const i = iconOf(e); if (i) showTip(i); });
+  document.addEventListener('focusout', (e) => { if (iconOf(e)) hideTipSoon(); });
+}
+
+// ---- template notes panel ----
+// A templated box's notes open in their own panel, docked to the inspector's left along the top of
+// the canvas: wide enough to read, and editable (the box keeps its own copy). It closes when its
+// text loses focus (Tab, a click anywhere else, Esc).
+let notesSnap = null;
+function openNotes(c) {
+  tplNotesFor = c.id;
+  notesSnap = snapshot();
+  const p = $('#notes-panel');
+  const tp = c.template || {};
+  p.querySelector('.notes-title').textContent = [tp.maker, tp.name].filter(Boolean).join(' ') || 'Template';
+  const ta = p.querySelector('textarea');
+  ta.value = templateNotes(c);
+  p.hidden = false;
+  placeNotes();
+  ta.focus();
+  ta.setSelectionRange(0, 0);
+  ta.scrollTop = 0;
+  inspSig = ''; refreshInspector();
+}
+function closeNotes() {
+  if (tplNotesFor == null) return;
+  tplNotesFor = null;
+  $('#notes-panel').hidden = true;
+  if (notesSnap) pushUndoIfChanged(notesSnap);
+  notesSnap = null;
+  inspSig = ''; refreshInspector();
+}
+// Left of the inspector, its top level with the inspector's.
+function placeNotes() {
+  const p = $('#notes-panel'), insp = $('#inspector');
+  if (p.hidden || insp.hidden) return;
+  const stage = $('#stage').getBoundingClientRect(), r = insp.getBoundingClientRect();
+  const right = stage.right - r.left + 8;
+  p.style.right = `${right}px`;
+  p.style.width = `${Math.max(280, Math.min(680, stage.width - right - 70))}px`;
+}
+function bindNotes() {
+  const p = $('#notes-panel'), ta = p.querySelector('textarea');
+  ta.addEventListener('input', () => {
+    const c = tplNotesFor != null && getComp(tplNotesFor);
+    if (!c?.template) return;
+    c.template.notes = ta.value;
+    touch();
+  });
+  ta.addEventListener('blur', () => closeNotes());
+  ta.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); state.canvas.focus(); }
+  });
+  // the Notes button toggles: pressing it mustn't take focus from the text first (that would
+  // close the panel, and the click would open it again)
+  $('#inspector').addEventListener('mousedown', (e) => { if (e.target.closest('.notes-btn') && tplNotesFor != null) e.preventDefault(); });
+  addEventListener('resize', placeNotes);
 }
 
 // Save-as-template form state: the box it's open for.
 let tplForm = null, tplSavedFor = null;
+// The box whose template notes are shown. They stay hidden until asked for: they're reference
+// (the source manual, caveats), not something to read every time the box is selected.
+let tplNotesFor = null;
+function templateKindHtml(c) {
+  const tp = c.template, open = tplNotesFor === c.id, has = !!templateNotes(c).trim();
+  // the template's name is the box's {part} variable: drag it into the label
+  return `<div class="insp-kind">${varTitle('part', tp.name)} <span class="ver">v${esc(tp.version)}</span> <span class="src">${tp.source === 'repo' ? 'Repo' : 'My templates'}</span></div>
+    <div class="insp-actions notes-row"><button class="notes-btn${open ? ' on' : ''}" data-act="tpl-notes" aria-pressed="${open}" title="${has ? 'The template\'s notes: its source and anything to know' : 'No notes yet: click to add some'}">Notes${has ? '' : ' <span class="muted">(none)</span>'}</button></div>`;
+}
 function boxTemplateHtml(c) {
   if (tplForm === c.id) {
     const t = c.template || {};
     return `<div class="insp-section tpl-form">
-      <div class="insp-sub">Save as template</div>
+      <div class="insp-sub">Save as template${infoTip('Saved to My templates in this browser. Find it with <kbd>/</kbd>.')}</div>
       <label class="field"><span>Name</span><input data-tf="name" value="${esc(t.name || c.label || '')}" placeholder="e.g. GNS 430W"></label>
       <label class="field"><span>Maker</span><input data-tf="maker" value="${esc(t.maker || '')}" placeholder="e.g. Garmin"></label>
       <label class="field"><span>Version</span><input data-tf="version" value="${esc(t.version || '1.0')}"></label>
-      <p class="insp-note">Saved to My templates in this browser. Find it with <kbd>/</kbd>.</p>
+      <label class="field"><span>Notes</span><textarea data-tf="notes" rows="3" placeholder="Source: installation manual, document number and revision">${esc(templateNotes(c))}</textarea></label>
       <div class="insp-actions"><button data-act="tpl-save" class="primary">Save</button><button data-act="tpl-cancel">Cancel</button></div>
     </div>`;
   }
@@ -412,7 +542,11 @@ function boxTemplateHtml(c) {
 function refreshInspector() {
   const el = $('#inspector');
   const items = selItems();
+  // the notes panel belongs to its box: it goes when the box is no longer what's selected
+  if (tplNotesFor != null && (soleSel()?.t !== 'comp' || soleSel().id !== tplNotesFor || state.tool !== 'select')) closeNotes();
   if (!items.length || state.tool !== 'select') { el.hidden = true; inspSig = ''; return; }
+  // mid-drag the panel holds still (attachments and the like are only settled on the drop)
+  if (state.drag?.conn && !el.hidden && inspSig) { syncInspectorValues(); return; }
   el.hidden = false;
   const sig = selectionSig();
   if (sig === inspSig) { syncInspectorValues(); return; }
@@ -421,9 +555,8 @@ function refreshInspector() {
   const cbSel = selectedCable(items);
   if (cbSel && items.length > 1 && items.every((it) => it.t === 'wire') && items.length === cableMembers(cbSel).length) {
     const n = cableMembers(cbSel).length;
-    html = `<div class="insp-title">Cable <span class="muted">${n} conductor${n > 1 ? 's' : ''}</span></div>
+    html = `<div class="insp-title">Cable <span class="muted">${n} conductor${n > 1 ? 's' : ''}</span>${infoTip('Click a single conductor to change its color or label. Drag along the cable to add a route point.')}</div>
       ${cableFields(cbSel)}
-      <p class="insp-note">Click a single conductor to change its color or label. Drag along the cable to add a route point.</p>
       <div class="insp-actions"><button data-act="add-cond">Add conductor</button><button data-act="delete" class="danger">Delete cable</button></div>`;
   } else if (items.length > 1) {
     html = `<div class="insp-title">${items.length} items selected</div>
@@ -437,13 +570,15 @@ function refreshInspector() {
       const rot = symbolFor(c).rotatable;
       const tp = c.template;
       // the part's name is its {part} variable: drag it into the label
-      const title = tp ? `${varTitle('part', tp.name)} <span class="ver">v${esc(tp.version)}</span> <span class="src">${tp.source === 'repo' ? 'Repo' : 'My templates'}</span>`
-        : `${varTitle('part', r.name)} <span class="seq">${[...c.seq].map(kbd).join('')}</span>`;
-      const params = partParams(c).map((p) => stepField(p.title, p.key, `param:${p.key}`, c[p.key] ?? '', `e.g. ${p.from}`, p.unit)).join('');
-      html = `<div class="insp-title">${title}</div>${tp ? '<div class="insp-kind">Templated black box</div>' : ''}
+      // a templated box's title says what kind of part it is; the template's name goes below it
+      const title = tp ? `<span>Templated black box (LRU)</span>${TIP_SLOT}`
+        : `${varTitle('part', r.name)}${TIP_SLOT}<span class="seq">${[...c.seq].map(kbd).join('')}</span>`;
+      const params = partParams(c).map((p) => (p.type === 'select' ? selectField(p, c[p.key])
+        : stepField(p.title, p.key, `param:${p.key}`, c[p.key] ?? '', `e.g. ${p.from}`, p.unit))).join('');
+      const tip = r.kind === 'box' ? infoTip('Hover either side of the box and click <b>+</b> to add a pin; hover a pin and click <b>−</b> to remove it. Type the pin name, <kbd>Enter</kbd> for its function, <kbd>Enter</kbd> again for the next pin. A pin left with no name and no function is a space. <kbd>Esc</kbd> stops.<br><br>Drag a pin\'s leader to move it, in or out of connectors. With pins picked, the arrow keys move the pins instead of the box.') : '';
+      html = `<div class="insp-title">${title.replace(TIP_SLOT, tip)}</div>${tp ? templateKindHtml(c) : ''}
         ${labelField('label', 'Label', c.label, 'comp', c, `e.g. ${r.kind === 'box' ? 'GTN 750' : 'SW1'}`, labelPosButton(c))}
         ${params}
-        ${r.kind === 'box' ? '<p class="insp-note">Hover either side of the box and click <b>+</b> to add a pin; hover a pin and click <b>−</b> to remove it. Type the pin name, <kbd>Enter</kbd> for its function, <kbd>Enter</kbd> again for the next pin. A pin left with no name and no function is a space. <kbd>Esc</kbd> stops.</p>' : ''}
         ${jointsHtml(c)}
         ${r.kind === 'box' ? boxGroupsHtml(c) + boxTemplateHtml(c) : ''}
         <div class="insp-actions">${rot ? '<button data-act="rotate">Rotate</button><button data-act="mirror">Mirror</button>' : ''}<button data-act="delete" class="danger">Delete</button></div>`;
@@ -453,14 +588,14 @@ function refreshInspector() {
       const cb = w.cable != null ? getCable(w.cable) : null;
       const n = cb ? cableMembers(cb).length : 0;
       const solo = cb && n === 1; // a shielded wire: still just a wire, with a shield
-      html = `<div class="insp-title">${solo ? 'Shielded wire' : cb ? `Conductor ${w.ci + 1} <span class="muted">of ${n}</span>` : 'Wire'}</div>
+      const tip = cb ? '' : infoTip('Drag a segment to bend it. Double-click a bend point to remove it. Drag the label along the wire. Drag an end (when selected) to reconnect it.');
+      html = `<div class="insp-title">${solo ? 'Shielded wire' : cb ? `Conductor ${w.ci + 1} <span class="muted">of ${n}</span>` : 'Wire'}${tip}</div>
         ${labelField('wlabel', 'Label', w.label, 'wire', w, 'e.g. 22 AWG WHT/BLU', wireLabelButtons(w))}
         ${stepField('Gauge', 'gauge', 'wgauge', w.gauge || '', cb && !solo ? (cb.gauge ? `${cb.gauge} (cable)` : 'as the cable') : 'e.g. 22', 'AWG')}
         <div class="field">${varTitle('color')}<div class="sw-grid">${swatches(w.color, 'icolor')}</div></div>
         <div class="field"><span>Tracer</span><div class="sw-grid">${swatches(w.tracer, 'itracer')}</div></div>
         ${solo || !cb ? shieldField(!!cb) : ''}
         ${cb && !solo ? `<div class="insp-section">${cableFields(cb)}<button class="link" data-act="select-cable">Select whole cable</button></div>` : ''}
-        ${cb ? '' : '<p class="insp-note">Drag a segment to bend it. Double-click a bend point to remove it. Drag the label along the wire.</p>'}
         <div class="insp-actions">${cb && !solo ? '<button data-act="add-cond">Add conductor</button>' : ''}<button data-act="delete" class="danger">${cb && !solo ? 'Delete conductor' : 'Delete'}</button></div>`;
     } else if (it.t === 'tp' || it.t === 'cp') {
       el.hidden = true; inspSig = ''; return; // nodes have no panel: double-click one to remove it
@@ -468,14 +603,27 @@ function refreshInspector() {
       const c = getComp(it.id);
       const p = c?.pins.find((p) => p.id === it.pin);
       if (!p) { el.hidden = true; return; }
-      html = `<div class="insp-title">Connection point</div>
+      html = `<div class="insp-title">Connection point${infoTip('<kbd>↑</kbd><kbd>↓</kbd> move the pin up and down the box, in and out of connectors; <kbd>←</kbd><kbd>→</kbd> take it to that side. <b>Wire color</b> is the harness color: a wire drawn from this pin takes it.')}</div>
         <label class="field"><span>Pin</span><input data-bind="pinlabel" value="${esc(p.label)}" placeholder="e.g. J1-12"></label>
         <label class="field"><span>Function</span><input data-bind="pinfunc" value="${esc(p.func)}" placeholder="e.g. 28V PWR"></label>
+        <label class="field"><span>Wire color</span><input data-bind="pincolor" value="${esc(p.color || '')}" placeholder="e.g. WHT/BLU"></label>
         ${pinDirField([p])}
         <div class="insp-actions"><button data-act="delete" class="danger">Delete pin</button></div>`;
     }
   }
+  // Rebuilding replaces every field, so a field being typed in or stepped keeps its focus and caret
+  // (otherwise the next arrow key would go to the canvas and move the selection).
+  const a = document.activeElement;
+  const keep = el.contains(a) && a.matches('input[data-bind]') ? { bind: a.dataset.bind, s: a.selectionStart, e: a.selectionEnd } : null;
   el.innerHTML = html;
+  if (tipFor && !tipFor.isConnected) hideTip();
+  placeNotes();
+  const again = keep && el.querySelector(`input[data-bind="${CSS.escape(keep.bind)}"]`);
+  if (again) {
+    const snap = inspSnap; // refocusing must not restart the field's undo step
+    again.focus(); again.setSelectionRange(keep.s, keep.e);
+    inspSnap = snap;
+  }
 }
 // The value an inspector field (data-bind) edits on the selection: { get, set }, or null.
 function bound(input) {
@@ -496,7 +644,10 @@ function bound(input) {
   const c = getComp(it.id);
   const p = c?.pins?.find((p) => p.id === it.pin);
   if (!p) return null;
-  return b === 'pinlabel' ? { get: () => p.label, set: (v) => { p.label = v; } } : { get: () => p.func, set: (v) => { p.func = v; } };
+  // a pin's text fields: its name, its function, and the harness wire color that lands on it
+  const key = { pinlabel: 'label', pinfunc: 'func', pincolor: 'color' }[b];
+  if (!key) return null;
+  return { get: () => p[key] || '', set: (v) => { if (key === 'color' && !v.trim()) delete p.color; else p[key] = v; } };
 }
 function syncInspectorValues() {
   document.querySelectorAll('#inspector [data-bind]').forEach((inp) => {
@@ -596,20 +747,27 @@ const INSPECTOR_ACTIONS = {
   },
   'g-group'() { groupPicked(); },
   'g-ungroup'() { ungroupPicked(); },
+  'pins-delete'() { deletePickedPins(); },
   'tpl-open'({ it }) { tplForm = it.id; tplSavedFor = null; refreshInspector(); tplField('name')?.select(); },
   'tpl-cancel'() { tplForm = null; refreshInspector(); state.canvas.focus(); },
   'tpl-import'() { $('#tpl-input').click(); },
+  'tpl-notes'({ it }) {
+    if (tplNotesFor === it.id) { state.canvas.focus(); closeNotes(); return; }
+    const c = getComp(it.id);
+    if (c?.template) openNotes(c);
+  },
   'tpl-save'({ it }) {
     const c = getComp(it.id);
     const val = (k) => tplField(k)?.value.trim() || '';
     if (!c || !val('name')) { tplField('name')?.focus(); return; }
     let t;
-    try { t = templateFromBox(c, { name: val('name'), maker: val('maker'), version: val('version') || '1.0' }); } catch (err) { alert(err.message); return; }
+    try { t = templateFromBox(c, { name: val('name'), maker: val('maker'), version: val('version') || '1.0', notes: val('notes') }); } catch (err) { alert(err.message); return; }
     if (saveMine(t)) { tplForm = null; tplSavedFor = c.id; refreshInspector(); state.canvas.focus(); }
   },
   rotate() { rotateSel(1); },
   mirror() { mirrorSel(); },
-  delete() { deleteSelection(); },
+  // the panel's Delete button deletes what the panel is for (the box), whatever pins are picked
+  delete() { state.pick = null; deleteSelection(); },
 };
 function flipLabel(o) { if (o) change(() => { o.labelFlip = !o.labelFlip; }); }
 function cycleLabelSide(o) { if (o) change(() => { o.labelSide = o.labelSide === 0 ? -1 : o.labelSide === -1 ? 1 : 0; }); }
@@ -724,6 +882,11 @@ function bindInspector() {
     touch();
   });
   el.addEventListener('change', (e) => {
+    if (e.target.dataset.pselect) {
+      const c = getComp(selItems()[0]?.id), key = e.target.dataset.pselect, v = e.target.value;
+      if (c) change(() => { if (v) c[key] = v; else delete c[key]; });
+      return;
+    }
     if (e.target.dataset.ghide) {
       const c = getComp(selItems()[0]?.id), g = c && boxGroup(c, e.target.dataset.ghide);
       if (g) change(() => { g.hideUnused = e.target.checked; });
@@ -732,7 +895,7 @@ function bindInspector() {
     }
   });
   el.addEventListener('keydown', (e) => {
-    if (e.target.dataset.tf && e.key === 'Enter') { e.preventDefault(); $('#inspector [data-act="tpl-save"]')?.click(); e.stopPropagation(); return; }
+    if (e.target.dataset.tf && e.key === 'Enter' && e.target.tagName !== 'TEXTAREA') { e.preventDefault(); $('#inspector [data-act="tpl-save"]')?.click(); e.stopPropagation(); return; }
     if (e.target.dataset.tf && e.key === 'Escape') { $('#inspector [data-act="tpl-cancel"]')?.click(); e.stopPropagation(); return; }
     const stepper = e.target.closest?.('.step-field') && e.target.dataset.bind;
     if (stepper && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
@@ -744,6 +907,21 @@ function bindInspector() {
     if (e.key === 'Enter' || e.key === 'Escape') { e.preventDefault(); e.target.blur(); state.canvas.focus(); }
     e.stopPropagation();
   });
+  // The mouse wheel over a number field steps it like its arrows: up a size wheeling up. A touchpad's
+  // small deltas add up, so one swipe doesn't race through every size.
+  let wheelSum = 0;
+  el.addEventListener('wheel', (e) => {
+    const input = e.target.closest('.step-field')?.querySelector('input[data-bind]');
+    if (!input) return;
+    e.preventDefault();
+    wheelSum += e.deltaMode ? e.deltaY * 40 : e.deltaY;
+    if (Math.abs(wheelSum) < 40) return;
+    const dir = wheelSum < 0 ? 1 : -1;
+    wheelSum = 0;
+    stepBound(input.dataset.bind, dir);
+    const now = el.querySelector(`input[data-bind="${CSS.escape(input.dataset.bind)}"]`);
+    if (now) now.value = bound(now)?.get() || '';
+  }, { passive: false });
   el.addEventListener('click', (e) => {
     const b = e.target.closest('button');
     if (!b) return;
@@ -880,6 +1058,7 @@ function buildHelp() {
       <div class="help-row"><span class="seq">drag a selected wire's end</span><span>Reconnect that end</span></div>
       <div class="help-row"><span class="seq">pin on pin</span><span>Attach parts with no wire; they move together</span></div>
       <div class="help-row"><span class="seq">${kbd('Ctrl')}+drag · ${kbd('Ctrl')}+arrows</span><span>Move just the selected part (separate attached parts)</span></div>
+      <div class="help-row"><span class="seq">${kbd('⇧')}+drag</span><span>Move just the selected part, wiring each joint it leaves</span></div>
       <div class="help-row"><span class="seq">select a wire, ${kbd('W')}</span><span>New wires copy its color</span></div>
       <div class="help-row"><span class="seq">wire onto a wire</span><span>Splice: joins it there (drag the splice to move that point)</span></div>
       <div class="help-row"><span class="seq">${kbd('/')}</span><span>Templated black box: search repo and My templates</span></div>
@@ -891,7 +1070,7 @@ function buildHelp() {
       <div class="help-row"><span class="seq">double-click</span><span>Edit a label, or remove a bend point</span></div>
       <div class="help-row"><span class="seq">${kbd('Enter')}</span><span>Edit label of selection</span></div>
       <div class="help-row"><span class="seq">${kbd('Tab')} ${kbd('⇧ Tab')}</span><span>Rotate / mirror</span></div>
-      <div class="help-row"><span class="seq">${kbd('←')}${kbd('→')}${kbd('↑')}${kbd('↓')}</span><span>Nudge selection</span></div>
+      <div class="help-row"><span class="seq">${kbd('←')}${kbd('→')}${kbd('↑')}${kbd('↓')}</span><span>Nudge selection (box pins picked: move the pins)</span></div>
       <div class="help-row"><span class="seq">${kbd('Del')}</span><span>Delete selection</span></div>
       <div class="help-row"><span class="seq">${kbd('Esc')}</span><span>Cancel / back to select</span></div>
       <div class="help-row"><span class="seq">wheel</span><span>Zoom at cursor</span></div>
@@ -999,6 +1178,8 @@ function initUI() {
   bindHUD();
   bindInspector();
   bindTemplatePanel();
+  bindTips();
+  bindNotes();
   subscribe(refresh);
   refresh();
 }

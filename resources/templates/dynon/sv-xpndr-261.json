@@ -1,0 +1,179 @@
+{
+ "wireable": "template",
+ "format": 1,
+ "id": "dynon-sv-xpndr-261",
+ "name": "SV-XPNDR-261",
+ "maker": "Dynon",
+ "model": "SV-XPNDR-261",
+ "partNumber": "",
+ "version": "1.0",
+ "keywords": [
+  "transponder",
+  "mode s",
+  "ads-b",
+  "skyview",
+  "hdx",
+  "dynon",
+  "certified",
+  "xpndr"
+ ],
+ "label": "SV-XPNDR-261",
+ "notes": "Source: Dynon SkyView HDX System Installation Manual (STC SA02594SE), document 103261-000 Rev P (9/5/2023), Section 31.6.8 Table 78 SV-XPNDR-261 D25 pin (SV-HARNESS-XPNDR).\n\nPin notes:\n- Loopback pins 1-2 and 12-13 are jumpered to each other.\n- Serial RX (5) goes to a SkyView display serial TX (D37 pin 4/6/8/10).\n- Serial TX (7) goes to a serial RX (D37 pin 3/5/7/9).\n- GPS serial input is Aviation format only.\n- Pins 17-20 optional.",
+ "groups": [
+  {
+   "name": "D25"
+  }
+ ],
+ "pins": [
+  {
+   "side": "L",
+   "group": "D25",
+   "label": "1",
+   "func": "LOOPBACK 1 (TO PIN 2)"
+  },
+  {
+   "side": "L",
+   "group": "D25",
+   "label": "2",
+   "func": "LOOPBACK 1 (TO PIN 1)"
+  },
+  {
+   "side": "L",
+   "group": "D25",
+   "label": "3",
+   "func": "GPS SERIAL INPUT"
+  },
+  {
+   "side": "L",
+   "group": "D25",
+   "label": "4",
+   "func": "NO CONNECT"
+  },
+  {
+   "side": "L",
+   "group": "D25",
+   "label": "5",
+   "func": "SV-XPNDR-261 SERIAL RX"
+  },
+  {
+   "side": "L",
+   "group": "D25",
+   "label": "6",
+   "func": "NO CONNECT"
+  },
+  {
+   "side": "L",
+   "group": "D25",
+   "label": "8",
+   "func": "NO CONNECT"
+  },
+  {
+   "side": "L",
+   "group": "D25",
+   "label": "9",
+   "func": "NO CONNECT"
+  },
+  {
+   "side": "L",
+   "group": "D25",
+   "label": "10",
+   "func": "NO CONNECT"
+  },
+  {
+   "side": "L",
+   "group": "D25",
+   "label": "11",
+   "func": "NO CONNECT"
+  },
+  {
+   "side": "L",
+   "group": "D25",
+   "label": "12",
+   "func": "LOOPBACK 2 (TO PIN 13)"
+  },
+  {
+   "side": "L",
+   "group": "D25",
+   "label": "13",
+   "func": "LOOPBACK 2 (TO PIN 12)"
+  },
+  {
+   "side": "L",
+   "group": "D25",
+   "label": "14",
+   "func": "GROUND"
+  },
+  {
+   "side": "L",
+   "group": "D25",
+   "label": "15",
+   "func": "11-33V DC"
+  },
+  {
+   "side": "L",
+   "group": "D25",
+   "label": "16",
+   "func": "NO CONNECT"
+  },
+  {
+   "side": "L",
+   "group": "D25",
+   "label": "17",
+   "func": "EXTERNAL STANDBY IN"
+  },
+  {
+   "side": "L",
+   "group": "D25",
+   "label": "18",
+   "func": "MUTUAL SUPPRESSION"
+  },
+  {
+   "side": "L",
+   "group": "D25",
+   "label": "19",
+   "func": "SQUAT SWITCH IN"
+  },
+  {
+   "side": "L",
+   "group": "D25",
+   "label": "20",
+   "func": "IDENT SWITCH IN"
+  },
+  {
+   "side": "L",
+   "group": "D25",
+   "label": "21",
+   "func": "NO CONNECT"
+  },
+  {
+   "side": "L",
+   "group": "D25",
+   "label": "22",
+   "func": "NO CONNECT"
+  },
+  {
+   "side": "L",
+   "group": "D25",
+   "label": "23",
+   "func": "NO CONNECT"
+  },
+  {
+   "side": "L",
+   "group": "D25",
+   "label": "24",
+   "func": "NO CONNECT"
+  },
+  {
+   "side": "L",
+   "group": "D25",
+   "label": "25",
+   "func": "NO CONNECT"
+  },
+  {
+   "side": "R",
+   "group": "D25",
+   "label": "7",
+   "func": "SV-XPNDR-261 SERIAL TX"
+  }
+ ]
+}

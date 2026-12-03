@@ -1,0 +1,145 @@
+{
+ "wireable": "template",
+ "format": 1,
+ "id": "ack-a-30",
+ "name": "A-30",
+ "maker": "ACK Technologies",
+ "model": "A-30 (Mod 5 and above)",
+ "partNumber": "",
+ "version": "1.0",
+ "keywords": [
+  "encoder",
+  "altitude encoder",
+  "digitizer",
+  "blind encoder",
+  "gray code",
+  "ack",
+  "a30",
+  "a-30",
+  "mode c"
+ ],
+ "label": "A-30",
+ "notes": "Source: ACK Technologies Model A-30 Altitude Digitizer Operation and Installation Manual, A30M Revision 06 (2/11/2015), Section 3 Pin Out, Figure 3 (DB-15 connector).\n\nPin notes:\n- Pins 1 (D4), 7 and 14 (RS232 OUT) are on Mod 8 and above only.\n- The manual says ground pin 6 (STROBE) unless the transponder maker says otherwise.\n- Apply power only to pin 8 (spec: 10-32 VDC; figure 3 label '+12-24 VDC').\n\nWire colors are on the pins.",
+ "groups": [
+  {
+   "name": "J1 (DB-15)"
+  }
+ ],
+ "pins": [
+  {
+   "side": "L",
+   "group": "J1 (DB-15)",
+   "label": "6",
+   "func": "STROBE",
+   "color": "BRN"
+  },
+  {
+   "side": "L",
+   "group": "J1 (DB-15)",
+   "label": "8",
+   "func": "+12-24 VDC",
+   "dir": "in",
+   "color": "RED"
+  },
+  {
+   "side": "L",
+   "group": "J1 (DB-15)",
+   "label": "15",
+   "func": "GROUND",
+   "color": "BLK"
+  },
+  {
+   "side": "R",
+   "group": "J1 (DB-15)",
+   "label": "1",
+   "func": "D4",
+   "dir": "out"
+  },
+  {
+   "side": "R",
+   "group": "J1 (DB-15)",
+   "label": "2",
+   "func": "A1",
+   "dir": "out",
+   "color": "GRN"
+  },
+  {
+   "side": "R",
+   "group": "J1 (DB-15)",
+   "label": "3",
+   "func": "A2",
+   "dir": "out",
+   "color": "WHT"
+  },
+  {
+   "side": "R",
+   "group": "J1 (DB-15)",
+   "label": "4",
+   "func": "A4",
+   "dir": "out",
+   "color": "BLU"
+  },
+  {
+   "side": "R",
+   "group": "J1 (DB-15)",
+   "label": "5",
+   "func": "B1",
+   "dir": "out",
+   "color": "LT BRN"
+  },
+  {
+   "side": "R",
+   "group": "J1 (DB-15)",
+   "label": "7",
+   "func": "RS232 OUT",
+   "dir": "out"
+  },
+  {
+   "side": "R",
+   "group": "J1 (DB-15)",
+   "label": "9",
+   "func": "B2",
+   "dir": "out",
+   "color": "YEL"
+  },
+  {
+   "side": "R",
+   "group": "J1 (DB-15)",
+   "label": "10",
+   "func": "B4",
+   "dir": "out",
+   "color": "ORN"
+  },
+  {
+   "side": "R",
+   "group": "J1 (DB-15)",
+   "label": "11",
+   "func": "C1",
+   "dir": "out",
+   "color": "PNK"
+  },
+  {
+   "side": "R",
+   "group": "J1 (DB-15)",
+   "label": "12",
+   "func": "C4",
+   "dir": "out",
+   "color": "GRY"
+  },
+  {
+   "side": "R",
+   "group": "J1 (DB-15)",
+   "label": "13",
+   "func": "C2",
+   "dir": "out",
+   "color": "VIO"
+  },
+  {
+   "side": "R",
+   "group": "J1 (DB-15)",
+   "label": "14",
+   "func": "RS232 OUT",
+   "dir": "out"
+  }
+ ]
+}

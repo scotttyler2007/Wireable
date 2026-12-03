@@ -1,0 +1,550 @@
+{
+ "wireable": "template",
+ "format": 1,
+ "id": "bendix-king-kx-155a",
+ "name": "KX 155A",
+ "maker": "Bendix/King",
+ "model": "KX 155A",
+ "partNumber": "069-01032-0101, 069-01032-0201",
+ "version": "1.0",
+ "keywords": [
+  "nav",
+  "com",
+  "navcom",
+  "vhf",
+  "kx",
+  "155",
+  "155a",
+  "king",
+  "honeywell",
+  "glideslope"
+ ],
+ "label": "KX 155A",
+ "notes": "Source: Bendix/King KX 155A/165A COMM/NAV System Installation Manual, 006-10542-0003 Revision 3 (May 2000), Section 2, Figure 2-7 (P155A1 & P165A1 connector), Figure 2-8 (P155A2).\n\nPins marked * in Figure 2-7 (OBI SYNC 4, OBI DATA C, OBI CLOCK E) are reserved in P155A1.\n\nEdge-connector contacts: numbered row 1-25 and lettered row A-Z (no G, I, O, Q). The last three lettered contacts are printed as a second A, B, C in the manual and are shown here as a, b, c.\n\nGlideslope (GS) pins apply to units with the glideslope receiver.\n\nNot included: RF connectors (COMM, NAV, GS antennas).\n\nThe manual gives no I/O column, so pin directions are not set.\n\nThe original (non-A) KX 155/KX 165 pinout differs (see the manual's retrofit cautions). Do not use this template for them.",
+ "groups": [
+  {
+   "name": "P155A1"
+  },
+  {
+   "name": "P155A2"
+  }
+ ],
+ "pins": [
+  {
+   "side": "L",
+   "group": "P155A1",
+   "label": "1",
+   "func": "COM DETECTED AUDIO"
+  },
+  {
+   "side": "L",
+   "group": "P155A1",
+   "label": "2",
+   "func": "COMM MIC AUDIO"
+  },
+  {
+   "side": "L",
+   "group": "P155A1",
+   "label": "3",
+   "func": "DME CLOCK"
+  },
+  {
+   "side": "L",
+   "group": "P155A1",
+   "label": "4",
+   "func": "OBI SYNC"
+  },
+  {
+   "side": "L",
+   "group": "P155A1",
+   "label": "5",
+   "func": "DME DATA"
+  },
+  {
+   "side": "L",
+   "group": "P155A1",
+   "label": "6",
+   "func": "COMM MIC KEY"
+  },
+  {
+   "side": "L",
+   "group": "P155A1",
+   "label": "7",
+   "func": "NAV IF AGC"
+  },
+  {
+   "side": "L",
+   "group": "P155A1",
+   "label": "8",
+   "func": "LOC ENERGIZE"
+  },
+  {
+   "side": "L",
+   "group": "P155A1",
+   "label": "9",
+   "func": "COM AUD/SIDETONE/INTERCOM/OUT"
+  },
+  {
+   "side": "L",
+   "group": "P155A1",
+   "label": "10",
+   "func": "NAV AUD OUT"
+  },
+  {
+   "side": "L",
+   "group": "P155A1",
+   "label": "11",
+   "func": "SPARE"
+  },
+  {
+   "side": "L",
+   "group": "P155A1",
+   "label": "12",
+   "func": "SWITCHED PWR OUT"
+  },
+  {
+   "side": "L",
+   "group": "P155A1",
+   "label": "13",
+   "func": "28 VDC A/C PWR"
+  },
+  {
+   "side": "L",
+   "group": "P155A1",
+   "label": "14",
+   "func": "RESERVED"
+  },
+  {
+   "side": "L",
+   "group": "P155A1",
+   "label": "15",
+   "func": "A/C GROUND"
+  },
+  {
+   "side": "L",
+   "group": "P155A1",
+   "label": "16",
+   "func": "SPARE"
+  },
+  {
+   "side": "L",
+   "group": "P155A1",
+   "label": "17",
+   "func": "SPARE"
+  },
+  {
+   "side": "L",
+   "group": "P155A1",
+   "label": "18",
+   "func": "SPARE"
+  },
+  {
+   "side": "L",
+   "group": "P155A1",
+   "label": "19",
+   "func": "RESERVED"
+  },
+  {
+   "side": "L",
+   "group": "P155A1",
+   "label": "20",
+   "func": "RESERVED"
+  },
+  {
+   "side": "L",
+   "group": "P155A1",
+   "label": "21",
+   "func": "A/C GROUND"
+  },
+  {
+   "side": "L",
+   "group": "P155A1",
+   "label": "22",
+   "func": "AUDIO ALERT"
+  },
+  {
+   "side": "L",
+   "group": "P155A1",
+   "label": "23",
+   "func": "COM REMOTE TRANSFER"
+  },
+  {
+   "side": "L",
+   "group": "P155A1",
+   "label": "24",
+   "func": "LIGHTING 14 VDC"
+  },
+  {
+   "side": "L",
+   "group": "P155A1",
+   "label": "25",
+   "func": "LIGHTING 28 VDC/LO"
+  },
+  {
+   "side": "L",
+   "group": "P155A1",
+   "label": "A",
+   "func": "RNAV MODE"
+  },
+  {
+   "side": "L",
+   "group": "P155A1",
+   "label": "B",
+   "func": "INTERCOM MIC"
+  },
+  {
+   "side": "L",
+   "group": "P155A1",
+   "label": "C",
+   "func": "OBI DATA"
+  },
+  {
+   "side": "L",
+   "group": "P155A1",
+   "label": "D",
+   "func": "DME COMMON"
+  },
+  {
+   "side": "L",
+   "group": "P155A1",
+   "label": "E",
+   "func": "OBI CLOCK"
+  },
+  {
+   "side": "L",
+   "group": "P155A1",
+   "label": "F",
+   "func": "RNAV/CHAN REQUEST"
+  },
+  {
+   "side": "L",
+   "group": "P155A1",
+   "label": "H",
+   "func": "VOR/LOC COMPOSITE OUT"
+  },
+  {
+   "side": "L",
+   "group": "P155A1",
+   "label": "J",
+   "func": "COMM IF AGC/TRANSMIT INTERLOCK"
+  },
+  {
+   "side": "L",
+   "group": "P155A1",
+   "label": "K",
+   "func": "COM AUDIO/SIDETONE/INTERCOM LO"
+  },
+  {
+   "side": "L",
+   "group": "P155A1",
+   "label": "L",
+   "func": "NAV AUD LO"
+  },
+  {
+   "side": "L",
+   "group": "P155A1",
+   "label": "M",
+   "func": "SPARE"
+  },
+  {
+   "side": "L",
+   "group": "P155A1",
+   "label": "N",
+   "func": "SWITCHED PWR OUT"
+  },
+  {
+   "side": "L",
+   "group": "P155A1",
+   "label": "P",
+   "func": "28 VDC A/C PWR"
+  },
+  {
+   "side": "L",
+   "group": "P155A1",
+   "label": "R",
+   "func": "RESERVED"
+  },
+  {
+   "side": "L",
+   "group": "P155A1",
+   "label": "S",
+   "func": "A/C GROUND"
+  },
+  {
+   "side": "L",
+   "group": "P155A1",
+   "label": "T",
+   "func": "SPARE"
+  },
+  {
+   "side": "L",
+   "group": "P155A1",
+   "label": "U",
+   "func": "SPARE"
+  },
+  {
+   "side": "L",
+   "group": "P155A1",
+   "label": "V",
+   "func": "SPARE"
+  },
+  {
+   "side": "L",
+   "group": "P155A1",
+   "label": "W",
+   "func": "RESERVED"
+  },
+  {
+   "side": "L",
+   "group": "P155A1",
+   "label": "X",
+   "func": "RESERVED"
+  },
+  {
+   "side": "L",
+   "group": "P155A1",
+   "label": "Y",
+   "func": "RS 232 OUT"
+  },
+  {
+   "side": "L",
+   "group": "P155A1",
+   "label": "Z",
+   "func": "RS 232 IN"
+  },
+  {
+   "side": "L",
+   "group": "P155A1",
+   "label": "a",
+   "func": "CHANNEL REMOTE INCREMENT"
+  },
+  {
+   "side": "L",
+   "group": "P155A1",
+   "label": "b",
+   "func": "RESERVED"
+  },
+  {
+   "side": "L",
+   "group": "P155A1",
+   "label": "c",
+   "func": "TEST"
+  },
+  {
+   "side": "R",
+   "group": "P155A2",
+   "label": "A",
+   "func": "AUDIO LO"
+  },
+  {
+   "side": "R",
+   "group": "P155A2",
+   "label": "B",
+   "func": "4 OHM AUDIO OUT 14V LO"
+  },
+  {
+   "side": "R",
+   "group": "P155A2",
+   "label": "C",
+   "func": "COMM MIC KEY"
+  },
+  {
+   "side": "R",
+   "group": "P155A2",
+   "label": "D",
+   "func": "500 OHM AUDIO OUT"
+  },
+  {
+   "side": "R",
+   "group": "P155A2",
+   "label": "E",
+   "func": "RESERVED"
+  },
+  {
+   "side": "R",
+   "group": "P155A2",
+   "label": "F",
+   "func": "AUX 2 AUDIO IN"
+  },
+  {
+   "side": "R",
+   "group": "P155A2",
+   "label": "H",
+   "func": "AUX 1 AUDIO IN"
+  },
+  {
+   "side": "R",
+   "group": "P155A2",
+   "label": "J",
+   "func": "COM AUDIO IN"
+  },
+  {
+   "side": "R",
+   "group": "P155A2",
+   "label": "K",
+   "func": "INTERCOM MIC KEY"
+  },
+  {
+   "side": "R",
+   "group": "P155A2",
+   "label": "L",
+   "func": "A/C GROUND"
+  },
+  {
+   "side": "R",
+   "group": "P155A2",
+   "label": "M",
+   "func": "4 OHM AUDIO BRIDGED"
+  },
+  {
+   "side": "R",
+   "group": "P155A2",
+   "label": "N",
+   "func": "SPARE"
+  },
+  {
+   "side": "R",
+   "group": "P155A2",
+   "label": "P",
+   "func": "GS GROUND"
+  },
+  {
+   "side": "R",
+   "group": "P155A2",
+   "label": "R",
+   "func": "GS -FLAG"
+  },
+  {
+   "side": "R",
+   "group": "P155A2",
+   "label": "S",
+   "func": "GS +UP"
+  },
+  {
+   "side": "R",
+   "group": "P155A2",
+   "label": "T",
+   "func": "GS +DN"
+  },
+  {
+   "side": "R",
+   "group": "P155A2",
+   "label": "U",
+   "func": "GS +FLAG"
+  },
+  {
+   "side": "R",
+   "group": "P155A2",
+   "label": "V",
+   "func": "GS IF AGC"
+  },
+  {
+   "side": "R",
+   "group": "P155A2",
+   "label": "1",
+   "func": "4 OHM AUDIO OUT"
+  },
+  {
+   "side": "R",
+   "group": "P155A2",
+   "label": "2",
+   "func": "COMM AUD OLD IN"
+  },
+  {
+   "side": "R",
+   "group": "P155A2",
+   "label": "3",
+   "func": "RESERVED"
+  },
+  {
+   "side": "R",
+   "group": "P155A2",
+   "label": "4",
+   "func": "AUX 3 AUDIO IN"
+  },
+  {
+   "side": "R",
+   "group": "P155A2",
+   "label": "5",
+   "func": "AUDIO LO"
+  },
+  {
+   "side": "R",
+   "group": "P155A2",
+   "label": "6",
+   "func": "AUDIO LO"
+  },
+  {
+   "side": "R",
+   "group": "P155A2",
+   "label": "7",
+   "func": "SUMMED AUDIO NEW OUT"
+  },
+  {
+   "side": "R",
+   "group": "P155A2",
+   "label": "8",
+   "func": "INTERCOM MIC IN"
+  },
+  {
+   "side": "R",
+   "group": "P155A2",
+   "label": "9",
+   "func": "SUMMED AUDIO OLD OUT"
+  },
+  {
+   "side": "R",
+   "group": "P155A2",
+   "label": "10",
+   "func": "SUMMED AUDIO IN"
+  },
+  {
+   "side": "R",
+   "group": "P155A2",
+   "label": "11",
+   "func": "4 OHM AUDIO OUT 28V LO"
+  },
+  {
+   "side": "R",
+   "group": "P155A2",
+   "label": "12",
+   "func": "SPARE"
+  },
+  {
+   "side": "R",
+   "group": "P155A2",
+   "label": "13",
+   "func": "GS GROUND"
+  },
+  {
+   "side": "R",
+   "group": "P155A2",
+   "label": "14",
+   "func": "GS -FLAG"
+  },
+  {
+   "side": "R",
+   "group": "P155A2",
+   "label": "15",
+   "func": "GS +UP"
+  },
+  {
+   "side": "R",
+   "group": "P155A2",
+   "label": "16",
+   "func": "GS +DN"
+  },
+  {
+   "side": "R",
+   "group": "P155A2",
+   "label": "17",
+   "func": "GS +FLAG"
+  },
+  {
+   "side": "R",
+   "group": "P155A2",
+   "label": "18",
+   "func": "GS IF AGC"
+  }
+ ]
+}

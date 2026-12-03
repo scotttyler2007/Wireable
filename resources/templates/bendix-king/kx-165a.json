@@ -1,0 +1,552 @@
+{
+ "wireable": "template",
+ "format": 1,
+ "id": "bendix-king-kx-165a",
+ "name": "KX 165A",
+ "maker": "Bendix/King",
+ "model": "KX 165A",
+ "partNumber": "069-01033-0101, 069-01033-0201",
+ "version": "1.0",
+ "keywords": [
+  "nav",
+  "com",
+  "navcom",
+  "vhf",
+  "kx",
+  "165",
+  "165a",
+  "king",
+  "honeywell",
+  "glideslope",
+  "converter",
+  "resolver"
+ ],
+ "label": "KX 165A",
+ "notes": "Source: Bendix/King KX 155A/165A COMM/NAV System Installation Manual, 006-10542-0003 Revision 3 (May 2000), Section 2, Figure 2-7 (P155A1 & P165A1 connector), Figure 2-9 (P165A2).\n\nConnector P165A1 uses the same pin list as P155A1.\n\nEdge-connector contacts: numbered row 1-25 and lettered row A-Z (no G, I, O, Q). The last three lettered contacts are printed as a second A, B, C in the manual and are shown here as a, b, c.\n\nGlideslope (GS) pins apply to units with the glideslope receiver.\n\nNot included: RF connectors (COMM, NAV, GS antennas).\n\nThe manual gives no I/O column, so pin directions are not set.\n\nThe original (non-A) KX 155/KX 165 pinout differs (see the manual's retrofit cautions). Do not use this template for them.",
+ "groups": [
+  {
+   "name": "P165A1"
+  },
+  {
+   "name": "P165A2"
+  }
+ ],
+ "pins": [
+  {
+   "side": "L",
+   "group": "P165A1",
+   "label": "1",
+   "func": "COM DETECTED AUDIO"
+  },
+  {
+   "side": "L",
+   "group": "P165A1",
+   "label": "2",
+   "func": "COMM MIC AUDIO"
+  },
+  {
+   "side": "L",
+   "group": "P165A1",
+   "label": "3",
+   "func": "DME CLOCK"
+  },
+  {
+   "side": "L",
+   "group": "P165A1",
+   "label": "4",
+   "func": "OBI SYNC"
+  },
+  {
+   "side": "L",
+   "group": "P165A1",
+   "label": "5",
+   "func": "DME DATA"
+  },
+  {
+   "side": "L",
+   "group": "P165A1",
+   "label": "6",
+   "func": "COMM MIC KEY"
+  },
+  {
+   "side": "L",
+   "group": "P165A1",
+   "label": "7",
+   "func": "NAV IF AGC"
+  },
+  {
+   "side": "L",
+   "group": "P165A1",
+   "label": "8",
+   "func": "LOC ENERGIZE"
+  },
+  {
+   "side": "L",
+   "group": "P165A1",
+   "label": "9",
+   "func": "COM AUD/SIDETONE/INTERCOM/OUT"
+  },
+  {
+   "side": "L",
+   "group": "P165A1",
+   "label": "10",
+   "func": "NAV AUD OUT"
+  },
+  {
+   "side": "L",
+   "group": "P165A1",
+   "label": "11",
+   "func": "SPARE"
+  },
+  {
+   "side": "L",
+   "group": "P165A1",
+   "label": "12",
+   "func": "SWITCHED PWR OUT"
+  },
+  {
+   "side": "L",
+   "group": "P165A1",
+   "label": "13",
+   "func": "28 VDC A/C PWR"
+  },
+  {
+   "side": "L",
+   "group": "P165A1",
+   "label": "14",
+   "func": "RESERVED"
+  },
+  {
+   "side": "L",
+   "group": "P165A1",
+   "label": "15",
+   "func": "A/C GROUND"
+  },
+  {
+   "side": "L",
+   "group": "P165A1",
+   "label": "16",
+   "func": "SPARE"
+  },
+  {
+   "side": "L",
+   "group": "P165A1",
+   "label": "17",
+   "func": "SPARE"
+  },
+  {
+   "side": "L",
+   "group": "P165A1",
+   "label": "18",
+   "func": "SPARE"
+  },
+  {
+   "side": "L",
+   "group": "P165A1",
+   "label": "19",
+   "func": "RESERVED"
+  },
+  {
+   "side": "L",
+   "group": "P165A1",
+   "label": "20",
+   "func": "RESERVED"
+  },
+  {
+   "side": "L",
+   "group": "P165A1",
+   "label": "21",
+   "func": "A/C GROUND"
+  },
+  {
+   "side": "L",
+   "group": "P165A1",
+   "label": "22",
+   "func": "AUDIO ALERT"
+  },
+  {
+   "side": "L",
+   "group": "P165A1",
+   "label": "23",
+   "func": "COM REMOTE TRANSFER"
+  },
+  {
+   "side": "L",
+   "group": "P165A1",
+   "label": "24",
+   "func": "LIGHTING 14 VDC"
+  },
+  {
+   "side": "L",
+   "group": "P165A1",
+   "label": "25",
+   "func": "LIGHTING 28 VDC/LO"
+  },
+  {
+   "side": "L",
+   "group": "P165A1",
+   "label": "A",
+   "func": "RNAV MODE"
+  },
+  {
+   "side": "L",
+   "group": "P165A1",
+   "label": "B",
+   "func": "INTERCOM MIC"
+  },
+  {
+   "side": "L",
+   "group": "P165A1",
+   "label": "C",
+   "func": "OBI DATA"
+  },
+  {
+   "side": "L",
+   "group": "P165A1",
+   "label": "D",
+   "func": "DME COMMON"
+  },
+  {
+   "side": "L",
+   "group": "P165A1",
+   "label": "E",
+   "func": "OBI CLOCK"
+  },
+  {
+   "side": "L",
+   "group": "P165A1",
+   "label": "F",
+   "func": "RNAV/CHAN REQUEST"
+  },
+  {
+   "side": "L",
+   "group": "P165A1",
+   "label": "H",
+   "func": "VOR/LOC COMPOSITE OUT"
+  },
+  {
+   "side": "L",
+   "group": "P165A1",
+   "label": "J",
+   "func": "COMM IF AGC/TRANSMIT INTERLOCK"
+  },
+  {
+   "side": "L",
+   "group": "P165A1",
+   "label": "K",
+   "func": "COM AUDIO/SIDETONE/INTERCOM LO"
+  },
+  {
+   "side": "L",
+   "group": "P165A1",
+   "label": "L",
+   "func": "NAV AUD LO"
+  },
+  {
+   "side": "L",
+   "group": "P165A1",
+   "label": "M",
+   "func": "SPARE"
+  },
+  {
+   "side": "L",
+   "group": "P165A1",
+   "label": "N",
+   "func": "SWITCHED PWR OUT"
+  },
+  {
+   "side": "L",
+   "group": "P165A1",
+   "label": "P",
+   "func": "28 VDC A/C PWR"
+  },
+  {
+   "side": "L",
+   "group": "P165A1",
+   "label": "R",
+   "func": "RESERVED"
+  },
+  {
+   "side": "L",
+   "group": "P165A1",
+   "label": "S",
+   "func": "A/C GROUND"
+  },
+  {
+   "side": "L",
+   "group": "P165A1",
+   "label": "T",
+   "func": "SPARE"
+  },
+  {
+   "side": "L",
+   "group": "P165A1",
+   "label": "U",
+   "func": "SPARE"
+  },
+  {
+   "side": "L",
+   "group": "P165A1",
+   "label": "V",
+   "func": "SPARE"
+  },
+  {
+   "side": "L",
+   "group": "P165A1",
+   "label": "W",
+   "func": "RESERVED"
+  },
+  {
+   "side": "L",
+   "group": "P165A1",
+   "label": "X",
+   "func": "RESERVED"
+  },
+  {
+   "side": "L",
+   "group": "P165A1",
+   "label": "Y",
+   "func": "RS 232 OUT"
+  },
+  {
+   "side": "L",
+   "group": "P165A1",
+   "label": "Z",
+   "func": "RS 232 IN"
+  },
+  {
+   "side": "L",
+   "group": "P165A1",
+   "label": "a",
+   "func": "CHANNEL REMOTE INCREMENT"
+  },
+  {
+   "side": "L",
+   "group": "P165A1",
+   "label": "b",
+   "func": "RESERVED"
+  },
+  {
+   "side": "L",
+   "group": "P165A1",
+   "label": "c",
+   "func": "TEST"
+  },
+  {
+   "side": "R",
+   "group": "P165A2",
+   "label": "A",
+   "func": "NAV -FLAG"
+  },
+  {
+   "side": "R",
+   "group": "P165A2",
+   "label": "B",
+   "func": "NAV +FLAG"
+  },
+  {
+   "side": "R",
+   "group": "P165A2",
+   "label": "C",
+   "func": "OBS RESOLVER D"
+  },
+  {
+   "side": "R",
+   "group": "P165A2",
+   "label": "D",
+   "func": "SPARE"
+  },
+  {
+   "side": "R",
+   "group": "P165A2",
+   "label": "E",
+   "func": "RESERVED"
+  },
+  {
+   "side": "R",
+   "group": "P165A2",
+   "label": "F",
+   "func": "NAV +TO"
+  },
+  {
+   "side": "R",
+   "group": "P165A2",
+   "label": "H",
+   "func": "NAV +TO"
+  },
+  {
+   "side": "R",
+   "group": "P165A2",
+   "label": "J",
+   "func": "COURSE DEVIATION +LEFT"
+  },
+  {
+   "side": "R",
+   "group": "P165A2",
+   "label": "K",
+   "func": "COURSE DEVIATION +LEFT"
+  },
+  {
+   "side": "R",
+   "group": "P165A2",
+   "label": "L",
+   "func": "OBS RESOLVER G"
+  },
+  {
+   "side": "R",
+   "group": "P165A2",
+   "label": "M",
+   "func": "A/C GROUND"
+  },
+  {
+   "side": "R",
+   "group": "P165A2",
+   "label": "N",
+   "func": "SPARE"
+  },
+  {
+   "side": "R",
+   "group": "P165A2",
+   "label": "P",
+   "func": "A/C GROUND"
+  },
+  {
+   "side": "R",
+   "group": "P165A2",
+   "label": "R",
+   "func": "GS -FLAG"
+  },
+  {
+   "side": "R",
+   "group": "P165A2",
+   "label": "S",
+   "func": "GS +UP"
+  },
+  {
+   "side": "R",
+   "group": "P165A2",
+   "label": "T",
+   "func": "GS +DN"
+  },
+  {
+   "side": "R",
+   "group": "P165A2",
+   "label": "U",
+   "func": "GS +FLAG"
+  },
+  {
+   "side": "R",
+   "group": "P165A2",
+   "label": "V",
+   "func": "GS IF AGC"
+  },
+  {
+   "side": "R",
+   "group": "P165A2",
+   "label": "1",
+   "func": "NAV -FLAG"
+  },
+  {
+   "side": "R",
+   "group": "P165A2",
+   "label": "2",
+   "func": "OBS RESOLVER C"
+  },
+  {
+   "side": "R",
+   "group": "P165A2",
+   "label": "3",
+   "func": "OBS RESOLVER F"
+  },
+  {
+   "side": "R",
+   "group": "P165A2",
+   "label": "4",
+   "func": "SPARE"
+  },
+  {
+   "side": "R",
+   "group": "P165A2",
+   "label": "5",
+   "func": "COURSE DEVIATION +RIGHT"
+  },
+  {
+   "side": "R",
+   "group": "P165A2",
+   "label": "6",
+   "func": "COURSE DEVIATION +RIGHT"
+  },
+  {
+   "side": "R",
+   "group": "P165A2",
+   "label": "7",
+   "func": "NAV +FLAG"
+  },
+  {
+   "side": "R",
+   "group": "P165A2",
+   "label": "8",
+   "func": "NAV +FROM"
+  },
+  {
+   "side": "R",
+   "group": "P165A2",
+   "label": "9",
+   "func": "NAV +FROM"
+  },
+  {
+   "side": "R",
+   "group": "P165A2",
+   "label": "10",
+   "func": "OBS RESOLVER E"
+  },
+  {
+   "side": "R",
+   "group": "P165A2",
+   "label": "11",
+   "func": "OBS RESOLVER H"
+  },
+  {
+   "side": "R",
+   "group": "P165A2",
+   "label": "12",
+   "func": "SPARE"
+  },
+  {
+   "side": "R",
+   "group": "P165A2",
+   "label": "13",
+   "func": "GS GROUND"
+  },
+  {
+   "side": "R",
+   "group": "P165A2",
+   "label": "14",
+   "func": "GS -FLAG"
+  },
+  {
+   "side": "R",
+   "group": "P165A2",
+   "label": "15",
+   "func": "GS +UP"
+  },
+  {
+   "side": "R",
+   "group": "P165A2",
+   "label": "16",
+   "func": "GS +DN"
+  },
+  {
+   "side": "R",
+   "group": "P165A2",
+   "label": "17",
+   "func": "GS +FLAG"
+  },
+  {
+   "side": "R",
+   "group": "P165A2",
+   "label": "18",
+   "func": "GS IF AGC"
+  }
+ ]
+}
