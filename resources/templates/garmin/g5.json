@@ -1,6 +1,6 @@
 {
  "wireable": "template",
- "format": 1,
+ "format": 2,
  "id": "garmin-g5",
  "name": "G5",
  "maker": "Garmin",
@@ -18,70 +18,93 @@
  ],
  "label": "G5",
  "notes": "Source: Garmin G5 Electronic Flight Instrument Part 23 AML STC Installation Manual, 190-01112-10 Rev. 29 (December 2021), Appendix A Connector Information, A.1.1 J51.\n\nPin notes:\n- Pin 8 AIRCRAFT POWER 2 is not used under the STC.\n- UNIT ID (pin 3): open = G5 #1, grounded = G5 #2.",
- "groups": [
+ "connectors": [
   {
    "name": "J51"
+  }
+ ],
+ "groups": [
+  {
+   "name": "Power"
+  },
+  {
+   "name": "RS-232"
+  },
+  {
+   "name": "CAN bus"
+  },
+  {
+   "name": "Config module"
   }
  ],
  "pins": [
   {
    "side": "L",
-   "group": "J51",
-   "label": "1",
-   "func": "CAN-H"
-  },
-  {
-   "side": "L",
-   "group": "J51",
-   "label": "2",
-   "func": "CAN-L"
-  },
-  {
-   "side": "L",
-   "group": "J51",
-   "label": "3",
-   "func": "UNIT ID",
-   "dir": "in"
-  },
-  {
-   "side": "L",
-   "group": "J51",
-   "label": "4",
-   "func": "RS-232 RX 1",
-   "dir": "in"
-  },
-  {
-   "side": "L",
-   "group": "J51",
+   "connector": "J51",
+   "group": "Power",
    "label": "6",
    "func": "SIGNAL GROUND"
   },
   {
    "side": "L",
-   "group": "J51",
+   "connector": "J51",
+   "group": "Power",
    "label": "7",
    "func": "AIRCRAFT POWER 1",
    "dir": "in"
   },
   {
    "side": "L",
-   "group": "J51",
+   "connector": "J51",
+   "group": "Power",
    "label": "8",
    "func": "AIRCRAFT POWER 2",
    "dir": "in"
   },
   {
    "side": "L",
-   "group": "J51",
+   "connector": "J51",
+   "group": "Power",
    "label": "9",
    "func": "POWER GROUND"
   },
   {
    "side": "R",
-   "group": "J51",
+   "connector": "J51",
+   "group": "RS-232",
    "label": "5",
    "func": "RS-232 TX 1",
    "dir": "out"
+  },
+  {
+   "side": "L",
+   "connector": "J51",
+   "group": "RS-232",
+   "label": "4",
+   "func": "RS-232 RX 1",
+   "dir": "in"
+  },
+  {
+   "side": "L",
+   "connector": "J51",
+   "group": "CAN bus",
+   "label": "1",
+   "func": "CAN-H"
+  },
+  {
+   "side": "L",
+   "connector": "J51",
+   "group": "CAN bus",
+   "label": "2",
+   "func": "CAN-L"
+  },
+  {
+   "side": "L",
+   "connector": "J51",
+   "group": "Config module",
+   "label": "3",
+   "func": "UNIT ID",
+   "dir": "in"
   }
  ]
 }

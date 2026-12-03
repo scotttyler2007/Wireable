@@ -183,12 +183,12 @@ function hitBoxDel(w) {
   const sym = symbolFor(c);
   const p = sym.pins.find((p) => dist(boxDelPos(c, sym, p), w) < BOX_DEL_R);
   if (p) return { t: 'boxdel', comp: c, pin: p.id };
-  const o = sym.box.outlines.find((o) => dist(groupDelPos(c, sym, o), w) < BOX_DEL_R);
-  return o ? { t: 'gdel', comp: c, group: o.group, side: o.side } : null;
+  const o = sym.box.outlines.find((o) => dist(connDelPos(c, sym, o), w) < BOX_DEL_R);
+  return o ? { t: 'cdel', comp: c, conn: o.conn, side: o.side } : null;
 }
-// A group's ungroup button (a grey ×, unlike a pin's red minus) sits on its outline's outer top
+// A connector's remove button (a grey ×, unlike a pin's red minus) sits on its outline's outer top
 // corner, out by the pin tips.
-function groupDelPos(comp, sym, o) {
+function connDelPos(comp, sym, o) {
   return xf(comp, sym, o.side === 'L' ? o.x0 : o.x1, o.top);
 }
 // On a selected box, a pin's leader (between the minus and the tip), its name and its function are
@@ -206,12 +206,17 @@ function hitBoxLead(w) {
   for (const o of sym.box.outlines) {
     if (Math.abs(l.y - o.top) > 0.3) continue;
     const [lo, hi] = o.side === 'L' ? [o.x0, -BOX_DEL_R] : [inner + BOX_DEL_R, o.x1];
-    if (l.x >= lo && l.x <= hi) return { t: 'ghead', comp: c, group: o.group, side: o.side };
+    if (l.x >= lo && l.x <= hi) return { t: 'chead', comp: c, conn: o.conn, side: o.side };
+  }
+  // a group's handle: its name, inside the box above the group's run of pins
+  for (const r of sym.box.runs) {
+    const hd = r.handle;
+    if (l.x >= hd.x0 - 0.15 && l.x <= hd.x1 + 0.15 && l.y >= hd.y0 && l.y <= hd.y1) return { t: 'grun', comp: c, run: r };
   }
   const mx = w.x * G, my = w.y * G;
   for (const it of compLabels(c)) {
     if ((it.type === 'pin' || it.type === 'func') && it.text && inRect(mx, my, it.rect, 2)) return { t: 'blead', comp: c, pin: it.pin };
-    if (it.type === 'glabel' && inRect(mx, my, it.rect, 2)) return { t: 'ghead', comp: c, group: it.group, side: it.side };
+    if (it.type === 'cnlabel' && inRect(mx, my, it.rect, 2)) return { t: 'chead', comp: c, conn: it.conn, side: it.side };
   }
   return null;
 }
@@ -224,6 +229,7 @@ function hitBoxAdd(w) {
   const sym = symbolFor(c);
   const l = invXf(c, sym, w.x, w.y);
   const { LL, RL, inner, lay } = sym.box;
+  if (c.hideUnused) return null; // a new pin would be hidden at once
   let side = null;
   // the pin leaders' strip on each side, not the box itself
   if (l.x >= -LL - 0.4 && l.x <= 0) side = 'L';
@@ -231,10 +237,10 @@ function hitBoxAdd(w) {
   if (!side) return null;
   for (const h of lay.heads) {
     const bottom = h.last + 1.5; // the outline's bottom edge
-    if (h.side === side && l.y >= bottom - 0.3 && l.y < bottom + 1) return { t: 'boxadd', comp: c, side, row: h.last + 1, group: h.group };
+    if (h.side === side && l.y >= bottom - 0.3 && l.y < bottom + 1) return { t: 'boxadd', comp: c, side, row: h.last + 1, conn: h.conn };
   }
   const row = lay.end[side];
-  return Math.abs(l.y - (row + 1)) <= 0.5 ? { t: 'boxadd', comp: c, side, row, group: null } : null;
+  return Math.abs(l.y - (row + 1)) <= 0.5 ? { t: 'boxadd', comp: c, side, row, conn: null } : null;
 }
 // A point of `pts` within r of w: { i } of the first, or null.
 function hitPoint(pts, w, r, skip = () => false) {
@@ -281,7 +287,7 @@ function hitTest(w, mode = 'select') {
     const c = doc.comps[i];
     for (const it of compLabels(c)) {
       if (!it.text || it.type === 'ver' || !inRect(mx, my, it.rect, 2)) continue;
-      if (it.type === 'glabel') return { t: 'comp', comp: c };
+      if (it.type === 'cnlabel') return { t: 'comp', comp: c };
       return { t: it.type === 'comp' ? 'clabel' : it.type === 'pin' ? 'plabel' : 'flabel', comp: c, pin: it.pin };
     }
   }
@@ -319,7 +325,7 @@ function selectCable(cb, add = false) {
 function toggleSel(it) { const k = selKey(it); if (state.sel.has(k)) state.sel.delete(k); else state.sel.set(k, it); }
 const isSel = (it) => state.sel.has(selKey(it));
 // A selection of more than one thing (a whole cable counts as one; so does a part with its pins).
-function groupSelected() {
+function manySelected() {
   const things = new Set();
   for (const it of selItems()) {
     const w = it.t === 'wire' && getWire(it.id);
@@ -341,7 +347,7 @@ function hitInSelection(h) {
 // With several things selected, pressing any of them drags the whole selection: that wins over the
 // handle under the pointer (a wire's node or body, a pin, a label), which only acts with one thing
 // selected, or with nothing.
-const dragsSelection = (h, e) => !e.shiftKey && groupSelected() && hitInSelection(h);
+const dragsSelection = (h, e) => !e.shiftKey && manySelected() && hitInSelection(h);
 // A press on a member of a group selection that ended without a drag: it does what a click on
 // that handle would have done.
 function clickHandle(h) {
@@ -967,7 +973,7 @@ function incLabel(s) {
   return '';
 }
 // Picking pins on the selected box (click a leader; Shift-click adds, or takes the run from the
-// last pick on the same side), then Ctrl+G groups them. Picks only count while that box is the
+// last pick on the same side), then Ctrl+G makes them a group and Ctrl+J a connector. Picks only count while that box is the
 // one thing selected.
 function boxPicks() {
   const pk = state.pick, c = pk && getComp(pk.comp);
@@ -1009,43 +1015,57 @@ function arrowPins(k) {
   if (moved) { pushUndo(snap); touch(); } else flash();
   return true;
 }
+// Ctrl+G: the picked pins become a functional group (named in the panel, which focuses its name).
 function groupPicked() {
   const pk = boxPicks();
   if (!pk) { flash(); return; }
+  change(() => {
+    const g = groupPins(pk.comp, pk.pins);
+    if (g) state.focusGroup = g.id; // set before the change redraws the panel
+  });
+}
+// Ctrl+Shift+G: the picked pins leave their groups.
+function ungroupPicked() {
+  const pk = boxPicks();
+  if (!pk || !pk.comp.pins.some((p) => pk.pins.includes(p.id) && p.group)) { flash(); return; }
+  change(() => ungroupPins(pk.comp, pk.pins));
+}
+// Ctrl+J: the picked pins become a connector, named on the canvas.
+function connectPicked() {
+  const pk = boxPicks();
+  if (!pk) { flash(); return; }
   const snap = snapshot();
-  const g = groupPins(pk.comp, pk.pins);
+  const g = connectPins(pk.comp, pk.pins);
   state.pick = null;
   if (!g) return;
   touch();
-  openEditor({ kind: 'group', id: pk.comp.id, group: g.id, isNew: true }, snap);
-}
-function ungroupPicked() {
-  const pk = boxPicks();
-  if (!pk) { flash(); return; }
-  const groups = new Set(pk.comp.pins.filter((p) => pk.pins.includes(p.id) && p.group).map((p) => p.group));
-  if (!groups.size) return;
-  change(() => {
-    for (const g of groups) ungroup(pk.comp, g);
-    state.pick = null;
-  });
+  openEditor({ kind: 'conn', id: pk.comp.id, conn: g.id, isNew: true }, snap);
 }
 
 // Remove a box pin; the wires attached to it stay, with their ends loose.
+// A group's run (from the box symbol's runs) as pin ids: the group's pins on that side in that
+// connector (or in none), hidden ones included, so they move with it.
+function runPins(c, run) {
+  return sidePins(c, run.side).filter((p) => p.group === run.group && (p.conn || null) === run.conn).map((p) => p.id);
+}
 function removeBoxPin(c, pinId) {
   loosenRefs((r) => r.c === c.id && r.p === pinId);
   c.pins = c.pins.filter((p) => p.id !== pinId);
   packBox(c);
   cleanupNodes();
 }
-function addBoxPin(comp, side, group) {
+// A new pin at the end of connector `conn` (or of the side, in no connector). It joins the group
+// of the pin above it, unless that group is hidden.
+function addBoxPin(comp, side, conn) {
   const snap = snapshot();
   const list = sidePins(comp, side);
-  const members = group ? list.filter((p) => p.group === group) : list;
+  const members = conn ? list.filter((p) => p.conn === conn) : list;
   const above = members[members.length - 1];
-  const at = group && above ? list.indexOf(above) + 1 : list.length;
+  const at = conn && above ? list.indexOf(above) + 1 : list.length;
   for (const p of list) if (p.row >= at) p.row++;
   const pin = { id: `p${uid()}`, side, row: at, label: incLabel(above?.label), func: '' };
-  if (group) pin.group = group;
+  if (conn) pin.conn = conn;
+  if (above?.group && (above.conn || null) === (conn || null) && !boxGroup(comp, above.group)?.hidden) pin.group = above.group;
   comp.pins.push(pin);
   packBox(comp);
   selectOnly({ t: 'comp', id: comp.id });
@@ -1062,7 +1082,7 @@ function targetText(t) {
   if (t.kind === 'cable') return getCable(t.id)?.label || '';
   const c = getComp(t.id);
   if (!c) return '';
-  if (t.kind === 'group') return boxGroup(c, t.group)?.name || '';
+  if (t.kind === 'conn') return boxConn(c, t.conn)?.name || '';
   if (t.kind === 'comp') return c.label || '';
   if (t.kind === 'pin') return c.pinLabels?.[t.pin] ?? symbolFor(c).pinMap.get(t.pin)?.label ?? '';
   const p = c.pins.find((p) => p.id === t.pin);
@@ -1073,7 +1093,7 @@ function setTargetText(t, v) {
   if (t.kind === 'cable') { const cb = getCable(t.id); if (cb) cb.label = v; return; }
   const c = getComp(t.id);
   if (!c) return;
-  if (t.kind === 'group') { const g = boxGroup(c, t.group); if (g) g.name = v; return; }
+  if (t.kind === 'conn') { const g = boxConn(c, t.conn); if (g) g.name = v; return; }
   if (t.kind === 'comp') c.label = v;
   else if (t.kind === 'pin') c.pinLabels = { ...c.pinLabels, [t.pin]: v };
   else { const p = c.pins.find((p) => p.id === t.pin); if (p) p[t.field === 'label' ? 'label' : 'func'] = v; }
@@ -1128,9 +1148,11 @@ function nextBoxPin() {
   const t = ed.target;
   const c = getComp(t.id);
   const p = c.pins.find((p) => p.id === t.pin);
+  if (c.hideUnused) { closeEditor(); return; } // a new pin would be hidden at once
   for (const q of c.pins) if (q.side === p.side && q.row > p.row) q.row++;
   const np = { id: `p${uid()}`, side: p.side, row: p.row + 1, label: incLabel(p.label), func: '' };
-  if (p.group) np.group = p.group;
+  if (p.conn) np.conn = p.conn;
+  if (p.group && !boxGroup(c, p.group)?.hidden) np.group = p.group;
   c.pins.push(np);
   ed.created.add(np.id);
   ed.prefill.set(np.id, np.label);
@@ -1157,8 +1179,8 @@ function positionEditor() {
     const c = getComp(t.id);
     if (c) {
       const items = compLabels(c);
-      const want = t.kind === 'comp' ? 'comp' : t.kind === 'group' ? 'glabel' : t.kind === 'pin' || t.field === 'label' ? 'pin' : 'func';
-      const it = items.find((i) => i.type === want && (want === 'comp' || (want === 'glabel' ? i.group === t.group && (!t.side || i.side === t.side) : i.pin === t.pin)));
+      const want = t.kind === 'comp' ? 'comp' : t.kind === 'conn' ? 'cnlabel' : t.kind === 'pin' || t.field === 'label' ? 'pin' : 'func';
+      const it = items.find((i) => i.type === want && (want === 'comp' || (want === 'cnlabel' ? i.conn === t.conn && (!t.side || i.side === t.side) : i.pin === t.pin)));
       if (it) { L = it; font = it.font; align = it.align; }
     }
   }
@@ -1166,7 +1188,7 @@ function positionEditor() {
   const sx = L.x * v.zoom + v.px, sy = L.y * v.zoom + v.py;
   const z = Math.max(v.zoom, 0.8);
   input.style.font = fontCss(font, z);
-  input.placeholder = t.kind === 'bpin' ? (t.field === 'label' ? 'pin' : 'function') : t.kind === 'group' ? 'connector' : 'label';
+  input.placeholder = t.kind === 'bpin' ? (t.field === 'label' ? 'pin' : 'function') : t.kind === 'conn' ? 'connector' : 'label';
   // wide enough for the text, or for the hint while it's empty
   input.style.width = `${Math.max(48, measure(input.value || input.placeholder || 'M', font) * z + 22)}px`;
   input.style.left = `${sx}px`;
@@ -1188,8 +1210,8 @@ function bindEditor(input) {
     e.stopPropagation();
     if (!ed) return;
     const t = ed.target;
-    // Esc reverts an edit, but a pin or group just created keeps its suggested name
-    if (e.key === 'Escape') { e.preventDefault(); closeEditor(t.kind !== 'bpin' && !(t.kind === 'group' && t.isNew)); return; }
+    // Esc reverts an edit, but a pin or connector just created keeps its suggested name
+    if (e.key === 'Escape') { e.preventDefault(); closeEditor(t.kind !== 'bpin' && !(t.kind === 'conn' && t.isNew)); return; }
     if (t.kind === 'bpin') {
       if (e.key === 'Tab') { e.preventDefault(); switchField(t.field === 'label' ? 'func' : 'label'); return; }
       if (e.key === 'Enter') {
@@ -1209,8 +1231,8 @@ function bindEditor(input) {
 // The select tool's cursor over each kind of hit (anything else: move).
 const HOVER_CURSORS = {
   pin: 'crosshair', spin: 'crosshair',
-  boxadd: 'pointer', boxdel: 'pointer', gdel: 'pointer', wire: 'pointer', cable: 'pointer',
-  blead: 'ns-resize', ghead: 'ns-resize',
+  boxadd: 'pointer', boxdel: 'pointer', cdel: 'pointer', wire: 'pointer', cable: 'pointer',
+  blead: 'ns-resize', chead: 'ns-resize', grun: 'ns-resize',
   cblabel: 'ew-resize', wlabel: 'ew-resize',
 };
 function updateCursor() {
@@ -1221,7 +1243,7 @@ function updateCursor() {
   else if (state.tool === 'place') cur = 'copy';
   else if (state.tool === 'wire') cur = 'crosshair';
   else if (state.tool === 'conductor') cur = state.mouse.inside && condHit(state.mouse) === false ? 'not-allowed' : 'crosshair';
-  else if (h && groupSelected() && hitInSelection(h) && !state.spaceDown) cur = 'move'; // drags the selection
+  else if (h && manySelected() && hitInSelection(h) && !state.spaceDown) cur = 'move'; // drags the selection
   else if (h) cur = HOVER_CURSORS[h.t] || 'move';
   state.canvas.style.cursor = cur;
 }
@@ -1263,7 +1285,7 @@ function onPointerDown(e) {
 
   const h = hitTest(w);
   down = { sx, sy, w, hit: h, shift: e.shiftKey, ctrl: e.ctrlKey || e.metaKey };
-  if (dragsSelection(h, e) && !down.ctrl) { state.drag = { kind: 'pendingMove', group: h }; return; }
+  if (dragsSelection(h, e) && !down.ctrl) { state.drag = { kind: 'pendingMove', handle: h }; return; }
   // Ctrl on any wire's end, selected or not, drags that end (off whatever it's on); Ctrl on a
   // wire's body moves the whole wire, its ends coming off what they're on.
   if (down.ctrl) {
@@ -1290,11 +1312,12 @@ function onPointerDown(e) {
     emit(); invalidate();
     return;
   }
-  if (h.t === 'boxadd') { addBoxPin(h.comp, h.side, h.group); return; }
-  if (h.t === 'gdel') { change(() => ungroup(h.comp, h.group)); return; }
-  if (h.t === 'ghead') { state.drag = { kind: 'pendingGroup', comp: h.comp, group: h.group, side: h.side }; return; }
+  if (h.t === 'boxadd') { addBoxPin(h.comp, h.side, h.conn); return; }
+  if (h.t === 'cdel') { change(() => removeConn(h.comp, h.conn)); return; }
+  if (h.t === 'chead') { state.drag = { kind: 'pendingConn', comp: h.comp, cid: h.conn, side: h.side }; return; }
   if (h.t === 'boxdel') { change(() => removeBoxPin(h.comp, h.pin)); return; }
   if (h.t === 'blead') { state.drag = { kind: 'pendingReorder', comp: h.comp, pin: h.pin, shift: e.shiftKey }; return; }
+  if (h.t === 'grun') { state.drag = { kind: 'pendingReorder', comp: h.comp, pin: h.run.pin, run: runPins(h.comp, h.run) }; return; }
   if (h.t === 'wend') { state.drag = { kind: 'pendingEnd', wire: h.wire, end: h.end }; return; }
   if (h.t === 'pin' || h.t === 'spin') { state.drag = { kind: 'pendingPin', hit: h }; return; }
   if (h.t === 'cblabel') {
@@ -1383,12 +1406,12 @@ function onPointerMove(e) {
       state.drag = { kind: 'pinwire' };
     } else if (d.kind === 'pendingReorder') {
       // where the pin started, so it can go back into its connector even if leaving emptied it
-      // a picked pin drags all the picked pins with it
+      // a picked pin drags all the picked pins with it; a group's handle drags that run of the group
       const pk = boxPicks();
-      const pins = pk && pk.comp === d.comp && pk.pins.includes(d.pin) ? pk.pins : [d.pin];
+      const pins = d.run || (pk && pk.comp === d.comp && pk.pins.includes(d.pin) ? pk.pins : [d.pin]);
       state.drag = { kind: 'reorder', comp: d.comp, pin: d.pin, pins, origin: blockOrigin(d.comp, pins), snap: snapshot() };
-    } else if (d.kind === 'pendingGroup') {
-      state.drag = { kind: 'gmove', comp: d.comp, group: d.group, side: d.side, snap: snapshot() };
+    } else if (d.kind === 'pendingConn') {
+      state.drag = { kind: 'cmove', comp: d.comp, cid: d.cid, side: d.side, snap: snapshot() };
     } else if (d.kind === 'pendingEnd') {
       // pull the end off its connection: it rides on a temporary loose end until released
       const snap = snapshot();
@@ -1444,13 +1467,13 @@ function onPointerMove(e) {
     const o = dd.kind === 'label' ? dd.wire : dd.cable;
     const best = dd.kind === 'label' ? nearestSeg(wirePath(o), w, hiddenSeg(o)) : nearestSeg(cableSpine(o), w);
     if (best) { o.labelSeg = best.i; o.labelT = clamp(best.t, 0.08, 0.92); touch(); }
-  } else if (dd.kind === 'reorder' || dd.kind === 'gmove') {
-    // the pin (or group) goes to the side the pointer is on, at the row under it; a pin dropped
-    // inside a group's outline joins that group, anywhere else it's ungrouped
+  } else if (dd.kind === 'reorder' || dd.kind === 'cmove') {
+    // the pin (or connector) goes to the side the pointer is on, at the row under it; a pin dropped
+    // inside a connector's outline joins that connector, anywhere else it's in none
     const c = dd.comp, sym = symbolFor(c), l = invXf(c, sym, w.x, w.y);
     const side = l.x < sym.box.inner / 2 ? 'L' : 'R';
-    const moved = dd.kind === 'reorder' ? dropPins(c, dd.pins, dd.pin, side, l.y - 1, dd.origin) : dropGroup(c, dd.group, dd.side, side, l.y - 1);
-    if (moved) { if (dd.kind === 'gmove') dd.side = side; touch(); }
+    const moved = dd.kind === 'reorder' ? dropPins(c, dd.pins, dd.pin, side, l.y - 1, dd.origin) : dropConn(c, dd.cid, dd.side, side, l.y - 1);
+    if (moved) { if (dd.kind === 'cmove') dd.side = side; touch(); }
   } else if (dd.kind === 'wend') {
     const P = snapP(w);
     if (dd.node.x !== P.x || dd.node.y !== P.y) { dd.node.x = P.x; dd.node.y = P.y; touch(); }
@@ -1485,7 +1508,13 @@ function onPointerUp(e) {
     }
     else if (d.kind === 'wend') { finishEndDrag(d, w); if (collapseNodes()) touch(); }
     else if (d.kind === 'move' && d.moved) { if (collapseNodes()) touch(); } // nodes dropped on each other become one
-    else if (d.kind === 'reorder' || d.kind === 'gmove') pushUndoIfChanged(d.snap);
+    else if (d.kind === 'reorder' || d.kind === 'cmove') pushUndoIfChanged(d.snap);
+    else if (d.kind === 'pendingReorder' && d.run) {
+      // a click on a group's name picks the whole group, in every connector (as its pin count in the panel does)
+      const gid = d.comp.pins.find((p) => p.id === d.pin)?.group;
+      const pins = ['L', 'R'].flatMap((s) => sidePins(d.comp, s)).filter((p) => p.group === gid).map((p) => p.id);
+      state.pick = { comp: d.comp.id, pins, anchor: d.pin }; emit(); invalidate();
+    }
     else if (d.kind === 'pendingReorder') pickPin(d.comp, d.pin, d.shift);
     else if (d.kind === 'wiredrag') {
       // released somewhere else after dragging out: the wire ends here
@@ -1500,8 +1529,8 @@ function onPointerUp(e) {
       // a click on a box's pin function selects the box with that pin picked
       selectOnly({ t: 'comp', id: down.hit.comp.id });
       pickPin(down.hit.comp, down.hit.pin, false);
-    } else if (d.kind === 'pendingMove' && d.group) {
-      clickHandle(d.group);
+    } else if (d.kind === 'pendingMove' && d.handle) {
+      clickHandle(d.handle);
     } else if (d.kind === 'pendingMove' && d.toggle) {
       toggleSel(d.toggle); // a Shift-click (not a drag) on a selected part deselects it
     } else if (d.kind === 'pendingMove' && !down?.shift && state.sel.size > 1) {
@@ -1632,7 +1661,7 @@ function onDblClick(e) {
       if (!inRect(mx, my, it.rect, 2)) continue;
       if (it.type === 'pin') { openEditor({ kind: 'bpin', id: c.id, pin: it.pin, field: 'label' }); return; }
       if (it.type === 'func' && it.text) { openEditor({ kind: 'bpin', id: c.id, pin: it.pin, field: 'func' }); return; }
-      if (it.type === 'glabel') { openEditor({ kind: 'group', id: c.id, group: it.group, side: it.side }); return; }
+      if (it.type === 'cnlabel') { openEditor({ kind: 'conn', id: c.id, conn: it.conn, side: it.side }); return; }
     }
   }
   const h = hitTest(w);
@@ -1643,7 +1672,7 @@ function onDblClick(e) {
     case 'cp': change(() => { removeCp(h.wire, h.i); state.sel.clear(); }); break;
     case 'tp': if (h.cable.pts.length > MIN_ROUTE_PTS) change(() => { removeRoutePt(h.cable, h.i); state.sel.clear(); }); break;
     case 'cblabel': case 'cable': openEditor({ kind: 'cable', id: h.cable.id }); break;
-    case 'ghead': openEditor({ kind: 'group', id: h.comp.id, group: h.group, side: h.side }); break;
+    case 'chead': openEditor({ kind: 'conn', id: h.comp.id, conn: h.conn, side: h.side }); break;
     case 'pin': case 'plabel':
       openEditor(isBox ? { kind: 'bpin', id: h.comp.id, pin: h.pin, field: 'label' } : { kind: 'pin', id: h.comp.id, pin: h.pin });
       break;
@@ -1679,6 +1708,7 @@ function onKeyDown(e) {
     else if (kl === 'o') { e.preventDefault(); state.actions.open?.(); }
     else if (kl === 'a') { e.preventDefault(); selectAll(); }
     else if (kl === 'g') { e.preventDefault(); if (e.shiftKey) ungroupPicked(); else groupPicked(); }
+    else if (kl === 'j' && !e.shiftKey) { e.preventDefault(); connectPicked(); }
     else if (k.startsWith('Arrow')) { e.preventDefault(); nudge(...arrowDelta(k), true); }
     return;
   }

@@ -1,86 +1,113 @@
 {
-  "wireable": "template",
-  "format": 1,
-  "id": "wireable-sample-lru",
-  "name": "Sample LRU",
-  "maker": "Wireable",
-  "model": "Example only",
-  "version": "1.0",
-  "keywords": [
-    "example",
-    "sample",
-    "demo"
-  ],
-  "label": "SAMPLE LRU",
-  "notes": "A made-up unit that shows the template format. It is not real equipment; do not wire anything from it.",
-  "groups": [
-    {
-      "name": "J1"
-    },
-    {
-      "name": "J2"
-    }
-  ],
-  "pins": [
-    {
-      "side": "L",
-      "group": "J1",
-      "label": "1",
-      "func": "28V PWR"
-    },
-    {
-      "side": "L",
-      "group": "J1",
-      "label": "2",
-      "func": "PWR GND"
-    },
-    {
-      "side": "L",
-      "group": "J1",
-      "label": "3",
-      "func": "LIGHTING 14V"
-    },
-    {
-      "side": "L",
-      "group": "J1",
-      "label": "4",
-      "func": "LIGHTING LO"
-    },
-    {
-      "side": "R",
-      "group": "J2",
-      "label": "1",
-      "func": "AUDIO OUT HI"
-    },
-    {
-      "side": "R",
-      "group": "J2",
-      "label": "2",
-      "func": "AUDIO OUT LO"
-    },
-    {
-      "side": "R",
-      "group": "J2",
-      "label": "3",
-      "func": "PTT IN"
-    },
-    {
-      "side": "R",
-      "group": "J2",
-      "label": "4",
-      "func": "RS-232 TX"
-    },
-    {
-      "side": "R",
-      "group": "J2",
-      "label": "5",
-      "func": "RS-232 RX"
-    },
-    {
-      "side": "R",
-      "group": "J2",
-      "label": "6",
-      "func": "SIGNAL GND"
-    }
-  ]
+ "wireable": "template",
+ "format": 2,
+ "id": "wireable-sample-lru",
+ "name": "Sample LRU",
+ "maker": "Wireable",
+ "model": "Example only",
+ "version": "1.0",
+ "keywords": [
+  "example",
+  "sample",
+  "demo"
+ ],
+ "label": "SAMPLE LRU",
+ "notes": "A made-up unit that shows the template format. It is not real equipment; do not wire anything from it.",
+ "connectors": [
+  {
+   "name": "J1"
+  },
+  {
+   "name": "J2"
+  }
+ ],
+ "groups": [
+  {
+   "name": "Power"
+  },
+  {
+   "name": "Lighting"
+  },
+  {
+   "name": "Audio"
+  },
+  {
+   "name": "RS-232"
+  },
+  {
+   "name": "Discretes"
+  }
+ ],
+ "pins": [
+  {
+   "side": "L",
+   "connector": "J1",
+   "group": "Power",
+   "label": "1",
+   "func": "28V PWR"
+  },
+  {
+   "side": "L",
+   "connector": "J1",
+   "group": "Power",
+   "label": "2",
+   "func": "PWR GND"
+  },
+  {
+   "side": "R",
+   "connector": "J2",
+   "group": "Power",
+   "label": "6",
+   "func": "SIGNAL GND"
+  },
+  {
+   "side": "L",
+   "connector": "J1",
+   "group": "Lighting",
+   "label": "3",
+   "func": "LIGHTING 14V"
+  },
+  {
+   "side": "L",
+   "connector": "J1",
+   "group": "Lighting",
+   "label": "4",
+   "func": "LIGHTING LO"
+  },
+  {
+   "side": "R",
+   "connector": "J2",
+   "group": "Audio",
+   "label": "1",
+   "func": "AUDIO OUT HI"
+  },
+  {
+   "side": "R",
+   "connector": "J2",
+   "group": "Audio",
+   "label": "2",
+   "func": "AUDIO OUT LO"
+  },
+  {
+   "side": "R",
+   "connector": "J2",
+   "group": "RS-232",
+   "label": "4",
+   "func": "RS-232 TX"
+  },
+  {
+   "side": "R",
+   "connector": "J2",
+   "group": "RS-232",
+   "label": "5",
+   "func": "RS-232 RX"
+  },
+  {
+   "side": "R",
+   "connector": "J2",
+   "group": "Discretes",
+   "label": "3",
+   "func": "PTT IN"
+  }
+ ]
 }

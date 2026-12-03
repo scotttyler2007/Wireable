@@ -1,6 +1,6 @@
 {
  "wireable": "template",
- "format": 1,
+ "format": 2,
  "id": "garmin-gtx-327",
  "name": "GTX 327",
  "maker": "Garmin",
@@ -16,181 +16,227 @@
  ],
  "label": "GTX 327",
  "notes": "Source: Garmin GTX 327 Transponder Installation Manual, 190-00187-02 Revision K (January 2005), Section 4, Table 4-1 P3271 Pin Assignments.\n\n'*' = active low.\n\nPin notes:\n- Pin 24: Table 4-1 lists it as 'Out' while Table 4-3 lists it as an input, so its direction is left blank.\n- Pin 25: Table 4-2 calls it SIGNAL GROUND.",
- "groups": [
+ "connectors": [
   {
    "name": "P3271"
+  }
+ ],
+ "groups": [
+  {
+   "name": "Power"
+  },
+  {
+   "name": "Lighting"
+  },
+  {
+   "name": "Altitude encoder"
+  },
+  {
+   "name": "RS-232"
+  },
+  {
+   "name": "Discretes"
+  },
+  {
+   "name": "Unused",
+   "hidden": true
   }
  ],
  "pins": [
   {
    "side": "L",
-   "group": "P3271",
+   "connector": "P3271",
+   "group": "Power",
    "label": "1",
    "func": "AVIONICS MASTER ON",
    "dir": "in"
   },
   {
    "side": "L",
-   "group": "P3271",
-   "label": "2",
-   "func": "RS-232 IN 2",
-   "dir": "in"
-  },
-  {
-   "side": "L",
-   "group": "P3271",
-   "label": "3",
-   "func": "ALTITUDE A1",
-   "dir": "in"
-  },
-  {
-   "side": "L",
-   "group": "P3271",
-   "label": "4",
-   "func": "ALTITUDE C2",
-   "dir": "in"
-  },
-  {
-   "side": "L",
-   "group": "P3271",
-   "label": "5",
-   "func": "ALTITUDE A2",
-   "dir": "in"
-  },
-  {
-   "side": "L",
-   "group": "P3271",
-   "label": "6",
-   "func": "ALTITUDE A4",
-   "dir": "in"
-  },
-  {
-   "side": "L",
-   "group": "P3271",
-   "label": "7",
-   "func": "ALTITUDE C4",
-   "dir": "in"
-  },
-  {
-   "side": "L",
-   "group": "P3271",
-   "label": "8",
-   "func": "EXTERNAL IDENT INPUT*",
-   "dir": "in"
-  },
-  {
-   "side": "L",
-   "group": "P3271",
-   "label": "9",
-   "func": "ALTITUDE B1",
-   "dir": "in"
-  },
-  {
-   "side": "L",
-   "group": "P3271",
-   "label": "10",
-   "func": "ALTITUDE C1",
-   "dir": "in"
-  },
-  {
-   "side": "L",
-   "group": "P3271",
-   "label": "11",
-   "func": "ALTITUDE B2",
-   "dir": "in"
-  },
-  {
-   "side": "L",
-   "group": "P3271",
-   "label": "12",
-   "func": "ALTITUDE B4",
-   "dir": "in"
-  },
-  {
-   "side": "L",
-   "group": "P3271",
+   "connector": "P3271",
+   "group": "Power",
    "label": "13",
    "func": "POWER GROUND"
   },
   {
    "side": "L",
-   "group": "P3271",
+   "connector": "P3271",
+   "group": "Power",
    "label": "15",
    "func": "POWER INPUT (+11 TO +33 VDC)",
    "dir": "in"
   },
   {
    "side": "L",
-   "group": "P3271",
-   "label": "16",
-   "func": "EXTERNAL STANDBY*",
-   "dir": "in"
+   "connector": "P3271",
+   "group": "Power",
+   "label": "25",
+   "func": "POWER GROUND"
+  },
+  {
+   "side": "R",
+   "connector": "P3271",
+   "group": "Power",
+   "label": "14",
+   "func": "SWITCHED POWER OUTPUT",
+   "dir": "out"
   },
   {
    "side": "L",
-   "group": "P3271",
-   "label": "17",
-   "func": "EXTERNAL SUPPRESSION I/O"
-  },
-  {
-   "side": "L",
-   "group": "P3271",
-   "label": "18",
-   "func": "ALTITUDE D4",
-   "dir": "in"
-  },
-  {
-   "side": "L",
-   "group": "P3271",
-   "label": "19",
-   "func": "RS-232 IN 1",
-   "dir": "in"
-  },
-  {
-   "side": "L",
-   "group": "P3271",
-   "label": "21",
-   "func": "(RESERVED FOR SOFTWARE UPLOAD)"
-  },
-  {
-   "side": "L",
-   "group": "P3271",
-   "label": "22",
-   "func": "AIRBORNE SENSE (SQUAT SWITCH)",
-   "dir": "in"
-  },
-  {
-   "side": "L",
-   "group": "P3271",
+   "connector": "P3271",
+   "group": "Lighting",
    "label": "23",
    "func": "28 VDC PANEL LIGHTING INPUT",
    "dir": "in"
   },
   {
    "side": "L",
-   "group": "P3271",
+   "connector": "P3271",
+   "group": "Lighting",
    "label": "24",
    "func": "14 VDC/5 VDC PANEL LIGHTING INPUT"
   },
   {
    "side": "L",
-   "group": "P3271",
-   "label": "25",
-   "func": "POWER GROUND"
+   "connector": "P3271",
+   "group": "Altitude encoder",
+   "label": "3",
+   "func": "ALTITUDE A1",
+   "dir": "in"
+  },
+  {
+   "side": "L",
+   "connector": "P3271",
+   "group": "Altitude encoder",
+   "label": "5",
+   "func": "ALTITUDE A2",
+   "dir": "in"
+  },
+  {
+   "side": "L",
+   "connector": "P3271",
+   "group": "Altitude encoder",
+   "label": "6",
+   "func": "ALTITUDE A4",
+   "dir": "in"
+  },
+  {
+   "side": "L",
+   "connector": "P3271",
+   "group": "Altitude encoder",
+   "label": "9",
+   "func": "ALTITUDE B1",
+   "dir": "in"
+  },
+  {
+   "side": "L",
+   "connector": "P3271",
+   "group": "Altitude encoder",
+   "label": "11",
+   "func": "ALTITUDE B2",
+   "dir": "in"
+  },
+  {
+   "side": "L",
+   "connector": "P3271",
+   "group": "Altitude encoder",
+   "label": "12",
+   "func": "ALTITUDE B4",
+   "dir": "in"
+  },
+  {
+   "side": "L",
+   "connector": "P3271",
+   "group": "Altitude encoder",
+   "label": "10",
+   "func": "ALTITUDE C1",
+   "dir": "in"
+  },
+  {
+   "side": "L",
+   "connector": "P3271",
+   "group": "Altitude encoder",
+   "label": "4",
+   "func": "ALTITUDE C2",
+   "dir": "in"
+  },
+  {
+   "side": "L",
+   "connector": "P3271",
+   "group": "Altitude encoder",
+   "label": "7",
+   "func": "ALTITUDE C4",
+   "dir": "in"
+  },
+  {
+   "side": "L",
+   "connector": "P3271",
+   "group": "Altitude encoder",
+   "label": "18",
+   "func": "ALTITUDE D4",
+   "dir": "in"
   },
   {
    "side": "R",
-   "group": "P3271",
-   "label": "14",
-   "func": "SWITCHED POWER OUTPUT",
-   "dir": "out"
-  },
-  {
-   "side": "R",
-   "group": "P3271",
+   "connector": "P3271",
+   "group": "RS-232",
    "label": "20",
    "func": "RS-232 OUT 1",
    "dir": "out"
+  },
+  {
+   "side": "L",
+   "connector": "P3271",
+   "group": "RS-232",
+   "label": "19",
+   "func": "RS-232 IN 1",
+   "dir": "in"
+  },
+  {
+   "side": "L",
+   "connector": "P3271",
+   "group": "RS-232",
+   "label": "2",
+   "func": "RS-232 IN 2",
+   "dir": "in"
+  },
+  {
+   "side": "L",
+   "connector": "P3271",
+   "group": "Discretes",
+   "label": "8",
+   "func": "EXTERNAL IDENT INPUT*",
+   "dir": "in"
+  },
+  {
+   "side": "L",
+   "connector": "P3271",
+   "group": "Discretes",
+   "label": "16",
+   "func": "EXTERNAL STANDBY*",
+   "dir": "in"
+  },
+  {
+   "side": "L",
+   "connector": "P3271",
+   "group": "Discretes",
+   "label": "17",
+   "func": "EXTERNAL SUPPRESSION I/O"
+  },
+  {
+   "side": "L",
+   "connector": "P3271",
+   "group": "Discretes",
+   "label": "22",
+   "func": "AIRBORNE SENSE (SQUAT SWITCH)",
+   "dir": "in"
+  },
+  {
+   "side": "L",
+   "connector": "P3271",
+   "group": "Unused",
+   "label": "21",
+   "func": "(RESERVED FOR SOFTWARE UPLOAD)"
   }
  ]
 }

@@ -1,6 +1,6 @@
 {
  "wireable": "template",
- "format": 1,
+ "format": 2,
  "id": "trig-tt22",
  "name": "TT21 / TT22",
  "maker": "Trig Avionics",
@@ -18,169 +18,212 @@
  ],
  "label": "TT21 / TT22",
  "notes": "Source: Trig TT21/TT22 Mode S Transponder Installation Manual, 00560-00 Issue AI (5 March 2010), Section 5.5.1 TT21/TT22 Interface - Pinout (25-way D connector).\n\nDirection as in the manual.\n\nPins marked Reserved in Issue AI may be assigned in later issues. Check the current issue before using them.\n\nPin notes:\n- Power ON (13) is active low and normally goes to TC20 Remote ON.\n- TMAP1 and TMAP2 are identical; either may connect to the controller.",
- "groups": [
+ "connectors": [
   {
    "name": "25-WAY D"
+  }
+ ],
+ "groups": [
+  {
+   "name": "Power"
+  },
+  {
+   "name": "RS-232"
+  },
+  {
+   "name": "Controller bus"
+  },
+  {
+   "name": "Discretes"
+  },
+  {
+   "name": "Unused",
+   "hidden": true
   }
  ],
  "pins": [
   {
    "side": "L",
-   "group": "25-WAY D",
+   "connector": "25-WAY D",
+   "group": "Power",
    "label": "1",
    "func": "GROUND"
   },
   {
    "side": "L",
-   "group": "25-WAY D",
-   "label": "2",
-   "func": "TMAP1A"
-  },
-  {
-   "side": "L",
-   "group": "25-WAY D",
-   "label": "3",
-   "func": "TMAP1B"
-  },
-  {
-   "side": "L",
-   "group": "25-WAY D",
+   "connector": "25-WAY D",
+   "group": "Power",
    "label": "4",
    "func": "GROUND"
   },
   {
    "side": "L",
-   "group": "25-WAY D",
-   "label": "5",
-   "func": "GPS POSITION IN",
-   "dir": "in"
-  },
-  {
-   "side": "L",
-   "group": "25-WAY D",
+   "connector": "25-WAY D",
+   "group": "Power",
    "label": "6",
    "func": "GROUND"
   },
   {
    "side": "L",
-   "group": "25-WAY D",
-   "label": "8",
-   "func": "TMAP2A"
-  },
-  {
-   "side": "L",
-   "group": "25-WAY D",
-   "label": "9",
-   "func": "TMAP2B"
-  },
-  {
-   "side": "L",
-   "group": "25-WAY D",
+   "connector": "25-WAY D",
+   "group": "Power",
    "label": "10",
    "func": "GROUND"
   },
   {
    "side": "L",
-   "group": "25-WAY D",
+   "connector": "25-WAY D",
+   "group": "Power",
    "label": "12",
    "func": "GROUND"
   },
   {
    "side": "L",
-   "group": "25-WAY D",
+   "connector": "25-WAY D",
+   "group": "Power",
    "label": "13",
    "func": "POWER ON",
    "dir": "in"
   },
   {
    "side": "L",
-   "group": "25-WAY D",
+   "connector": "25-WAY D",
+   "group": "Power",
    "label": "14",
    "func": "GROUND"
   },
   {
    "side": "L",
-   "group": "25-WAY D",
+   "connector": "25-WAY D",
+   "group": "Power",
    "label": "15",
    "func": "11-33V DC",
    "dir": "in"
   },
   {
-   "side": "L",
-   "group": "25-WAY D",
-   "label": "16",
-   "func": "RESERVED"
+   "side": "R",
+   "connector": "25-WAY D",
+   "group": "RS-232",
+   "label": "7",
+   "func": "TIS TRAFFIC OUT",
+   "dir": "out"
   },
   {
    "side": "L",
-   "group": "25-WAY D",
+   "connector": "25-WAY D",
+   "group": "RS-232",
+   "label": "5",
+   "func": "GPS POSITION IN",
+   "dir": "in"
+  },
+  {
+   "side": "L",
+   "connector": "25-WAY D",
+   "group": "Controller bus",
+   "label": "2",
+   "func": "TMAP1A"
+  },
+  {
+   "side": "L",
+   "connector": "25-WAY D",
+   "group": "Controller bus",
+   "label": "3",
+   "func": "TMAP1B"
+  },
+  {
+   "side": "L",
+   "connector": "25-WAY D",
+   "group": "Controller bus",
+   "label": "8",
+   "func": "TMAP2A"
+  },
+  {
+   "side": "L",
+   "connector": "25-WAY D",
+   "group": "Controller bus",
+   "label": "9",
+   "func": "TMAP2B"
+  },
+  {
+   "side": "R",
+   "connector": "25-WAY D",
+   "group": "Controller bus",
+   "label": "11",
+   "func": "CONTROLLER POWER",
+   "dir": "out"
+  },
+  {
+   "side": "L",
+   "connector": "25-WAY D",
+   "group": "Discretes",
    "label": "17",
    "func": "EXTERNAL STANDBY IN",
    "dir": "in"
   },
   {
    "side": "L",
-   "group": "25-WAY D",
+   "connector": "25-WAY D",
+   "group": "Discretes",
    "label": "18",
    "func": "MUTUAL SUPPRESSION"
   },
   {
    "side": "L",
-   "group": "25-WAY D",
+   "connector": "25-WAY D",
+   "group": "Discretes",
    "label": "19",
    "func": "SQUAT SWITCH IN",
    "dir": "in"
   },
   {
    "side": "L",
-   "group": "25-WAY D",
+   "connector": "25-WAY D",
+   "group": "Discretes",
    "label": "20",
    "func": "IDENT SWITCH IN",
    "dir": "in"
   },
   {
    "side": "L",
-   "group": "25-WAY D",
+   "connector": "25-WAY D",
+   "group": "Unused",
+   "label": "16",
+   "func": "RESERVED"
+  },
+  {
+   "side": "L",
+   "connector": "25-WAY D",
+   "group": "Unused",
    "label": "21",
    "func": "RESERVED"
   },
   {
    "side": "L",
-   "group": "25-WAY D",
+   "connector": "25-WAY D",
+   "group": "Unused",
    "label": "22",
    "func": "RESERVED"
   },
   {
    "side": "L",
-   "group": "25-WAY D",
+   "connector": "25-WAY D",
+   "group": "Unused",
    "label": "23",
    "func": "RESERVED"
   },
   {
    "side": "L",
-   "group": "25-WAY D",
+   "connector": "25-WAY D",
+   "group": "Unused",
    "label": "24",
    "func": "RESERVED"
   },
   {
    "side": "L",
-   "group": "25-WAY D",
+   "connector": "25-WAY D",
+   "group": "Unused",
    "label": "25",
    "func": "RESERVED"
-  },
-  {
-   "side": "R",
-   "group": "25-WAY D",
-   "label": "7",
-   "func": "TIS TRAFFIC OUT",
-   "dir": "out"
-  },
-  {
-   "side": "R",
-   "group": "25-WAY D",
-   "label": "11",
-   "func": "CONTROLLER POWER",
-   "dir": "out"
   }
  ]
 }

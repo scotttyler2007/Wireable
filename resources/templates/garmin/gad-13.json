@@ -1,6 +1,6 @@
 {
  "wireable": "template",
- "format": 1,
+ "format": 2,
  "id": "garmin-gad-13",
  "name": "GAD 13",
  "maker": "Garmin",
@@ -16,68 +16,88 @@
  ],
  "label": "GAD 13",
  "notes": "Source: Garmin G5 Electronic Flight Instrument Part 23 AML STC Installation Manual, 190-01112-10 Rev. 29 (December 2021), Appendix A Connector Information, A.4.1 J131.",
- "groups": [
+ "connectors": [
   {
    "name": "J131"
+  }
+ ],
+ "groups": [
+  {
+   "name": "Power"
+  },
+  {
+   "name": "CAN bus"
+  },
+  {
+   "name": "Temperature probe"
   }
  ],
  "pins": [
   {
    "side": "L",
-   "group": "J131",
-   "label": "1",
-   "func": "CAN-H"
-  },
-  {
-   "side": "L",
-   "group": "J131",
-   "label": "2",
-   "func": "CAN-L"
-  },
-  {
-   "side": "L",
-   "group": "J131",
-   "label": "3",
-   "func": "TEMP PROBE IN HI",
-   "dir": "in"
-  },
-  {
-   "side": "L",
-   "group": "J131",
-   "label": "4",
-   "func": "ACTIVE TEMP PROBE IN",
-   "dir": "in"
-  },
-  {
-   "side": "L",
-   "group": "J131",
-   "label": "6",
-   "func": "TEMP PROBE IN LO",
-   "dir": "in"
-  },
-  {
-   "side": "L",
-   "group": "J131",
+   "connector": "J131",
+   "group": "Power",
    "label": "7",
    "func": "AIRCRAFT POWER",
    "dir": "in"
   },
   {
    "side": "L",
-   "group": "J131",
+   "connector": "J131",
+   "group": "Power",
    "label": "9",
    "func": "GROUND"
   },
   {
+   "side": "L",
+   "connector": "J131",
+   "group": "CAN bus",
+   "label": "1",
+   "func": "CAN-H"
+  },
+  {
+   "side": "L",
+   "connector": "J131",
+   "group": "CAN bus",
+   "label": "2",
+   "func": "CAN-L"
+  },
+  {
+   "side": "L",
+   "connector": "J131",
+   "group": "Temperature probe",
+   "label": "3",
+   "func": "TEMP PROBE IN HI",
+   "dir": "in"
+  },
+  {
+   "side": "L",
+   "connector": "J131",
+   "group": "Temperature probe",
+   "label": "4",
+   "func": "ACTIVE TEMP PROBE IN",
+   "dir": "in"
+  },
+  {
+   "side": "L",
+   "connector": "J131",
+   "group": "Temperature probe",
+   "label": "6",
+   "func": "TEMP PROBE IN LO",
+   "dir": "in"
+  },
+  {
    "side": "R",
-   "group": "J131",
+   "connector": "J131",
+   "group": "Temperature probe",
    "label": "5",
    "func": "ACTIVE TEMP PROBE POWER OUT",
    "dir": "out"
   },
   {
    "side": "R",
-   "group": "J131",
+   "connector": "J131",
+   "group": "Temperature probe",
    "label": "8",
    "func": "TEMP PROBE POWER OUT",
    "dir": "out"

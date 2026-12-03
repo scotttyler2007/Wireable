@@ -4,6 +4,8 @@ Black-box templates for avionics LRUs common in general-aviation aircraft live i
 
 After adding or changing a template, run `node tools/index-templates.mjs` from the repo root.
 
+All templates are format 2: each pin has a connector and a functional group (power, lighting, main indicator, RS-232, ARINC 429...), and spare, reserved and no-connect pins sit in a hidden `Unused` group. The groups were assigned by rules on the function text (`tools/group-templates.py`), not read from the manuals' interconnect drawings. They're a starting layout: compare them with the manual's interconnect appendix when a template is next revised.
+
 ## Templates created
 
 Confidence: **full** means every pin of the included connectors was transcribed from the source. **Partial** means some connectors or pins were left out (see the template's notes).
