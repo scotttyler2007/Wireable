@@ -1,0 +1,1034 @@
+{
+ "wireable": "template",
+ "format": 1,
+ "id": "garmin-gns-430w",
+ "name": "GNS 430W",
+ "maker": "Garmin",
+ "model": "GNS 430W",
+ "partNumber": "",
+ "version": "1.0",
+ "keywords": [
+  "gps",
+  "nav",
+  "com",
+  "navigator",
+  "waas",
+  "gns",
+  "430w",
+  "430aw",
+  "vor",
+  "ils",
+  "glideslope"
+ ],
+ "label": "GNS 430W",
+ "notes": "Source: Garmin 400W Series Installation Manual, 190-00356-02 Rev. E (March 2008), Section 4.1.1 (P4001 Main), 4.1.2 (P4002 COM) and 4.1.3 (P4006 NAV).\n\nUnlike the 530W, P4001 pins 52/53 are RESERVED.\n\nI/O as in the manual.\n\nNot included: connector P5050/P4050 (I/O, TAWS) and the RF connectors.\n\nGarmin has since revised this manual. Check the current revision before use.",
+ "groups": [
+  {
+   "name": "P4001"
+  },
+  {
+   "name": "P4002"
+  },
+  {
+   "name": "P4006"
+  }
+ ],
+ "pins": [
+  {
+   "side": "L",
+   "group": "P4001",
+   "label": "1",
+   "func": "VLOC ANNUNCIATE",
+   "dir": "out"
+  },
+  {
+   "side": "L",
+   "group": "P4001",
+   "label": "2",
+   "func": "GPS ANNUNCIATE",
+   "dir": "out"
+  },
+  {
+   "side": "L",
+   "group": "P4001",
+   "label": "3",
+   "func": "WAYPOINT ANNUNCIATE",
+   "dir": "out"
+  },
+  {
+   "side": "L",
+   "group": "P4001",
+   "label": "4",
+   "func": "TERMINAL ANNUNCIATE",
+   "dir": "out"
+  },
+  {
+   "side": "L",
+   "group": "P4001",
+   "label": "5",
+   "func": "APPROACH ANNUNCIATE",
+   "dir": "out"
+  },
+  {
+   "side": "L",
+   "group": "P4001",
+   "label": "6",
+   "func": "MESSAGE ANNUNCIATE",
+   "dir": "out"
+  },
+  {
+   "side": "L",
+   "group": "P4001",
+   "label": "7",
+   "func": "OBS ANNUNCIATE",
+   "dir": "out"
+  },
+  {
+   "side": "L",
+   "group": "P4001",
+   "label": "8",
+   "func": "SPARE ANNUNCIATE"
+  },
+  {
+   "side": "L",
+   "group": "P4001",
+   "label": "9",
+   "func": "INTEGRITY ANNUNCIATE",
+   "dir": "out"
+  },
+  {
+   "side": "L",
+   "group": "P4001",
+   "label": "10",
+   "func": "ANNUNCIATE D",
+   "dir": "out"
+  },
+  {
+   "side": "L",
+   "group": "P4001",
+   "label": "11",
+   "func": "ANNUNCIATE E",
+   "dir": "out"
+  },
+  {
+   "side": "L",
+   "group": "P4001",
+   "label": "12",
+   "func": "ALTITUDE ALARM ANNUNCIATE",
+   "dir": "out"
+  },
+  {
+   "side": "L",
+   "group": "P4001",
+   "label": "13",
+   "func": "GPS SELECT",
+   "dir": "out"
+  },
+  {
+   "side": "L",
+   "group": "P4001",
+   "label": "14",
+   "func": "ILS/GPS APPROACH",
+   "dir": "out"
+  },
+  {
+   "side": "L",
+   "group": "P4001",
+   "label": "15",
+   "func": "AIRCRAFT POWER 2",
+   "dir": "in"
+  },
+  {
+   "side": "L",
+   "group": "P4001",
+   "label": "16",
+   "func": "TIME MARK OUT",
+   "dir": "out"
+  },
+  {
+   "side": "L",
+   "group": "P4001",
+   "label": "17",
+   "func": "MAIN LATERAL SUPERFLAG",
+   "dir": "out"
+  },
+  {
+   "side": "L",
+   "group": "P4001",
+   "label": "18",
+   "func": "MAIN VERTICAL SUPERFLAG",
+   "dir": "out"
+  },
+  {
+   "side": "L",
+   "group": "P4001",
+   "label": "19",
+   "func": "AIRCRAFT POWER 1",
+   "dir": "in"
+  },
+  {
+   "side": "L",
+   "group": "P4001",
+   "label": "20",
+   "func": "AIRCRAFT POWER 1",
+   "dir": "in"
+  },
+  {
+   "side": "L",
+   "group": "P4001",
+   "label": "21",
+   "func": "MAIN +LEFT",
+   "dir": "out"
+  },
+  {
+   "side": "L",
+   "group": "P4001",
+   "label": "22",
+   "func": "MAIN +RIGHT",
+   "dir": "out"
+  },
+  {
+   "side": "L",
+   "group": "P4001",
+   "label": "23",
+   "func": "MAIN LATERAL +FLAG",
+   "dir": "out"
+  },
+  {
+   "side": "L",
+   "group": "P4001",
+   "label": "24",
+   "func": "MAIN LATERAL -FLAG (GROUND)"
+  },
+  {
+   "side": "L",
+   "group": "P4001",
+   "label": "25",
+   "func": "MAIN +TO",
+   "dir": "out"
+  },
+  {
+   "side": "L",
+   "group": "P4001",
+   "label": "26",
+   "func": "MAIN +FROM",
+   "dir": "out"
+  },
+  {
+   "side": "L",
+   "group": "P4001",
+   "label": "27",
+   "func": "MAIN +UP",
+   "dir": "out"
+  },
+  {
+   "side": "L",
+   "group": "P4001",
+   "label": "28",
+   "func": "MAIN +DOWN",
+   "dir": "out"
+  },
+  {
+   "side": "L",
+   "group": "P4001",
+   "label": "29",
+   "func": "MAIN VERTICAL +FLAG",
+   "dir": "out"
+  },
+  {
+   "side": "L",
+   "group": "P4001",
+   "label": "30",
+   "func": "MAIN VERTICAL -FLAG (GROUND)"
+  },
+  {
+   "side": "L",
+   "group": "P4001",
+   "label": "31",
+   "func": "MAIN OBS ROTOR C",
+   "dir": "out"
+  },
+  {
+   "side": "L",
+   "group": "P4001",
+   "label": "32",
+   "func": "MAIN OBS ROTOR H (GROUND)"
+  },
+  {
+   "side": "L",
+   "group": "P4001",
+   "label": "33",
+   "func": "MAIN OBS STATOR D",
+   "dir": "in"
+  },
+  {
+   "side": "L",
+   "group": "P4001",
+   "label": "34",
+   "func": "MAIN OBS STATOR E (2.5V COMMON OBS)",
+   "dir": "out"
+  },
+  {
+   "side": "L",
+   "group": "P4001",
+   "label": "35",
+   "func": "MAIN OBS STATOR F",
+   "dir": "in"
+  },
+  {
+   "side": "L",
+   "group": "P4001",
+   "label": "36",
+   "func": "MAIN OBS STATOR G (2.5V COMMON OBS)",
+   "dir": "out"
+  },
+  {
+   "side": "L",
+   "group": "P4001",
+   "label": "37",
+   "func": "AUDIO 1 HI",
+   "dir": "out"
+  },
+  {
+   "side": "L",
+   "group": "P4001",
+   "label": "38",
+   "func": "AUDIO 1 LO (GROUND)"
+  },
+  {
+   "side": "L",
+   "group": "P4001",
+   "label": "39",
+   "func": "LIGHTING BUS HI",
+   "dir": "in"
+  },
+  {
+   "side": "L",
+   "group": "P4001",
+   "label": "40",
+   "func": "LIGHTING BUS LO",
+   "dir": "in"
+  },
+  {
+   "side": "L",
+   "group": "P4001",
+   "label": "41",
+   "func": "GPS RS-232 OUT 3",
+   "dir": "out"
+  },
+  {
+   "side": "L",
+   "group": "P4001",
+   "label": "42",
+   "func": "GPS RS-232 IN 3",
+   "dir": "in"
+  },
+  {
+   "side": "L",
+   "group": "P4001",
+   "label": "43",
+   "func": "MAIN OBI CLOCK",
+   "dir": "out"
+  },
+  {
+   "side": "L",
+   "group": "P4001",
+   "label": "44",
+   "func": "MAIN OBI DATA",
+   "dir": "out"
+  },
+  {
+   "side": "L",
+   "group": "P4001",
+   "label": "45",
+   "func": "MAIN OBI SYNC"
+  },
+  {
+   "side": "L",
+   "group": "P4001",
+   "label": "46",
+   "func": "GPS ARINC 429 OUT A",
+   "dir": "out"
+  },
+  {
+   "side": "L",
+   "group": "P4001",
+   "label": "47",
+   "func": "GPS ARINC 429 OUT B",
+   "dir": "out"
+  },
+  {
+   "side": "L",
+   "group": "P4001",
+   "label": "48",
+   "func": "GPS ARINC 429 IN 1 A",
+   "dir": "in"
+  },
+  {
+   "side": "L",
+   "group": "P4001",
+   "label": "49",
+   "func": "GPS ARINC 429 IN 1 B",
+   "dir": "in"
+  },
+  {
+   "side": "L",
+   "group": "P4001",
+   "label": "50",
+   "func": "GPS ARINC 429 IN 2 A",
+   "dir": "in"
+  },
+  {
+   "side": "L",
+   "group": "P4001",
+   "label": "51",
+   "func": "GPS ARINC 429 IN 2 B",
+   "dir": "in"
+  },
+  {
+   "side": "L",
+   "group": "P4001",
+   "label": "52",
+   "func": "RESERVED"
+  },
+  {
+   "side": "L",
+   "group": "P4001",
+   "label": "53",
+   "func": "RESERVED"
+  },
+  {
+   "side": "L",
+   "group": "P4001",
+   "label": "54",
+   "func": "GPS RS-232 OUT 4",
+   "dir": "out"
+  },
+  {
+   "side": "L",
+   "group": "P4001",
+   "label": "55",
+   "func": "GPS RS-232 IN 4",
+   "dir": "in"
+  },
+  {
+   "side": "L",
+   "group": "P4001",
+   "label": "56",
+   "func": "GPS RS-232 OUT 1",
+   "dir": "out"
+  },
+  {
+   "side": "L",
+   "group": "P4001",
+   "label": "57",
+   "func": "GPS RS-232 IN 1",
+   "dir": "in"
+  },
+  {
+   "side": "L",
+   "group": "P4001",
+   "label": "58",
+   "func": "GPS RS-232 OUT 2",
+   "dir": "out"
+  },
+  {
+   "side": "L",
+   "group": "P4001",
+   "label": "59",
+   "func": "GPS RS-232 IN 2",
+   "dir": "in"
+  },
+  {
+   "side": "L",
+   "group": "P4001",
+   "label": "60",
+   "func": "ALTITUDE COMMON (GROUND)"
+  },
+  {
+   "side": "L",
+   "group": "P4001",
+   "label": "61",
+   "func": "ALTITUDE C4",
+   "dir": "in"
+  },
+  {
+   "side": "L",
+   "group": "P4001",
+   "label": "62",
+   "func": "ALTITUDE C2",
+   "dir": "in"
+  },
+  {
+   "side": "L",
+   "group": "P4001",
+   "label": "63",
+   "func": "ALTITUDE C1",
+   "dir": "in"
+  },
+  {
+   "side": "L",
+   "group": "P4001",
+   "label": "64",
+   "func": "ALTITUDE B4",
+   "dir": "in"
+  },
+  {
+   "side": "L",
+   "group": "P4001",
+   "label": "65",
+   "func": "ALTITUDE B2",
+   "dir": "in"
+  },
+  {
+   "side": "L",
+   "group": "P4001",
+   "label": "66",
+   "func": "ALTITUDE B1",
+   "dir": "in"
+  },
+  {
+   "side": "L",
+   "group": "P4001",
+   "label": "67",
+   "func": "ALTITUDE A4",
+   "dir": "in"
+  },
+  {
+   "side": "L",
+   "group": "P4001",
+   "label": "68",
+   "func": "ALTITUDE A2",
+   "dir": "in"
+  },
+  {
+   "side": "L",
+   "group": "P4001",
+   "label": "69",
+   "func": "ALTITUDE A1",
+   "dir": "in"
+  },
+  {
+   "side": "L",
+   "group": "P4001",
+   "label": "70",
+   "func": "ALTITUDE D4",
+   "dir": "in"
+  },
+  {
+   "side": "L",
+   "group": "P4001",
+   "label": "71",
+   "func": "OBS MODE SELECT",
+   "dir": "in"
+  },
+  {
+   "side": "L",
+   "group": "P4001",
+   "label": "72",
+   "func": "AIRCRAFT POWER 2",
+   "dir": "in"
+  },
+  {
+   "side": "L",
+   "group": "P4001",
+   "label": "73",
+   "func": "CDI SOURCE SELECT",
+   "dir": "in"
+  },
+  {
+   "side": "L",
+   "group": "P4001",
+   "label": "74",
+   "func": "COM REMOTE RECALL [1]",
+   "dir": "in"
+  },
+  {
+   "side": "L",
+   "group": "P4001",
+   "label": "75",
+   "func": "DEMO MODE SELECT",
+   "dir": "in"
+  },
+  {
+   "side": "L",
+   "group": "P4001",
+   "label": "76",
+   "func": "RESERVED"
+  },
+  {
+   "side": "L",
+   "group": "P4001",
+   "label": "77",
+   "func": "AIRCRAFT GROUND"
+  },
+  {
+   "side": "L",
+   "group": "P4001",
+   "label": "78",
+   "func": "AIRCRAFT GROUND"
+  },
+  {
+   "side": "R",
+   "group": "P4002",
+   "label": "1",
+   "func": "RESERVED"
+  },
+  {
+   "side": "R",
+   "group": "P4002",
+   "label": "2",
+   "func": "RESERVED"
+  },
+  {
+   "side": "R",
+   "group": "P4002",
+   "label": "3",
+   "func": "RESERVED"
+  },
+  {
+   "side": "R",
+   "group": "P4002",
+   "label": "4",
+   "func": "COM MIC KEY",
+   "dir": "in"
+  },
+  {
+   "side": "R",
+   "group": "P4002",
+   "label": "5",
+   "func": "INTERCOM MIC HI",
+   "dir": "in"
+  },
+  {
+   "side": "R",
+   "group": "P4002",
+   "label": "6",
+   "func": "COM MIC AUDIO HI",
+   "dir": "in"
+  },
+  {
+   "side": "R",
+   "group": "P4002",
+   "label": "7",
+   "func": "500 COM AUDIO HI",
+   "dir": "out"
+  },
+  {
+   "side": "R",
+   "group": "P4002",
+   "label": "8",
+   "func": "RESERVED"
+  },
+  {
+   "side": "R",
+   "group": "P4002",
+   "label": "9",
+   "func": "RESERVED"
+  },
+  {
+   "side": "R",
+   "group": "P4002",
+   "label": "10",
+   "func": "RESERVED"
+  },
+  {
+   "side": "R",
+   "group": "P4002",
+   "label": "11",
+   "func": "AIRCRAFT POWER",
+   "dir": "in"
+  },
+  {
+   "side": "R",
+   "group": "P4002",
+   "label": "12",
+   "func": "AIRCRAFT POWER",
+   "dir": "in"
+  },
+  {
+   "side": "R",
+   "group": "P4002",
+   "label": "13",
+   "func": "RESERVED"
+  },
+  {
+   "side": "R",
+   "group": "P4002",
+   "label": "14",
+   "func": "TRANSMIT INTERLOCK",
+   "dir": "in"
+  },
+  {
+   "side": "R",
+   "group": "P4002",
+   "label": "15",
+   "func": "COM REMOTE TRANSFER",
+   "dir": "in"
+  },
+  {
+   "side": "R",
+   "group": "P4002",
+   "label": "16",
+   "func": "SPARE"
+  },
+  {
+   "side": "R",
+   "group": "P4002",
+   "label": "17",
+   "func": "INTERCOM MIC LO",
+   "dir": "in"
+  },
+  {
+   "side": "R",
+   "group": "P4002",
+   "label": "18",
+   "func": "COM MIC AUDIO LO",
+   "dir": "in"
+  },
+  {
+   "side": "R",
+   "group": "P4002",
+   "label": "19",
+   "func": "500 COM AUDIO LO",
+   "dir": "out"
+  },
+  {
+   "side": "R",
+   "group": "P4002",
+   "label": "20",
+   "func": "RESERVED"
+  },
+  {
+   "side": "R",
+   "group": "P4002",
+   "label": "21",
+   "func": "AIRCRAFT GROUND"
+  },
+  {
+   "side": "R",
+   "group": "P4002",
+   "label": "22",
+   "func": "AIRCRAFT GROUND"
+  },
+  {
+   "side": "R",
+   "group": "P4002",
+   "label": "23",
+   "func": "RESERVED"
+  },
+  {
+   "side": "R",
+   "group": "P4002",
+   "label": "24",
+   "func": "RESERVED"
+  },
+  {
+   "side": "R",
+   "group": "P4002",
+   "label": "25",
+   "func": "RESERVED"
+  },
+  {
+   "side": "R",
+   "group": "P4006",
+   "label": "1",
+   "func": "VOR/LOC +TO",
+   "dir": "out"
+  },
+  {
+   "side": "R",
+   "group": "P4006",
+   "label": "2",
+   "func": "VOR/LOC +FROM (VOR/LOC COMMON)",
+   "dir": "out"
+  },
+  {
+   "side": "R",
+   "group": "P4006",
+   "label": "3",
+   "func": "VOR/LOC +FLAG",
+   "dir": "out"
+  },
+  {
+   "side": "R",
+   "group": "P4006",
+   "label": "4",
+   "func": "VOR/LOC -FLAG (VOR/LOC COMMON)",
+   "dir": "out"
+  },
+  {
+   "side": "R",
+   "group": "P4006",
+   "label": "5",
+   "func": "VOR/LOC +LEFT",
+   "dir": "out"
+  },
+  {
+   "side": "R",
+   "group": "P4006",
+   "label": "6",
+   "func": "VOR/LOC +RIGHT (VOR/LOC COMMON)",
+   "dir": "out"
+  },
+  {
+   "side": "R",
+   "group": "P4006",
+   "label": "7",
+   "func": "RESERVED"
+  },
+  {
+   "side": "R",
+   "group": "P4006",
+   "label": "8",
+   "func": "VOR/LOC COMPOSITE OUT",
+   "dir": "out"
+  },
+  {
+   "side": "R",
+   "group": "P4006",
+   "label": "9",
+   "func": "VOR OBS ROTOR C",
+   "dir": "out"
+  },
+  {
+   "side": "R",
+   "group": "P4006",
+   "label": "10",
+   "func": "VOR OBS ROTOR H (GROUND)"
+  },
+  {
+   "side": "R",
+   "group": "P4006",
+   "label": "11",
+   "func": "VOR OBS STATOR E/G (VOR/LOC COMMON)",
+   "dir": "in"
+  },
+  {
+   "side": "R",
+   "group": "P4006",
+   "label": "12",
+   "func": "VOR OBS STATOR F",
+   "dir": "in"
+  },
+  {
+   "side": "R",
+   "group": "P4006",
+   "label": "13",
+   "func": "VOR OBS STATOR D",
+   "dir": "in"
+  },
+  {
+   "side": "R",
+   "group": "P4006",
+   "label": "14",
+   "func": "PARALLEL DME - 8MHZ",
+   "dir": "out"
+  },
+  {
+   "side": "R",
+   "group": "P4006",
+   "label": "15",
+   "func": "VOR/LOC SUPERFLAG",
+   "dir": "out"
+  },
+  {
+   "side": "R",
+   "group": "P4006",
+   "label": "16",
+   "func": "500 VOR/ILS AUDIO HI",
+   "dir": "out"
+  },
+  {
+   "side": "R",
+   "group": "P4006",
+   "label": "17",
+   "func": "500 VOR/ILS AUDIO LO",
+   "dir": "out"
+  },
+  {
+   "side": "R",
+   "group": "P4006",
+   "label": "18",
+   "func": "SERIAL DME CLOCK",
+   "dir": "out"
+  },
+  {
+   "side": "R",
+   "group": "P4006",
+   "label": "19",
+   "func": "SERIAL DME DATA",
+   "dir": "out"
+  },
+  {
+   "side": "R",
+   "group": "P4006",
+   "label": "20",
+   "func": "SER DME - CHAN REQ/PAR DME - 4MHZ"
+  },
+  {
+   "side": "R",
+   "group": "P4006",
+   "label": "21",
+   "func": "SER DME - RNAV MODE/PAR DME - 2MHZ"
+  },
+  {
+   "side": "R",
+   "group": "P4006",
+   "label": "22",
+   "func": "DME COMMON",
+   "dir": "in"
+  },
+  {
+   "side": "R",
+   "group": "P4006",
+   "label": "23",
+   "func": "VOR/ILS ARINC 429 OUT B",
+   "dir": "out"
+  },
+  {
+   "side": "R",
+   "group": "P4006",
+   "label": "24",
+   "func": "VOR/ILS ARINC 429 OUT A",
+   "dir": "out"
+  },
+  {
+   "side": "R",
+   "group": "P4006",
+   "label": "25",
+   "func": "VOR OBI CLOCK",
+   "dir": "out"
+  },
+  {
+   "side": "R",
+   "group": "P4006",
+   "label": "26",
+   "func": "VOR OBI SYNC"
+  },
+  {
+   "side": "R",
+   "group": "P4006",
+   "label": "27",
+   "func": "VOR OBI DATA",
+   "dir": "out"
+  },
+  {
+   "side": "R",
+   "group": "P4006",
+   "label": "28",
+   "func": "VLOC REMOTE TRANSFER",
+   "dir": "in"
+  },
+  {
+   "side": "R",
+   "group": "P4006",
+   "label": "29",
+   "func": "ILS ENERGIZE",
+   "dir": "out"
+  },
+  {
+   "side": "R",
+   "group": "P4006",
+   "label": "30",
+   "func": "GLIDESLOPE +FLAG",
+   "dir": "out"
+  },
+  {
+   "side": "R",
+   "group": "P4006",
+   "label": "31",
+   "func": "GLIDESLOPE +DOWN/-FLAG (GLIDESLOPE COMMON)",
+   "dir": "out"
+  },
+  {
+   "side": "R",
+   "group": "P4006",
+   "label": "32",
+   "func": "GLIDESLOPE +UP",
+   "dir": "out"
+  },
+  {
+   "side": "R",
+   "group": "P4006",
+   "label": "33",
+   "func": "PARALLEL DME - 1MHZ",
+   "dir": "out"
+  },
+  {
+   "side": "R",
+   "group": "P4006",
+   "label": "34",
+   "func": "RESERVED"
+  },
+  {
+   "side": "R",
+   "group": "P4006",
+   "label": "35",
+   "func": "VOR/ILS ARINC 429 IN B",
+   "dir": "in"
+  },
+  {
+   "side": "R",
+   "group": "P4006",
+   "label": "36",
+   "func": "VOR/ILS ARINC 429 IN A",
+   "dir": "in"
+  },
+  {
+   "side": "R",
+   "group": "P4006",
+   "label": "37",
+   "func": "PARALLEL DME - 800KHZ",
+   "dir": "out"
+  },
+  {
+   "side": "R",
+   "group": "P4006",
+   "label": "38",
+   "func": "GLIDESLOPE SUPERFLAG",
+   "dir": "out"
+  },
+  {
+   "side": "R",
+   "group": "P4006",
+   "label": "39",
+   "func": "PARALLEL DME - 400KHZ",
+   "dir": "out"
+  },
+  {
+   "side": "R",
+   "group": "P4006",
+   "label": "40",
+   "func": "PARALLEL DME - 200KHZ",
+   "dir": "out"
+  },
+  {
+   "side": "R",
+   "group": "P4006",
+   "label": "41",
+   "func": "AIRCRAFT GROUND"
+  },
+  {
+   "side": "R",
+   "group": "P4006",
+   "label": "42",
+   "func": "PARALLEL DME - 100KHZ",
+   "dir": "out"
+  },
+  {
+   "side": "R",
+   "group": "P4006",
+   "label": "43",
+   "func": "PARALLEL DME - 50KHZ",
+   "dir": "out"
+  },
+  {
+   "side": "R",
+   "group": "P4006",
+   "label": "44",
+   "func": "AIRCRAFT POWER",
+   "dir": "in"
+  }
+ ]
+}

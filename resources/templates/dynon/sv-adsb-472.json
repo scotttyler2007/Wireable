@@ -1,0 +1,88 @@
+{
+ "wireable": "template",
+ "format": 1,
+ "id": "dynon-sv-adsb-472",
+ "name": "SV-ADSB-472",
+ "maker": "Dynon",
+ "model": "SV-ADSB-472",
+ "partNumber": "",
+ "version": "1.0",
+ "keywords": [
+  "ads-b",
+  "adsb",
+  "uat",
+  "traffic",
+  "weather",
+  "receiver",
+  "skyview",
+  "hdx",
+  "dynon",
+  "certified"
+ ],
+ "label": "SV-ADSB-472",
+ "notes": "Source: Dynon SkyView HDX System Installation Manual (STC SA02594SE), document 103261-000 Rev P (9/5/2023), Section 31.6.7 Table 77 SV-ADSB-472 D9F pinout (SV-HARNESS-ADSB).\n\nThis D9 is NOT a SkyView Network connector.\n\n- Serial RX is data input from SkyView.\n- Serial TX is data output to SkyView.",
+ "groups": [
+  {
+   "name": "D9"
+  }
+ ],
+ "pins": [
+  {
+   "side": "L",
+   "group": "D9",
+   "label": "1",
+   "func": "10-30V DC",
+   "dir": "in"
+  },
+  {
+   "side": "L",
+   "group": "D9",
+   "label": "2",
+   "func": "SV-ADSB-472 SERIAL RX",
+   "dir": "in"
+  },
+  {
+   "side": "L",
+   "group": "D9",
+   "label": "4",
+   "func": "GROUND"
+  },
+  {
+   "side": "L",
+   "group": "D9",
+   "label": "5",
+   "func": "NO CONNECT"
+  },
+  {
+   "side": "L",
+   "group": "D9",
+   "label": "6",
+   "func": "NO CONNECT"
+  },
+  {
+   "side": "L",
+   "group": "D9",
+   "label": "7",
+   "func": "NO CONNECT"
+  },
+  {
+   "side": "L",
+   "group": "D9",
+   "label": "8",
+   "func": "NO CONNECT"
+  },
+  {
+   "side": "L",
+   "group": "D9",
+   "label": "9",
+   "func": "NO CONNECT"
+  },
+  {
+   "side": "R",
+   "group": "D9",
+   "label": "3",
+   "func": "SV-ADSB-472 SERIAL TX",
+   "dir": "out"
+  }
+ ]
+}

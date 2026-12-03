@@ -22,7 +22,12 @@ for (const f of files.sort()) {
   try {
     const t = JSON.parse(readFileSync(f, 'utf8'));
     if (t.wireable !== 'template' || !t.name || !Array.isArray(t.pins)) throw new Error('not a Wireable template');
-    for (const [i, p] of t.pins.entries()) if (p.side !== 'L' && p.side !== 'R') throw new Error(`pin ${i + 1} needs side L or R`);
+    for (const [i, p] of t.pins.entries()) {
+      if (p.side !== 'L' && p.side !== 'R') throw new Error(`pin ${i + 1} needs side L or R`);
+      // the app ignores these when wrong; here they're reported, so a typo doesn't go unnoticed
+      if (p.dir != null && p.dir !== 'in' && p.dir !== 'out') throw new Error(`pin ${i + 1}: dir must be "in" or "out"`);
+      if (p.color != null && typeof p.color !== 'string') throw new Error(`pin ${i + 1}: color must be text, e.g. "WHT/BLU"`);
+    }
     templates.push({
       id: slug(t.id) || slug(`${t.maker || ''} ${t.name}`),
       name: t.name, maker: t.maker || '', model: t.model || '', partNumber: t.partNumber || '',

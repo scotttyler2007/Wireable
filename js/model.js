@@ -1,6 +1,6 @@
 // Document model, geometry, history and persistence.
 
-const DOC_VERSION = 2;
+const DOC_VERSION = 3;
 function newDoc() {
   return { app: 'wireable', version: DOC_VERSION, comps: [], wires: [], cables: [], nextId: 1 };
 }
@@ -104,11 +104,13 @@ function touch() {
 
 // ---------- symbols & transforms ----------
 function symbolFor(comp) {
+  // a part's values that change its drawing (a lamp's light color) are part of the cache key
+  const key = `${comp.seq}|${comp.light || ''}`;
   let s = symCache.get(comp);
-  if (s && s._seq === comp.seq) return s;
+  if (s && s._seq === key) return s;
   const r = resolveSeq(comp.seq);
-  s = r.kind === 'box' ? buildBox(comp) : buildSymbol(r.kind, r.params);
-  s._seq = comp.seq;
+  s = r.kind === 'box' ? buildBox(comp) : buildSymbol(r.kind, comp.light ? { ...r.params, light: comp.light } : r.params);
+  s._seq = key;
   s.pinMap = new Map(s.pins.map((p) => [p.id, p]));
   symCache.set(comp, s);
   return s;
@@ -186,24 +188,26 @@ function stepGauge(g, dir, from = '22') {
   for (let i = list.length - 1; i >= 0; i--) if (list[i] > n) return GAUGES[i];
   return g;
 }
-// The drawn width class: small (22 and thinner), medium (20 to 12, and no gauge set), large (10 and thicker).
+// The drawn width class: XS (24 and thinner), S (22 to 18, and no gauge set), M (16 to 12),
+// L (10 and thicker).
 function gaugeClass(g) {
-  if (!g) return 'medium';
+  if (!g) return 'S';
   const n = gaugeNum(g);
-  return n > 20 ? 'small' : n > 10 ? 'medium' : 'large';
+  return n > 22 ? 'XS' : n > 16 ? 'S' : n > 10 ? 'M' : 'L';
 }
 // Line widths (world px) for each class: a plain wire, a colored wire's dark casing and its color.
 const WIRE_W = {
-  small: { plain: 1.4, casing: 3.2, fill: 1.8 },
-  medium: { plain: 2, casing: 4.4, fill: 2.6 },
-  large: { plain: 3, casing: 6.4, fill: 4.4 },
+  XS: { plain: 1.4, casing: 3.2, fill: 1.8 },
+  S: { plain: 2, casing: 4.4, fill: 2.6 },
+  M: { plain: 2.5, casing: 5.4, fill: 3.5 },
+  L: { plain: 3, casing: 6.4, fill: 4.4 },
 };
 // A wire's gauge: its own, else its cable's (a conductor follows its cable unless it sets one).
 const wireGauge = (w) => w.gauge || (w.cable != null ? getCable(w.cable)?.gauge : null) || null;
 const wireWidths = (w) => WIRE_W[gaugeClass(wireGauge(w))];
 // A cable's band is twice the width of a colored wire of its gauge class.
 const cableWidth = (cb) => (2 * WIRE_W[gaugeClass(cb.gauge)].casing) / G;
-const CABLE_W_MED = (2 * WIRE_W.medium.casing) / G;
+const CABLE_W_S = (2 * WIRE_W.S.casing) / G; // the band an ungauged cable draws at
 
 // ---------- label variables ----------
 // A label may hold {name} variables, filled in from the thing it labels. Each belongs to a field
@@ -242,11 +246,25 @@ function autoLabel(kind, obj) {
 }
 
 // ---------- part parameters ----------
-// Values a part carries besides its label, by kind. Each shows in the inspector as a number field
-// with up/down arrows that step through `steps` (any value can be typed). Start: circuit protection.
+// Values a part carries besides its label, by kind. A number shows in the inspector as a field with
+// up/down arrows that step through `steps` (any value can be typed); a `type: 'select'` one as a
+// dropdown of its `options` (plus a blank first choice).
 const RATING_STEPS = [0.5, 1, 2, 3, 4, 5, 7.5, 10, 15, 20, 25, 30, 35, 40, 50, 60, 70, 80, 100, 125, 150, 175, 200, 225, 250, 300, 350, 400];
 const RATING = { key: 'rating', title: 'Rating', unit: 'A', steps: RATING_STEPS, from: 5 };
-const PART_PARAMS = { fuse: [RATING], breaker: [RATING], fuselink: [RATING], limiter: [RATING] };
+// A lamp's light (lens) color: a dropdown, blank by default. When set, its letter is drawn in the
+// lamp's circle.
+const LIGHT_COLORS = [
+  { v: 'red', name: 'Red', letter: 'R' },
+  { v: 'amber', name: 'Amber', letter: 'A' },
+  { v: 'yellow', name: 'Yellow', letter: 'Y' },
+  { v: 'green', name: 'Green', letter: 'G' },
+  { v: 'blue', name: 'Blue', letter: 'B' },
+  { v: 'white', name: 'White', letter: 'W' },
+  { v: 'clear', name: 'Clear', letter: 'C' },
+];
+const lightLetter = (v) => LIGHT_COLORS.find((o) => o.v === v)?.letter || '';
+const LIGHT = { key: 'light', title: 'Light color', type: 'select', options: LIGHT_COLORS };
+const PART_PARAMS = { fuse: [RATING], breaker: [RATING], fuselink: [RATING], limiter: [RATING], lamp: [LIGHT], pttlamp: [LIGHT] };
 const partParams = (c) => PART_PARAMS[kindOf(c)] || [];
 function stepNumber(v, dir, steps, from) {
   if (!(v > 0)) return from;
@@ -414,9 +432,30 @@ function addCable(starts, ends, pts, extra = {}) {
   const cb = newCable(pts, extra);
   starts.forEach((a, i) => {
     const [color, tracer] = CABLE_COLORS[i % CABLE_COLORS.length];
-    addWire(a, ends[i], [], { cable: cb.id, ci: i, color, tracer });
+    const pin = pinWireStyle(a) || pinWireStyle(ends[i]);
+    addWire(a, ends[i], [], { cable: cb.id, ci: i, color, tracer, ...pin });
   });
   return cb;
+}
+
+// A box pin's harness wire color (pin.color, e.g. "WHT/BLU" or "white/blue") as a wire style
+// { color, tracer } in the app's codes, or null if the pin has none or its base color isn't one the
+// app knows. A tracer it doesn't know is left off.
+const COLOR_NAMES = { BLACK: 'BLK', BROWN: 'BRN', ORANGE: 'ORN', YELLOW: 'YEL', GREEN: 'GRN', BLUE: 'BLU', VIOLET: 'VIO', PURPLE: 'VIO', GRAY: 'GRY', GREY: 'GRY', WHITE: 'WHT', PINK: 'PNK' };
+function colorCode(s) {
+  const k = String(s || '').trim().toUpperCase().replace(/\s+/g, ' ');
+  if (WIRE_COLORS.some((c) => c[0] === k)) return k;
+  return COLOR_NAMES[k] || WIRE_COLORS.find((c) => c[1].toUpperCase() === k)?.[0] || null;
+}
+function parseWireColor(s) {
+  const [base, tracer] = String(s || '').split(/[/\\-]/);
+  const color = colorCode(base);
+  return color ? { color, tracer: colorCode(tracer) } : null;
+}
+function pinWireStyle(ref) {
+  const c = ref && getComp(ref.c);
+  const pin = c?.pins?.find((p) => p.id === ref.p);
+  return pin?.color ? parseWireColor(pin.color) : null;
 }
 
 // Shield a plain wire: it becomes a one-conductor cable whose route is the wire's bends,
@@ -489,26 +528,24 @@ function contentBounds() {
 // ---------- black boxes ----------
 // A box's pins are kept in an order on each side (pin.row = position in that side's list, 0..n-1).
 // Pins can belong to a group (a connector): c.groups = [{ id, name, hideUnused }], pin.group = id.
-// A group's pins are always consecutive and on one side. The drawn layout (boxLayout) adds a
-// header row above each group and a blank row between a group and whatever comes next.
+// On each side a group's pins are consecutive. A group can have pins on both sides (a connector
+// split across the box): each side then has its own block of it, drawn with its own outline and
+// name. The drawn layout (boxLayout) adds a header row above each block and a blank row between a
+// block and whatever comes next.
 const sidePins = (c, side) => c.pins.filter((p) => p.side === side).sort((a, b) => a.row - b.row);
 const boxGroup = (c, id) => (c.groups || []).find((g) => g.id === id);
 
-// Tidy a box: drop empty or unknown groups, keep each group on one side with its pins together,
-// and renumber rows.
+// Tidy a box: drop empty or unknown groups, keep each group's pins together on each side, and
+// renumber rows.
 function packBox(c) {
   c.groups = Array.isArray(c.groups) ? c.groups : [];
   const known = new Set(c.groups.map((g) => g.id));
   for (const p of c.pins) if (p.group && !known.has(p.group)) delete p.group;
-  // a group lives on the side of its first pin
-  const home = new Map();
-  for (const side of ['L', 'R']) for (const p of sidePins(c, side)) if (p.group && !home.has(p.group)) home.set(p.group, side);
-  for (const p of c.pins) if (p.group) p.side = home.get(p.group);
   for (const side of ['L', 'R']) {
-    const order = [], placed = new Set();
-    for (const p of sidePins(c, side)) {
+    const order = [], placed = new Set(), pins = sidePins(c, side);
+    for (const p of pins) {
       if (placed.has(p)) continue;
-      const block = p.group ? sidePins(c, side).filter((q) => q.group === p.group) : [p];
+      const block = p.group ? pins.filter((q) => q.group === p.group) : [p];
       for (const q of block) { order.push(q); placed.add(q); }
     }
     order.forEach((p, i) => { p.row = i; });
@@ -525,7 +562,8 @@ function boxWiredPins(c) {
 }
 // Where everything goes on the drawn box. Returns:
 //   rows: pin id -> display row (pins hidden by "hide unused" are absent)
-//   heads: [{ group, side, row, last }] - header row and the group's last row (= row if no visible pins)
+//   heads: [{ group, side, row, last }] - each block's header row and its last row (= row if no
+//          visible pins); a group split across the box has one head on each side
 //   end: { L, R } - first free row after each side's last block (where the side's + goes)
 //   used: { L, R } - rows the side's pins and headers take up (sizes the box)
 //   lastIsGroup: { L, R }, hidden: group id -> number of hidden pins
@@ -568,42 +606,137 @@ function insertPins(c, list, at, block, side) {
 function blockRow(list, lay, i) {
   const p = list[i];
   if (p.group && list.findIndex((q) => q.group === p.group) !== i) return null;
-  return p.group ? lay.heads.find((h) => h.group === p.group)?.row : lay.rows.get(p.id);
+  return p.group ? lay.heads.find((h) => h.group === p.group && h.side === p.side)?.row : lay.rows.get(p.id);
 }
 // The pin layout, for telling whether a drop changed anything.
 const pinOrder = (c) => JSON.stringify(c.pins.map((p) => [p.side, p.row, p.group || '']));
 
-// Move a pin to display row `y` (grid units, may be fractional) on `side`: into the group whose
-// outline that row falls in, or ungrouped otherwise. Returns true if anything changed.
-function dropPin(c, pinId, side, y) {
-  const pin = c.pins.find((p) => p.id === pinId);
+// Move a pin to where the pointer is: display row `y` (grid units, may be fractional) on `side`.
+// Every nearby place it could go is tried (each gap between pins, in or out of the connectors on
+// either side of the gap) and the one that draws the pin nearest the pointer wins, so the pin
+// follows the pointer into a connector, out of it, above it or below it.
+// `origin` (from the drag's start: { side, at, group, groups }) lets a pin go back into the
+// connector it came from even if moving it out emptied that connector. Returns true if anything
+// changed.
+function dropPin(c, pinId, side, y, origin = null) { return dropPins(c, [pinId], pinId, side, y, origin); }
+
+// Pins moved together (the picked pins), in their order: left side first, then top to bottom.
+const pinBlock = (c, ids) => c.pins.filter((p) => ids.includes(p.id)).sort((a, b) => (a.side === b.side ? a.row - b.row : a.side === 'L' ? -1 : 1));
+// The block's shared connector, or null if its pins aren't all in the same one.
+const blockGroup = (block) => (block.every((p) => p.group && p.group === block[0].group) ? block[0].group : null);
+// Where a drag of these pins starts, for dropPins' `origin`.
+function blockOrigin(c, ids) {
+  const block = pinBlock(c, ids);
+  if (!block.length) return null;
+  const side = block[0].side;
+  return { side, at: sidePins(c, side).filter((p) => !block.includes(p)).findIndex((p) => p.row > block[0].row), group: blockGroup(block), groups: [...(c.groups || [])] };
+}
+// Put the block (one connector, or none) into its side's list at `at`, then tidy the box.
+function placeBlock(c, block, side, at, group, groups = c.groups) {
+  const list = sidePins(c, side).filter((p) => !block.includes(p));
+  c.groups = [...(groups || [])];
+  for (const p of block) { if (group) p.group = group; else delete p.group; }
+  insertPins(c, list, at < 0 ? list.length : at, block, side);
+}
+
+// Move pins `ids` (kept together, in order, in one connector or none) so that pin `grab` is drawn
+// where the pointer is: display row `y` on `side`. Same rules as for one pin.
+function dropPins(c, ids, grab, side, y, origin = null) {
+  const block = pinBlock(c, ids), pin = block.find((p) => p.id === grab);
   if (!pin) return false;
   const before = pinOrder(c);
-  const rest = { ...c, pins: c.pins.filter((p) => p !== pin) };
-  const lay = boxLayout(rest);
-  const head = lay.heads.find((h) => h.side === side && y > h.row + 0.5 && y <= h.last + 1);
-  const list = sidePins(rest, side);
-  let at = list.length;
-  if (head) {
-    const members = list.filter((p) => p.group === head.group);
-    const next = members.find((p) => lay.rows.has(p.id) && lay.rows.get(p.id) >= y);
-    at = next ? list.indexOf(next) : list.indexOf(members[members.length - 1]) + 1;
-  } else {
-    // before the first block (an ungrouped pin, or a whole group from its header) below the pointer
-    const i = list.findIndex((_, i) => { const ref = blockRow(list, lay, i); return ref != null && ref >= y; });
-    if (i >= 0) at = i;
+  const groups = origin?.groups || c.groups || [];
+  const list = sidePins(c, side).filter((p) => !block.includes(p));
+  const here = boxLayout({ ...c, groups, pins: c.pins.filter((p) => !block.includes(p)) }).rows;
+  const near = (p) => p && here.has(p.id) && Math.abs(here.get(p.id) - y) <= 4 + block.length;
+  // the layout if the block went in at index `at` of `list`, in `group`: the grabbed pin's row in it
+  const rowIf = (at, group) => {
+    const pins = c.pins.filter((p) => !block.includes(p) && p.side !== side).map((p) => ({ ...p }));
+    const order = list.map((p) => ({ ...p }));
+    const moved = block.map((p) => { const q = { ...p, side }; if (group) q.group = group; else delete q.group; return q; });
+    order.splice(at, 0, ...moved);
+    order.forEach((p, i) => { p.row = i; });
+    const trial = { ...c, groups: [...groups], pins: [...pins, ...order] };
+    packBox(trial);
+    return boxLayout(trial).rows.get(pin.id);
+  };
+  let best = null;
+  const consider = (at, group, d0 = 0) => {
+    const r = rowIf(at, group);
+    if (r == null) return; // it would be hidden (an unwired pin in a "hide unused" connector)
+    const d = Math.abs(r - y) + d0;
+    if (!best || d < best.d) best = { d, at, group };
+  };
+  // staying put wins ties, so the pins don't flicker between two equally near places
+  if (origin && block.every((p) => p.side === side)) {
+    const g = blockGroup(block);
+    if (g || block.every((p) => !p.group)) consider(list.findIndex((p) => p.row > block[0].row), g, -1e-6);
   }
-  if (head) pin.group = head.group; else delete pin.group;
-  insertPins(c, list, at, [pin], side);
+  for (let at = 0; at <= list.length; at++) {
+    const prev = list[at - 1], next = list[at];
+    if (!(near(prev) || near(next) || at === 0 || at === list.length)) continue;
+    for (const g of new Set([null, prev?.group || null, next?.group || null])) consider(at, g);
+  }
+  // back where they started, in their own connector (which moving them out may have emptied)
+  if (origin && origin.side === side) consider(origin.at < 0 ? list.length : origin.at, origin.group || null);
+  if (!best) return false;
+  placeBlock(c, block, side, best.at, best.group, groups);
   return pinOrder(c) !== before;
 }
 
-// Move a whole group to display row `y` on `side`, between blocks (never into another group).
-function dropGroup(c, gid, side, y) {
-  const before = pinOrder(c);
-  const block = c.pins.filter((p) => p.group === gid).sort((a, b) => a.row - b.row);
+// One step for the arrow keys: move pins `ids` one place up (dir -1) or down (+1) on their side.
+// Steps go pin by pin, and in and out of connectors: at a connector's edge a step leaves it (to just
+// outside), and from just outside a step joins it. Returns true if anything changed.
+function stepPins(c, ids, dir) {
+  const block = pinBlock(c, ids);
   if (!block.length) return false;
-  const rest = { ...c, pins: c.pins.filter((p) => p.group !== gid) };
+  const before = pinOrder(c);
+  const side = block[0].side;
+  // pins picked on both sides gather on the first one's side, where they are
+  const list = sidePins(c, side).filter((p) => !block.includes(p));
+  let at = list.findIndex((p) => p.row > block[0].row);
+  if (at < 0) at = list.length;
+  const edge = dir < 0 ? block[0] : block[block.length - 1];
+  const g = blockGroup(block) || edge.group || null;
+  const nb = dir < 0 ? list[at - 1] : list[at]; // the neighbour the step goes towards
+  let to = at, group = g;
+  if (g && c.pins.every((p) => p.group !== g || block.includes(p))) {
+    // the whole connector is moving: it steps past the next pin, or the next connector, as one
+    if (!nb) return false;
+    let n = 1;
+    if (nb.group) while (list[at + dir * (n + (dir < 0 ? 1 : 0))]?.group === nb.group) n++;
+    to = at + dir * n;
+  } else if (g && nb?.group !== g) group = null; // leave the connector
+  else if (!g && nb?.group) group = nb.group; // join the one next to it
+  else if (nb) to = at + dir; // trade places with the neighbour
+  else if (!blockGroup(block) && block.some((p) => p.group)) group = g; // at the end: just gather
+  else return false;
+  placeBlock(c, block, side, to, group);
+  return pinOrder(c) !== before;
+}
+
+// Move pins `ids` to the other side of the box ('L' or 'R'), level with where they are now.
+function sidePinsTo(c, ids, side) {
+  const block = pinBlock(c, ids);
+  if (!block.length || block.every((p) => p.side === side)) return false;
+  const grab = block.find((p) => p.side !== side) || block[0];
+  const y = boxLayout(c).rows.get(grab.id) ?? grab.row;
+  return dropPins(c, ids, grab.id, side, y);
+}
+
+// Move a group's block on side `from` to display row `y` on `side`, between blocks (never into
+// another group). Moved onto the side holding the group's other block, the two become one again.
+function dropGroup(c, gid, from, side, y) {
+  const before = pinOrder(c);
+  const block = sidePins(c, from).filter((p) => p.group === gid);
+  if (!block.length) return false;
+  // Onto the side holding the connector's other half, the halves join only when dropped on that
+  // half's outline; anywhere else on that side this half stays where it is.
+  if (side !== from) {
+    const other = boxLayout(c).heads.find((h) => h.group === gid && h.side === side);
+    if (other && !(y >= other.row - 0.5 && y <= other.last + 0.5)) return false;
+  }
+  const rest = { ...c, pins: c.pins.filter((p) => !block.includes(p)) };
   const lay = boxLayout(rest);
   const list = sidePins(rest, side);
   const i = list.findIndex((_, i) => { const ref = blockRow(list, lay, i); return ref != null && y < ref + 0.5; });
@@ -668,6 +801,29 @@ function jointsOf(c, spots = pinSpots()) {
   }
   return out;
 }
+// Which connection points are connected: a Map "compId:pinId" -> true/false for every pin of every
+// part. A splice is connected once two or more things meet at it, a terminal once anything does, any
+// other pin once a wire or another part's pin is on it.
+// While something is being dragged the drawing and the inspector use the status from the moment the
+// drag started (state.drag.conn): nothing connects or disconnects until it's dropped. A point the
+// drag made (a wire end pulled off its pin) isn't in that copy, so it shows as unconnected.
+function connectionStatus() {
+  const doc = state.doc, out = new Map(), spots = pinSpots(), counts = new Map();
+  for (const w of doc.wires) for (const r of [w.a, w.b]) { const k = `${r.c}:${r.p}`; counts.set(k, (counts.get(k) || 0) + 1); }
+  const othersAt = (c, p) => (spots.get(spotKey(p)) || []).filter((o) => o.c !== c).length;
+  for (const c of doc.comps) {
+    const sym = symbolFor(c);
+    if (isPointish(c)) {
+      const n = (counts.get(`${c.id}:1`) || 0) + (c.host ? 1 : 0) + othersAt(c, xf(c, sym, 0, 0));
+      out.set(`${c.id}:1`, kindOf(c) === 'terminal' ? n >= 1 : n >= 2);
+    } else {
+      for (const p of sym.pins) out.set(`${c.id}:${p.id}`, othersAt(c, xf(c, sym, p.x, p.y)) > 0 || counts.has(`${c.id}:${p.id}`));
+    }
+  }
+  return out;
+}
+const liveConnections = () => state.drag?.conn || connectionStatus();
+
 // Everything attached to the given parts, through any chain of joints (the parts included).
 function attachedCluster(comps, spots = pinSpots()) {
   const seen = new Set(comps), queue = [...comps];
@@ -754,7 +910,18 @@ function cleanupNodes() {
   doc.wires = doc.wires.filter((w) => w.cable == null || getCable(w.cable));
   const used = new Set();
   for (const w of doc.wires) { used.add(w.a.c); used.add(w.b.c); }
-  doc.comps = doc.comps.filter((c) => !(c.auto && !used.has(c.id)));
+  const gone = doc.comps.filter((c) => c.auto && !used.has(c.id));
+  doc.comps = doc.comps.filter((c) => !gone.includes(c));
+  // A splice nothing connects to any more goes, and so does its point on the wire it was on, unless
+  // that point is a real bend (the wire turns there).
+  for (const s of gone) {
+    const w = s.host != null && getWire(s.host);
+    const i = w ? w.pts.findIndex((p) => p.splice === s.id) : -1;
+    if (i < 0) continue;
+    delete w.pts[i].splice;
+    const path = wirePath(w), j = ptPathIndex(w, i), [a, p, b] = [path[j - 1], path[j], path[j + 1]];
+    if (a && b && (b.x - a.x) * (p.y - a.y) === (b.y - a.y) * (p.x - a.x)) removeCp(w, i);
+  }
   reindex();
 }
 

@@ -56,12 +56,6 @@ def('PA', 'source', { type: 'ac' }, 'AC power source', 'AC source');
 def('PB', 'battery', { n: 1 }, 'Battery, 1 cell', 'Battery');
 for (let n = 1; n <= 9; n++) def(`PB${n}`, 'battery', { n }, `Battery, ${n} cell${n > 1 ? 's' : ''}`, `${n} cell${n > 1 ? 's' : ''}`, n === 2);
 Object.assign(SEQS.get('PB2'), { helpKeys: ['P', 'B', '2–9'], helpName: 'Battery, 2–9 cells' });
-def('PG', 'source', { type: 'gen' }, 'Generator', 'Generator');
-def('PGA', 'source', { type: 'alt' }, 'Alternator (schematic)', 'Alternator');
-// Rear-view alternators: terminal studs laid out around the case.
-def('PG3', 'altrear', { type: 3 }, 'Alternator, 3-wire (Chrysler style)', '3-wire');
-def('PG6', 'altrear', { type: 6 }, 'Alternator, 6-diode', '6-diode');
-def('PG9', 'altrear', { type: 9 }, 'Alternator, 9-diode', '9-diode');
 def('PI', 'source', { type: 'current' }, 'Current source', 'Current source');
 
 def('K', 'relay', { n: 5 }, 'Relay, 5-pin SPDT', 'Relay');
@@ -72,15 +66,25 @@ def('G', 'ground', {}, 'Ground', 'Ground');
 def('GC', 'ground', { chassis: true }, 'Chassis ground', 'Chassis');
 
 def('H', 'lamp', {}, 'Lamp', 'Lamp');
+def('HT', 'pttlamp', {}, 'Push to test lamp', 'Push to test');
 def('HB', 'buzzer', {}, 'Buzzer', 'Buzzer');
 def('HS', 'horn', {}, 'Horn / speaker', 'Horn');
-// A = audio jacks; the digit is the conductor count.
-def('A', 'jack', { n: 3 }, 'Audio jack, TRS', 'Audio');
-def('A2', 'jack', { n: 2 }, 'Audio jack, mono (TS)', 'Mono TS');
-def('A3', 'jack', { n: 3 }, 'Audio jack, TRS', 'TRS', false);
-def('A4', 'jack', { n: 4 }, 'Audio jack, TRRS', 'TRRS');
+// J = connectors (J for jack, the usual reference designator). JA = audio jacks, the digit is the
+// conductor count. D-sub connectors are planned as JD.
+def('J', 'jack', { n: 3 }, 'Audio jack, TRS', 'Connector', false);
+def('JA', 'jack', { n: 3 }, 'Audio jack, TRS', 'Audio jack');
+def('JA2', 'jack', { n: 2 }, 'Audio jack, mono (TS)', 'Mono TS');
+def('JA3', 'jack', { n: 3 }, 'Audio jack, TRS', 'TRS', false);
+def('JA4', 'jack', { n: 4 }, 'Audio jack, TRRS', 'TRRS');
+// M = motors and generators
 def('M', 'motor', {}, 'Motor', 'Motor');
 def('MB', 'motor', { brushed: true }, 'Brushed DC motor', 'Brushed');
+def('MG', 'source', { type: 'gen' }, 'Generator', 'Generator');
+def('MGA', 'source', { type: 'alt' }, 'Alternator (schematic)', 'Alternator');
+// Rear-view alternators: terminal studs laid out around the case.
+def('MG3', 'altrear', { type: 3 }, 'Alternator, 3-wire (Chrysler style)', '3-wire');
+def('MG6', 'altrear', { type: 6 }, 'Alternator, 6-diode', '6-diode');
+def('MG9', 'altrear', { type: 9 }, 'Alternator, 9-diode', '9-diode');
 // Splices aren't placed by hand: wiring onto a wire makes one. 'N' stays defined because every
 // splice and loose wire end is stored as one.
 def('N', 'node', {}, 'Splice', 'Splice', false);
@@ -111,7 +115,7 @@ function nextOptions(seq) {
 const FAMILY_GROUPS = [
   [{ key: 'P', name: 'Power', title: 'Power sources' }, { key: 'C', name: 'Protection', title: 'Circuit protection' }, { key: 'G', name: 'Ground', title: 'Ground' }],
   [{ key: 'S', name: 'Switch', title: 'Switches' }, { key: 'K', name: 'Relay', title: 'Relays' }],
-  [{ key: 'H', name: 'Lamp', title: 'Lamps & signals' }, { key: 'A', name: 'Audio', title: 'Audio jacks' }, { key: 'M', name: 'Motor', title: 'Motors' }],
+  [{ key: 'H', name: 'Lamp', title: 'Lamps & signals' }, { key: 'J', name: 'Connector', title: 'Connectors (audio jacks)' }, { key: 'M', name: 'Motor', title: 'Motors & generators' }],
   [{ key: 'R', name: 'Resistor', title: 'Resistors' }, { key: 'F', name: 'Capacitor', title: 'Capacitors' }, { key: 'L', name: 'Inductor', title: 'Inductor / solenoid' }, { key: 'D', name: 'Diode', title: 'Diodes' }],
   [{ key: 'B', name: 'Black box', title: 'Black box (LRU)' }, { key: 'T', name: 'Terminal', title: 'Terminal (digit: terminal strip)' }],
 ];
@@ -119,9 +123,16 @@ const FAMILY_GROUPS = [
 // Documents saved before the key remap (version 1) used other sequences.
 const V1_SEQS = { F: 'C', FB: 'CB', FBP: 'CP', C: 'F', CP: 'FP', P: 'PB' };
 function migrateSeq(seq, version) {
-  if (version >= 2) return seq;
-  if (V1_SEQS[seq]) return V1_SEQS[seq];
-  if (/^P\d$/.test(seq)) return `PB${seq.slice(1)}`;
+  if (version < 2) {
+    if (V1_SEQS[seq]) seq = V1_SEQS[seq];
+    else if (/^P\d$/.test(seq)) seq = `PB${seq.slice(1)}`;
+  }
+  // version 2 -> 3: generators and alternators moved from power (PG...) to motors (MG...), and
+  // audio jacks (A, A2...) became connectors (JA, JA2...)
+  if (version < 3) {
+    if (/^PG/.test(seq)) seq = `MG${seq.slice(2)}`;
+    else if (/^A\d?$/.test(seq)) seq = `JA${seq.slice(1)}`;
+  }
   return seq;
 }
 

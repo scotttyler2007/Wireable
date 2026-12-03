@@ -1,0 +1,98 @@
+# Equipment templates
+
+Black-box templates for avionics LRUs common in general-aviation aircraft live in `resources/templates/<maker>/`. A template is only added when its pinout has been read from a real installation manual. The manual, revision and section are recorded in each template's `notes`. A wrong pin in a template becomes a wrong pin in every drawing built from it, so units without a readable source are listed under **Documents needed** instead of being guessed.
+
+After adding or changing a template, run `node tools/index-templates.mjs` from the repo root.
+
+## Templates created
+
+Confidence: **full** means every pin of the included connectors was transcribed from the source. **Partial** means some connectors or pins were left out (see the template's notes).
+
+| Maker | Model | File | Source document | Confidence |
+|---|---|---|---|---|
+| ACK Technologies | A-30 altitude encoder (Mod 5+) | `ack/a-30.json` | A-30 Operation and Installation Manual, A30M Rev 06 (2/11/2015), Section 3, Figure 3 | Full |
+| ACK Technologies | E-04 ELT | `ack/e-04.json` | E-04 ELT Installation/Operation Manual, E04M Rev 1.6 (02/22/2012), Section 6 | Partial: GPS/power mini-DIN only; RJ-11 remote cable has no pin list |
+| Bendix/King | KX 155A | `bendix-king/kx-155a.json` | KX 155A/165A Installation Manual, 006-10542-0003 Rev 3 (May 2000), Figures 2-7, 2-8 | Full (P155A1, P155A2) |
+| Bendix/King | KX 165A | `bendix-king/kx-165a.json` | Same manual, Figures 2-7, 2-9 | Full (P165A1, P165A2) |
+| Dynon | SkyView HDX display (certified) | `dynon/skyview-hdx-display.json` | SkyView HDX System Installation Manual 103261-000 Rev P (9/5/2023), 31.6.2 Table 72 | Partial: D37 only (network D9s use the SV-NET pinout; USB/RJ45/OAT/battery not tabulated) |
+| Dynon | SV-ADAHRS-200/201 | `dynon/sv-adahrs-200.json` | Same manual, 31.6.4 Table 73, Section 9.2 | Full (network D9) |
+| Dynon | SkyView servo SV32/SV42 (SV-NET-SERVO) | `dynon/sv-net-servo.json` | Same manual, 31.6.1 Table 71 | Full |
+| Dynon | SV-EMS-220 | `dynon/sv-ems-220.json` | Same manual, 31.6.5 Tables 74, 75 | Partial: network D9 not included |
+| Dynon | SV-XPNDR-261 | `dynon/sv-xpndr-261.json` | Same manual, 31.6.8 Table 78 | Full |
+| Dynon | SV-ADSB-472 | `dynon/sv-adsb-472.json` | Same manual, 31.6.7 Table 77 | Full |
+| Dynon | SV-ARINC-429 | `dynon/sv-arinc-429.json` | Same manual, 31.6.6 Table 76 | Partial: network D9 not included |
+| Dynon | SV-AP-PANEL | `dynon/sv-ap-panel.json` | Same manual, 31.6.9 Table 79 | Partial: trim D15 only |
+| Garmin | GTX 345 | `garmin/gtx-345.json` | GTX 3X5 TSO Installation Manual 190-01499-02 Rev 25 (Oct 2024), Tables 5-1, 5-2 | Full |
+| Garmin | GTX 335 (also 335R, 325) | `garmin/gtx-335.json` | Same manual, Table 5-1 | Full |
+| Garmin | GTX 330 | `garmin/gtx-330.json` | GTX 330/330D Installation Manual 190-00207-02 Rev K (June 2005), Table 4-1 | Full for Rev K (newer revisions may use reserved pins) |
+| Garmin | GTX 327 | `garmin/gtx-327.json` | GTX 327 Installation Manual 190-00187-02 Rev K (Jan 2005), Table 4-1 | Full |
+| Garmin | GNS 530W | `garmin/gns-530w.json` | 500W Series Installation Manual 190-00357-02 Rev E (March 2008), 4.1.1, 4.1.4, 4.1.5 | Partial: P5050 (TAWS/I/O) not included |
+| Garmin | GNS 430W | `garmin/gns-430w.json` | 400W Series Installation Manual 190-00356-02 Rev E (March 2008), 4.1.1–4.1.3 | Partial: P4050 not included |
+| Garmin | G5 (certified) | `garmin/g5.json` | G5 Part 23 AML STC Installation Manual 190-01112-10 Rev 29 (Dec 2021), Appendix A.1 | Full |
+| Garmin | GMU 11 | `garmin/gmu-11.json` | Same manual, A.2 | Full |
+| Garmin | GAD 29/29B/29D | `garmin/gad-29.json` | Same manual, A.3 | Full |
+| Garmin | GAD 13 | `garmin/gad-13.json` | Same manual, A.4 | Full |
+| Garmin | GMA 340 | `garmin/gma-340.json` | GMA 340 Installation Manual 190-00149-01 Rev L, Table 2-1 | Full |
+| Garmin | Configuration module (011-00979-03 / -00) | `garmin/config-module.json` | GTN 6XX/7XX Part 23 AML STC Maintenance Manual 190-01007-A1 Rev 5, 6.6, Tables 6-2, 6-3 | Full (4 wires). Color-to-signal pairing read from the table's column order in a text copy: check against the drawing |
+| Garmin | GMA 345 / 342 | `garmin/gma-345.json` | GMA 342/345 Installation Manual 190-01878-02 Rev 6 (July 2023), Tables 4-1, 4-2 | Full |
+| PS Engineering | PMA8000BT | `ps-engineering/pma8000bt.json` | PMA8000BT Installation and Operator's Manual 200-890-1702, New (April 2011), Section 2.9 | Full |
+| Trig Avionics | TT21 / TT22 | `trig/tt22.json` | TT21/TT22 Installation Manual 00560-00 Issue AI (5 March 2010), 5.5.1 | Full for Issue AI (later issues may use reserved pins) |
+| Trig Avionics | TC20 controller | `trig/tc20.json` | Same manual, 5.7.1 | Full |
+
+Several sources are not the latest revision (GNS 430W/530W Rev E, GTX 330 Rev K, TT22 Issue AI, PMA8000BT "New"). Comparing against the current revision is worthwhile before relying on RESERVED/SPARE pins.
+
+## Documents needed
+
+None of these could be added because no readable pinout was found. Each needs its installation manual (or the pinout pages from it). Scanned manuals are fine, as long as the pin tables are legible.
+
+### S-TEC (Genesys Aerosystems)
+
+No legacy S-TEC installation manual or pinout could be found online in a readable form. Needed for each:
+
+- **System 20 / System 30**: installation manual (programmer/computer and turn coordinator connector pin lists) and servo connector pinouts.
+- **System 40 / System 50**: installation manual with the computer and servo connector pin assignments.
+- **System 55 / System 55X**: installation manual (Genesys/S-TEC document 87109 or the aircraft-specific STC installation data), computer connector pin list, servo pinouts.
+- **System 60-1 / 60-2 / 60 PSS / 65**: installation manuals with pin lists.
+- **S-TEC servos** (pitch, roll, trim, e.g. 0105-series roll servo, 0107-series pitch servo): servo connector pinouts.
+- **ST-180 / ST-360 / ST-361** (if used): installation manual.
+
+### Bendix/King (Honeywell)
+
+- **KI 208 / KI 209 / KI 209A** VOR/LOC(/GS) indicators: Installation Manual 006-00140-0004 Rev 4 (Aug 2002) or later. Copies seen online show the pinout lists (Figures 2-1, 2-2) only as images that could not be read.
+- **KI 202, KI 203, KI 204, KI 206** indicators: installation manuals.
+- **KX 155 / KX 165 (original, non-A)**, with and without glideslope: installation manual. The pinout differs from the KX 155A (see the 155A manual's retrofit caution), so the 155A template must not be used for them.
+- **KX 155A without glideslope (-0201) cross-check**: the 155A template covers both part numbers; GS pins are simply unused on -0201.
+- **KMA 24 / KMA 24H / KMA 28**: installation manual (KMA 24H-70/71: 006-0586-00).
+- **KT 76A / KT 78A / KT 76C**: installation manual (a published pinout link at aeroelectric.com is gone).
+- **KR 87** ADF (and KA 44B antenna, KI 227/228 indicators): installation manual.
+- **KN 62 / KN 64** DME: installation manual.
+
+### Garmin
+
+- **GTN 650Xi / 750Xi** (and GTN 650/750): TSO installation manual 190-01004-02 or Part 23 AML STC Installation Manual 190-01007-C0 (not publicly downloadable from Garmin's static site).
+- **GI 106A** CDI: installation manual (the PDF found was only a one-page spec sheet).
+- **GTR 225 / GNC 255**: TSO installation manual 190-01182-02 (only the software supplement 190-01182-10 was downloadable).
+- **GFC 500** autopilot (GMC 507 mode controller, GSA 28 servos): Part 23 AML STC installation manual 190-02291-00 or equivalent.
+- **GTX 330 current revision** (Rev R or later, ES models) to confirm the reserved pins.
+
+### Others
+
+- **Artex ELT 345**: installation manual A3-06-2880 (download from the seaerospace link failed).
+- **uAvionix tailBeaconX / skyBeacon**: STC installation manual UAV-1003599-001 (uavionix.com returns 403 to automated download).
+- **Avidyne IFD540 / IFD440**: installation manual.
+- **Aspen Evolution E5 / PFD 1000**: installation manual.
+- **Narco** (MK 12D, AT150, AT165): installation manuals.
+- **ACK E-01 ELT**: installation manual.
+- **PS Engineering PMA8000G and other PMA8000 models** (B, C, D, E): each has its own manual; pinouts differ slightly from the BT.
+- **Trig TY91/TY92** COM radio and a current TT22 manual issue (2017 Issue AP or later).
+
+## Ideas for later
+
+- Dynon certified: SV-COM-PANEL and SV-COM-T25/T8 (Tables 80, 81 in the same HDX manual) and SV-INTERCOM-2S; a generic "SkyView Network D9" connector template.
+- Garmin G5 for experimental aircraft (190-02072-01) and GI 275 (190-02246-11), both on Garmin's static site.
+- Garmin GDL 88 / GDL 82, GTX 335/345 "R" remote variants with the GTX 3X5 diversity connector, GA 35 / GA 56 antennas (coax only).
+- Garmin GPS 155XL / GNC 300XL (190-00067-22 Rev E was found on EAA chapter 245's site).
+- Bendix/King KAP 140 / KFC 225 autopilots, KLN 94 GPS.
+- Collins/Rockwell, Becker and Funke equipment for European aircraft.
+- Shared building blocks: DB-9/DB-15/DB-25 altitude-encoder harnesses, generic CDI (left/right/to/from/flag/resolver), headset/mic jacks.
+- Where a manual gives wire colors (A-30, SV-ADAHRS-200, SV-NET-SERVO), they're on the pins as `color`. Other Dynon modules on the same SkyView Network D9 harness could get the same colors once checked against their tables.

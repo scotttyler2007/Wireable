@@ -1,0 +1,559 @@
+{
+ "wireable": "template",
+ "format": 1,
+ "id": "garmin-gma-340",
+ "name": "GMA 340",
+ "maker": "Garmin",
+ "model": "GMA 340",
+ "partNumber": "",
+ "version": "1.0",
+ "keywords": [
+  "audio panel",
+  "intercom",
+  "marker",
+  "gma",
+  "340",
+  "340h",
+  "audio"
+ ],
+ "label": "GMA 340",
+ "notes": "Source: Garmin GMA 340 Audio Panel Installation Manual, 190-00149-01 Rev. L (2003), Section 2.5, Table 2-1 J1 and J2 Pin Assignments.\n\nPin names:\n- Names in parentheses are the GMA 340 Dual ADF assignment.\n- '*' = active low.\n\nPins J1-31/32 (ALT WRN) and J1-43/44 (TEL RINGER) are unswitched inputs (ALT WRN also un-muted).\n\nThe manual gives no I/O column, so pin directions are not set.",
+ "groups": [
+  {
+   "name": "J1"
+  },
+  {
+   "name": "J2"
+  }
+ ],
+ "pins": [
+  {
+   "side": "L",
+   "group": "J1",
+   "label": "1",
+   "func": "MKR ANT"
+  },
+  {
+   "side": "L",
+   "group": "J1",
+   "label": "2",
+   "func": "MKR ANT RETURN"
+  },
+  {
+   "side": "L",
+   "group": "J1",
+   "label": "3",
+   "func": "COM 3 IN"
+  },
+  {
+   "side": "L",
+   "group": "J1",
+   "label": "4",
+   "func": "COM 3 RETURN"
+  },
+  {
+   "side": "L",
+   "group": "J1",
+   "label": "5",
+   "func": "COM 3 MIC"
+  },
+  {
+   "side": "L",
+   "group": "J1",
+   "label": "6",
+   "func": "COM 3 KEY*"
+  },
+  {
+   "side": "L",
+   "group": "J1",
+   "label": "7",
+   "func": "ADF IN (ADF 2 IN)"
+  },
+  {
+   "side": "L",
+   "group": "J1",
+   "label": "8",
+   "func": "ADF RETURN (ADF 2 RETURN)"
+  },
+  {
+   "side": "L",
+   "group": "J1",
+   "label": "9",
+   "func": "COM 1 IN"
+  },
+  {
+   "side": "L",
+   "group": "J1",
+   "label": "10",
+   "func": "COM 1 RETURN"
+  },
+  {
+   "side": "L",
+   "group": "J1",
+   "label": "11",
+   "func": "COM 1 MIC"
+  },
+  {
+   "side": "L",
+   "group": "J1",
+   "label": "12",
+   "func": "COM 1 KEY*"
+  },
+  {
+   "side": "L",
+   "group": "J1",
+   "label": "13",
+   "func": "COM 2 IN"
+  },
+  {
+   "side": "L",
+   "group": "J1",
+   "label": "14",
+   "func": "COM 2 RETURN"
+  },
+  {
+   "side": "L",
+   "group": "J1",
+   "label": "15",
+   "func": "COM 2 MIC"
+  },
+  {
+   "side": "L",
+   "group": "J1",
+   "label": "16",
+   "func": "MASQ INH*"
+  },
+  {
+   "side": "L",
+   "group": "J1",
+   "label": "17",
+   "func": "NAV 1 IN"
+  },
+  {
+   "side": "L",
+   "group": "J1",
+   "label": "18",
+   "func": "NAV 1 RETURN"
+  },
+  {
+   "side": "L",
+   "group": "J1",
+   "label": "19",
+   "func": "NAV 2 IN"
+  },
+  {
+   "side": "L",
+   "group": "J1",
+   "label": "20",
+   "func": "NAV 2 RETURN"
+  },
+  {
+   "side": "L",
+   "group": "J1",
+   "label": "21",
+   "func": "DME IN (ADF 1 IN)"
+  },
+  {
+   "side": "L",
+   "group": "J1",
+   "label": "22",
+   "func": "DME RETURN (ADF 1 RETURN)"
+  },
+  {
+   "side": "L",
+   "group": "J1",
+   "label": "23",
+   "func": "COM 3 SPKR LOAD"
+  },
+  {
+   "side": "L",
+   "group": "J1",
+   "label": "24",
+   "func": "COM 3 SPKR LOAD RETURN"
+  },
+  {
+   "side": "L",
+   "group": "J1",
+   "label": "25",
+   "func": "COM 1 SPKR LOAD"
+  },
+  {
+   "side": "L",
+   "group": "J1",
+   "label": "26",
+   "func": "COM 1 SPKR LOAD RETURN"
+  },
+  {
+   "side": "L",
+   "group": "J1",
+   "label": "27",
+   "func": "COM 2 SPKR LOAD"
+  },
+  {
+   "side": "L",
+   "group": "J1",
+   "label": "28",
+   "func": "COM 2 SPKR LOAD RETURN"
+  },
+  {
+   "side": "L",
+   "group": "J1",
+   "label": "29",
+   "func": "NC"
+  },
+  {
+   "side": "L",
+   "group": "J1",
+   "label": "30",
+   "func": "COM 2 KEY*"
+  },
+  {
+   "side": "L",
+   "group": "J1",
+   "label": "31",
+   "func": "ALT WRN IN"
+  },
+  {
+   "side": "L",
+   "group": "J1",
+   "label": "32",
+   "func": "ALT WRN RETURN"
+  },
+  {
+   "side": "L",
+   "group": "J1",
+   "label": "33",
+   "func": "PILOT MIC IN"
+  },
+  {
+   "side": "L",
+   "group": "J1",
+   "label": "34",
+   "func": "PILOT MIC KEY*"
+  },
+  {
+   "side": "L",
+   "group": "J1",
+   "label": "35",
+   "func": "PILOT MIC RETURN"
+  },
+  {
+   "side": "L",
+   "group": "J1",
+   "label": "36",
+   "func": "EXT WHITE LAMP; A"
+  },
+  {
+   "side": "L",
+   "group": "J1",
+   "label": "37",
+   "func": "EXT BLUE LAMP; O"
+  },
+  {
+   "side": "L",
+   "group": "J1",
+   "label": "38",
+   "func": "EXT AMBER LAMP; M"
+  },
+  {
+   "side": "L",
+   "group": "J1",
+   "label": "39",
+   "func": "MIDDLE MKR SENS"
+  },
+  {
+   "side": "L",
+   "group": "J1",
+   "label": "40",
+   "func": "PASS HEADSET L"
+  },
+  {
+   "side": "L",
+   "group": "J1",
+   "label": "41",
+   "func": "PASS HEADSET R"
+  },
+  {
+   "side": "L",
+   "group": "J1",
+   "label": "42",
+   "func": "PASS HEADSET RETURN"
+  },
+  {
+   "side": "L",
+   "group": "J1",
+   "label": "43",
+   "func": "TEL RINGER RETURN"
+  },
+  {
+   "side": "L",
+   "group": "J1",
+   "label": "44",
+   "func": "TEL RINGER IN"
+  },
+  {
+   "side": "R",
+   "group": "J2",
+   "label": "1",
+   "func": "PILOT HEADSET RETURN"
+  },
+  {
+   "side": "R",
+   "group": "J2",
+   "label": "2",
+   "func": "CO-PILOT HEADSET RETURN"
+  },
+  {
+   "side": "R",
+   "group": "J2",
+   "label": "3",
+   "func": "CO-PILOT HEADSET L"
+  },
+  {
+   "side": "R",
+   "group": "J2",
+   "label": "4",
+   "func": "CO-PILOT HEADSET R"
+  },
+  {
+   "side": "R",
+   "group": "J2",
+   "label": "5",
+   "func": "14V LGT LO/28V LGT LO"
+  },
+  {
+   "side": "R",
+   "group": "J2",
+   "label": "6",
+   "func": "14V LGT/28V LGT LO"
+  },
+  {
+   "side": "R",
+   "group": "J2",
+   "label": "7",
+   "func": "14V LGT/28V LGT"
+  },
+  {
+   "side": "R",
+   "group": "J2",
+   "label": "8",
+   "func": "AIRCRAFT POWER"
+  },
+  {
+   "side": "R",
+   "group": "J2",
+   "label": "9",
+   "func": "AIRCRAFT POWER"
+  },
+  {
+   "side": "R",
+   "group": "J2",
+   "label": "10",
+   "func": "AIRCRAFT GROUND"
+  },
+  {
+   "side": "R",
+   "group": "J2",
+   "label": "11",
+   "func": "AIRCRAFT GROUND"
+  },
+  {
+   "side": "R",
+   "group": "J2",
+   "label": "12",
+   "func": "PA MUTE*"
+  },
+  {
+   "side": "R",
+   "group": "J2",
+   "label": "13",
+   "func": "ICS MUTE INHIBIT*"
+  },
+  {
+   "side": "R",
+   "group": "J2",
+   "label": "14",
+   "func": "ICS MUTE INHIBIT RETURN"
+  },
+  {
+   "side": "R",
+   "group": "J2",
+   "label": "15",
+   "func": "HIGH MUSIC GAIN SELECT*"
+  },
+  {
+   "side": "R",
+   "group": "J2",
+   "label": "16",
+   "func": "PILOT HEADSET L"
+  },
+  {
+   "side": "R",
+   "group": "J2",
+   "label": "17",
+   "func": "8 OHM SELECT*"
+  },
+  {
+   "side": "R",
+   "group": "J2",
+   "label": "18",
+   "func": "RESERVED"
+  },
+  {
+   "side": "R",
+   "group": "J2",
+   "label": "19",
+   "func": "TONE ENABLE*"
+  },
+  {
+   "side": "R",
+   "group": "J2",
+   "label": "20",
+   "func": "SWAP*"
+  },
+  {
+   "side": "R",
+   "group": "J2",
+   "label": "21",
+   "func": "SWAP RETURN"
+  },
+  {
+   "side": "R",
+   "group": "J2",
+   "label": "22",
+   "func": "NC"
+  },
+  {
+   "side": "R",
+   "group": "J2",
+   "label": "23",
+   "func": "MUSIC 1 L IN"
+  },
+  {
+   "side": "R",
+   "group": "J2",
+   "label": "24",
+   "func": "MUSIC 1 R IN"
+  },
+  {
+   "side": "R",
+   "group": "J2",
+   "label": "25",
+   "func": "MUSIC 1 RETURN"
+  },
+  {
+   "side": "R",
+   "group": "J2",
+   "label": "26",
+   "func": "MUSIC 2 L IN (NC)"
+  },
+  {
+   "side": "R",
+   "group": "J2",
+   "label": "27",
+   "func": "MUSIC 2 R IN (DME IN)"
+  },
+  {
+   "side": "R",
+   "group": "J2",
+   "label": "28",
+   "func": "MUSIC 2 RETURN (DME RETURN)"
+  },
+  {
+   "side": "R",
+   "group": "J2",
+   "label": "29",
+   "func": "FAILSAFE_WARN"
+  },
+  {
+   "side": "R",
+   "group": "J2",
+   "label": "30",
+   "func": "COM TX MUTE*"
+  },
+  {
+   "side": "R",
+   "group": "J2",
+   "label": "31",
+   "func": "PILOT HEADSET R"
+  },
+  {
+   "side": "R",
+   "group": "J2",
+   "label": "32",
+   "func": "CO-PILOT MIC IN"
+  },
+  {
+   "side": "R",
+   "group": "J2",
+   "label": "33",
+   "func": "CO-PILOT MIC KEY*"
+  },
+  {
+   "side": "R",
+   "group": "J2",
+   "label": "34",
+   "func": "CO-PILOT MIC RETURN"
+  },
+  {
+   "side": "R",
+   "group": "J2",
+   "label": "35",
+   "func": "PASS 1 MIC"
+  },
+  {
+   "side": "R",
+   "group": "J2",
+   "label": "36",
+   "func": "PASS 1 MIC RETURN"
+  },
+  {
+   "side": "R",
+   "group": "J2",
+   "label": "37",
+   "func": "PASS 2 MIC"
+  },
+  {
+   "side": "R",
+   "group": "J2",
+   "label": "38",
+   "func": "PASS 2 MIC RETURN"
+  },
+  {
+   "side": "R",
+   "group": "J2",
+   "label": "39",
+   "func": "PASS 3 MIC"
+  },
+  {
+   "side": "R",
+   "group": "J2",
+   "label": "40",
+   "func": "PASS 3 MIC RETURN"
+  },
+  {
+   "side": "R",
+   "group": "J2",
+   "label": "41",
+   "func": "PASS 4 MIC"
+  },
+  {
+   "side": "R",
+   "group": "J2",
+   "label": "42",
+   "func": "PASS 4 MIC RETURN"
+  },
+  {
+   "side": "R",
+   "group": "J2",
+   "label": "43",
+   "func": "SPKR RETURN"
+  },
+  {
+   "side": "R",
+   "group": "J2",
+   "label": "44",
+   "func": "SPKR OUT"
+  }
+ ]
+}

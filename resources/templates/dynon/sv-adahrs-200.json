@@ -1,0 +1,91 @@
+{
+ "wireable": "template",
+ "format": 1,
+ "id": "dynon-sv-adahrs-200",
+ "name": "SV-ADAHRS-200/201",
+ "maker": "Dynon",
+ "model": "SV-ADAHRS-200 / SV-ADAHRS-201",
+ "partNumber": "",
+ "version": "1.0",
+ "keywords": [
+  "adahrs",
+  "ahrs",
+  "air data",
+  "skyview",
+  "hdx",
+  "dynon",
+  "certified"
+ ],
+ "label": "SV-ADAHRS-200/201",
+ "notes": "Source: Dynon SkyView HDX System Installation Manual (STC SA02594SE), document 103261-000 Rev P (9/5/2023), Section 31.6.4 and Section 9.2.\n\nThe ADAHRS connects to the SkyView Network through its D9 network connector. SkyView Network D9 pinout from Table 73 (wire colors are on the pins).\n\nPitot/static/AOA ports and the OAT probe are not shown.",
+ "groups": [
+  {
+   "name": "NETWORK D9"
+  }
+ ],
+ "pins": [
+  {
+   "side": "L",
+   "group": "NETWORK D9",
+   "label": "1",
+   "func": "SKYVIEW NETWORK DATA 1 A",
+   "color": "GRN"
+  },
+  {
+   "side": "L",
+   "group": "NETWORK D9",
+   "label": "2",
+   "func": "SKYVIEW NETWORK GROUND 1",
+   "color": "BLK"
+  },
+  {
+   "side": "L",
+   "group": "NETWORK D9",
+   "label": "3",
+   "func": "SKYVIEW NETWORK GROUND 2",
+   "color": "WHT/BLK"
+  },
+  {
+   "side": "L",
+   "group": "NETWORK D9",
+   "label": "4",
+   "func": "SKYVIEW NETWORK DATA 2 B",
+   "color": "WHT/BLU"
+  },
+  {
+   "side": "L",
+   "group": "NETWORK D9",
+   "label": "5",
+   "func": "SKYVIEW EMS AUXILIARY VOLTAGE",
+   "color": "ORN"
+  },
+  {
+   "side": "L",
+   "group": "NETWORK D9",
+   "label": "6",
+   "func": "SKYVIEW NETWORK DATA 1 B",
+   "color": "BLU"
+  },
+  {
+   "side": "L",
+   "group": "NETWORK D9",
+   "label": "7",
+   "func": "SKYVIEW NETWORK POWER 1",
+   "color": "RED"
+  },
+  {
+   "side": "L",
+   "group": "NETWORK D9",
+   "label": "8",
+   "func": "SKYVIEW NETWORK DATA 2 A",
+   "color": "WHT/GRN"
+  },
+  {
+   "side": "L",
+   "group": "NETWORK D9",
+   "label": "9",
+   "func": "SKYVIEW NETWORK POWER 2",
+   "color": "WHT/RED"
+  }
+ ]
+}

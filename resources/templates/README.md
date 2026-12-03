@@ -2,15 +2,15 @@
 
 Each `.json` file here is one piece of equipment (an LRU). In the app, press `/` to search these together with your own **My templates**, then click to place a templated black box.
 
-Organise files by maker, e.g. `garmin/gns-430w.json`. `examples/sample-lru.json` is a made-up unit that only shows the format.
+Files are organised by maker, e.g. `garmin/gtx-345.json` or `bendix-king/kx-155a.json`. `examples/sample-lru.json` is a made-up unit that only shows the format. [`plans/templates.md`](../../plans/templates.md) lists what's here, where each pinout came from, and the manuals still needed for units not yet added.
 
 ## Adding or changing a template
 
-1. Add or edit the `.json` file (the format is below). You can also build the box in the app, use **Save as template…**, then download it from the `/` list (⤓).
-2. From the repo root, run `node tools/index-templates.mjs`. This rebuilds `index.json`, which is the list the app reads, because a web page can't list a folder on GitHub Pages.
+1. Add or edit the `.json` file (the format is below). You can also build the box in the app, select it and use **Save as template…** (it goes to My templates), then download it from the `/` list with ⤓.
+2. From the repo root, run `node tools/index-templates.mjs`. This rebuilds `index.json`, the list the app reads (a web page can't list a folder on GitHub Pages). It reports any file it skips.
 3. Commit both the template and `index.json`.
 
-Take pin data from the equipment's installation manual, and say which manual and revision in `notes`. A wrong pin in a template becomes a wrong pin in every diagram built from it.
+Take pin data from the equipment's installation manual, and name the manual, its document number and revision, and the table or figure in `notes`. A wrong pin in a template becomes a wrong pin in every diagram built from it. If you could only check some connectors or pins, include just those and say so in `notes`.
 
 ## Format
 
@@ -18,24 +18,42 @@ Take pin data from the equipment's installation manual, and say which manual and
 {
   "wireable": "template",
   "format": 1,
-  "id": "garmin-gns-430w",
-  "name": "GNS 430W",
-  "maker": "Garmin",
-  "model": "GNS 430W",
-  "partNumber": "",
+  "id": "example-co-xr-1",
+  "name": "XR-1",
+  "maker": "Example Co.",
+  "model": "XR-1 radio",
+  "partNumber": "000-0001-00",
   "version": "1.0",
-  "keywords": ["gps", "nav", "com"],
-  "label": "GNS 430W",
-  "notes": "Source: installation manual, document number and revision",
-  "groups": [{ "name": "P4001" }],
+  "keywords": ["com", "radio"],
+  "label": "XR-1",
+  "notes": "Made-up unit, for the format only. A real template names its source here: Source: XR-1 installation manual 000-0002-00 Rev C, Table 4-1, J1.",
+  "groups": [{ "name": "J1" }],
   "pins": [
-    { "side": "L", "group": "P4001", "label": "1", "func": "AIRCRAFT POWER" }
+    { "side": "L", "group": "J1", "label": "1", "func": "AIRCRAFT POWER", "dir": "in", "color": "RED" },
+    { "side": "L", "group": "J1", "label": "2", "func": "POWER GROUND", "color": "BLK" },
+    { "side": "R", "group": "J1", "label": "3", "func": "AUDIO OUT", "dir": "out", "color": "WHT/BLU" }
   ]
 }
 ```
 
-- `wireable`, `name` and `pins` are required. Each pin needs `side` (`"L"` or `"R"`); `label` (the pin name) and `func` (its function) are optional.
-- Pins are drawn top to bottom in the order listed, on their side.
-- `groups` (optional) lists the connectors in order. A pin joins one with `"group": "P4001"`; a group's pins are kept together on one side, under its name. Add `"hideUnused": true` to a group to start it showing only wired pins.
-- `version` is shown, small, beside the box's label, so a drawing records which revision of the template it was built from.
-- `label` is the box's starting label; it defaults to `name`.
+**Required:** `wireable` (always `"template"`), `name`, and `pins`.
+
+**About the unit:**
+- `id`: a unique id. It defaults to the maker and name, e.g. `garmin-g5`.
+- `maker`, `model`, `partNumber` and `keywords` are searched by `/`, along with `name`.
+- `label`: the box's starting label. It defaults to `name`.
+- `version`: the template's own revision, not the equipment's. It's shown small beside the box's label, so a drawing records which revision of the template it was built from. Raise it when you change pins.
+- `notes`: where the pinout came from, and anything an installer should know. A placed box keeps a copy, shown in the inspector under **Notes**.
+- `format`: the template format, currently `1`. The app refuses a template from a newer format.
+
+**Pins** are drawn top to bottom in the order listed, on their side. Each pin has:
+- `side`: `"L"` or `"R"` (required).
+- `label`: the pin name, e.g. `"12"` or `"P1001-12"`.
+- `func`: its function, e.g. `"AIRCRAFT POWER"`.
+- `dir` (optional): `"in"` or `"out"` draws an arrow on the pin's leader. Leave it out for power returns, grounds, spares, and anywhere the manual doesn't say.
+- `color` (optional): the color of the wire that lands on this pin in the maker's harness, e.g. `"RED"` or `"WHT/BLU"` (base color / tracer). Use the app's codes where they fit: BLK, BRN, RED, ORN, YEL, GRN, BLU, VIO, GRY, WHT, PNK, TAN. Any other text (e.g. `"LT BRN"`) is kept as written. It's shown, and can be edited, in a pin's inspector.
+- `group` (optional): the name of the connector the pin belongs to.
+
+**Connectors.** `groups` (optional) lists the connectors in order. Add `"hideUnused": true` to a group to start it showing only wired pins. A pin naming a group that isn't listed creates it.
+
+A connector's pins are drawn together under its name on each side. A connector can have pins on both sides of the box: for example power, ground and inputs on the left and outputs on the right. Each side then draws its own outline with the connector's name. Pins on the same side are kept together in the order listed.

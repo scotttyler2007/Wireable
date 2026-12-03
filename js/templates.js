@@ -26,6 +26,8 @@ function checkTemplate(t) {
     if (p?.side !== 'L' && p?.side !== 'R') throw new Error(`pin ${i + 1} needs "side": "L" or "R"`);
     const out = { side: p.side, label: String(p.label ?? ''), func: String(p.func ?? '') };
     if (p.dir === 'in' || p.dir === 'out') out.dir = p.dir; // input or output; absent when not set
+    const color = String(p.color ?? '').trim(); // the wire color on this pin in the harness, e.g. WHT/BLU
+    if (color) out.color = color;
     const gname = p.group == null ? '' : String(p.group).trim();
     if (gname) {
       if (!groups.some((g) => g.name === gname)) groups.push({ name: gname, hideUnused: false });
@@ -137,6 +139,7 @@ function templateBox(t) {
   const pins = t.pins.map((p, i) => {
     const pin = { id: `t${i + 1}`, side: p.side, row: rows[p.side]++, label: p.label, func: p.func };
     if (p.dir) pin.dir = p.dir;
+    if (p.color) pin.color = p.color;
     if (p.group && gid.has(p.group)) pin.group = gid.get(p.group);
     return pin;
   });
@@ -149,7 +152,7 @@ function boxFromTemplate(t, source, x, y) {
   return addComp('B', x, y, {
     label: t.label,
     pins, groups,
-    template: { id: t.id, name: t.name, maker: t.maker, version: t.version, source },
+    template: { id: t.id, name: t.name, maker: t.maker, version: t.version, source, notes: t.notes || '' },
   });
 }
 function templateFromBox(c, meta) {
@@ -157,11 +160,22 @@ function templateFromBox(c, meta) {
   const pins = ['L', 'R'].flatMap((side) => sidePins(c, side).map((p) => {
     const out = { side, label: p.label || '', func: p.func || '' };
     if (p.dir) out.dir = p.dir;
+    if (p.color) out.color = p.color;
     if (p.group && gname(p.group)) out.group = gname(p.group);
     return out;
   }));
   const groups = (c.groups || []).map((g) => ({ name: g.name, hideUnused: !!g.hideUnused }));
   return checkTemplate({ wireable: 'template', ...meta, label: c.label || meta.name, groups, pins });
+}
+
+// A placed box's template notes (its source manual and so on). Boxes placed before notes were kept
+// on the box fall back to the template itself, if it's loaded or one of My templates.
+function templateNotes(c) {
+  const tp = c.template;
+  if (!tp) return '';
+  if (tp.notes != null) return tp.notes;
+  const t = [...tplState.cache.values()].find((t) => t?.id === tp.id) || findMine(tp.id);
+  return t?.notes || '';
 }
 
 // Pick up a template for placing: the next click on the canvas places a templated box.

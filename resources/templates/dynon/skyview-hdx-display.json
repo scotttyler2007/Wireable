@@ -1,0 +1,251 @@
+{
+ "wireable": "template",
+ "format": 1,
+ "id": "dynon-skyview-hdx-display",
+ "name": "SkyView HDX Display",
+ "maker": "Dynon",
+ "model": "SV-HDX800 / SV-HDX1100 (certified)",
+ "partNumber": "",
+ "version": "1.0",
+ "keywords": [
+  "efis",
+  "pfd",
+  "mfd",
+  "display",
+  "skyview",
+  "hdx",
+  "dynon",
+  "certified"
+ ],
+ "label": "SKYVIEW HDX DISPLAY",
+ "notes": "Source: Dynon SkyView HDX System Installation Manual (STC SA02594SE), document 103261-000 Rev P (9/5/2023), Section 31.6.2 Table 72 SkyView Display D37M Pinout (SV-HARNESS-D37).\n\nNot included: the display also has two identical SkyView Network D9M connectors (use the SV-NET network pinout), plus USB, RJ45, OAT and battery connectors.\n\nDirection not given in the manual, so not set.",
+ "groups": [
+  {
+   "name": "D37"
+  }
+ ],
+ "pins": [
+  {
+   "side": "L",
+   "group": "D37",
+   "label": "1",
+   "func": "POWER INPUT"
+  },
+  {
+   "side": "L",
+   "group": "D37",
+   "label": "2",
+   "func": "SV-BAT-320 +"
+  },
+  {
+   "side": "L",
+   "group": "D37",
+   "label": "3",
+   "func": "SERIAL PORT 1 RX"
+  },
+  {
+   "side": "L",
+   "group": "D37",
+   "label": "5",
+   "func": "SERIAL PORT 2 RX"
+  },
+  {
+   "side": "L",
+   "group": "D37",
+   "label": "7",
+   "func": "SERIAL PORT 3 RX"
+  },
+  {
+   "side": "L",
+   "group": "D37",
+   "label": "9",
+   "func": "SERIAL PORT 4 RX"
+  },
+  {
+   "side": "L",
+   "group": "D37",
+   "label": "11",
+   "func": "SERIAL PORT 5 RX"
+  },
+  {
+   "side": "L",
+   "group": "D37",
+   "label": "14",
+   "func": "CONTACT INPUT 3"
+  },
+  {
+   "side": "L",
+   "group": "D37",
+   "label": "15",
+   "func": "CONTACT INPUT 4"
+  },
+  {
+   "side": "L",
+   "group": "D37",
+   "label": "16",
+   "func": "USB POWER"
+  },
+  {
+   "side": "L",
+   "group": "D37",
+   "label": "17",
+   "func": "USB GROUND"
+  },
+  {
+   "side": "L",
+   "group": "D37",
+   "label": "18",
+   "func": "USB-"
+  },
+  {
+   "side": "L",
+   "group": "D37",
+   "label": "19",
+   "func": "USB+"
+  },
+  {
+   "side": "L",
+   "group": "D37",
+   "label": "20",
+   "func": "POWER INPUT"
+  },
+  {
+   "side": "L",
+   "group": "D37",
+   "label": "21",
+   "func": "GROUND"
+  },
+  {
+   "side": "L",
+   "group": "D37",
+   "label": "22",
+   "func": "GROUND"
+  },
+  {
+   "side": "L",
+   "group": "D37",
+   "label": "23",
+   "func": "GROUND"
+  },
+  {
+   "side": "L",
+   "group": "D37",
+   "label": "24",
+   "func": "GROUND"
+  },
+  {
+   "side": "L",
+   "group": "D37",
+   "label": "25",
+   "func": "DIM INPUT"
+  },
+  {
+   "side": "L",
+   "group": "D37",
+   "label": "27",
+   "func": "CONTACT INPUT 2 (OPTIONAL EXTERNAL GO AROUND BUTTON)"
+  },
+  {
+   "side": "L",
+   "group": "D37",
+   "label": "28",
+   "func": "CONTACT INPUT 1 (OPTIONAL EXTERNAL LEVEL BUTTON)"
+  },
+  {
+   "side": "L",
+   "group": "D37",
+   "label": "30",
+   "func": "AUDIO GROUND"
+  },
+  {
+   "side": "L",
+   "group": "D37",
+   "label": "32",
+   "func": "DO NOT CONNECT"
+  },
+  {
+   "side": "L",
+   "group": "D37",
+   "label": "33",
+   "func": "DO NOT CONNECT"
+  },
+  {
+   "side": "L",
+   "group": "D37",
+   "label": "34",
+   "func": "DO NOT CONNECT"
+  },
+  {
+   "side": "L",
+   "group": "D37",
+   "label": "35",
+   "func": "DO NOT CONNECT"
+  },
+  {
+   "side": "L",
+   "group": "D37",
+   "label": "36",
+   "func": "DO NOT CONNECT"
+  },
+  {
+   "side": "L",
+   "group": "D37",
+   "label": "37",
+   "func": "DO NOT CONNECT"
+  },
+  {
+   "side": "R",
+   "group": "D37",
+   "label": "4",
+   "func": "SERIAL PORT 1 TX"
+  },
+  {
+   "side": "R",
+   "group": "D37",
+   "label": "6",
+   "func": "SERIAL PORT 2 TX"
+  },
+  {
+   "side": "R",
+   "group": "D37",
+   "label": "8",
+   "func": "SERIAL PORT 3 TX"
+  },
+  {
+   "side": "R",
+   "group": "D37",
+   "label": "10",
+   "func": "SERIAL PORT 4 TX"
+  },
+  {
+   "side": "R",
+   "group": "D37",
+   "label": "12",
+   "func": "SERIAL PORT 5 TX"
+  },
+  {
+   "side": "R",
+   "group": "D37",
+   "label": "13",
+   "func": "AUDIO OUTPUT LEFT"
+  },
+  {
+   "side": "R",
+   "group": "D37",
+   "label": "26",
+   "func": "DIM OUTPUT"
+  },
+  {
+   "side": "R",
+   "group": "D37",
+   "label": "29",
+   "func": "SV-GPS-2020 POWER OUTPUT"
+  },
+  {
+   "side": "R",
+   "group": "D37",
+   "label": "31",
+   "func": "AUDIO OUTPUT RIGHT"
+  }
+ ]
+}

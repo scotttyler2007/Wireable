@@ -16,14 +16,14 @@ Your work autosaves in the browser. **Save** downloads a `.wireable.json` file, 
 
 | Key | Family | Refine with |
 | --- | --- | --- |
-| `P` | Power: DC source | `A` AC source · `B` battery (then `2`–`9` cells) · `I` current source · `G` generator, then `A` alternator, or rear-view alternators `3` 3-wire (Chrysler), `6` 6-diode, `9` 9-diode |
+| `P` | Power: DC source | `A` AC source · `B` battery (then `2`–`9` cells) · `I` current source |
 | `C` | Circuit protection: fuse | `B` breaker · `P` pull-type breaker · `L` fusible link · `I` current limiter |
 | `G` | Ground | `C` chassis ground |
 | `S` | Switch: SPST | `2` double throw, then `2`–`4` poles · `M` push button (`MC` normally closed) · `R` rotary, then `2`–`9` positions, then `1`–`4` layers |
 | `K` | Relay, 5-pin | `4` 4-pin |
-| `H` | Lamp | `B` buzzer · `S` horn / speaker |
-| `A` | Audio jack: TRS | `2` mono (TS) · `4` TRRS |
-| `M` | Motor | `B` brushed DC motor |
+| `H` | Lamp | `T` push to test lamp · `B` buzzer · `S` horn / speaker |
+| `J` | Connectors | `A` audio jack (TRS), then `2` mono (TS) · `4` TRRS. D-sub connectors are planned. |
+| `M` | Motor | `B` brushed DC motor · `G` generator, then `A` alternator, or rear-view alternators `3` 3-wire (Chrysler), `6` 6-diode, `9` 9-diode |
 | `R` | Resistor | `V` variable · `P` potentiometer |
 | `F` | Capacitor | `P` polarized |
 | `L` | Inductor | `S` solenoid |
@@ -47,20 +47,25 @@ A black box (`B`) is an LRU drawn as a rectangle with pins down its left and rig
 - **Spaces:** a pin left with no name and no function is a space. It keeps its row but draws no leader and has no connection point. While the box is selected it shows as a faint dashed leader, so it can still be dragged or removed.
 - **Pick a pin:** click its leader, its name or its function. A picked pin's leader and function glow.
 - **Direction:** with pins picked (or a pin's tip selected), the panel sets them to **Input**, **Output** or **Not set**. An input has an arrow on its leader pointing into the box, its point on the box's outline; an output's arrow points out, its point at the pin's connection mark.
-- **Remove a pin:** hover it and click the **−** where its leader meets the box.
-- **Reorder:** drag a pin's leader (or its name or function) up or down, or across to the other side. Pins always sit in consecutive rows; its wires stay attached.
+- **Remove a pin:** hover it and click the **−** where its leader meets the box, or pick pins and press `Del` (or **Delete pins** in the panel). With pins picked, `Del` removes the pins, not the box.
+- **Reorder:** drag a pin's leader (or its name or function) up or down, or across to the other side. Pins always sit in consecutive rows; its wires stay attached. Dragging one of several picked pins moves them all, together.
+- **Arrow keys:** with pins picked (or a pin's tip selected), the arrows move the pins instead of the box. `↑`/`↓` step them one place at a time, leaving a connector at its edge and joining the next one from just outside; `←`/`→` take them to that side of the box.
 - Dragging the tip of a leader draws a wire, as on any pin.
 
 **Connectors (pin groups).** Group a box's pins into connectors such as `P1001`. Each is drawn as a solid outline from the box's edge out to the pin tips, with its name on the top edge and a blank row before the next block.
 
 - **Pick pins:** click a leader or a pin's function (`Shift`-click adds, or takes the run from the last pick), or drag a selection box over the leaders. A box dragged downwards picks the leaders fully inside it; one dragged upwards picks any leader it touches. `Esc` clears the picks.
 - **Group:** `Ctrl`+`G` (or **Group pins** in the panel). The picked pins move together below any existing groups, and a name field opens with a suggestion taken from the pin names. `Ctrl`+`Shift`+`G` ungroups the picked pins' groups.
-- **Edit:** double-click a connector's name to rename it. Its own **+** adds a pin inside it, and the **−** on its top edge ungroups it (the pins stay). Drag a pin's leader into or out of a connector, and drag a connector's top edge to move the whole group, including to the other side.
+- **Edit:** double-click a connector's name to rename it. Its own **+** adds a pin inside it, and the grey **×** on its outline's outer top corner ungroups it (the pins stay). Drag a pin's leader into or out of a connector, and drag a connector's top edge to move the whole group, including to the other side.
+- **Split connectors:** a connector can have pins on both sides of the box (templates use this for, say, inputs on the left and outputs on the right). Each side has its own outline and name, and each half moves on its own; drop one half onto the other half's outline and they become one block again (dropped anywhere else on that side, the half stays where it was). A pin dragged into either half joins the connector. For now a split can only come from a template: the app has no way yet to split a connector you drew.
 - **Hide unused:** each connector in the panel can show only its wired pins, which keeps big templated connectors short. The panel shows how many are hidden.
 
 ## Templates
 
 Press `/` to search templates by name, maker or model; the **Source** column says whether each is from the repo or from **My templates**. `↑`/`↓` and `Enter` pick one; click to place it. This makes a *templated* black box: its pins are copied into your drawing, and its template version is shown small beside its label. A plain black box can't be turned into a templated one, and editing a template later never changes drawings already made.
+
+- **Notes:** a templated box's panel has a **Notes** button under its name. It opens the template's notes (the manual the pinout came from, and any caveats) in a wide panel along the top, beside the inspector, ready to edit; the box keeps its own copy. The panel closes when you click away or press `Tab`.
+- **Wire colors:** a template can give the harness wire color on each pin. Select a pin's tip to see it (and edit it) as **Wire color**. A wire drawn from such a pin takes its color and tracer (`WHT/BLU`, or names such as `white/blue`), ahead of the wire tool's color or a selected wire's; a wire drawn from a pin with no color to one with a color takes the far pin's. Cable conductors do the same.
 
 - **Repo templates** live in `resources/templates/` (see its README for the format and how to add one).
 - **My templates** are kept in this browser on this computer. Add one with **Import template…** (in the `/` panel or a selected box's panel), or select a box and use **Save as template…**. In the `/` list, ⤓ downloads one as a file (to back it up, move it to another computer, or contribute it to the repo) and × removes it.
@@ -80,15 +85,16 @@ A cable bundles several conductors along one shared route, drawn as one band twi
 
 ## Gauge, ratings and labels
 
-- **Gauge:** wires and cables have an AWG gauge in the inspector. Type a size (`22`, `4/0`, `0000`...) or use the arrows, which step through the standard sizes from 30 up to 4/0. A cable's gauge applies to all its conductors; a conductor can set its own instead. Lines are drawn in three widths: small (22 and thinner), medium (20 to 12, and when no gauge is set) and large (10 and thicker). A cable's band is twice the width of its wires.
+- **Gauge:** wires and cables have an AWG gauge in the inspector. Type a size (`22`, `4/0`, `0000`...), use the arrows or arrow keys, or scroll the mouse wheel over the field; these step through the standard sizes from 30 up to 4/0. A cable's gauge applies to all its conductors; a conductor can set its own instead. Lines are drawn in four widths: XS (24 and thinner), S (22 to 18, and when no gauge is set), M (16 to 12) and L (10 and thicker). A cable's band is twice the width of its wires.
 - **Current rating:** fuses, breakers, fusible links and current limiters have a **Rating** in amps, with arrows that step through standard ratings. Other parts will get their own values the same way.
+- **Light color:** lamps (`H`, and the push to test lamp `HT`) have a **Light color** dropdown: blank by default, or red, amber, yellow, green, blue, white or clear. When set, its letter (R, A, Y, G, B, W, C) is drawn inside the lamp's circle.
 - **Label variables:** a label can hold variables in curly brackets, filled in from the thing it labels: `{gauge}` (22 AWG), `{color}` (WHT/BLU), `{shield}` (SHLD), `{conductors}` (2C, drain wires included), `{rating}` (5A) and `{part}` (the part's name). In the inspector each variable is a chip showing its value. Drag a chip to move it; drag it out of the field, or double-click it, to remove it. Typing `{gauge}` turns into a chip too. Field titles marked ⠿ (Gauge, Color, Shield, Conductors, Rating, and a part's name) can be dragged into a label to insert their variable.
 - **Auto label:** the wand button beside a label adds a label made of variables: `{gauge} {color}` for a wire, `{gauge} {conductors} {shield}` for a cable, `{rating}` for circuit protection, `{part}` for other parts.
 
 ## Drawing and selecting
 
 - **Connection marks:** every connection point shows an empty circle while nothing is connected to it, and a filled dot once something is. That covers part pins, black box pins, wire ends (a wire's loose end is an empty circle), splices (filled once two or more things meet), terminals (filled once anything connects) and shield contacts. Empty circles are only an editing aid: they're left out of **Export PNG**. Selection handles are blue rings drawn around a point, so its mark always shows through.
-- **Attach parts directly:** place or drag a part so one of its pins sits on another part's pin, and they're connected with no wire in between (a capacitor or diode straight to ground, say). Attached parts move together: dragging or nudging one carries everything stacked on it. To separate them, `Ctrl`-drag (or `Ctrl`+arrow) moves just the selected part, or use **Detach** in the panel, which steps the part one grid off its neighbours.
+- **Attach parts directly:** place or drag a part so one of its pins sits on another part's pin, and they're connected with no wire in between (a capacitor or diode straight to ground, say). Attached parts move together: dragging or nudging one carries everything stacked on it. To separate them, `Ctrl`-drag (or `Ctrl`+arrow) moves just the selected part, or use **Detach** in the panel, which steps the part one grid off its neighbours. `Shift`-drag also moves just the selected part, but keeps it connected: each pin-to-pin joint it pulls apart becomes a wire (colored from a pin's harness color, else the selected wires' color, else the wire tool's).
 - **Wires:** start on a pin, a wire, a loose end or empty canvas (click with the wire tool, or drag out of any pin with the select tool). Each click, or the end of a drag, on empty canvas places a control point and the wire keeps going; landing on a connection finishes it. `Esc`, `Enter` or a double-click finishes it where it is, leaving that end loose (an empty circle), and `⌫` steps back a point. Starting again from a loose end carries on the same wire instead of making a new one (cable conductors included). A wire's nodes (bend points, and a cable's route points) aren't selected on their own: pressing one selects its wire, dragging it moves just that point with the wire still selected, and double-clicking removes it. A selected splice or terminal moves when dragged; an unselected one starts a wire.
 - **Copy a wire's style:** with a wire selected, every new wire takes its color and tracer, whether you press `W` or drag one out of a pin.
 - **Reconnect a wire:** select it, then drag either end point (the round handles) to another pin, wire or empty spot.
