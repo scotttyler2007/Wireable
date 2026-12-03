@@ -1,6 +1,6 @@
 {
  "wireable": "template",
- "format": 1,
+ "format": 2,
  "id": "dynon-sv-adsb-472",
  "name": "SV-ADSB-472",
  "maker": "Dynon",
@@ -21,68 +21,89 @@
  ],
  "label": "SV-ADSB-472",
  "notes": "Source: Dynon SkyView HDX System Installation Manual (STC SA02594SE), document 103261-000 Rev P (9/5/2023), Section 31.6.7 Table 77 SV-ADSB-472 D9F pinout (SV-HARNESS-ADSB).\n\nThis D9 is NOT a SkyView Network connector.\n\n- Serial RX is data input from SkyView.\n- Serial TX is data output to SkyView.",
- "groups": [
+ "connectors": [
   {
    "name": "D9"
+  }
+ ],
+ "groups": [
+  {
+   "name": "Power"
+  },
+  {
+   "name": "RS-232"
+  },
+  {
+   "name": "Unused",
+   "hidden": true
   }
  ],
  "pins": [
   {
    "side": "L",
-   "group": "D9",
+   "connector": "D9",
+   "group": "Power",
    "label": "1",
    "func": "10-30V DC",
    "dir": "in"
   },
   {
    "side": "L",
-   "group": "D9",
+   "connector": "D9",
+   "group": "Power",
+   "label": "4",
+   "func": "GROUND"
+  },
+  {
+   "side": "R",
+   "connector": "D9",
+   "group": "RS-232",
+   "label": "3",
+   "func": "SV-ADSB-472 SERIAL TX",
+   "dir": "out"
+  },
+  {
+   "side": "L",
+   "connector": "D9",
+   "group": "RS-232",
    "label": "2",
    "func": "SV-ADSB-472 SERIAL RX",
    "dir": "in"
   },
   {
    "side": "L",
-   "group": "D9",
-   "label": "4",
-   "func": "GROUND"
-  },
-  {
-   "side": "L",
-   "group": "D9",
+   "connector": "D9",
+   "group": "Unused",
    "label": "5",
    "func": "NO CONNECT"
   },
   {
    "side": "L",
-   "group": "D9",
+   "connector": "D9",
+   "group": "Unused",
    "label": "6",
    "func": "NO CONNECT"
   },
   {
    "side": "L",
-   "group": "D9",
+   "connector": "D9",
+   "group": "Unused",
    "label": "7",
    "func": "NO CONNECT"
   },
   {
    "side": "L",
-   "group": "D9",
+   "connector": "D9",
+   "group": "Unused",
    "label": "8",
    "func": "NO CONNECT"
   },
   {
    "side": "L",
-   "group": "D9",
+   "connector": "D9",
+   "group": "Unused",
    "label": "9",
    "func": "NO CONNECT"
-  },
-  {
-   "side": "R",
-   "group": "D9",
-   "label": "3",
-   "func": "SV-ADSB-472 SERIAL TX",
-   "dir": "out"
   }
  ]
 }

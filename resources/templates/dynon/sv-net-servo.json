@@ -1,6 +1,6 @@
 {
  "wireable": "template",
- "format": 1,
+ "format": 2,
  "id": "dynon-sv-servo",
  "name": "SkyView Servo (SV32/SV42)",
  "maker": "Dynon",
@@ -19,70 +19,94 @@
  ],
  "label": "SKYVIEW SERVO (SV32/SV42)",
  "notes": "Source: Dynon SkyView HDX System Installation Manual (STC SA02594SE), document 103261-000 Rev P (9/5/2023), Section 31.6.1 Table 71 SV-NET-SERVO Harness Pinout (servo D9M).\n\nThe manual names the SV32 and SV42 servos. If a different servo model is installed, check its pinout.\n\nWire colors are on the pins.",
- "groups": [
+ "connectors": [
   {
    "name": "D9"
+  }
+ ],
+ "groups": [
+  {
+   "name": "Power"
+  },
+  {
+   "name": "SkyView network"
+  },
+  {
+   "name": "Discretes"
+  },
+  {
+   "name": "Unused",
+   "hidden": true
   }
  ],
  "pins": [
   {
    "side": "L",
-   "group": "D9",
-   "label": "1",
-   "func": "SKYVIEW NETWORK DATA 1A",
-   "color": "GRN"
-  },
-  {
-   "side": "L",
-   "group": "D9",
+   "connector": "D9",
+   "group": "Power",
    "label": "2",
    "func": "AIRCRAFT GROUND",
    "color": "BLK"
   },
   {
    "side": "L",
-   "group": "D9",
-   "label": "3",
-   "func": "AP DISENGAGE/CONTROL WHEEL STEERING (CWS) BUTTON",
-   "color": "YEL"
-  },
-  {
-   "side": "L",
-   "group": "D9",
-   "label": "4",
-   "func": "SKYVIEW NETWORK DATA 2B",
-   "color": "WHT/BLU"
-  },
-  {
-   "side": "L",
-   "group": "D9",
-   "label": "5",
-   "func": "NO CONNECTION"
-  },
-  {
-   "side": "L",
-   "group": "D9",
-   "label": "6",
-   "func": "SKYVIEW NETWORK DATA 1B",
-   "color": "BLU"
-  },
-  {
-   "side": "L",
-   "group": "D9",
+   "connector": "D9",
+   "group": "Power",
    "label": "7",
    "func": "POWER (10 TO 30 VOLTS DC)",
    "color": "RED"
   },
   {
    "side": "L",
-   "group": "D9",
+   "connector": "D9",
+   "group": "SkyView network",
+   "label": "1",
+   "func": "SKYVIEW NETWORK DATA 1A",
+   "color": "GRN"
+  },
+  {
+   "side": "L",
+   "connector": "D9",
+   "group": "SkyView network",
+   "label": "4",
+   "func": "SKYVIEW NETWORK DATA 2B",
+   "color": "WHT/BLU"
+  },
+  {
+   "side": "L",
+   "connector": "D9",
+   "group": "SkyView network",
+   "label": "6",
+   "func": "SKYVIEW NETWORK DATA 1B",
+   "color": "BLU"
+  },
+  {
+   "side": "L",
+   "connector": "D9",
+   "group": "SkyView network",
    "label": "8",
    "func": "SKYVIEW NETWORK DATA 2A",
    "color": "WHT/GRN"
   },
   {
    "side": "L",
-   "group": "D9",
+   "connector": "D9",
+   "group": "Discretes",
+   "label": "3",
+   "func": "AP DISENGAGE/CONTROL WHEEL STEERING (CWS) BUTTON",
+   "color": "YEL"
+  },
+  {
+   "side": "L",
+   "connector": "D9",
+   "group": "Unused",
+   "label": "5",
+   "func": "NO CONNECTION"
+  },
+  {
+   "side": "L",
+   "connector": "D9",
+   "group": "Unused",
    "label": "9",
    "func": "NO CONNECTION"
   }

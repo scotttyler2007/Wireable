@@ -12,13 +12,24 @@ const WIRE_LABEL_CLEAR = 4.8;
 const PIN_DOT = 3.2, PIN_RING = 3.4, PIN_RING_W = 1.4;
 const LINE_H = { comp: 15, pin: 12, func: 13, wire: 13 };
 
+// How much bigger than the usual label a black box's label is drawn: with the square root of the
+// box's area, never below 1 (the usual size), and capped so the text stays within the box's width.
+const BOX_LABEL_K = 0.05, BOX_LABEL_MAX = 2.5;
+function boxLabelScale(text, b) {
+  const wpx = (b.x1 - b.x0) * G, hpx = (b.y1 - b.y0) * G;
+  let s = (BOX_LABEL_K * Math.sqrt(wpx * hpx)) / FONTS.comp.size;
+  const tw = text ? measure(text, FONTS.comp) : 0;
+  if (tw) s = Math.min(s, (0.9 * wpx) / tw);
+  return Math.max(1, Math.min(BOX_LABEL_MAX, s));
+}
+
 function rectFor(x, y, w, h, align) {
   const x0 = align === 'left' ? x : align === 'right' ? x - w : x - w / 2;
   return { x0, y0: y - h / 2, x1: x0 + w, y1: y + h / 2 };
 }
 
 // Every text a part shows: pin names, connector names, box pin functions, its label and version.
-// Each item: { type, text, font, align, x, y (world px), w, rect, pin?/group? }.
+// Each item: { type, text, font, align, x, y (world px), w, rect, pin?/conn? }.
 function compLabels(comp) {
   const sym = symbolFor(comp);
   const out = [];
@@ -36,14 +47,17 @@ function compLabels(comp) {
     const a = add('pin', { pin: p.id }, p.la.x, p.la.y, text, FONTS.pin, 'center', 10, LINE_H.pin);
     if (text) top = Math.min(top, a.y - 0.35);
   }
-  for (const t of sym.groupLabels || []) add('glabel', { group: t.group, side: t.side }, t.x, t.y, t.text, FONTS.group, 'center', 24, LINE_H.pin);
+  for (const t of sym.connLabels || []) add('cnlabel', { conn: t.conn, side: t.side }, t.x, t.y, t.text, FONTS.conn, 'center', 24, LINE_H.pin);
   for (const t of sym.texts || []) add('func', { pin: t.pin }, t.x, t.y, t.text, FONTS.func, t.align, 10, LINE_H.func);
   // The part's own label: on the side chosen in the inspector (labelPos N/E/S/W), or by default
   // above it, or beside it for a vertical part (its wires leave from the top).
   const text = compText(comp);
-  const w = text ? measure(text, FONTS.comp) : 24;
   const pos = labelSide(comp);
   const b = worldBounds(comp);
+  // a black box's label grows with the box (never smaller than the usual label, never wider than the box)
+  const scale = isBox ? boxLabelScale(text, b) : 1;
+  const font = scale === 1 ? FONTS.comp : { ...FONTS.comp, size: FONTS.comp.size * scale };
+  const w = text ? measure(text, font) : 24;
   // pin names stick out of the part's outline; the label clears them too
   let left = b.x0, right = b.x1, bottom = b.y1;
   for (const it of out) {
@@ -54,19 +68,21 @@ function compLabels(comp) {
   let x, y, align;
   if (pos === 'E') { x = right * G + 6; y = ((b.y0 + b.y1) / 2) * G; align = 'left'; }
   else if (pos === 'W') { x = left * G - 6; y = ((b.y0 + b.y1) / 2) * G; align = 'right'; }
-  else if (pos === 'S') { x = ((b.x0 + b.x1) / 2) * G; y = bottom * G + 9; align = 'center'; }
+  else if (pos === 'S') { x = ((b.x0 + b.x1) / 2) * G; y = bottom * G + 9 * scale; align = 'center'; }
   else {
     let cx = (b.x0 + b.x1) / 2;
     if (sym.labelAt) { const a = xf(comp, sym, sym.labelAt.x, sym.labelAt.y); cx = a.x; top = Math.min(top, a.y); }
-    x = cx * G; y = top * G - 8; align = 'center';
+    x = cx * G; y = top * G - 8 * scale; align = 'center';
   }
-  out.push({ type: 'comp', text, font: FONTS.comp, align, x, y, w, rect: rectFor(x, y, w, LINE_H.comp, align) });
+  out.push({ type: 'comp', text, font, align, x, y, w, rect: rectFor(x, y, w, LINE_H.comp * scale, align) });
   // a templated box shows its template version, small and subdued, after its label
   const ver = comp.template?.version;
   if (ver) {
     const end = align === 'left' ? x + (text ? w : 0) : align === 'right' ? x : x + (text ? w / 2 : 0);
+    // the tag keeps its size; on a bigger label it sits on that label's baseline
     const vt = `v${ver}`, vw = measure(vt, FONTS.ver), vx = end + 6;
-    out.push({ type: 'ver', text: vt, font: FONTS.ver, align: 'left', x: vx, y: y + 1, w: vw, rect: rectFor(vx, y + 1, vw, 11, 'left') });
+    const vy = y + 1 + (FONTS.comp.size * scale - FONTS.comp.size) * 0.35;
+    out.push({ type: 'ver', text: vt, font: FONTS.ver, align: 'left', x: vx, y: vy, w: vw, rect: rectFor(vx, vy, vw, 11, 'left') });
   }
   return out;
 }
@@ -732,7 +748,7 @@ function drawOverlays(ctx) {
     fillCircle(ctx, snapP(state.mouse), 4, COLORS.accent);
   }
 
-  // black box editing: picked pins, the pin or group being dragged, and the minus buttons
+  // black box editing: picked pins, the pin or connector being dragged, and the minus buttons
   const leadGlow = (comp, pinId, color) => {
     const sym = symbolFor(comp), p = sym.pinMap.get(pinId);
     if (!p) return;
@@ -752,12 +768,26 @@ function drawOverlays(ctx) {
     ctx.save(); ctx.strokeStyle = COLORS.accent; ctx.globalAlpha = 0.45; ctx.lineWidth = 1.5; ctx.setLineDash([3, 4]); ctx.lineCap = 'round';
     for (const p of sym.pins) if (p.blank) { tracePath(ctx, leaderEnds(c, sym, p)); ctx.stroke(); }
     ctx.restore();
+    // each group's handle: its name, small, in the free row above its run of pins (hovered or being
+    // dragged, on a soft pill)
+    ctx.save(); ctx.font = fontCss(FONTS.grip); ctx.textBaseline = 'middle';
+    const dragged = state.drag?.kind === 'reorder' && state.drag.comp === c ? state.drag.pins : null;
+    for (const r of sym.box.runs) {
+      const hd = r.handle;
+      const on = (hov && hov.t === 'grun' && hov.comp === c && hov.run.pin === r.pin) || (dragged && dragged.includes(r.pin));
+      const a = xf(c, sym, hd.x0, hd.y0), b = xf(c, sym, hd.x1, hd.y1);
+      if (on) { ctx.globalAlpha = 1; ctx.fillStyle = COLORS.accentSoft; roundRect(ctx, a.x * G - 4, a.y * G, (b.x - a.x) * G + 8, (b.y - a.y) * G, 5); ctx.fill(); }
+      ctx.globalAlpha = on ? 1 : 0.6; ctx.fillStyle = COLORS.accent;
+      ctx.textAlign = 'left';
+      ctx.fillText(hd.name, a.x * G, xf(c, sym, hd.x0, hd.y).y * G);
+    }
+    ctx.restore();
   }
   // a selected pin (its tip clicked) glows like a picked one
   for (const it of state.sel.values()) if (it.t === 'bpin') { const c = getComp(it.id); if (c && symbolFor(c).box) leadGlow(c, it.pin, COLORS.accentSoft); }
-  // a group's block on one side (a connector split across the box has one on each side)
+  // a connector's block on one side (a connector split across the box has one on each side)
   const outlineGlow = (comp, gid, side, color) => {
-    const sym = symbolFor(comp), o = sym.box.outlines.find((x) => x.group === gid && x.side === side);
+    const sym = symbolFor(comp), o = sym.box.outlines.find((x) => x.conn === gid && x.side === side);
     if (!o) return;
     const a = xf(comp, sym, o.x0, o.top), b = xf(comp, sym, o.x1, o.bottom);
     ctx.save(); ctx.fillStyle = color;
@@ -767,20 +797,21 @@ function drawOverlays(ctx) {
   const picks = boxPicks();
   if (picks) for (const id of picks.pins) leadGlow(picks.comp, id, COLORS.accentSoft);
   const rd = state.drag?.kind === 'reorder' ? state.drag : null;
-  const gd = state.drag?.kind === 'gmove' ? state.drag : null;
-  if (rd) leadGlow(rd.comp, rd.pin, COLORS.accentSoft);
+  const gd = state.drag?.kind === 'cmove' ? state.drag : null;
+  if (rd) for (const id of rd.pins) leadGlow(rd.comp, id, COLORS.accentSoft);
   else if (hov && hov.t === 'blead') leadGlow(hov.comp, hov.pin, COLORS.accentFaint);
-  if (gd) outlineGlow(gd.comp, gd.group, gd.side, COLORS.accentSoft);
-  else if (hov && (hov.t === 'ghead' || hov.t === 'gdel')) outlineGlow(hov.comp, hov.group, hov.side, COLORS.accentFaint);
+  else if (hov && hov.t === 'grun') for (const id of runPins(hov.comp, hov.run)) leadGlow(hov.comp, id, COLORS.accentFaint);
+  if (gd) outlineGlow(gd.comp, gd.cid, gd.side, COLORS.accentSoft);
+  else if (hov && (hov.t === 'chead' || hov.t === 'cdel')) outlineGlow(hov.comp, hov.conn, hov.side, COLORS.accentFaint);
   if (!rd && !gd && hov) {
-    // a pin's minus beside the hovered pin; a group's ungroup × on the hovered group's outer top corner
+    // a pin's minus beside the hovered pin; a connector's × on the hovered connector's outer top corner
     if (hov.t === 'boxdel' || hov.t === 'blead' || (hov.t === 'pin' && symbolFor(hov.comp).box && editingBox(hov.comp))) {
       const sym = symbolFor(hov.comp), p = sym.pinMap.get(hov.pin);
       if (p) roundButton(ctx, boxDelPos(hov.comp, sym, p), 'minus', hov.t === 'boxdel');
     }
-    if (hov.t === 'ghead' || hov.t === 'gdel') {
-      const sym = symbolFor(hov.comp), o = sym.box.outlines.find((x) => x.group === hov.group && x.side === hov.side);
-      if (o) roundButton(ctx, groupDelPos(hov.comp, sym, o), 'ungroup', hov.t === 'gdel');
+    if (hov.t === 'chead' || hov.t === 'cdel') {
+      const sym = symbolFor(hov.comp), o = sym.box.outlines.find((x) => x.conn === hov.conn && x.side === hov.side);
+      if (o) roundButton(ctx, connDelPos(hov.comp, sym, o), 'ungroup', hov.t === 'cdel');
     }
   }
 
@@ -796,13 +827,13 @@ function drawOverlays(ctx) {
     ctx.strokeStyle = COLORS.accent; ctx.lineWidth = 2; ctx.setLineDash([4, 3]);
     tracePath(ctx, [from, to]); ctx.stroke();
     // a free pin below the box's bottom edge: the box, grown down to hold it
-    if (!hov.group && y + 1 > H) {
+    if (!hov.conn && y + 1 > H) {
       ctx.lineWidth = 1.5; ctx.setLineDash([3, 3]);
       tracePath(ctx, [xf(hov.comp, sym, 0, H), xf(hov.comp, sym, 0, y + 1), xf(hov.comp, sym, inner, y + 1), xf(hov.comp, sym, inner, H)]);
       ctx.stroke();
     }
     // added to a connector: its outline, grown down around the new pin, says the pin goes inside
-    const o = hov.group && sym.box.outlines.find((x) => x.group === hov.group && x.side === hov.side);
+    const o = hov.conn && sym.box.outlines.find((x) => x.conn === hov.conn && x.side === hov.side);
     if (o) {
       ctx.lineWidth = 1.5; ctx.setLineDash([3, 3]); ctx.lineJoin = 'round';
       tracePath(ctx, [xf(hov.comp, sym, o.x0, o.bottom), xf(hov.comp, sym, o.x0, y + 0.5), xf(hov.comp, sym, o.x1, y + 0.5), xf(hov.comp, sym, o.x1, o.bottom)]);
@@ -851,7 +882,7 @@ function drawOverlays(ctx) {
       Object.assign(ghost, {
         ...snapP(state.mouse), seq: state.place.seq,
         rot: box ? 0 : state.place.rot, mir: box ? false : state.place.mir,
-        pins: tpl ? tpl.boxPins : [], groups: tpl ? tpl.boxGroups : [],
+        pins: tpl ? tpl.boxPins : [], conns: tpl ? tpl.boxConns : [], groups: tpl ? tpl.boxGroups : [], hideUnused: !!tpl?.boxHideUnused,
       });
       symCache.delete(ghost); // a template ghost's pins change while the seq stays 'B'
       drawComp(ctx, ghost, COLORS.accent, 0.7);

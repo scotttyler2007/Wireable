@@ -292,12 +292,20 @@ button.primary { background: var(--accent); color: #fff; border-color: var(--acc
 .insp-actions.stack { flex-direction: column; }
 .insp-actions.stack button { flex: none; width: 100%; white-space: nowrap; }
 
-/* black box connectors in the inspector */
-.grp-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; align-items: center; padding: 6px 0; border-top: 1px solid var(--border); }
-.grp-row input[data-gname] { height: 26px; padding: 0 6px; border: 1px solid var(--border); border-radius: 6px; font: 600 12px var(--font); min-width: 0; }
-.grp-row .check { grid-column: 1; margin: 0; font-size: 12px; }
-.grp-row button.icon { grid-column: 2; grid-row: 2; width: 24px; height: 24px; border: 0; background: transparent; border-radius: 5px; cursor: pointer; color: var(--muted); font-size: 15px; justify-self: end; }
+/* black box connectors and groups in the inspector */
+.grp-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 4px 8px; align-items: center; padding: 6px 0; border-top: 1px solid var(--border); }
+.grp-row input[data-gname], .grp-row input[data-cname] { height: 26px; padding: 0 6px; border: 1px solid var(--border); border-radius: 6px; font: 600 12px var(--font); min-width: 0; }
+.grp-row .check { grid-column: 1 / -1; margin: 0; font-size: 12px; }
+.grp-row button.link { color: var(--muted); font-size: 11.5px; white-space: nowrap; }
+.grp-row button.link:hover { color: var(--accent); }
+.grp-row button.icon { width: 24px; height: 24px; border: 0; background: transparent; border-radius: 5px; cursor: pointer; color: var(--muted); font-size: 15px; justify-self: end; }
 .grp-row button.icon:hover { background: #f1e3e3; color: var(--danger); }
+.grp-row.g { grid-template-columns: minmax(0, 1fr) auto auto auto; }
+.grp-row.g .check { grid-column: auto; }
+.grp-row.on { margin: 0 -8px; padding: 6px 8px; border-radius: 8px; border-top-color: transparent; background: var(--accent-soft, #e6eeff); box-shadow: inset 0 0 0 1px #b9cdfb; }
+.grp-row.on + .grp-row { border-top-color: transparent; }
+.insp-actions.wrap { flex-wrap: wrap; }
+.insp-actions.wrap button { flex: 1 1 auto; }
 .insp-actions button kbd { min-width: 16px; height: 16px; font-size: 9.5px; padding: 0 3px; margin-left: 2px; }
 
 /* an input with a button beside it (label + label-side) */

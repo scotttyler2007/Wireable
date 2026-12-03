@@ -1,6 +1,6 @@
 // Document model, geometry, history and persistence.
 
-const DOC_VERSION = 3;
+const DOC_VERSION = 4;
 function newDoc() {
   return { app: 'wireable', version: DOC_VERSION, comps: [], wires: [], cables: [], nextId: 1 };
 }
@@ -25,7 +25,7 @@ function normalizeDoc(doc) {
     if (ms.length === 1 && cb.label) { if (!ms[0].label) ms[0].label = cb.label; cb.label = ''; }
   }
   doc.comps = doc.comps.filter((c) => known.has(c.id));
-  for (const c of doc.comps) if (Array.isArray(c.pins)) packBox(c);
+  for (const c of doc.comps) if (Array.isArray(c.pins)) { if (v < 4) migrateBox(c); packBox(c); }
   doc.wires = doc.wires.filter((w) => known.has(w.a?.c) && known.has(w.b?.c));
   doc.version = DOC_VERSION;
   return doc;
@@ -527,68 +527,101 @@ function contentBounds() {
 
 // ---------- black boxes ----------
 // A box's pins are kept in an order on each side (pin.row = position in that side's list, 0..n-1).
-// Pins can belong to a group (a connector): c.groups = [{ id, name, hideUnused }], pin.group = id.
-// On each side a group's pins are consecutive. A group can have pins on both sides (a connector
-// split across the box): each side then has its own block of it, drawn with its own outline and
-// name. The drawn layout (boxLayout) adds a header row above each block and a blank row between a
-// block and whatever comes next.
+// Pins are sorted two ways:
+//  - Connectors, the physical plugs: c.conns = [{ id, name }], pin.conn = id. On each side a
+//    connector's pins are consecutive (a block), drawn inside a solid outline with the connector's
+//    name. A connector can have pins on both sides (split across the box): each side then has its
+//    own block of it, with its own outline and name.
+//  - Functional groups, what the pins are for (power, RS-232, ARINC 429...): c.groups =
+//    [{ id, name, hidden }], pin.group = id. Inside each unit (a connector's block, or a run of
+//    pins in no connector) a group's pins are consecutive, with one blank row between groups and
+//    nothing else drawn. A group can span connectors: it has a run in each. A hidden group's pins
+//    aren't drawn (unless wired).
+// c.hideUnused hides every pin with no wire on it. The drawn layout (boxLayout) adds a header row
+// above each connector block and a blank row between a block and whatever comes next.
 const sidePins = (c, side) => c.pins.filter((p) => p.side === side).sort((a, b) => a.row - b.row);
+const boxConn = (c, id) => (c.conns || []).find((g) => g.id === id);
 const boxGroup = (c, id) => (c.groups || []).find((g) => g.id === id);
 
-// Tidy a box: drop empty or unknown groups, keep each group's pins together on each side, and
-// renumber rows.
+// Tidy a box: drop empty or unknown connectors and groups, keep each connector's pins together on
+// each side and each group's pins together inside each unit, and renumber rows.
 function packBox(c) {
+  c.conns = Array.isArray(c.conns) ? c.conns : [];
   c.groups = Array.isArray(c.groups) ? c.groups : [];
-  const known = new Set(c.groups.map((g) => g.id));
-  for (const p of c.pins) if (p.group && !known.has(p.group)) delete p.group;
+  const conns = new Set(c.conns.map((g) => g.id)), groups = new Set(c.groups.map((g) => g.id));
+  for (const p of c.pins) {
+    if (p.conn && !conns.has(p.conn)) delete p.conn;
+    if (p.group && !groups.has(p.group)) delete p.group;
+  }
   for (const side of ['L', 'R']) {
-    const order = [], placed = new Set(), pins = sidePins(c, side);
+    // connector blocks, each where its first pin is
+    const blocks = [], placed = new Set(), pins = sidePins(c, side);
     for (const p of pins) {
       if (placed.has(p)) continue;
-      const block = p.group ? pins.filter((q) => q.group === p.group) : [p];
-      for (const q of block) { order.push(q); placed.add(q); }
+      const block = p.conn ? pins.filter((q) => q.conn === p.conn) : [p];
+      for (const q of block) placed.add(q);
+      // consecutive pins in no connector make one unit
+      const last = blocks[blocks.length - 1];
+      if (!p.conn && last && !last[0].conn) last.push(p); else blocks.push(block);
+    }
+    // inside each unit, each group's pins (and the ungrouped ones) together, where the first is
+    const order = [];
+    for (const unit of blocks) {
+      const keys = [...new Set(unit.map((p) => p.group || ''))];
+      for (const k of keys) order.push(...unit.filter((p) => (p.group || '') === k));
     }
     order.forEach((p, i) => { p.row = i; });
   }
-  const used = new Set(c.pins.map((p) => p.group).filter(Boolean));
-  c.groups = c.groups.filter((g) => used.has(g.id));
+  const usedC = new Set(c.pins.map((p) => p.conn).filter(Boolean)), usedG = new Set(c.pins.map((p) => p.group).filter(Boolean));
+  c.conns = c.conns.filter((g) => usedC.has(g.id));
+  c.groups = c.groups.filter((g) => usedG.has(g.id));
 }
 
-// Pins with a wire on them (hidden pins in a group set to hide unused ones must stay visible).
+// Pins with a wire on them (they're always drawn, whatever hides the others).
 function boxWiredPins(c) {
   const used = new Set();
   for (const w of state.doc.wires) for (const r of [w.a, w.b]) if (r.c === c.id) used.add(r.p);
   return used;
 }
+// Is this pin hidden? (By the box's "hide unused pins", or its group's "hide"; never if wired.)
+function pinHidden(c, p, wired) {
+  if (!c.hideUnused && !boxGroup(c, p.group)?.hidden) return false;
+  return !wired.has(p.id);
+}
 // Where everything goes on the drawn box. Returns:
-//   rows: pin id -> display row (pins hidden by "hide unused" are absent)
-//   heads: [{ group, side, row, last }] - each block's header row and its last row (= row if no
-//          visible pins); a group split across the box has one head on each side
+//   rows: pin id -> display row (hidden pins are absent)
+//   heads: [{ conn, side, row, last }] - each connector block's header row and its last row (= row
+//          if no visible pins); a connector split across the box has one head on each side
 //   end: { L, R } - first free row after each side's last block (where the side's + goes)
 //   used: { L, R } - rows the side's pins and headers take up (sizes the box)
-//   lastIsGroup: { L, R }, hidden: group id -> number of hidden pins
+//   lastIsConn: { L, R }
+//   hidden: group id ('' for no group) -> number of hidden pins; hiddenCount: all of them
 function boxLayout(c) {
-  const rows = new Map(), heads = [], end = {}, used = {}, lastIsGroup = {}, hidden = new Map();
-  const wired = c.groups?.some((g) => g.hideUnused) ? boxWiredPins(c) : null;
+  const rows = new Map(), heads = [], end = {}, used = {}, lastIsConn = {}, hidden = new Map();
+  const wired = c.hideUnused || (c.groups || []).some((g) => g.hidden) ? boxWiredPins(c) : null;
+  let hiddenCount = 0;
   for (const side of ['L', 'R']) {
-    let r = 0, prev = undefined, any = false, head = null;
+    let r = 0, prev = undefined, any = false, head = null, lastG = undefined;
     for (const p of sidePins(c, side)) {
-      const g = p.group && boxGroup(c, p.group) ? p.group : null;
-      if (g !== prev) {
-        if (any && (g || prev)) r++; // a blank row on either side of a group
-        if (g) { head = { group: g, side, row: r, last: r }; heads.push(head); r++; any = true; }
-        prev = g;
+      const cn = p.conn && boxConn(c, p.conn) ? p.conn : null;
+      if (cn !== prev) {
+        if (any && (cn || prev)) r++; // a blank row on either side of a connector
+        if (cn) { head = { conn: cn, side, row: r, last: r }; heads.push(head); r++; any = true; }
+        prev = cn; lastG = undefined;
       }
-      if (g && boxGroup(c, g).hideUnused && !wired.has(p.id)) { hidden.set(g, (hidden.get(g) || 0) + 1); continue; }
+      const g = p.group && boxGroup(c, p.group) ? p.group : '';
+      if (wired && pinHidden(c, p, wired)) { hidden.set(g, (hidden.get(g) || 0) + 1); hiddenCount++; continue; }
+      if (lastG !== undefined && g !== lastG) r++; // a blank row between groups
+      lastG = g;
       rows.set(p.id, r);
-      if (g) head.last = r;
+      if (cn) head.last = r;
       r++; any = true;
     }
-    lastIsGroup[side] = !!prev;
+    lastIsConn[side] = !!prev;
     used[side] = r;
     end[side] = r + (prev ? 1 : 0);
   }
-  return { rows, heads, end, used, lastIsGroup, hidden };
+  return { rows, heads, end, used, lastIsConn, hidden, hiddenCount };
 }
 
 // Put `block` (pins of this box) into `list` (the side's pins, in order) at index `at`, on `side`,
@@ -601,21 +634,22 @@ function insertPins(c, list, at, block, side) {
   for (const s of from) if (s !== side) sidePins(c, s).forEach((p, i) => { p.row = i; });
   packBox(c);
 }
-// Where each block of `list` starts: an ungrouped pin, or a group's first pin. Returns that block's
-// display row (a group's header row), or null for a pin inside a group.
+// Where each block of `list` starts: a pin in no connector, or a connector's first pin. Returns
+// that block's display row (a connector's header row), or null for a pin inside a connector.
 function blockRow(list, lay, i) {
   const p = list[i];
-  if (p.group && list.findIndex((q) => q.group === p.group) !== i) return null;
-  return p.group ? lay.heads.find((h) => h.group === p.group && h.side === p.side)?.row : lay.rows.get(p.id);
+  if (p.conn && list.findIndex((q) => q.conn === p.conn) !== i) return null;
+  return p.conn ? lay.heads.find((h) => h.conn === p.conn && h.side === p.side)?.row : lay.rows.get(p.id);
 }
 // The pin layout, for telling whether a drop changed anything.
-const pinOrder = (c) => JSON.stringify(c.pins.map((p) => [p.side, p.row, p.group || '']));
+const pinOrder = (c) => JSON.stringify(c.pins.map((p) => [p.side, p.row, p.conn || '', p.group || '']));
 
 // Move a pin to where the pointer is: display row `y` (grid units, may be fractional) on `side`.
 // Every nearby place it could go is tried (each gap between pins, in or out of the connectors on
 // either side of the gap) and the one that draws the pin nearest the pointer wins, so the pin
-// follows the pointer into a connector, out of it, above it or below it.
-// `origin` (from the drag's start: { side, at, group, groups }) lets a pin go back into the
+// follows the pointer into a connector, out of it, above it or below it. A pin keeps its group:
+// inside a connector it can only go where its group's pins are (or between groups).
+// `origin` (from the drag's start: { side, at, conn, conns }) lets a pin go back into the
 // connector it came from even if moving it out emptied that connector. Returns true if anything
 // changed.
 function dropPin(c, pinId, side, y, origin = null) { return dropPins(c, [pinId], pinId, side, y, origin); }
@@ -623,20 +657,36 @@ function dropPin(c, pinId, side, y, origin = null) { return dropPins(c, [pinId],
 // Pins moved together (the picked pins), in their order: left side first, then top to bottom.
 const pinBlock = (c, ids) => c.pins.filter((p) => ids.includes(p.id)).sort((a, b) => (a.side === b.side ? a.row - b.row : a.side === 'L' ? -1 : 1));
 // The block's shared connector, or null if its pins aren't all in the same one.
-const blockGroup = (block) => (block.every((p) => p.group && p.group === block[0].group) ? block[0].group : null);
+const blockConn = (block) => (block.every((p) => p.conn && p.conn === block[0].conn) ? block[0].conn : null);
 // Where a drag of these pins starts, for dropPins' `origin`.
 function blockOrigin(c, ids) {
   const block = pinBlock(c, ids);
   if (!block.length) return null;
   const side = block[0].side;
-  return { side, at: sidePins(c, side).filter((p) => !block.includes(p)).findIndex((p) => p.row > block[0].row), group: blockGroup(block), groups: [...(c.groups || [])] };
+  return { side, at: sidePins(c, side).filter((p) => !block.includes(p)).findIndex((p) => p.row > block[0].row), conn: blockConn(block), loose: block.every((p) => !p.conn), conns: [...(c.conns || [])] };
 }
 // Put the block (one connector, or none) into its side's list at `at`, then tidy the box.
-function placeBlock(c, block, side, at, group, groups = c.groups) {
+function placeBlock(c, block, side, at, conn, conns = c.conns) {
   const list = sidePins(c, side).filter((p) => !block.includes(p));
-  c.groups = [...(groups || [])];
-  for (const p of block) { if (group) p.group = group; else delete p.group; }
+  c.conns = [...(conns || [])];
+  for (const p of block) { if (conn) p.conn = conn; else delete p.conn; }
   insertPins(c, list, at < 0 ? list.length : at, block, side);
+}
+// What the box would look like with the block put at index `at` of `side`'s list (without it), in
+// connector `conn`: a packed copy, or null if packing it there would move pins that weren't moved
+// (a pin only goes where it fits without reshuffling the others).
+function trialPlace(c, block, side, at, conn, conns = c.conns) {
+  const ids = new Set(block.map((p) => p.id));
+  const others = (pins) => ['L', 'R'].map((s) => pins.filter((p) => p.side === s && !ids.has(p.id)).sort((a, b) => a.row - b.row).map((p) => p.id).join(',')).join('|');
+  const pins = c.pins.filter((p) => !ids.has(p.id) && p.side !== side).map((p) => ({ ...p }));
+  const order = sidePins(c, side).filter((p) => !ids.has(p.id)).map((p) => ({ ...p }));
+  const moved = block.map((p) => { const q = { ...p, side }; if (conn) q.conn = conn; else delete q.conn; return q; });
+  order.splice(at, 0, ...moved);
+  order.forEach((p, i) => { p.row = i; });
+  const trial = { ...c, conns: [...(conns || [])], groups: [...(c.groups || [])], pins: [...pins, ...order] };
+  const before = others(c.pins);
+  packBox(trial);
+  return others(trial.pins) === before ? trial : null;
 }
 
 // Move pins `ids` (kept together, in order, in one connector or none) so that pin `grab` is drawn
@@ -645,95 +695,131 @@ function dropPins(c, ids, grab, side, y, origin = null) {
   const block = pinBlock(c, ids), pin = block.find((p) => p.id === grab);
   if (!pin) return false;
   const before = pinOrder(c);
-  const groups = origin?.groups || c.groups || [];
+  const conns = origin?.conns || c.conns || [];
   const list = sidePins(c, side).filter((p) => !block.includes(p));
-  const here = boxLayout({ ...c, groups, pins: c.pins.filter((p) => !block.includes(p)) }).rows;
+  const here = boxLayout({ ...c, conns, pins: c.pins.filter((p) => !block.includes(p)) }).rows;
   const near = (p) => p && here.has(p.id) && Math.abs(here.get(p.id) - y) <= 4 + block.length;
-  // the layout if the block went in at index `at` of `list`, in `group`: the grabbed pin's row in it
-  const rowIf = (at, group) => {
-    const pins = c.pins.filter((p) => !block.includes(p) && p.side !== side).map((p) => ({ ...p }));
-    const order = list.map((p) => ({ ...p }));
-    const moved = block.map((p) => { const q = { ...p, side }; if (group) q.group = group; else delete q.group; return q; });
-    order.splice(at, 0, ...moved);
-    order.forEach((p, i) => { p.row = i; });
-    const trial = { ...c, groups: [...groups], pins: [...pins, ...order] };
-    packBox(trial);
-    return boxLayout(trial).rows.get(pin.id);
-  };
   let best = null;
-  const consider = (at, group, d0 = 0) => {
-    const r = rowIf(at, group);
-    if (r == null) return; // it would be hidden (an unwired pin in a "hide unused" connector)
+  const consider = (at, conn, d0 = 0) => {
+    const trial = trialPlace(c, block, side, at, conn, conns);
+    const r = trial && boxLayout(trial).rows.get(pin.id);
+    if (r == null) return; // it doesn't fit there, or it would be hidden
     const d = Math.abs(r - y) + d0;
-    if (!best || d < best.d) best = { d, at, group };
+    if (!best || d < best.d) best = { d, at, conn };
   };
   // staying put wins ties, so the pins don't flicker between two equally near places
   if (origin && block.every((p) => p.side === side)) {
-    const g = blockGroup(block);
-    if (g || block.every((p) => !p.group)) consider(list.findIndex((p) => p.row > block[0].row), g, -1e-6);
+    const g = blockConn(block);
+    if (g || block.every((p) => !p.conn)) consider(list.findIndex((p) => p.row > block[0].row), g, -1e-6);
   }
+  // Across the box from where the drag started, the pins keep the connector they were in (it's
+  // still the same plug), so dragging some of a connector's pins across splits it; pins in no
+  // connector stay in none. Back on their own side, they go in and out of connectors as usual.
+  const across = origin && side !== origin.side && (origin.conn || origin.loose);
   for (let at = 0; at <= list.length; at++) {
     const prev = list[at - 1], next = list[at];
-    if (!(near(prev) || near(next) || at === 0 || at === list.length)) continue;
-    for (const g of new Set([null, prev?.group || null, next?.group || null])) consider(at, g);
+    // (only places near the pointer are tried, except across the box, where the only places that
+    // fit may be beside the connector's other half)
+    if (!across && !(near(prev) || near(next) || at === 0 || at === list.length)) continue;
+    const conns = across ? [origin.conn || null] : [null, prev?.conn || null, next?.conn || null];
+    for (const g of new Set(conns)) consider(at, g);
   }
   // back where they started, in their own connector (which moving them out may have emptied)
-  if (origin && origin.side === side) consider(origin.at < 0 ? list.length : origin.at, origin.group || null);
+  if (origin && origin.side === side) consider(origin.at < 0 ? list.length : origin.at, origin.conn || null);
   if (!best) return false;
-  placeBlock(c, block, side, best.at, best.group, groups);
+  placeBlock(c, block, side, best.at, best.conn, conns);
   return pinOrder(c) !== before;
 }
 
 // One step for the arrow keys: move pins `ids` one place up (dir -1) or down (+1) on their side.
-// Steps go pin by pin, and in and out of connectors: at a connector's edge a step leaves it (to just
-// outside), and from just outside a step joins it. Returns true if anything changed.
+// Every place the pins could go is tried, and the nearest one in that direction wins: past the next
+// pin, out of a connector at its edge, into the connector next to it. A whole connector's block
+// steps past the next block as one. Returns true if anything changed.
 function stepPins(c, ids, dir) {
   const block = pinBlock(c, ids);
   if (!block.length) return false;
+  // Pins picked in several connectors (a whole group that spans them, say): each connector's share
+  // steps on its own and stays in its connector, so the group moves up or down in each of them.
+  const parts = new Map();
+  for (const p of block) { const k = `${p.side}|${p.conn || ''}`; if (!parts.has(k)) parts.set(k, []); parts.get(k).push(p.id); }
+  if (parts.size > 1) {
+    let any = false;
+    for (const part of parts.values()) any = stepWithin(c, part, dir) || any;
+    return any;
+  }
+  return stepBlock(c, block, dir);
+}
+// Step pins that share a connector (or none) one place, keeping them in it.
+function stepWithin(c, ids, dir) {
+  const block = pinBlock(c, ids), conn = block[0].conn || null;
+  return stepBlock(c, block, dir, conn);
+}
+// One step for a block of pins on one side; `keep` (a connector id, or null for none) holds the
+// block in that connector instead of letting it step in or out.
+function stepBlock(c, block, dir, keep) {
   const before = pinOrder(c);
-  const side = block[0].side;
-  // pins picked on both sides gather on the first one's side, where they are
+  const side = block[0].side; // pins picked on both sides gather on the first one's side
+  const lay = boxLayout(c), edge = dir < 0 ? block[0] : block[block.length - 1];
+  const from = lay.rows.get(edge.id) ?? edge.row;
   const list = sidePins(c, side).filter((p) => !block.includes(p));
-  let at = list.findIndex((p) => p.row > block[0].row);
-  if (at < 0) at = list.length;
-  const edge = dir < 0 ? block[0] : block[block.length - 1];
-  const g = blockGroup(block) || edge.group || null;
-  const nb = dir < 0 ? list[at - 1] : list[at]; // the neighbour the step goes towards
-  let to = at, group = g;
-  if (g && c.pins.every((p) => p.group !== g || block.includes(p))) {
-    // the whole connector is moving: it steps past the next pin, or the next connector, as one
-    if (!nb) return false;
-    let n = 1;
-    if (nb.group) while (list[at + dir * (n + (dir < 0 ? 1 : 0))]?.group === nb.group) n++;
-    to = at + dir * n;
-  } else if (g && nb?.group !== g) group = null; // leave the connector
-  else if (!g && nb?.group) group = nb.group; // join the one next to it
-  else if (nb) to = at + dir; // trade places with the neighbour
-  else if (!blockGroup(block) && block.some((p) => p.group)) group = g; // at the end: just gather
-  else return false;
-  placeBlock(c, block, side, to, group);
+  const whole = blockConn(block) && c.pins.every((p) => p.conn !== block[0].conn || block.includes(p) || p.side !== side);
+  const at0 = (() => { const i = list.findIndex((p) => p.row > block[0].row); return i < 0 ? list.length : i; })();
+  let best = null;
+  for (let at = 0; at <= list.length; at++) {
+    const conns = keep !== undefined ? [keep] : whole ? [block[0].conn] : new Set([null, list[at - 1]?.conn || null, list[at]?.conn || null]);
+    for (const conn of conns) {
+      const trial = trialPlace(c, block, side, at, conn);
+      if (!trial || pinOrder(trial) === before) continue;
+      const r = boxLayout(trial).rows.get(edge.id);
+      if (r == null || (r - from) * dir <= 0) continue;
+      // nearest first; for the same row, the place nearest where the pins are now
+      const d = Math.abs(r - from) * 1000 + Math.abs(at - at0);
+      if (!best || d < best.d) best = { d, at, conn };
+    }
+  }
+  if (!best) return false;
+  placeBlock(c, block, side, best.at, best.conn);
   return pinOrder(c) !== before;
 }
 
-// Move pins `ids` to the other side of the box ('L' or 'R'), level with where they are now.
+// Move pins `ids` to the other side of the box ('L' or 'R'), as near level with where they are now
+// as fits. Each pin stays in its connector (it's still on the same plug): moving some of a
+// connector's pins across splits the connector, with a block of it on each side; moving them into
+// the connector's block already on that side, they join it. Pins in no connector stay in none.
 function sidePinsTo(c, ids, side) {
-  const block = pinBlock(c, ids);
-  if (!block.length || block.every((p) => p.side === side)) return false;
-  const grab = block.find((p) => p.side !== side) || block[0];
-  const y = boxLayout(c).rows.get(grab.id) ?? grab.row;
-  return dropPins(c, ids, grab.id, side, y);
+  const moving = pinBlock(c, ids).filter((p) => p.side !== side);
+  if (!moving.length) return false;
+  const before = pinOrder(c);
+  const lay = boxLayout(c);
+  const parts = new Map();
+  for (const p of moving) { const k = p.conn || ''; if (!parts.has(k)) parts.set(k, []); parts.get(k).push(p); }
+  for (const part of parts.values()) {
+    const conn = part[0].conn || null, y = lay.rows.get(part[0].id) ?? part[0].row;
+    const list = sidePins(c, side).filter((p) => !part.includes(p));
+    let best = null;
+    for (let at = 0; at <= list.length; at++) {
+      const trial = trialPlace(c, part, side, at, conn);
+      if (!trial) continue;
+      const r = boxLayout(trial).rows.get(part[0].id);
+      const d = r == null ? 1e6 + at : Math.abs(r - y); // a hidden pin just goes first place it fits
+      if (!best || d < best.d) best = { d, at };
+    }
+    if (best) placeBlock(c, part, side, best.at, conn);
+  }
+  return pinOrder(c) !== before;
 }
 
-// Move a group's block on side `from` to display row `y` on `side`, between blocks (never into
-// another group). Moved onto the side holding the group's other block, the two become one again.
-function dropGroup(c, gid, from, side, y) {
+// Move a connector's block on side `from` to display row `y` on `side`, between blocks (never into
+// another connector). Moved onto the side holding the connector's other block, the two become one
+// again.
+function dropConn(c, cid, from, side, y) {
   const before = pinOrder(c);
-  const block = sidePins(c, from).filter((p) => p.group === gid);
+  const block = sidePins(c, from).filter((p) => p.conn === cid);
   if (!block.length) return false;
   // Onto the side holding the connector's other half, the halves join only when dropped on that
   // half's outline; anywhere else on that side this half stays where it is.
   if (side !== from) {
-    const other = boxLayout(c).heads.find((h) => h.group === gid && h.side === side);
+    const other = boxLayout(c).heads.find((h) => h.conn === cid && h.side === side);
     if (other && !(y >= other.row - 0.5 && y <= other.last + 0.5)) return false;
   }
   const rest = { ...c, pins: c.pins.filter((p) => !block.includes(p)) };
@@ -744,36 +830,75 @@ function dropGroup(c, gid, from, side, y) {
   return pinOrder(c) !== before;
 }
 
-// A starting name for a new group: what its pin names share (P1001-1, P1001-2 -> P1001).
-function suggestGroupName(pins) {
-  const labels = pins.map((p) => p.label || '').filter(Boolean);
-  if (labels.length) {
-    let pre = labels[0];
-    for (const l of labels) while (!l.startsWith(pre)) pre = pre.slice(0, -1);
-    pre = pre.replace(/[-_.:\s]+$/, '');
-    if (pre && labels.some((l) => l !== pre)) return pre;
-  }
-  return 'CONN';
+// What a list of names starts with, trimmed at a separator (P1001-1, P1001-2 -> P1001), or ''.
+function sharedStart(names) {
+  names = names.filter(Boolean);
+  if (!names.length) return '';
+  let pre = names[0];
+  for (const l of names) while (!l.startsWith(pre)) pre = pre.slice(0, -1);
+  pre = pre.replace(/[-_.:\s]+$/, '');
+  return pre && names.some((l) => l !== pre) ? pre : '';
 }
-// Group the given pins into a new connector, placed after the box's other groups on the first
-// pin's side (so ungrouped pins stay below the groups). Returns the new group.
-function groupPins(c, pinIds) {
-  const picked = c.pins.filter((p) => pinIds.includes(p.id)).sort((a, b) => (a.side === b.side ? a.row - b.row : a.side === 'L' ? -1 : 1));
+// A starting name for a new connector: what its pin names share.
+const suggestConnName = (pins) => sharedStart(pins.map((p) => p.label || '')) || 'CONN';
+// A starting name for a new group: the whole words its pins' functions start with
+// (RS-232 IN 1, RS-232 OUT 1 -> RS-232).
+function suggestGroupName(pins) {
+  const words = pins.map((p) => (p.func || '').trim().split(/\s+/)).filter((w) => w[0]);
+  if (words.length < 2) return 'GROUP';
+  let n = 0;
+  while (words.every((w) => w.length > n && w[n] === words[0][n])) n++;
+  return words[0].slice(0, n).join(' ') || 'GROUP';
+}
+// Make the given pins a new connector, placed after the box's other connectors on the first pin's
+// side (so pins in no connector stay below them). Returns the new connector.
+function connectPins(c, pinIds) {
+  const picked = pinBlock(c, pinIds);
   if (!picked.length) return null;
   const side = picked[0].side;
-  const g = { id: `g${uid()}`, name: suggestGroupName(picked), hideUnused: false };
-  c.groups = [...(c.groups || []), g];
-  for (const p of picked) p.group = g.id;
+  const g = { id: `k${uid()}`, name: suggestConnName(picked) };
+  c.conns = [...(c.conns || []), g];
+  for (const p of picked) p.conn = g.id;
   const rest = sidePins(c, side).filter((p) => !picked.includes(p));
   let at = 0;
-  rest.forEach((p, i) => { if (p.group) at = i + 1; }); // just below the last existing group
+  rest.forEach((p, i) => { if (p.conn) at = i + 1; }); // just below the last existing connector
   insertPins(c, rest, at, picked, side);
   return g;
 }
-// Ungroup: the pins stay where they are, only the grouping goes.
-function ungroup(c, gid) {
+// Take a connector away: the pins stay where they are (and keep their groups).
+function removeConn(c, cid) {
+  for (const p of c.pins) if (p.conn === cid) delete p.conn;
+  packBox(c);
+}
+// Make the given pins a new functional group. They stay in their connectors; in each, they gather
+// where the first of them is. Returns the new group.
+function groupPins(c, pinIds) {
+  const picked = pinBlock(c, pinIds);
+  if (!picked.length) return null;
+  const g = { id: `g${uid()}`, name: suggestGroupName(picked), hidden: false };
+  c.groups = [...(c.groups || []), g];
+  for (const p of picked) p.group = g.id;
+  packBox(c);
+  return g;
+}
+// Take pins out of their groups (a group left with no pins goes).
+function ungroupPins(c, pinIds) {
+  for (const p of c.pins) if (pinIds.includes(p.id)) delete p.group;
+  packBox(c);
+}
+// Delete a group: its pins stay, ungrouped.
+function removeGroup(c, gid) {
   for (const p of c.pins) if (p.group === gid) delete p.group;
   packBox(c);
+}
+// Older documents had only connectors, kept as c.groups / pin.group with a per-connector
+// "hide unused": they become c.conns / pin.conn, and any "hide unused" the box-wide one.
+function migrateBox(c) {
+  if (!Array.isArray(c.groups) || c.conns) return;
+  c.conns = c.groups.map((g) => ({ id: g.id, name: g.name }));
+  if (c.groups.some((g) => g.hideUnused)) c.hideUnused = true;
+  c.groups = [];
+  for (const p of c.pins || []) if (p.group) { p.conn = p.group; delete p.group; }
 }
 
 // ---------- joints: parts attached pin to pin ----------

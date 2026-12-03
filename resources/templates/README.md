@@ -17,7 +17,7 @@ Take pin data from the equipment's installation manual, and name the manual, its
 ```json
 {
   "wireable": "template",
-  "format": 1,
+  "format": 2,
   "id": "example-co-xr-1",
   "name": "XR-1",
   "maker": "Example Co.",
@@ -27,11 +27,13 @@ Take pin data from the equipment's installation manual, and name the manual, its
   "keywords": ["com", "radio"],
   "label": "XR-1",
   "notes": "Made-up unit, for the format only. A real template names its source here: Source: XR-1 installation manual 000-0002-00 Rev C, Table 4-1, J1.",
-  "groups": [{ "name": "J1" }],
+  "connectors": [{ "name": "J1" }],
+  "groups": [{ "name": "Power" }, { "name": "Audio" }, { "name": "Unused", "hidden": true }],
   "pins": [
-    { "side": "L", "group": "J1", "label": "1", "func": "AIRCRAFT POWER", "dir": "in", "color": "RED" },
-    { "side": "L", "group": "J1", "label": "2", "func": "POWER GROUND", "color": "BLK" },
-    { "side": "R", "group": "J1", "label": "3", "func": "AUDIO OUT", "dir": "out", "color": "WHT/BLU" }
+    { "side": "L", "connector": "J1", "group": "Power", "label": "1", "func": "AIRCRAFT POWER", "dir": "in", "color": "RED" },
+    { "side": "L", "connector": "J1", "group": "Power", "label": "2", "func": "POWER GROUND", "color": "BLK" },
+    { "side": "R", "connector": "J1", "group": "Audio", "label": "3", "func": "AUDIO OUT", "dir": "out", "color": "WHT/BLU" },
+    { "side": "R", "connector": "J1", "group": "Unused", "label": "4", "func": "SPARE" }
   ]
 }
 ```
@@ -44,16 +46,22 @@ Take pin data from the equipment's installation manual, and name the manual, its
 - `label`: the box's starting label. It defaults to `name`.
 - `version`: the template's own revision, not the equipment's. It's shown small beside the box's label, so a drawing records which revision of the template it was built from. Raise it when you change pins.
 - `notes`: where the pinout came from, and anything an installer should know. A placed box keeps a copy, shown in the inspector under **Notes**.
-- `format`: the template format, currently `1`. The app refuses a template from a newer format.
+- `format`: the template format, currently `2`. The app refuses a template from a newer format. Format 1 files (connectors listed as `groups`, each pin's connector as its `group`) still load.
+- `hideUnused` (optional): `true` starts the box showing only pins with a wire.
 
-**Pins** are drawn top to bottom in the order listed, on their side. Each pin has:
+**Pins** each say which connector and group they're in; the app works out where they go (see **Layout**). Each pin has:
 - `side`: `"L"` or `"R"` (required).
 - `label`: the pin name, e.g. `"12"` or `"P1001-12"`.
 - `func`: its function, e.g. `"AIRCRAFT POWER"`.
 - `dir` (optional): `"in"` or `"out"` draws an arrow on the pin's leader. Leave it out for power returns, grounds, spares, and anywhere the manual doesn't say.
 - `color` (optional): the color of the wire that lands on this pin in the maker's harness, e.g. `"RED"` or `"WHT/BLU"` (base color / tracer). Use the app's codes where they fit: BLK, BRN, RED, ORN, YEL, GRN, BLU, VIO, GRY, WHT, PNK, TAN. Any other text (e.g. `"LT BRN"`) is kept as written. It's shown, and can be edited, in a pin's inspector.
-- `group` (optional): the name of the connector the pin belongs to.
+- `connector` (optional): the name of the connector (the plug) the pin is on.
+- `group` (optional): the name of its functional group: what it's for, e.g. `"Power"`, `"RS-232"`, `"Main indicator"`.
 
-**Connectors.** `groups` (optional) lists the connectors in order. Add `"hideUnused": true` to a group to start it showing only wired pins. A pin naming a group that isn't listed creates it.
+**Connectors.** `connectors` (optional) lists the connectors in the order they're drawn. A pin naming a connector that isn't listed adds it at the end.
 
-A connector's pins are drawn together under its name on each side. A connector can have pins on both sides of the box: for example power, ground and inputs on the left and outputs on the right. Each side then draws its own outline with the connector's name. Pins on the same side are kept together in the order listed.
+**Groups.** `groups` (optional) lists the functional groups in the order they're drawn inside each connector. Add `"hidden": true` to a group to start it hidden: its pins stay in the template (so the pinout is complete) but aren't drawn until someone unticks **Hide**, or wires one. Put spare, reserved and no-connect pins in a hidden group called `Unused`. A pin naming a group that isn't listed adds it at the end.
+
+**Layout.** On each side, pins are drawn connector by connector, in `connectors` order (pins in no connector last). Inside each connector they're drawn group by group, in `groups` order (ungrouped pins last), with a blank row between groups. Within one connector's share of a group, pins keep the order they're listed in, so list them in the order that reads best (an RS-232 port's OUT, IN and GND together, the altitude code A1 to D4). A connector can have pins on both sides of the box: for example power, ground and inputs on the left and outputs on the right. Each side then draws its own outline with the connector's name. A group can span connectors: it gets a run in each.
+
+`tools/group-templates.py` converted the format 1 templates, sorting pins into groups by rules on their function text. Check its groups against the manual when you next touch a template.

@@ -1,6 +1,6 @@
 {
  "wireable": "template",
- "format": 1,
+ "format": 2,
  "id": "ack-e-04",
  "name": "E-04 ELT",
  "maker": "ACK Technologies",
@@ -18,38 +18,53 @@
  ],
  "label": "E-04 ELT",
  "notes": "Source: ACK Technologies Model E-04 ELT Installation Manual / Operation Manual, P/N E04M Rev 1.6 (02/22/2012), Section 6 GPS Interface Installation (steps 2-5).\n\nPARTIAL: only the 4-pin mini-DIN GPS/power connector is given in text. The RJ-11 cable to the remote (RCPI) and the antenna coax are factory cables with no pin list in the manual.\n\nPower 10-30 VDC, 1 A fuse.\n\nPin 2 is used only to verify GPS data reception during checkout.",
- "groups": [
+ "connectors": [
   {
    "name": "GPS DIN"
+  }
+ ],
+ "groups": [
+  {
+   "name": "Power"
+  },
+  {
+   "name": "RS-232"
+  },
+  {
+   "name": "Discretes"
   }
  ],
  "pins": [
   {
    "side": "L",
-   "group": "GPS DIN",
+   "connector": "GPS DIN",
+   "group": "Power",
    "label": "1",
    "func": "+10-30 VDC POWER",
    "dir": "in"
   },
   {
    "side": "L",
-   "group": "GPS DIN",
-   "label": "2",
-   "func": "GPS DATA VERIFY (TEST)",
-   "dir": "out"
-  },
-  {
-   "side": "L",
-   "group": "GPS DIN",
+   "connector": "GPS DIN",
+   "group": "Power",
    "label": "3",
    "func": "GROUND"
   },
   {
    "side": "L",
-   "group": "GPS DIN",
+   "connector": "GPS DIN",
+   "group": "RS-232",
    "label": "4",
    "func": "RS-232 GPS DATA IN",
    "dir": "in"
+  },
+  {
+   "side": "L",
+   "connector": "GPS DIN",
+   "group": "Discretes",
+   "label": "2",
+   "func": "GPS DATA VERIFY (TEST)",
+   "dir": "out"
   }
  ]
 }

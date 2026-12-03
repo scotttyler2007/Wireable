@@ -28,7 +28,8 @@ const FONTS = {
   wire: { weight: 500, size: 11 },
   cable: { weight: 600, size: 11 },
   ver: { weight: 500, size: 9 },
-  group: { weight: 700, size: 10 },
+  conn: { weight: 700, size: 10 },
+  grip: { weight: 600, size: 9 },
 };
 const fontCss = (f, scale = 1) => `${f.weight} ${f.size * scale}px ${FF}`;
 
@@ -477,16 +478,16 @@ function buildSymbol(kind, params = {}) {
 const ARROW_LEN = 0.42, ARROW_HALF = 0.19, PIN_TIP_GAP = 4 / G;
 function buildBox(comp) {
   const pins = comp.pins || [];
-  const groups = comp.groups || [];
-  const lay = boxLayout({ ...comp, pins, groups });
+  const conns = comp.conns || [];
+  const lay = boxLayout({ ...comp, pins, conns, groups: comp.groups || [] });
   const shown = pins.filter((p) => lay.rows.has(p.id));
-  const groupName = (id) => groups.find((g) => g.id === id)?.name || '';
+  const connName = (id) => conns.find((g) => g.id === id)?.name || '';
   const widest = (texts, font) => texts.reduce((m, t) => Math.max(m, measure(t || '', font)), 0);
   const onSide = (side) => shown.filter((p) => p.side === side);
   // each side's leaders are long enough for its pin names and its connector names
   const leadLen = (side) => {
     const names = widest(onSide(side).map((p) => p.label), FONTS.pin);
-    const conns = widest(lay.heads.filter((h) => h.side === side).map((h) => groupName(h.group)), FONTS.group);
+    const conns = widest(lay.heads.filter((h) => h.side === side).map((h) => connName(h.conn)), FONTS.conn);
     return Math.max(1, Math.ceil((Math.max(names, conns) + 10) / G));
   };
   const LL = leadLen('L'), RL = leadLen('R');
@@ -504,17 +505,37 @@ function buildBox(comp) {
     const [x, lax] = p.side === 'L' ? [-LL, -LL / 2] : [inner + RL, inner + RL / 2];
     return { id: p.id, x, y, label: p.label || '', la: { x: lax, y: y - 0.35 }, side: p.side, blank, dir };
   });
+  // Each group's runs: its visible pins in one connector (or among the pins in none), in a row.
+  // While the box is being edited, each run has a handle to drag it by: the group's name, small,
+  // inside the box in the free row above the run (a blank row, or the connector's name row).
+  const runs = [];
+  for (const side of ['L', 'R']) {
+    let run = null;
+    for (const p of onSide(side).sort((a, b) => lay.rows.get(a.id) - lay.rows.get(b.id))) {
+      const g = p.group && (comp.groups || []).some((x) => x.id === p.group) ? p.group : null, r = lay.rows.get(p.id);
+      if (run && g === run.group && (p.conn || null) === run.conn && r === run.last + 1) { run.last = r; continue; }
+      run = g ? { group: g, side, conn: p.conn || null, first: r, last: r, pin: p.id } : null;
+      if (run) runs.push(run);
+    }
+  }
+  const GRIP_IN = 0.35;
+  for (const r of runs) {
+    const name = (comp.groups || []).find((g) => g.id === r.group)?.name || 'group';
+    const w = measure(name, FONTS.grip) / G, y = r.first + 0.42;
+    const [x0, x1] = r.side === 'L' ? [GRIP_IN, GRIP_IN + w] : [inner - GRIP_IN - w, inner - GRIP_IN];
+    r.handle = { name, x0, x1, y, y0: y - 0.28, y1: y + 0.28 };
+  }
   const texts = shown.map((p) => ({
     pin: p.id, text: p.func || '', x: p.side === 'L' ? 0.35 : inner - 0.35, y: lay.rows.get(p.id) + 1, align: p.side === 'L' ? 'left' : 'right',
   }));
-  // a group: a solid outline from the box's edge out to the pin tips, its name on the top edge
+  // a connector: a solid outline from the box's edge out to the pin tips, its name on the top edge
   const outlines = lay.heads.map((h) => {
     const top = h.row + 1, bottom = h.last > h.row ? h.last + 1.5 : top + 0.5;
     const [x0, x1] = h.side === 'L' ? [-LL, 0] : [inner, inner + RL];
-    return { group: h.group, side: h.side, x0, x1, top, bottom };
+    return { conn: h.conn, side: h.side, x0, x1, top, bottom };
   });
-  const groupLabels = outlines.map((o) => ({
-    group: o.group, side: o.side, text: groupName(o.group), x: (o.x0 + o.x1) / 2, y: o.top - 0.35,
+  const connLabels = outlines.map((o) => ({
+    conn: o.conn, side: o.side, text: connName(o.conn), x: (o.x0 + o.x1) / 2, y: o.top - 0.35,
   }));
   return {
     pins: spins,
@@ -522,13 +543,13 @@ function buildBox(comp) {
     center: { x: 0, y: 0 },
     rotatable: false,
     texts,
-    groupLabels,
+    connLabels,
     labelAt: { x: inner / 2, y: 0 },
-    box: { LL, RL, inner, H, maxRow, lay, outlines },
+    box: { LL, RL, inner, H, maxRow, lay, outlines, runs },
     draw: (c) => {
       fillWith(c, COLORS.boxFill, (c) => c.rect(0, 0, inner, H));
       thick(c, 1.3, (c) => c.rect(0, 0, inner, H));
-      // group outlines: clearly lighter than the leaders, so a pin never reads as part of the frame
+      // connector outlines: clearly lighter than the leaders, so a pin never reads as part of the frame
       thick(c, 0.55, (c) => { for (const o of outlines) c.rect(o.x0, o.top, o.x1 - o.x0, o.bottom - o.top); });
       S(c, (c) => { for (const p of spins) { if (p.blank) continue; if (p.side === 'L') L(c, p.x, p.y, 0, p.y); else L(c, inner, p.y, p.x, p.y); } });
       // Direction arrows on the leaders: an input points in, its point on the box's outline; an

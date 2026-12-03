@@ -1,6 +1,6 @@
 {
  "wireable": "template",
- "format": 1,
+ "format": 2,
  "id": "dynon-sv-ap-panel",
  "name": "SV-AP-PANEL",
  "maker": "Dynon",
@@ -18,99 +18,129 @@
  ],
  "label": "SV-AP-PANEL",
  "notes": "Source: Dynon SkyView HDX System Installation Manual (STC SA02594SE), document 103261-000 Rev P (9/5/2023), Section 31.6.9 Table 79 SV-AP-PANEL D15M connector (trim control).\n\nPin notes:\n- Trim switch polarity: UP drives pin 7 + / pin 8 -, DOWN the reverse.\n- Pins 7, 8, 9, 2 go to SV-AP-TRIMAMP harness pins 4, 3, 9, 5.\n- Pins 10-15 are named but not connected in this installation.",
- "groups": [
+ "connectors": [
   {
    "name": "D15"
+  }
+ ],
+ "groups": [
+  {
+   "name": "Power"
+  },
+  {
+   "name": "Trim"
+  },
+  {
+   "name": "Trim motor"
+  },
+  {
+   "name": "Unused",
+   "hidden": true
   }
  ],
  "pins": [
   {
    "side": "L",
-   "group": "D15",
-   "label": "1",
-   "func": "NO CONNECTION"
-  },
-  {
-   "side": "L",
-   "group": "D15",
+   "connector": "D15",
+   "group": "Power",
    "label": "2",
    "func": "GROUND"
   },
   {
    "side": "L",
-   "group": "D15",
-   "label": "3",
-   "func": "PILOT TRIM UP"
-  },
-  {
-   "side": "L",
-   "group": "D15",
-   "label": "4",
-   "func": "PILOT TRIM DOWN"
-  },
-  {
-   "side": "L",
-   "group": "D15",
-   "label": "5",
-   "func": "COPILOT TRIM UP"
-  },
-  {
-   "side": "L",
-   "group": "D15",
-   "label": "6",
-   "func": "COPILOT TRIM DOWN"
-  },
-  {
-   "side": "L",
-   "group": "D15",
-   "label": "7",
-   "func": "MOTOR 1 A"
-  },
-  {
-   "side": "L",
-   "group": "D15",
-   "label": "8",
-   "func": "MOTOR 1 B"
-  },
-  {
-   "side": "L",
-   "group": "D15",
+   "connector": "D15",
+   "group": "Power",
    "label": "9",
    "func": "12 VOLTS @ 4A"
   },
   {
    "side": "L",
-   "group": "D15",
+   "connector": "D15",
+   "group": "Trim",
+   "label": "3",
+   "func": "PILOT TRIM UP"
+  },
+  {
+   "side": "L",
+   "connector": "D15",
+   "group": "Trim",
+   "label": "4",
+   "func": "PILOT TRIM DOWN"
+  },
+  {
+   "side": "L",
+   "connector": "D15",
+   "group": "Trim",
+   "label": "5",
+   "func": "COPILOT TRIM UP"
+  },
+  {
+   "side": "L",
+   "connector": "D15",
+   "group": "Trim",
+   "label": "6",
+   "func": "COPILOT TRIM DOWN"
+  },
+  {
+   "side": "L",
+   "connector": "D15",
+   "group": "Trim motor",
+   "label": "7",
+   "func": "MOTOR 1 A"
+  },
+  {
+   "side": "L",
+   "connector": "D15",
+   "group": "Trim motor",
+   "label": "8",
+   "func": "MOTOR 1 B"
+  },
+  {
+   "side": "L",
+   "connector": "D15",
+   "group": "Unused",
+   "label": "1",
+   "func": "NO CONNECTION"
+  },
+  {
+   "side": "L",
+   "connector": "D15",
+   "group": "Unused",
    "label": "10",
    "func": "PILOT TRIM RIGHT (NO CONNECTION)"
   },
   {
    "side": "L",
-   "group": "D15",
+   "connector": "D15",
+   "group": "Unused",
    "label": "11",
    "func": "PILOT TRIM LEFT (NO CONNECTION)"
   },
   {
    "side": "L",
-   "group": "D15",
+   "connector": "D15",
+   "group": "Unused",
    "label": "12",
    "func": "COPILOT TRIM RIGHT (NO CONNECTION)"
   },
   {
    "side": "L",
-   "group": "D15",
+   "connector": "D15",
+   "group": "Unused",
    "label": "13",
    "func": "COPILOT TRIM LEFT (NO CONNECTION)"
   },
   {
    "side": "L",
-   "group": "D15",
+   "connector": "D15",
+   "group": "Unused",
    "label": "14",
    "func": "MOTOR 2 WIRE #1 (NO CONNECTION)"
   },
   {
    "side": "L",
-   "group": "D15",
+   "connector": "D15",
+   "group": "Unused",
    "label": "15",
    "func": "MOTOR 2 WIRE #2 (NO CONNECTION)"
   }

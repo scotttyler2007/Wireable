@@ -1,6 +1,6 @@
 {
  "wireable": "template",
- "format": 1,
+ "format": 2,
  "id": "ack-a-30",
  "name": "A-30",
  "maker": "ACK Technologies",
@@ -20,22 +20,27 @@
  ],
  "label": "A-30",
  "notes": "Source: ACK Technologies Model A-30 Altitude Digitizer Operation and Installation Manual, A30M Revision 06 (2/11/2015), Section 3 Pin Out, Figure 3 (DB-15 connector).\n\nPin notes:\n- Pins 1 (D4), 7 and 14 (RS232 OUT) are on Mod 8 and above only.\n- The manual says ground pin 6 (STROBE) unless the transponder maker says otherwise.\n- Apply power only to pin 8 (spec: 10-32 VDC; figure 3 label '+12-24 VDC').\n\nWire colors are on the pins.",
- "groups": [
+ "connectors": [
   {
    "name": "J1 (DB-15)"
+  }
+ ],
+ "groups": [
+  {
+   "name": "Power"
+  },
+  {
+   "name": "Altitude encoder"
+  },
+  {
+   "name": "RS-232"
   }
  ],
  "pins": [
   {
    "side": "L",
-   "group": "J1 (DB-15)",
-   "label": "6",
-   "func": "STROBE",
-   "color": "BRN"
-  },
-  {
-   "side": "L",
-   "group": "J1 (DB-15)",
+   "connector": "J1 (DB-15)",
+   "group": "Power",
    "label": "8",
    "func": "+12-24 VDC",
    "dir": "in",
@@ -43,21 +48,16 @@
   },
   {
    "side": "L",
-   "group": "J1 (DB-15)",
+   "connector": "J1 (DB-15)",
+   "group": "Power",
    "label": "15",
    "func": "GROUND",
    "color": "BLK"
   },
   {
    "side": "R",
-   "group": "J1 (DB-15)",
-   "label": "1",
-   "func": "D4",
-   "dir": "out"
-  },
-  {
-   "side": "R",
-   "group": "J1 (DB-15)",
+   "connector": "J1 (DB-15)",
+   "group": "Altitude encoder",
    "label": "2",
    "func": "A1",
    "dir": "out",
@@ -65,7 +65,8 @@
   },
   {
    "side": "R",
-   "group": "J1 (DB-15)",
+   "connector": "J1 (DB-15)",
+   "group": "Altitude encoder",
    "label": "3",
    "func": "A2",
    "dir": "out",
@@ -73,7 +74,8 @@
   },
   {
    "side": "R",
-   "group": "J1 (DB-15)",
+   "connector": "J1 (DB-15)",
+   "group": "Altitude encoder",
    "label": "4",
    "func": "A4",
    "dir": "out",
@@ -81,7 +83,8 @@
   },
   {
    "side": "R",
-   "group": "J1 (DB-15)",
+   "connector": "J1 (DB-15)",
+   "group": "Altitude encoder",
    "label": "5",
    "func": "B1",
    "dir": "out",
@@ -89,14 +92,8 @@
   },
   {
    "side": "R",
-   "group": "J1 (DB-15)",
-   "label": "7",
-   "func": "RS232 OUT",
-   "dir": "out"
-  },
-  {
-   "side": "R",
-   "group": "J1 (DB-15)",
+   "connector": "J1 (DB-15)",
+   "group": "Altitude encoder",
    "label": "9",
    "func": "B2",
    "dir": "out",
@@ -104,7 +101,8 @@
   },
   {
    "side": "R",
-   "group": "J1 (DB-15)",
+   "connector": "J1 (DB-15)",
+   "group": "Altitude encoder",
    "label": "10",
    "func": "B4",
    "dir": "out",
@@ -112,7 +110,8 @@
   },
   {
    "side": "R",
-   "group": "J1 (DB-15)",
+   "connector": "J1 (DB-15)",
+   "group": "Altitude encoder",
    "label": "11",
    "func": "C1",
    "dir": "out",
@@ -120,15 +119,8 @@
   },
   {
    "side": "R",
-   "group": "J1 (DB-15)",
-   "label": "12",
-   "func": "C4",
-   "dir": "out",
-   "color": "GRY"
-  },
-  {
-   "side": "R",
-   "group": "J1 (DB-15)",
+   "connector": "J1 (DB-15)",
+   "group": "Altitude encoder",
    "label": "13",
    "func": "C2",
    "dir": "out",
@@ -136,7 +128,41 @@
   },
   {
    "side": "R",
-   "group": "J1 (DB-15)",
+   "connector": "J1 (DB-15)",
+   "group": "Altitude encoder",
+   "label": "12",
+   "func": "C4",
+   "dir": "out",
+   "color": "GRY"
+  },
+  {
+   "side": "R",
+   "connector": "J1 (DB-15)",
+   "group": "Altitude encoder",
+   "label": "1",
+   "func": "D4",
+   "dir": "out"
+  },
+  {
+   "side": "L",
+   "connector": "J1 (DB-15)",
+   "group": "Altitude encoder",
+   "label": "6",
+   "func": "STROBE",
+   "color": "BRN"
+  },
+  {
+   "side": "R",
+   "connector": "J1 (DB-15)",
+   "group": "RS-232",
+   "label": "7",
+   "func": "RS232 OUT",
+   "dir": "out"
+  },
+  {
+   "side": "R",
+   "connector": "J1 (DB-15)",
+   "group": "RS-232",
    "label": "14",
    "func": "RS232 OUT",
    "dir": "out"
