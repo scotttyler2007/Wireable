@@ -7,5 +7,7 @@ Work planned for later sessions, one file per topic.
 - [outliner.md](outliner.md) — the diagram outliner panel (draft, decisions needed).
 - [missing-features.md](missing-features.md) — features still to build, starting with how to split
   a connector across both sides of a box in the app.
+- [design/lru.md](design/lru.md) — ground-up design of LRUs, connectors, groups and pins (draft 7:
+  requirements, interactions and decisions). The first part of the unified UI design.
 - [templates.md](templates.md) — avionics LRU templates: what exists, sources, and documents still
   needed.
