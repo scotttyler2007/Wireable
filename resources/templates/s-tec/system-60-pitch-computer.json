@@ -1,0 +1,570 @@
+{
+ "wireable": "template",
+ "format": 2,
+ "id": "s-tec-system-60-pitch-computer",
+ "name": "Pitch flight guidance computer",
+ "maker": "S-TEC",
+ "model": "System 60-2/65/60 PSS pitch flight guidance computer (PFGC)",
+ "partNumber": "0110-( )",
+ "version": "1.0",
+ "keywords": [
+  "s-tec",
+  "stec",
+  "meggitt",
+  "genesys",
+  "autopilot",
+  "a/p",
+  "rate based",
+  "system 60-2",
+  "system 65",
+  "pss",
+  "pitch stab",
+  "pitch stabilizer",
+  "pfgc",
+  "pitch computer",
+  "pitch flight guidance computer",
+  "0110"
+ ],
+ "label": "Pitch flight guidance computer",
+ "notes": "Source: S-TEC (Meggitt Avionics) Flight Line Service Manual for Rate Based Autopilots, P/N 87102 (1st Ed. 11 May 2001, 1st Rev. 15 May 2003), Section 7, drawings 1002 Rev N 'Schematic, Wiring Interconnect System 60-2', 1016 Rev F '... Sys. 65' and 9913-1 Rev G 'Schematic, Wiring Pictorial Pitch Stab. System' (P/N 0110-( ) from dwg 9913-1).\n\nPartial: only the pins drawn on the interconnect drawings are included (78-pin connector, Fig. 1-2). Wire colors are the S-TEC cable's; some installations have BRN in place of BLK and VIO in place of WHT in the 7-conductor servo cable. The drawings give no I/O directions.\n\nPin notes:\n- The programmer/annunciator pins land on programmer pins 41, 31, 38, 33, 21, 15, 47, 44, 43, 28, 26, 30, 22, 19, 25, 16, 45, 23, 29, 27 (60-2 and 65, in this template's order).\n- Pitch stab system (dwg 9913-1) differences: pin 57 is labeled G/S ARM (WHT/BLK); the YEL wire is pin 23 REG. +10VDC (22 GA) to the pitch programmer instead of pin 40 PITCH FAIL.\n- Pins 62, 21, 63, 61, 74, 42 go to the option connector for a flight director steering horizon and/or altitude/vertical speed selector (option bulletin). Pin 54 (VS SEL SWITCH) is for the altitude/vertical speed selector option.\n- The trim servo pins (19, 32, 17, 18, 50) are from the System 65 drawing; 60-2 shows only the trim interconnect (20, 15, 35, 16).\n- Flap transmitter pins (72, 22, 39, 73): see the aircraft installation bulletin.",
+ "connectors": [
+  {
+   "name": "PFGC (78-pin)"
+  }
+ ],
+ "groups": [
+  {
+   "name": "Power"
+  },
+  {
+   "name": "Panel"
+  },
+  {
+   "name": "Glideslope"
+  },
+  {
+   "name": "Altitude transducer"
+  },
+  {
+   "name": "Flap position"
+  },
+  {
+   "name": "Trim"
+  },
+  {
+   "name": "Programmer"
+  },
+  {
+   "name": "Option connector"
+  },
+  {
+   "name": "Pitch servo"
+  },
+  {
+   "name": "Trim servo"
+  }
+ ],
+ "pins": [
+  {
+   "side": "L",
+   "connector": "PFGC (78-pin)",
+   "group": "Power",
+   "label": "1",
+   "func": "AP A+",
+   "color": "RED"
+  },
+  {
+   "side": "L",
+   "connector": "PFGC (78-pin)",
+   "group": "Power",
+   "label": "2",
+   "func": "SOLENOID A+",
+   "color": "WHT"
+  },
+  {
+   "side": "L",
+   "connector": "PFGC (78-pin)",
+   "group": "Power",
+   "label": "24",
+   "func": "AIRFRAME GND"
+  },
+  {
+   "side": "L",
+   "connector": "PFGC (78-pin)",
+   "group": "Power",
+   "label": "13",
+   "func": "SHIELD GROUND"
+  },
+  {
+   "side": "L",
+   "connector": "PFGC (78-pin)",
+   "group": "Panel",
+   "label": "59",
+   "func": "TEST",
+   "color": "GRN"
+  },
+  {
+   "side": "L",
+   "connector": "PFGC (78-pin)",
+   "group": "Panel",
+   "label": "54",
+   "func": "VS SEL SWITCH",
+   "color": "BLK"
+  },
+  {
+   "side": "L",
+   "connector": "PFGC (78-pin)",
+   "group": "Glideslope",
+   "label": "77",
+   "func": "GS FLAG +",
+   "color": "RED"
+  },
+  {
+   "side": "L",
+   "connector": "PFGC (78-pin)",
+   "group": "Glideslope",
+   "label": "58",
+   "func": "GS FLAG -",
+   "color": "WHT"
+  },
+  {
+   "side": "L",
+   "connector": "PFGC (78-pin)",
+   "group": "Glideslope",
+   "label": "46",
+   "func": "GS + UP",
+   "color": "GRN"
+  },
+  {
+   "side": "L",
+   "connector": "PFGC (78-pin)",
+   "group": "Glideslope",
+   "label": "45",
+   "func": "GS + DN",
+   "color": "BLK"
+  },
+  {
+   "side": "L",
+   "connector": "PFGC (78-pin)",
+   "group": "Glideslope",
+   "label": "12",
+   "func": "SHIELD GROUND"
+  },
+  {
+   "side": "L",
+   "connector": "PFGC (78-pin)",
+   "group": "Altitude transducer",
+   "label": "41",
+   "func": "TRANSDUCER SIG (XDCR 1)",
+   "color": "GRN"
+  },
+  {
+   "side": "L",
+   "connector": "PFGC (78-pin)",
+   "group": "Altitude transducer",
+   "label": "44",
+   "func": "GROUND (XDCR 2)",
+   "color": "BLK"
+  },
+  {
+   "side": "L",
+   "connector": "PFGC (78-pin)",
+   "group": "Altitude transducer",
+   "label": "43",
+   "func": "REG +10 VDC (XDCR 3)",
+   "color": "RED"
+  },
+  {
+   "side": "L",
+   "connector": "PFGC (78-pin)",
+   "group": "Altitude transducer",
+   "label": "11",
+   "func": "SHIELD GROUND"
+  },
+  {
+   "side": "L",
+   "connector": "PFGC (78-pin)",
+   "group": "Flap position",
+   "label": "72",
+   "func": "FLAP TX"
+  },
+  {
+   "side": "L",
+   "connector": "PFGC (78-pin)",
+   "group": "Flap position",
+   "label": "22",
+   "func": "FLAP TX EXC"
+  },
+  {
+   "side": "L",
+   "connector": "PFGC (78-pin)",
+   "group": "Flap position",
+   "label": "39",
+   "func": "FLAP TX (TRIM)"
+  },
+  {
+   "side": "L",
+   "connector": "PFGC (78-pin)",
+   "group": "Flap position",
+   "label": "73",
+   "func": "FLAP TX EXC (TRIM)"
+  },
+  {
+   "side": "L",
+   "connector": "PFGC (78-pin)",
+   "group": "Trim",
+   "label": "20",
+   "func": "TRIM A+ (TRIM CONN 1)",
+   "color": "RED"
+  },
+  {
+   "side": "L",
+   "connector": "PFGC (78-pin)",
+   "group": "Trim",
+   "label": "15",
+   "func": "TRIM INTR (TRIM CONN 2)",
+   "color": "BLK"
+  },
+  {
+   "side": "L",
+   "connector": "PFGC (78-pin)",
+   "group": "Trim",
+   "label": "35",
+   "func": "MAN TRIM UP (TRIM CONN 3)",
+   "color": "GRN"
+  },
+  {
+   "side": "L",
+   "connector": "PFGC (78-pin)",
+   "group": "Trim",
+   "label": "16",
+   "func": "MAN TRIM DN (TRIM CONN 4)",
+   "color": "WHT"
+  },
+  {
+   "side": "R",
+   "connector": "PFGC (78-pin)",
+   "group": "Programmer",
+   "label": "38",
+   "func": "ROLL LOGIC RESET (TRIM LOGIC)",
+   "color": "WHT/ORN"
+  },
+  {
+   "side": "R",
+   "connector": "PFGC (78-pin)",
+   "group": "Programmer",
+   "label": "34",
+   "func": "TRIM LIGHT CONTROL",
+   "color": "WHT/BRN"
+  },
+  {
+   "side": "R",
+   "connector": "PFGC (78-pin)",
+   "group": "Programmer",
+   "label": "48",
+   "func": "50% RAD WINDOW",
+   "color": "WHT/YEL"
+  },
+  {
+   "side": "R",
+   "connector": "PFGC (78-pin)",
+   "group": "Programmer",
+   "label": "76",
+   "func": "PITCH SOL. LOGIC",
+   "color": "WHT/RED"
+  },
+  {
+   "side": "R",
+   "connector": "PFGC (78-pin)",
+   "group": "Programmer",
+   "label": "14",
+   "func": "FLASHER",
+   "color": "WHT/BLK/BRN"
+  },
+  {
+   "side": "R",
+   "connector": "PFGC (78-pin)",
+   "group": "Programmer",
+   "label": "70",
+   "func": "PITCH LOGIC RESET",
+   "color": "BLK"
+  },
+  {
+   "side": "R",
+   "connector": "PFGC (78-pin)",
+   "group": "Programmer",
+   "label": "68",
+   "func": "G/S FLASH",
+   "color": "WHT/GRY"
+  },
+  {
+   "side": "R",
+   "connector": "PFGC (78-pin)",
+   "group": "Programmer",
+   "label": "69",
+   "func": "UP MODIFIER",
+   "color": "WHT/BLU"
+  },
+  {
+   "side": "R",
+   "connector": "PFGC (78-pin)",
+   "group": "Programmer",
+   "label": "67",
+   "func": "DN MODIFIER",
+   "color": "WHT/GRN"
+  },
+  {
+   "side": "R",
+   "connector": "PFGC (78-pin)",
+   "group": "Programmer",
+   "label": "66",
+   "func": "ALT MODE",
+   "color": "GRY"
+  },
+  {
+   "side": "R",
+   "connector": "PFGC (78-pin)",
+   "group": "Programmer",
+   "label": "65",
+   "func": "VS FLASHER",
+   "color": "BLU"
+  },
+  {
+   "side": "R",
+   "connector": "PFGC (78-pin)",
+   "group": "Programmer",
+   "label": "57",
+   "func": "TIME DELAY BY-PASS",
+   "color": "WHT/BLK"
+  },
+  {
+   "side": "R",
+   "connector": "PFGC (78-pin)",
+   "group": "Programmer",
+   "label": "55",
+   "func": "VS MODE",
+   "color": "ORN"
+  },
+  {
+   "side": "R",
+   "connector": "PFGC (78-pin)",
+   "group": "Programmer",
+   "label": "53",
+   "func": "VS/MOD/SELECT",
+   "color": "RED"
+  },
+  {
+   "side": "R",
+   "connector": "PFGC (78-pin)",
+   "group": "Programmer",
+   "label": "52",
+   "func": "G/S ENGAGE",
+   "color": "GRN"
+  },
+  {
+   "side": "R",
+   "connector": "PFGC (78-pin)",
+   "group": "Programmer",
+   "label": "49",
+   "func": "G/S ARMED",
+   "color": "BRN"
+  },
+  {
+   "side": "R",
+   "connector": "PFGC (78-pin)",
+   "group": "Programmer",
+   "label": "47",
+   "func": "G/S ENABLE",
+   "color": "WHT/VIO"
+  },
+  {
+   "side": "R",
+   "connector": "PFGC (78-pin)",
+   "group": "Programmer",
+   "label": "40",
+   "func": "PITCH FAIL",
+   "color": "YEL"
+  },
+  {
+   "side": "R",
+   "connector": "PFGC (78-pin)",
+   "group": "Programmer",
+   "label": "23",
+   "func": "REG. +10VDC (PITCH STAB, 22 GA)",
+   "color": "YEL"
+  },
+  {
+   "side": "R",
+   "connector": "PFGC (78-pin)",
+   "group": "Programmer",
+   "label": "28",
+   "func": "DN LIGHT LOGIC",
+   "color": "WHT"
+  },
+  {
+   "side": "R",
+   "connector": "PFGC (78-pin)",
+   "group": "Programmer",
+   "label": "7",
+   "func": "UP LIGHT LOGIC",
+   "color": "VIO"
+  },
+  {
+   "side": "R",
+   "connector": "PFGC (78-pin)",
+   "group": "Option connector",
+   "label": "62",
+   "func": "REG. +10 VDC (22 GA)",
+   "color": "WHT"
+  },
+  {
+   "side": "R",
+   "connector": "PFGC (78-pin)",
+   "group": "Option connector",
+   "label": "21",
+   "func": "SIGNAL REF.",
+   "color": "WHT/BLK/RED"
+  },
+  {
+   "side": "R",
+   "connector": "PFGC (78-pin)",
+   "group": "Option connector",
+   "label": "63",
+   "func": "GROUND",
+   "color": "WHT/BLK/ORN"
+  },
+  {
+   "side": "R",
+   "connector": "PFGC (78-pin)",
+   "group": "Option connector",
+   "label": "61",
+   "func": "P. STEERING CENT.",
+   "color": "WHT/BLK/YEL"
+  },
+  {
+   "side": "R",
+   "connector": "PFGC (78-pin)",
+   "group": "Option connector",
+   "label": "74",
+   "func": "VS COMMAND",
+   "color": "WHT/BLK/GRN"
+  },
+  {
+   "side": "R",
+   "connector": "PFGC (78-pin)",
+   "group": "Option connector",
+   "label": "42",
+   "func": "P. STEERING BAR",
+   "color": "WHT/BLK/BLU"
+  },
+  {
+   "side": "R",
+   "connector": "PFGC (78-pin)",
+   "group": "Option connector",
+   "label": "26",
+   "func": "SHIELD GROUND"
+  },
+  {
+   "side": "R",
+   "connector": "PFGC (78-pin)",
+   "group": "Pitch servo",
+   "label": "3",
+   "func": "PITCH SOL A+ (SERVO 1)",
+   "color": "RED"
+  },
+  {
+   "side": "R",
+   "connector": "PFGC (78-pin)",
+   "group": "Pitch servo",
+   "label": "6",
+   "func": "PITCH SOL GND (SERVO 2)",
+   "color": "BLK"
+  },
+  {
+   "side": "R",
+   "connector": "PFGC (78-pin)",
+   "group": "Pitch servo",
+   "label": "4",
+   "func": "MOTOR 1 (SERVO 3)",
+   "color": "GRN"
+  },
+  {
+   "side": "R",
+   "connector": "PFGC (78-pin)",
+   "group": "Pitch servo",
+   "label": "5",
+   "func": "MOTOR 2 (SERVO 4)",
+   "color": "YEL"
+  },
+  {
+   "side": "R",
+   "connector": "PFGC (78-pin)",
+   "group": "Pitch servo",
+   "label": "27",
+   "func": "TRIM SW \"B\" (SERVO 6)",
+   "color": "BLU"
+  },
+  {
+   "side": "R",
+   "connector": "PFGC (78-pin)",
+   "group": "Pitch servo",
+   "label": "25",
+   "func": "TRIM SW COM (SERVO 7)",
+   "color": "WHT"
+  },
+  {
+   "side": "R",
+   "connector": "PFGC (78-pin)",
+   "group": "Pitch servo",
+   "label": "8",
+   "func": "TRIM SW \"A\" (SERVO 8)",
+   "color": "ORN"
+  },
+  {
+   "side": "R",
+   "connector": "PFGC (78-pin)",
+   "group": "Pitch servo",
+   "label": "10",
+   "func": "SHIELD GROUND"
+  },
+  {
+   "side": "R",
+   "connector": "PFGC (78-pin)",
+   "group": "Trim servo",
+   "label": "19",
+   "func": "SOL+ (SERVO 1)",
+   "color": "RED"
+  },
+  {
+   "side": "R",
+   "connector": "PFGC (78-pin)",
+   "group": "Trim servo",
+   "label": "32",
+   "func": "SOL GND (SERVO 2)",
+   "color": "BLK"
+  },
+  {
+   "side": "R",
+   "connector": "PFGC (78-pin)",
+   "group": "Trim servo",
+   "label": "17",
+   "func": "MOTOR +UP (SERVO 3)",
+   "color": "GRN"
+  },
+  {
+   "side": "R",
+   "connector": "PFGC (78-pin)",
+   "group": "Trim servo",
+   "label": "18",
+   "func": "MOTOR +DN (SERVO 4)",
+   "color": "WHT"
+  },
+  {
+   "side": "R",
+   "connector": "PFGC (78-pin)",
+   "group": "Trim servo",
+   "label": "50",
+   "func": "SHIELD GROUND"
+  }
+ ]
+}

@@ -1,0 +1,269 @@
+{
+ "wireable": "template",
+ "format": 2,
+ "id": "s-tec-system-30-pitch-computer",
+ "name": "System 30 pitch computer",
+ "maker": "S-TEC",
+ "model": "System 30 / 30 ALT pitch computer",
+ "partNumber": "01261-( )",
+ "version": "1.0",
+ "keywords": [
+  "s-tec",
+  "stec",
+  "meggitt",
+  "genesys",
+  "autopilot",
+  "a/p",
+  "rate based",
+  "system 30",
+  "system 30 alt",
+  "30 alt",
+  "pitch computer",
+  "altitude hold",
+  "01261",
+  "sys 30"
+ ],
+ "label": "System 30 pitch computer",
+ "notes": "Source: S-TEC (Meggitt Avionics) Flight Line Service Manual for Rate Based Autopilots, P/N 87102 (1st Ed. 11 May 2001, 1st Rev. 15 May 2003), Section 7, drawing 10113 Rev G 'Schematic, External Wiring Interconnect - Sys. 20/30' (01261-( ) pitch computer, 39189-( ) cable assy.) and drawing 10115 Rev D 'Schematic, 30 ALT Wiring Interconnect' (39195-( ) cable assy.).\n\nPartial: only the pins drawn on the interconnect drawings are included (Fig. 1-2 shows a 44-pin breakout). Wire colors are the System 30 cable's (39189). The drawings give no I/O directions.\n\nPin notes:\n- System 30: pins 3, 2, 7, 8, 9 connect to the 01260 turn coordinator/roll computer (pins 30, 13, 22, 23, 24).\n- System 30 ALT (stand-alone altitude hold, dwg 10115): the same pins go to the 03905 altitude hold switch instead; pin 1 is PITCH A+ (RED), pin 4 ALT SW (GRN), pin 6 10VDC (BLU). Pin 3 is ROLL SOL (RED/WHT): jumpered to pin 1 with no roll autopilot, or to an existing roll autopilot's switched A+ (dwg 10115 note 3).\n- The ALT engage/disengage switch (S-TEC P/N 3532, N.O.) connects pins 4 and 6.\n- The piezo alarm (S-TEC P/N 6547) on pins 20/19 is required when the pitch computer is outside the cabin.\n- Pitch servo motor wires: MOTOR 1 (YEL) lands on servo pin 4 and MOTOR 2 (GRN) on servo pin 3.",
+ "connectors": [
+  {
+   "name": "P1"
+  }
+ ],
+ "groups": [
+  {
+   "name": "Power"
+  },
+  {
+   "name": "Roll computer"
+  },
+  {
+   "name": "Lighting"
+  },
+  {
+   "name": "Panel"
+  },
+  {
+   "name": "Alarm"
+  },
+  {
+   "name": "Altitude transducer"
+  },
+  {
+   "name": "Pitch servo"
+  }
+ ],
+ "pins": [
+  {
+   "side": "L",
+   "connector": "P1",
+   "group": "Power",
+   "label": "1",
+   "func": "A/P A+",
+   "color": "RED"
+  },
+  {
+   "side": "L",
+   "connector": "P1",
+   "group": "Power",
+   "label": "34",
+   "func": "AIRFRAME GND",
+   "color": "BLK"
+  },
+  {
+   "side": "L",
+   "connector": "P1",
+   "group": "Roll computer",
+   "label": "3",
+   "func": "ROLL LOGIC",
+   "color": "BLU"
+  },
+  {
+   "side": "L",
+   "connector": "P1",
+   "group": "Roll computer",
+   "label": "2",
+   "func": "PITCH FAIL",
+   "color": "GRN"
+  },
+  {
+   "side": "L",
+   "connector": "P1",
+   "group": "Roll computer",
+   "label": "7",
+   "func": "ALT LED",
+   "color": "WHT"
+  },
+  {
+   "side": "L",
+   "connector": "P1",
+   "group": "Roll computer",
+   "label": "8",
+   "func": "UP LED",
+   "color": "YEL"
+  },
+  {
+   "side": "L",
+   "connector": "P1",
+   "group": "Roll computer",
+   "label": "9",
+   "func": "DN LED",
+   "color": "ORN"
+  },
+  {
+   "side": "L",
+   "connector": "P1",
+   "group": "Roll computer",
+   "label": "5",
+   "func": "SHIELD"
+  },
+  {
+   "side": "L",
+   "connector": "P1",
+   "group": "Lighting",
+   "label": "18",
+   "func": "RHEOSTAT (INSTR. PANEL DIMMER)",
+   "color": "BLK"
+  },
+  {
+   "side": "L",
+   "connector": "P1",
+   "group": "Panel",
+   "label": "4",
+   "func": "ALT SW",
+   "color": "WHT"
+  },
+  {
+   "side": "L",
+   "connector": "P1",
+   "group": "Panel",
+   "label": "6",
+   "func": "10VDC",
+   "color": "BLU/WHT"
+  },
+  {
+   "side": "L",
+   "connector": "P1",
+   "group": "Panel",
+   "label": "32",
+   "func": "SHIELD"
+  },
+  {
+   "side": "L",
+   "connector": "P1",
+   "group": "Alarm",
+   "label": "20",
+   "func": "HORN HI",
+   "color": "WHT"
+  },
+  {
+   "side": "L",
+   "connector": "P1",
+   "group": "Alarm",
+   "label": "19",
+   "func": "HORN LO",
+   "color": "BLU/WHT"
+  },
+  {
+   "side": "L",
+   "connector": "P1",
+   "group": "Alarm",
+   "label": "17",
+   "func": "SHIELD"
+  },
+  {
+   "side": "L",
+   "connector": "P1",
+   "group": "Altitude transducer",
+   "label": "21",
+   "func": "XDCR SIG (XDCR 1)",
+   "color": "GRN"
+  },
+  {
+   "side": "L",
+   "connector": "P1",
+   "group": "Altitude transducer",
+   "label": "23",
+   "func": "XDCR GND (XDCR 2)",
+   "color": "BLK"
+  },
+  {
+   "side": "L",
+   "connector": "P1",
+   "group": "Altitude transducer",
+   "label": "22",
+   "func": "XDCR 10V (XDCR 3)",
+   "color": "RED"
+  },
+  {
+   "side": "L",
+   "connector": "P1",
+   "group": "Altitude transducer",
+   "label": "16",
+   "func": "SHIELD"
+  },
+  {
+   "side": "R",
+   "connector": "P1",
+   "group": "Pitch servo",
+   "label": "14",
+   "func": "SOL (SERVO 1)",
+   "color": "RED"
+  },
+  {
+   "side": "R",
+   "connector": "P1",
+   "group": "Pitch servo",
+   "label": "13",
+   "func": "SOL GND (SERVO 2)",
+   "color": "BLK"
+  },
+  {
+   "side": "R",
+   "connector": "P1",
+   "group": "Pitch servo",
+   "label": "15",
+   "func": "MOTOR 1 (SERVO 4)",
+   "color": "YEL"
+  },
+  {
+   "side": "R",
+   "connector": "P1",
+   "group": "Pitch servo",
+   "label": "30",
+   "func": "MOTOR 2 (SERVO 3)",
+   "color": "GRN"
+  },
+  {
+   "side": "R",
+   "connector": "P1",
+   "group": "Pitch servo",
+   "label": "10",
+   "func": "UP SW (SERVO 6)",
+   "color": "BLU"
+  },
+  {
+   "side": "R",
+   "connector": "P1",
+   "group": "Pitch servo",
+   "label": "12",
+   "func": "SW GND (SERVO 7)",
+   "color": "WHT"
+  },
+  {
+   "side": "R",
+   "connector": "P1",
+   "group": "Pitch servo",
+   "label": "11",
+   "func": "DN SW (SERVO 8)",
+   "color": "ORN"
+  },
+  {
+   "side": "R",
+   "connector": "P1",
+   "group": "Pitch servo",
+   "label": "31",
+   "func": "SHIELD (SERVO 9)"
+  }
+ ]
+}

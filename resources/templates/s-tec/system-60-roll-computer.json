@@ -1,0 +1,429 @@
+{
+ "wireable": "template",
+ "format": 2,
+ "id": "s-tec-system-60-roll-computer",
+ "name": "Roll flight guidance computer",
+ "maker": "S-TEC",
+ "model": "System 60-1/60-2/65 roll flight guidance computer (RFGC)",
+ "partNumber": "0109-( )",
+ "version": "1.0",
+ "keywords": [
+  "s-tec",
+  "stec",
+  "meggitt",
+  "genesys",
+  "autopilot",
+  "a/p",
+  "rate based",
+  "system 60",
+  "system 60-1",
+  "system 60-2",
+  "system 65",
+  "rfgc",
+  "roll computer",
+  "roll flight guidance computer",
+  "0109"
+ ],
+ "label": "Roll flight guidance computer",
+ "notes": "Source: S-TEC (Meggitt Avionics) Flight Line Service Manual for Rate Based Autopilots, P/N 87102 (1st Ed. 11 May 2001, 1st Rev. 15 May 2003), Section 7, drawings 1001 Rev K 'Schematic, Wiring Interconnect System 60-1', 1002 Rev N '... System 60-2' and 1016 Rev F '... Sys. 65' (all three agree), and Section 6, drawing 1003 Rev W (heading system interconnect detail, Sys. 60/65). Part number 0109 from the breakout diagram, Fig. 1-2.\n\nPartial: only the pins drawn on the interconnect drawings are included. Wire colors are the S-TEC cable's; some installations have BRN in place of BLK and VIO in place of WHT in the 7-conductor cable. The drawings give no I/O directions.\n\nPin notes:\n- Pins 49 (SOL A+) and 50 (AP A+) are 20 GA and are fed through the A/P master switch (60-1/60-2) or the programmer (65, 37-pin plug pin 8).\n- The programmer/annunciator pins (1, 2, 5, 17, 11, 14, 15, 28, 29, 30, 31, 32, 35, 25) land on programmer pins 35, 10, 11, 2, 13, 14, 34, 9, 4, 8, 12, 17, 6, 7.\n- Pins 33, 7, 8 (FD FLAG LO, ROLL BAR HI, ROLL BAR LO) are for a 2-axis flight director steering horizon only (Installation Bulletin 120); not used with single-axis systems.\n- Remove the jumper across pins 18 and 34 when an HSI is installed; it is for a D.G. only (note 3). The D.G. pins shown are for an S-TEC D.G.; for an HSI see dwg 1003 (note 4). Pins 12, 20, 19, 13 (EXCITATION, DC CRS, DC HDG, DC RETURN) are for reference only.\n- Nav converters with no NAV FLAG output: jumper pin 24 (NAV FLAG +) to pin 5 (REG +10 V) and pin 6 (NAV FLAG -) to pin 26 (SIGNAL REF) (note 5).",
+ "connectors": [
+  {
+   "name": "RFGC"
+  }
+ ],
+ "groups": [
+  {
+   "name": "Power"
+  },
+  {
+   "name": "Nav receiver"
+  },
+  {
+   "name": "Heading system"
+  },
+  {
+   "name": "Directional gyro"
+  },
+  {
+   "name": "Jumpers"
+  },
+  {
+   "name": "Rate gyro"
+  },
+  {
+   "name": "Programmer"
+  },
+  {
+   "name": "Flight director"
+  },
+  {
+   "name": "Roll servo"
+  }
+ ],
+ "pins": [
+  {
+   "side": "L",
+   "connector": "RFGC",
+   "group": "Power",
+   "label": "50",
+   "func": "AP A+ (20 GA)",
+   "color": "RED"
+  },
+  {
+   "side": "L",
+   "connector": "RFGC",
+   "group": "Power",
+   "label": "49",
+   "func": "SOL. A+ (20 GA)",
+   "color": "ORN"
+  },
+  {
+   "side": "L",
+   "connector": "RFGC",
+   "group": "Power",
+   "label": "43",
+   "func": "AIRFRAME GND"
+  },
+  {
+   "side": "L",
+   "connector": "RFGC",
+   "group": "Power",
+   "label": "39",
+   "func": "SHIELD GROUND"
+  },
+  {
+   "side": "L",
+   "connector": "RFGC",
+   "group": "Nav receiver",
+   "label": "16",
+   "func": "LOC SW.",
+   "color": "BLK"
+  },
+  {
+   "side": "L",
+   "connector": "RFGC",
+   "group": "Nav receiver",
+   "label": "21",
+   "func": "RADIO +R",
+   "color": "WHT"
+  },
+  {
+   "side": "L",
+   "connector": "RFGC",
+   "group": "Nav receiver",
+   "label": "23",
+   "func": "RADIO +L",
+   "color": "BLU"
+  },
+  {
+   "side": "L",
+   "connector": "RFGC",
+   "group": "Nav receiver",
+   "label": "24",
+   "func": "NAV FLAG +",
+   "color": "GRN"
+  },
+  {
+   "side": "L",
+   "connector": "RFGC",
+   "group": "Nav receiver",
+   "label": "6",
+   "func": "NAV FLAG -",
+   "color": "YEL"
+  },
+  {
+   "side": "L",
+   "connector": "RFGC",
+   "group": "Heading system",
+   "label": "12",
+   "func": "EXCITATION"
+  },
+  {
+   "side": "L",
+   "connector": "RFGC",
+   "group": "Heading system",
+   "label": "20",
+   "func": "DC CRS"
+  },
+  {
+   "side": "L",
+   "connector": "RFGC",
+   "group": "Heading system",
+   "label": "19",
+   "func": "DC HDG"
+  },
+  {
+   "side": "L",
+   "connector": "RFGC",
+   "group": "Heading system",
+   "label": "13",
+   "func": "DC RETURN"
+  },
+  {
+   "side": "L",
+   "connector": "RFGC",
+   "group": "Directional gyro",
+   "label": "4",
+   "func": "AC HDG. SIGNAL (D.G. A)",
+   "color": "ORN"
+  },
+  {
+   "side": "L",
+   "connector": "RFGC",
+   "group": "Directional gyro",
+   "label": "3",
+   "func": "AC CRS SIGNAL (D.G. A)",
+   "color": "RED"
+  },
+  {
+   "side": "L",
+   "connector": "RFGC",
+   "group": "Directional gyro",
+   "label": "36",
+   "func": "EXCITATION REF (D.G. B)",
+   "color": "WHT"
+  },
+  {
+   "side": "L",
+   "connector": "RFGC",
+   "group": "Directional gyro",
+   "label": "26",
+   "func": "SIGNAL REF (D.G. E, D)",
+   "color": "GRN"
+  },
+  {
+   "side": "L",
+   "connector": "RFGC",
+   "group": "Directional gyro",
+   "label": "37",
+   "func": "SHIELD GROUND"
+  },
+  {
+   "side": "L",
+   "connector": "RFGC",
+   "group": "Jumpers",
+   "label": "18",
+   "func": "D.G. JUMPER (TO 34)"
+  },
+  {
+   "side": "L",
+   "connector": "RFGC",
+   "group": "Jumpers",
+   "label": "34",
+   "func": "D.G. JUMPER (TO 18)"
+  },
+  {
+   "side": "L",
+   "connector": "RFGC",
+   "group": "Rate gyro",
+   "label": "27",
+   "func": "GYRO SIGNAL (T/C C)",
+   "color": "BLK"
+  },
+  {
+   "side": "L",
+   "connector": "RFGC",
+   "group": "Rate gyro",
+   "label": "10",
+   "func": "GYRO SIGNAL REF (T/C D)",
+   "color": "WHT"
+  },
+  {
+   "side": "L",
+   "connector": "RFGC",
+   "group": "Rate gyro",
+   "label": "9",
+   "func": "GYRO TACH (T/C E)",
+   "color": "GRN"
+  },
+  {
+   "side": "L",
+   "connector": "RFGC",
+   "group": "Rate gyro",
+   "label": "42",
+   "func": "SHIELD GROUND"
+  },
+  {
+   "side": "R",
+   "connector": "RFGC",
+   "group": "Programmer",
+   "label": "1",
+   "func": "ROLL LOGIC RESET",
+   "color": "BRN"
+  },
+  {
+   "side": "R",
+   "connector": "RFGC",
+   "group": "Programmer",
+   "label": "2",
+   "func": "NAV FAIL",
+   "color": "BLK"
+  },
+  {
+   "side": "R",
+   "connector": "RFGC",
+   "group": "Programmer",
+   "label": "5",
+   "func": "REG +10 VDC",
+   "color": "WHT"
+  },
+  {
+   "side": "R",
+   "connector": "RFGC",
+   "group": "Programmer",
+   "label": "17",
+   "func": "LOC SWITCH",
+   "color": "WHT/RED"
+  },
+  {
+   "side": "R",
+   "connector": "RFGC",
+   "group": "Programmer",
+   "label": "11",
+   "func": "SOFT LIGHT LOGIC",
+   "color": "RED"
+  },
+  {
+   "side": "R",
+   "connector": "RFGC",
+   "group": "Programmer",
+   "label": "14",
+   "func": "NAV MODE",
+   "color": "ORN"
+  },
+  {
+   "side": "R",
+   "connector": "RFGC",
+   "group": "Programmer",
+   "label": "15",
+   "func": "ROLL CENTER",
+   "color": "YEL"
+  },
+  {
+   "side": "R",
+   "connector": "RFGC",
+   "group": "Programmer",
+   "label": "28",
+   "func": "APPROACH LOGIC",
+   "color": "GRN"
+  },
+  {
+   "side": "R",
+   "connector": "RFGC",
+   "group": "Programmer",
+   "label": "29",
+   "func": "ROLL SOL. LOGIC",
+   "color": "BLU"
+  },
+  {
+   "side": "R",
+   "connector": "RFGC",
+   "group": "Programmer",
+   "label": "30",
+   "func": "HDG. MODE",
+   "color": "VIO"
+  },
+  {
+   "side": "R",
+   "connector": "RFGC",
+   "group": "Programmer",
+   "label": "31",
+   "func": "CAP LIGHT LOGIC",
+   "color": "GRY"
+  },
+  {
+   "side": "R",
+   "connector": "RFGC",
+   "group": "Programmer",
+   "label": "32",
+   "func": "REV. MODE",
+   "color": "WHT"
+  },
+  {
+   "side": "R",
+   "connector": "RFGC",
+   "group": "Programmer",
+   "label": "35",
+   "func": "50% RADIO WINDOW",
+   "color": "WHT/BLK"
+  },
+  {
+   "side": "R",
+   "connector": "RFGC",
+   "group": "Programmer",
+   "label": "25",
+   "func": "GYRO TACH",
+   "color": "WHT/BRN"
+  },
+  {
+   "side": "R",
+   "connector": "RFGC",
+   "group": "Flight director",
+   "label": "33",
+   "func": "FD FLAG LO",
+   "color": "WHT/ORN"
+  },
+  {
+   "side": "R",
+   "connector": "RFGC",
+   "group": "Flight director",
+   "label": "7",
+   "func": "ROLL BAR HI",
+   "color": "WHT/YEL"
+  },
+  {
+   "side": "R",
+   "connector": "RFGC",
+   "group": "Flight director",
+   "label": "8",
+   "func": "ROLL BAR LO",
+   "color": "WHT/GRN"
+  },
+  {
+   "side": "R",
+   "connector": "RFGC",
+   "group": "Flight director",
+   "label": "40",
+   "func": "SHIELD GROUND"
+  },
+  {
+   "side": "R",
+   "connector": "RFGC",
+   "group": "Roll servo",
+   "label": "48",
+   "func": "SOLENOID (SERVO 1)",
+   "color": "RED"
+  },
+  {
+   "side": "R",
+   "connector": "RFGC",
+   "group": "Roll servo",
+   "label": "44",
+   "func": "SOLENOID GND (SERVO 2)",
+   "color": "BLK"
+  },
+  {
+   "side": "R",
+   "connector": "RFGC",
+   "group": "Roll servo",
+   "label": "46",
+   "func": "MOTOR 1 (SERVO 3)",
+   "color": "GRN"
+  },
+  {
+   "side": "R",
+   "connector": "RFGC",
+   "group": "Roll servo",
+   "label": "47",
+   "func": "MOTOR 2 (SERVO 4)",
+   "color": "WHT"
+  },
+  {
+   "side": "R",
+   "connector": "RFGC",
+   "group": "Roll servo",
+   "label": "41",
+   "func": "SHIELD GROUND (SERVO 9)"
+  }
+ ]
+}

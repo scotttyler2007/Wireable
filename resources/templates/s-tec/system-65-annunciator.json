@@ -1,0 +1,642 @@
+{
+ "wireable": "template",
+ "format": 2,
+ "id": "s-tec-system-65-annunciator",
+ "name": "System 65 annunciator",
+ "maker": "S-TEC",
+ "model": "System 65 remote annunciator",
+ "partNumber": "",
+ "version": "1.0",
+ "keywords": [
+  "s-tec",
+  "stec",
+  "meggitt",
+  "genesys",
+  "autopilot",
+  "a/p",
+  "rate based",
+  "system 65",
+  "annunciator",
+  "remote annunciator"
+ ],
+ "label": "System 65 annunciator",
+ "notes": "Source: S-TEC (Meggitt Avionics) Flight Line Service Manual for Rate Based Autopilots, P/N 87102 (1st Ed. 11 May 2001, 1st Rev. 15 May 2003), Section 7, drawing 1016 Rev F 'Schematic, Wiring Interconnect, Sys. 65'.\n\nPartial: only the pins drawn on the interconnect drawing are included. (PROG n) gives the programmer's 37-pin connector pin; (RFGC n) and (PFGC n) the roll or pitch flight guidance computer pin. The colors are those cables'. The drawing gives no I/O directions. The 50-pin connector's roll and pitch pins match the System 60-2 programmer/annunciator.\n\nPart number not given on the drawing.\n\nPin notes:\n- 50-pin pin 1 (A/P A+) is fed from the 5 A A/P breaker (20 GA min); 37-pin pins 7 and 8 return switched solenoid power to the PFGC (pin 2) and RFGC (pin 49).\n- 50-pin pins 5 (FD A+), 24 (FD LIGHT) and 18 (ALT SEL ENG) go to option connector pins 12, 11 and 7 (note 7); pin 3 goes through the A/P disconnect / trim interrupt switch.\n- The wires to annunciator 37-pin plug pins 15 (FD SW, GRY) and 33 (YD SW, ORN) are not connected as shown: they are supplied for the flight director or yaw damper options. For the yaw damper, insert the ORN wire in pin 33 and jumper pins 40 and 42 of the 50-pin annunciator connector; for the flight director, insert the GRY wire in pin 15 (note 9).",
+ "connectors": [
+  {
+   "name": "P1 (37-pin)"
+  },
+  {
+   "name": "P2 (50-pin)"
+  }
+ ],
+ "groups": [
+  {
+   "name": "Power"
+  },
+  {
+   "name": "Panel"
+  },
+  {
+   "name": "Option connector"
+  },
+  {
+   "name": "Jumpers"
+  },
+  {
+   "name": "Programmer"
+  },
+  {
+   "name": "Roll computer"
+  },
+  {
+   "name": "Pitch computer"
+  }
+ ],
+ "pins": [
+  {
+   "side": "L",
+   "connector": "P1 (37-pin)",
+   "group": "Programmer",
+   "label": "4",
+   "func": "14/28 VDC INPUT (PROG 27)",
+   "color": "WHT"
+  },
+  {
+   "side": "L",
+   "connector": "P1 (37-pin)",
+   "group": "Programmer",
+   "label": "12",
+   "func": "ALT (PROG 2)",
+   "color": "BRN"
+  },
+  {
+   "side": "L",
+   "connector": "P1 (37-pin)",
+   "group": "Programmer",
+   "label": "21",
+   "func": "VS (PROG 3)",
+   "color": "YEL"
+  },
+  {
+   "side": "L",
+   "connector": "P1 (37-pin)",
+   "group": "Programmer",
+   "label": "18",
+   "func": "FD ON (PROG 4)",
+   "color": "GRY"
+  },
+  {
+   "side": "L",
+   "connector": "P1 (37-pin)",
+   "group": "Programmer",
+   "label": "36",
+   "func": "PWR ON (PROG 8)",
+   "color": "VIO"
+  },
+  {
+   "side": "L",
+   "connector": "P1 (37-pin)",
+   "group": "Programmer",
+   "label": "31",
+   "func": "HDG (PROG 9)",
+   "color": "BLU"
+  },
+  {
+   "side": "L",
+   "connector": "P1 (37-pin)",
+   "group": "Programmer",
+   "label": "25",
+   "func": "NAV (PROG 10)",
+   "color": "WHT/BLU"
+  },
+  {
+   "side": "L",
+   "connector": "P1 (37-pin)",
+   "group": "Programmer",
+   "label": "6",
+   "func": "REV (PROG 11)",
+   "color": "RED"
+  },
+  {
+   "side": "L",
+   "connector": "P1 (37-pin)",
+   "group": "Programmer",
+   "label": "29",
+   "func": "UP (PROG 12)",
+   "color": "WHT"
+  },
+  {
+   "side": "L",
+   "connector": "P1 (37-pin)",
+   "group": "Programmer",
+   "label": "32",
+   "func": "REV SW (PROG 13)",
+   "color": "GRN"
+  },
+  {
+   "side": "L",
+   "connector": "P1 (37-pin)",
+   "group": "Programmer",
+   "label": "13",
+   "func": "NAV SW (PROG 15)",
+   "color": "ORN"
+  },
+  {
+   "side": "L",
+   "connector": "P1 (37-pin)",
+   "group": "Programmer",
+   "label": "27",
+   "func": "GND (PROG 16)",
+   "color": "BLK"
+  },
+  {
+   "side": "L",
+   "connector": "P1 (37-pin)",
+   "group": "Programmer",
+   "label": "14",
+   "func": "HDG SW (PROG 17)",
+   "color": "WHT/RED"
+  },
+  {
+   "side": "L",
+   "connector": "P1 (37-pin)",
+   "group": "Programmer",
+   "label": "34",
+   "func": "PWR SW (PROG 19)",
+   "color": "BRN"
+  },
+  {
+   "side": "L",
+   "connector": "P1 (37-pin)",
+   "group": "Programmer",
+   "label": "17",
+   "func": "YD (PROG 20)",
+   "color": "YEL"
+  },
+  {
+   "side": "L",
+   "connector": "P1 (37-pin)",
+   "group": "Programmer",
+   "label": "30",
+   "func": "TRIM (PROG 21)",
+   "color": "GRY"
+  },
+  {
+   "side": "L",
+   "connector": "P1 (37-pin)",
+   "group": "Programmer",
+   "label": "11",
+   "func": "DN (PROG 22)",
+   "color": "VIO"
+  },
+  {
+   "side": "L",
+   "connector": "P1 (37-pin)",
+   "group": "Programmer",
+   "label": "23",
+   "func": "AC COM - FOR LCD (PROG 23)",
+   "color": "BLU"
+  },
+  {
+   "side": "L",
+   "connector": "P1 (37-pin)",
+   "group": "Programmer",
+   "label": "5",
+   "func": "UP SW (PROG 24)",
+   "color": "WHT/BRN"
+  },
+  {
+   "side": "L",
+   "connector": "P1 (37-pin)",
+   "group": "Programmer",
+   "label": "2",
+   "func": "10 VDC (PROG 25)",
+   "color": "RED"
+  },
+  {
+   "side": "L",
+   "connector": "P1 (37-pin)",
+   "group": "Programmer",
+   "label": "37",
+   "func": "DN SW (PROG 28)",
+   "color": "GRN"
+  },
+  {
+   "side": "L",
+   "connector": "P1 (37-pin)",
+   "group": "Programmer",
+   "label": "33",
+   "func": "YD SW (PROG 30)",
+   "color": "ORN"
+  },
+  {
+   "side": "L",
+   "connector": "P1 (37-pin)",
+   "group": "Programmer",
+   "label": "9",
+   "func": "GND - ROLL CNTR POT (PROG 31)",
+   "color": "BLK"
+  },
+  {
+   "side": "L",
+   "connector": "P1 (37-pin)",
+   "group": "Programmer",
+   "label": "19",
+   "func": "ROLL CENTER (PROG 32)",
+   "color": "WHT/RED"
+  },
+  {
+   "side": "L",
+   "connector": "P1 (37-pin)",
+   "group": "Programmer",
+   "label": "16",
+   "func": "ALT SW (PROG 33)",
+   "color": "BRN"
+  },
+  {
+   "side": "L",
+   "connector": "P1 (37-pin)",
+   "group": "Programmer",
+   "label": "35",
+   "func": "VS SW (PROG 34)",
+   "color": "YEL"
+  },
+  {
+   "side": "L",
+   "connector": "P1 (37-pin)",
+   "group": "Programmer",
+   "label": "15",
+   "func": "FD SW (PROG 35)",
+   "color": "GRY"
+  },
+  {
+   "side": "L",
+   "connector": "P1 (37-pin)",
+   "group": "Programmer",
+   "label": "1",
+   "func": "AC EL LIGHT (PROG 36)",
+   "color": "VIO"
+  },
+  {
+   "side": "L",
+   "connector": "P1 (37-pin)",
+   "group": "Programmer",
+   "label": "20",
+   "func": "AC EL LIGHT (PROG 37)",
+   "color": "BLU"
+  },
+  {
+   "side": "L",
+   "connector": "P1 (37-pin)",
+   "group": "Power",
+   "label": "8",
+   "func": "ROLL SOL A+ (RFGC 49)",
+   "color": "ORN"
+  },
+  {
+   "side": "L",
+   "connector": "P1 (37-pin)",
+   "group": "Power",
+   "label": "7",
+   "func": "PITCH SOL A+ (PFGC 2)",
+   "color": "WHT"
+  },
+  {
+   "side": "L",
+   "connector": "P2 (50-pin)",
+   "group": "Power",
+   "label": "1",
+   "func": "A/P A+"
+  },
+  {
+   "side": "L",
+   "connector": "P2 (50-pin)",
+   "group": "Power",
+   "label": "50",
+   "func": "AIRFRAME GND"
+  },
+  {
+   "side": "L",
+   "connector": "P2 (50-pin)",
+   "group": "Panel",
+   "label": "37",
+   "func": "TEST (PFGC 59)",
+   "color": "GRN"
+  },
+  {
+   "side": "L",
+   "connector": "P2 (50-pin)",
+   "group": "Panel",
+   "label": "3",
+   "func": "A/P DISCONNECT"
+  },
+  {
+   "side": "L",
+   "connector": "P2 (50-pin)",
+   "group": "Option connector",
+   "label": "5",
+   "func": "FD A+ (OPT 12)"
+  },
+  {
+   "side": "L",
+   "connector": "P2 (50-pin)",
+   "group": "Option connector",
+   "label": "24",
+   "func": "FD LIGHT (OPT 11)"
+  },
+  {
+   "side": "L",
+   "connector": "P2 (50-pin)",
+   "group": "Option connector",
+   "label": "18",
+   "func": "ALT SEL ENG (OPT 7)",
+   "color": "GRN"
+  },
+  {
+   "side": "L",
+   "connector": "P2 (50-pin)",
+   "group": "Jumpers",
+   "label": "40",
+   "func": "YAW DAMPER JUMPER (TO 42)"
+  },
+  {
+   "side": "L",
+   "connector": "P2 (50-pin)",
+   "group": "Jumpers",
+   "label": "42",
+   "func": "YAW DAMPER JUMPER (TO 40)"
+  },
+  {
+   "side": "R",
+   "connector": "P2 (50-pin)",
+   "group": "Roll computer",
+   "label": "35",
+   "func": "ROLL LOGIC RESET (RFGC 1)",
+   "color": "BRN"
+  },
+  {
+   "side": "R",
+   "connector": "P2 (50-pin)",
+   "group": "Roll computer",
+   "label": "10",
+   "func": "NAV FAIL (RFGC 2)",
+   "color": "BLK"
+  },
+  {
+   "side": "R",
+   "connector": "P2 (50-pin)",
+   "group": "Roll computer",
+   "label": "11",
+   "func": "REG +10 VDC (RFGC 5)",
+   "color": "WHT"
+  },
+  {
+   "side": "R",
+   "connector": "P2 (50-pin)",
+   "group": "Roll computer",
+   "label": "2",
+   "func": "LOC SWITCH (RFGC 17)",
+   "color": "WHT/RED"
+  },
+  {
+   "side": "R",
+   "connector": "P2 (50-pin)",
+   "group": "Roll computer",
+   "label": "13",
+   "func": "SOFT LIGHT LOGIC (RFGC 11)",
+   "color": "RED"
+  },
+  {
+   "side": "R",
+   "connector": "P2 (50-pin)",
+   "group": "Roll computer",
+   "label": "14",
+   "func": "NAV MODE (RFGC 14)",
+   "color": "ORN"
+  },
+  {
+   "side": "R",
+   "connector": "P2 (50-pin)",
+   "group": "Roll computer",
+   "label": "34",
+   "func": "ROLL CENTER (RFGC 15)",
+   "color": "YEL"
+  },
+  {
+   "side": "R",
+   "connector": "P2 (50-pin)",
+   "group": "Roll computer",
+   "label": "9",
+   "func": "APPROACH LOGIC (RFGC 28)",
+   "color": "GRN"
+  },
+  {
+   "side": "R",
+   "connector": "P2 (50-pin)",
+   "group": "Roll computer",
+   "label": "4",
+   "func": "ROLL SOL. LOGIC (RFGC 29)",
+   "color": "BLU"
+  },
+  {
+   "side": "R",
+   "connector": "P2 (50-pin)",
+   "group": "Roll computer",
+   "label": "8",
+   "func": "HDG. MODE (RFGC 30)",
+   "color": "VIO"
+  },
+  {
+   "side": "R",
+   "connector": "P2 (50-pin)",
+   "group": "Roll computer",
+   "label": "12",
+   "func": "CAP LIGHT LOGIC (RFGC 31)",
+   "color": "GRY"
+  },
+  {
+   "side": "R",
+   "connector": "P2 (50-pin)",
+   "group": "Roll computer",
+   "label": "17",
+   "func": "REV. MODE (RFGC 32)",
+   "color": "WHT"
+  },
+  {
+   "side": "R",
+   "connector": "P2 (50-pin)",
+   "group": "Roll computer",
+   "label": "6",
+   "func": "50% RADIO WINDOW (RFGC 35)",
+   "color": "WHT/BLK"
+  },
+  {
+   "side": "R",
+   "connector": "P2 (50-pin)",
+   "group": "Roll computer",
+   "label": "7",
+   "func": "GYRO TACH (RFGC 25)",
+   "color": "WHT/BRN"
+  },
+  {
+   "side": "R",
+   "connector": "P2 (50-pin)",
+   "group": "Pitch computer",
+   "label": "41",
+   "func": "ROLL LOGIC RESET (TRIM LOGIC) (PFGC 38)",
+   "color": "WHT/ORN"
+  },
+  {
+   "side": "R",
+   "connector": "P2 (50-pin)",
+   "group": "Pitch computer",
+   "label": "31",
+   "func": "TRIM LIGHT CONTROL (PFGC 34)",
+   "color": "WHT/BRN"
+  },
+  {
+   "side": "R",
+   "connector": "P2 (50-pin)",
+   "group": "Pitch computer",
+   "label": "38",
+   "func": "50% RAD WINDOW (PFGC 48)",
+   "color": "WHT/YEL"
+  },
+  {
+   "side": "R",
+   "connector": "P2 (50-pin)",
+   "group": "Pitch computer",
+   "label": "33",
+   "func": "PITCH SOL. LOGIC (PFGC 76)",
+   "color": "WHT/RED"
+  },
+  {
+   "side": "R",
+   "connector": "P2 (50-pin)",
+   "group": "Pitch computer",
+   "label": "21",
+   "func": "FLASHER (PFGC 14)",
+   "color": "WHT/BLK/BRN"
+  },
+  {
+   "side": "R",
+   "connector": "P2 (50-pin)",
+   "group": "Pitch computer",
+   "label": "15",
+   "func": "PITCH LOGIC RESET (PFGC 70)",
+   "color": "BLK"
+  },
+  {
+   "side": "R",
+   "connector": "P2 (50-pin)",
+   "group": "Pitch computer",
+   "label": "47",
+   "func": "G/S FLASH (PFGC 68)",
+   "color": "WHT/GRY"
+  },
+  {
+   "side": "R",
+   "connector": "P2 (50-pin)",
+   "group": "Pitch computer",
+   "label": "44",
+   "func": "UP MODIFIER (PFGC 69)",
+   "color": "WHT/BLU"
+  },
+  {
+   "side": "R",
+   "connector": "P2 (50-pin)",
+   "group": "Pitch computer",
+   "label": "43",
+   "func": "DN MODIFIER (PFGC 67)",
+   "color": "WHT/GRN"
+  },
+  {
+   "side": "R",
+   "connector": "P2 (50-pin)",
+   "group": "Pitch computer",
+   "label": "28",
+   "func": "ALT MODE (PFGC 66)",
+   "color": "GRY"
+  },
+  {
+   "side": "R",
+   "connector": "P2 (50-pin)",
+   "group": "Pitch computer",
+   "label": "26",
+   "func": "VS FLASHER (PFGC 65)",
+   "color": "BLU"
+  },
+  {
+   "side": "R",
+   "connector": "P2 (50-pin)",
+   "group": "Pitch computer",
+   "label": "30",
+   "func": "TIME DELAY BY-PASS (PFGC 57)",
+   "color": "WHT/BLK"
+  },
+  {
+   "side": "R",
+   "connector": "P2 (50-pin)",
+   "group": "Pitch computer",
+   "label": "22",
+   "func": "VS MODE (PFGC 55)",
+   "color": "ORN"
+  },
+  {
+   "side": "R",
+   "connector": "P2 (50-pin)",
+   "group": "Pitch computer",
+   "label": "19",
+   "func": "VS/MOD/SELECT (PFGC 53)",
+   "color": "RED"
+  },
+  {
+   "side": "R",
+   "connector": "P2 (50-pin)",
+   "group": "Pitch computer",
+   "label": "25",
+   "func": "G/S ENGAGE (PFGC 52)",
+   "color": "GRN"
+  },
+  {
+   "side": "R",
+   "connector": "P2 (50-pin)",
+   "group": "Pitch computer",
+   "label": "16",
+   "func": "G/S ARMED (PFGC 49)",
+   "color": "BRN"
+  },
+  {
+   "side": "R",
+   "connector": "P2 (50-pin)",
+   "group": "Pitch computer",
+   "label": "45",
+   "func": "G/S ENABLE (PFGC 47)",
+   "color": "WHT/VIO"
+  },
+  {
+   "side": "R",
+   "connector": "P2 (50-pin)",
+   "group": "Pitch computer",
+   "label": "23",
+   "func": "PITCH FAIL (PFGC 40)",
+   "color": "YEL"
+  },
+  {
+   "side": "R",
+   "connector": "P2 (50-pin)",
+   "group": "Pitch computer",
+   "label": "29",
+   "func": "DN LIGHT LOGIC (PFGC 28)",
+   "color": "WHT"
+  },
+  {
+   "side": "R",
+   "connector": "P2 (50-pin)",
+   "group": "Pitch computer",
+   "label": "27",
+   "func": "UP LIGHT LOGIC (PFGC 7)",
+   "color": "VIO"
+  }
+ ]
+}

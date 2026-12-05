@@ -1,0 +1,79 @@
+{
+ "wireable": "template",
+ "format": 2,
+ "id": "s-tec-turn-coordinator",
+ "name": "Turn coordinator",
+ "maker": "S-TEC",
+ "model": "S-TEC turn coordinator / rate gyro (Sys 40/50/55/60/65)",
+ "partNumber": "",
+ "version": "1.0",
+ "keywords": [
+  "s-tec",
+  "stec",
+  "meggitt",
+  "genesys",
+  "autopilot",
+  "a/p",
+  "rate based",
+  "turn coordinator",
+  "rate gyro",
+  "turn and bank",
+  "t&b",
+  "tc"
+ ],
+ "label": "Turn coordinator",
+ "notes": "Source: S-TEC (Meggitt Avionics) Flight Line Service Manual for Rate Based Autopilots, P/N 87102 (1st Ed. 11 May 2001, 1st Rev. 15 May 2003), Section 7, drawings 1013 Rev L (Sys 40/50), 1093 Rev G (Sys 55/55X), 1001 Rev K, 1002 Rev N (Sys 60-1/60-2) and 1016 Rev F (Sys 65), all of which agree.\n\nThe autopilot rate-gyro connector of the S-TEC turn coordinator used with the System 40 and later autopilots. (The System 20/30 turn coordinator contains the roll computer: use the System 20/30 TC/roll computer template.) Part number not given on the drawings. Wire colors are the autopilot cable's.\n\n- Pin A (T&B A+) is fed from the battery bus through the T&B breaker (5 A max).",
+ "connectors": [
+  {
+   "name": "P1"
+  }
+ ],
+ "groups": [
+  {
+   "name": "Power"
+  },
+  {
+   "name": "Rate gyro"
+  }
+ ],
+ "pins": [
+  {
+   "side": "L",
+   "connector": "P1",
+   "group": "Power",
+   "label": "A",
+   "func": "T&B A+"
+  },
+  {
+   "side": "L",
+   "connector": "P1",
+   "group": "Power",
+   "label": "B",
+   "func": "AIRFRAME GROUND"
+  },
+  {
+   "side": "R",
+   "connector": "P1",
+   "group": "Rate gyro",
+   "label": "C",
+   "func": "RATE GYRO SIGNAL",
+   "color": "BLK"
+  },
+  {
+   "side": "R",
+   "connector": "P1",
+   "group": "Rate gyro",
+   "label": "D",
+   "func": "RATE GYRO REFERENCE",
+   "color": "WHT"
+  },
+  {
+   "side": "R",
+   "connector": "P1",
+   "group": "Rate gyro",
+   "label": "E",
+   "func": "GYRO TACH",
+   "color": "GRN"
+  }
+ ]
+}

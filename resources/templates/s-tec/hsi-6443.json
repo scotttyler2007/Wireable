@@ -1,0 +1,149 @@
+{
+ "wireable": "template",
+ "format": 2,
+ "id": "s-tec-hsi-6443",
+ "name": "HSI 6443",
+ "maker": "S-TEC",
+ "model": "S-TEC HSI 6443 indicator",
+ "partNumber": "6443",
+ "version": "1.0",
+ "keywords": [
+  "s-tec",
+  "stec",
+  "meggitt",
+  "genesys",
+  "autopilot",
+  "a/p",
+  "rate based",
+  "hsi",
+  "horizontal situation indicator",
+  "heading",
+  "6443",
+  "edo-aire"
+ ],
+ "label": "HSI 6443",
+ "notes": "Source: S-TEC (Meggitt Avionics) Flight Line Service Manual for Rate Based Autopilots, P/N 87102 (1st Ed. 11 May 2001, 1st Rev. 15 May 2003), Section 6, drawing 1094 Rev K 'Schematic, Wiring Interconnect, System 55/55X' (S-TEC HSI 6443 indicator) and drawing 10114 Rev B (Sys 20/30).\n\nPartial: only the CN-1 pins used by the autopilot are drawn; the indicator's nav, power and other pins are not in this manual.\n\nPin notes:\n- Autopilot wiring (Sys 55/55X P1): EXCITATION to 1; HDG SIGNAL to 13; CRS SIGNAL to 25; SIGNAL REF to 14, 12 and 24 (joined). Harness jumpers: 16-23-11, 17-22-10, 18-21-9.\n- Sys 20/30 (no course datum): EXC to 1, HDG SIG to 13, SIG REF to 14 and 12; jumpers 16-11, 17-10, 18-9.\n- Pin 11 is labeled HDG CT STATOR Y and pin 10 HDG CT STATOR X on both drawings.",
+ "connectors": [
+  {
+   "name": "CN-1"
+  }
+ ],
+ "groups": [
+  {
+   "name": "Heading"
+  },
+  {
+   "name": "Course"
+  },
+  {
+   "name": "Synchro jumpers"
+  }
+ ],
+ "pins": [
+  {
+   "side": "L",
+   "connector": "CN-1",
+   "group": "Heading",
+   "label": "1",
+   "func": "BOOTSTRAP 1 ROTOR H"
+  },
+  {
+   "side": "L",
+   "connector": "CN-1",
+   "group": "Heading",
+   "label": "14",
+   "func": "BOOTSTRAP 1 ROTOR C"
+  },
+  {
+   "side": "L",
+   "connector": "CN-1",
+   "group": "Heading",
+   "label": "13",
+   "func": "HDG C.T. ROTOR H"
+  },
+  {
+   "side": "L",
+   "connector": "CN-1",
+   "group": "Heading",
+   "label": "12",
+   "func": "HDG C.T. ROTOR C"
+  },
+  {
+   "side": "L",
+   "connector": "CN-1",
+   "group": "Course",
+   "label": "25",
+   "func": "CRS DATUM C.T. ROTOR H"
+  },
+  {
+   "side": "L",
+   "connector": "CN-1",
+   "group": "Course",
+   "label": "24",
+   "func": "CRS DATUM C.T. ROTOR C"
+  },
+  {
+   "side": "R",
+   "connector": "CN-1",
+   "group": "Synchro jumpers",
+   "label": "16",
+   "func": "BOOTSTRAP 1 STATOR X"
+  },
+  {
+   "side": "R",
+   "connector": "CN-1",
+   "group": "Synchro jumpers",
+   "label": "23",
+   "func": "CRS DATUM C.T. STATOR X"
+  },
+  {
+   "side": "R",
+   "connector": "CN-1",
+   "group": "Synchro jumpers",
+   "label": "11",
+   "func": "HDG C.T. STATOR Y"
+  },
+  {
+   "side": "R",
+   "connector": "CN-1",
+   "group": "Synchro jumpers",
+   "label": "17",
+   "func": "BOOTSTRAP 1 STATOR Y"
+  },
+  {
+   "side": "R",
+   "connector": "CN-1",
+   "group": "Synchro jumpers",
+   "label": "22",
+   "func": "CRS DATUM C.T. STATOR Y"
+  },
+  {
+   "side": "R",
+   "connector": "CN-1",
+   "group": "Synchro jumpers",
+   "label": "10",
+   "func": "HDG C.T. STATOR X"
+  },
+  {
+   "side": "R",
+   "connector": "CN-1",
+   "group": "Synchro jumpers",
+   "label": "18",
+   "func": "BOOTSTRAP 1 STATOR Z"
+  },
+  {
+   "side": "R",
+   "connector": "CN-1",
+   "group": "Synchro jumpers",
+   "label": "21",
+   "func": "CRS DATUM C.T. STATOR Z"
+  },
+  {
+   "side": "R",
+   "connector": "CN-1",
+   "group": "Synchro jumpers",
+   "label": "9",
+   "func": "HDG C.T. STATOR Z"
+  }
+ ]
+}

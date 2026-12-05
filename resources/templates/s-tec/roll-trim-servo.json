@@ -1,0 +1,76 @@
+{
+ "wireable": "template",
+ "format": 2,
+ "id": "s-tec-roll-trim-servo",
+ "name": "Roll/trim servo",
+ "maker": "S-TEC",
+ "model": "S-TEC roll servo / trim servo",
+ "partNumber": "",
+ "version": "1.0",
+ "keywords": [
+  "s-tec",
+  "stec",
+  "meggitt",
+  "genesys",
+  "autopilot",
+  "a/p",
+  "rate based",
+  "servo",
+  "roll servo",
+  "trim servo",
+  "elevator trim"
+ ],
+ "label": "Roll/trim servo",
+ "notes": "Source: S-TEC (Meggitt Avionics) Flight Line Service Manual for Rate Based Autopilots, P/N 87102 (1st Ed. 11 May 2001, 1st Rev. 15 May 2003), Section 7, drawings 10113 Rev G, 1013 Rev L, 1093 Rev G, 1001 Rev K, 1002 Rev N and 1016 Rev F, which agree on these pins. Section 8 lists the roll and trim servo as one unit type. Part numbers not given on the drawings.\n\nPartial: only the pins drawn are included. Wire colors are the autopilot cable's.\n\nPin notes:\n- As a trim servo (Sys 55/55X, 65), pin 3 is MOTOR +UP (GRN) and pin 4 MOTOR +DN (WHT).\n- Pin 9 takes the cable shield.",
+ "connectors": [
+  {
+   "name": "P1"
+  }
+ ],
+ "groups": [
+  {
+   "name": "Servo"
+  }
+ ],
+ "pins": [
+  {
+   "side": "R",
+   "connector": "P1",
+   "group": "Servo",
+   "label": "1",
+   "func": "SOLENOID",
+   "color": "RED"
+  },
+  {
+   "side": "R",
+   "connector": "P1",
+   "group": "Servo",
+   "label": "2",
+   "func": "SOLENOID GROUND",
+   "color": "BLK"
+  },
+  {
+   "side": "R",
+   "connector": "P1",
+   "group": "Servo",
+   "label": "3",
+   "func": "MOTOR (+UP AS TRIM SERVO)",
+   "color": "GRN"
+  },
+  {
+   "side": "R",
+   "connector": "P1",
+   "group": "Servo",
+   "label": "4",
+   "func": "MOTOR (+DN AS TRIM SERVO)",
+   "color": "WHT"
+  },
+  {
+   "side": "R",
+   "connector": "P1",
+   "group": "Servo",
+   "label": "9",
+   "func": "SHIELD"
+  }
+ ]
+}

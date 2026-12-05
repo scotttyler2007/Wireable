@@ -1,0 +1,322 @@
+{
+ "wireable": "template",
+ "format": 2,
+ "id": "s-tec-system-65-programmer",
+ "name": "System 65 programmer",
+ "maker": "S-TEC",
+ "model": "System 65 programmer",
+ "partNumber": "",
+ "version": "1.0",
+ "keywords": [
+  "s-tec",
+  "stec",
+  "meggitt",
+  "genesys",
+  "autopilot",
+  "a/p",
+  "rate based",
+  "system 65",
+  "programmer"
+ ],
+ "label": "System 65 programmer",
+ "notes": "Source: S-TEC (Meggitt Avionics) Flight Line Service Manual for Rate Based Autopilots, P/N 87102 (1st Ed. 11 May 2001, 1st Rev. 15 May 2003), Section 7, drawing 1016 Rev F 'Schematic, Wiring Interconnect, Sys. 65'.\n\nThe programmer's 37-pin connector. (ANN n) gives the remote annunciator's 37-pin plug pin each wire lands on; the colors are that cable's. The drawing gives no I/O directions. Only the pins drawn are included.\n\nPart number not given on the drawing.\n\nPin notes:\n- The cable is wired for 28 VDC: lighting on pin 1, pin 26 connected to pin 14. For 14 VDC, jumper pins 5 and 7 (jumper is on the connector cover), move the wire in pin 1 to pin 6 and the wire in pin 14 to pin 18 (note 8).\n- The wires to annunciator 37-pin plug pins 15 (FD SW, GRY) and 33 (YD SW, ORN) are not connected as shown: they are supplied for the flight director or yaw damper options. For the yaw damper, insert the ORN wire in pin 33 and jumper pins 40 and 42 of the 50-pin annunciator connector; for the flight director, insert the GRY wire in pin 15 (note 9).",
+ "connectors": [
+  {
+   "name": "P1 (37-pin)"
+  }
+ ],
+ "groups": [
+  {
+   "name": "Power"
+  },
+  {
+   "name": "Lighting"
+  },
+  {
+   "name": "Annunciator"
+  }
+ ],
+ "pins": [
+  {
+   "side": "L",
+   "connector": "P1 (37-pin)",
+   "group": "Power",
+   "label": "26",
+   "func": "14/28 VDC"
+  },
+  {
+   "side": "L",
+   "connector": "P1 (37-pin)",
+   "group": "Power",
+   "label": "14",
+   "func": "28V (JUMPER TO 26)"
+  },
+  {
+   "side": "L",
+   "connector": "P1 (37-pin)",
+   "group": "Power",
+   "label": "18",
+   "func": "14V (JUMPER TO 26)"
+  },
+  {
+   "side": "L",
+   "connector": "P1 (37-pin)",
+   "group": "Lighting",
+   "label": "1",
+   "func": "LIGHT BUSS 28V"
+  },
+  {
+   "side": "L",
+   "connector": "P1 (37-pin)",
+   "group": "Lighting",
+   "label": "6",
+   "func": "LIGHT BUSS 14V"
+  },
+  {
+   "side": "L",
+   "connector": "P1 (37-pin)",
+   "group": "Lighting",
+   "label": "5",
+   "func": "14V LIGHTS JUMPER (TO 7)"
+  },
+  {
+   "side": "L",
+   "connector": "P1 (37-pin)",
+   "group": "Lighting",
+   "label": "7",
+   "func": "14V LIGHTS JUMPER (TO 5)"
+  },
+  {
+   "side": "R",
+   "connector": "P1 (37-pin)",
+   "group": "Annunciator",
+   "label": "27",
+   "func": "14/28 VDC INPUT (ANN 4)",
+   "color": "WHT"
+  },
+  {
+   "side": "R",
+   "connector": "P1 (37-pin)",
+   "group": "Annunciator",
+   "label": "2",
+   "func": "ALT (ANN 12)",
+   "color": "BRN"
+  },
+  {
+   "side": "R",
+   "connector": "P1 (37-pin)",
+   "group": "Annunciator",
+   "label": "3",
+   "func": "VS (ANN 21)",
+   "color": "YEL"
+  },
+  {
+   "side": "R",
+   "connector": "P1 (37-pin)",
+   "group": "Annunciator",
+   "label": "4",
+   "func": "FD ON (ANN 18)",
+   "color": "GRY"
+  },
+  {
+   "side": "R",
+   "connector": "P1 (37-pin)",
+   "group": "Annunciator",
+   "label": "8",
+   "func": "PWR ON (ANN 36)",
+   "color": "VIO"
+  },
+  {
+   "side": "R",
+   "connector": "P1 (37-pin)",
+   "group": "Annunciator",
+   "label": "9",
+   "func": "HDG (ANN 31)",
+   "color": "BLU"
+  },
+  {
+   "side": "R",
+   "connector": "P1 (37-pin)",
+   "group": "Annunciator",
+   "label": "10",
+   "func": "NAV (ANN 25)",
+   "color": "WHT/BLU"
+  },
+  {
+   "side": "R",
+   "connector": "P1 (37-pin)",
+   "group": "Annunciator",
+   "label": "11",
+   "func": "REV (ANN 6)",
+   "color": "RED"
+  },
+  {
+   "side": "R",
+   "connector": "P1 (37-pin)",
+   "group": "Annunciator",
+   "label": "12",
+   "func": "UP (ANN 29)",
+   "color": "WHT"
+  },
+  {
+   "side": "R",
+   "connector": "P1 (37-pin)",
+   "group": "Annunciator",
+   "label": "13",
+   "func": "REV SW (ANN 32)",
+   "color": "GRN"
+  },
+  {
+   "side": "R",
+   "connector": "P1 (37-pin)",
+   "group": "Annunciator",
+   "label": "15",
+   "func": "NAV SW (ANN 13)",
+   "color": "ORN"
+  },
+  {
+   "side": "R",
+   "connector": "P1 (37-pin)",
+   "group": "Annunciator",
+   "label": "16",
+   "func": "GND (ANN 27)",
+   "color": "BLK"
+  },
+  {
+   "side": "R",
+   "connector": "P1 (37-pin)",
+   "group": "Annunciator",
+   "label": "17",
+   "func": "HDG SW (ANN 14)",
+   "color": "WHT/RED"
+  },
+  {
+   "side": "R",
+   "connector": "P1 (37-pin)",
+   "group": "Annunciator",
+   "label": "19",
+   "func": "PWR SW (ANN 34)",
+   "color": "BRN"
+  },
+  {
+   "side": "R",
+   "connector": "P1 (37-pin)",
+   "group": "Annunciator",
+   "label": "20",
+   "func": "YD (ANN 17)",
+   "color": "YEL"
+  },
+  {
+   "side": "R",
+   "connector": "P1 (37-pin)",
+   "group": "Annunciator",
+   "label": "21",
+   "func": "TRIM (ANN 30)",
+   "color": "GRY"
+  },
+  {
+   "side": "R",
+   "connector": "P1 (37-pin)",
+   "group": "Annunciator",
+   "label": "22",
+   "func": "DN (ANN 11)",
+   "color": "VIO"
+  },
+  {
+   "side": "R",
+   "connector": "P1 (37-pin)",
+   "group": "Annunciator",
+   "label": "23",
+   "func": "AC COM - FOR LCD (ANN 23)",
+   "color": "BLU"
+  },
+  {
+   "side": "R",
+   "connector": "P1 (37-pin)",
+   "group": "Annunciator",
+   "label": "24",
+   "func": "UP SW (ANN 5)",
+   "color": "WHT/BRN"
+  },
+  {
+   "side": "R",
+   "connector": "P1 (37-pin)",
+   "group": "Annunciator",
+   "label": "25",
+   "func": "10 VDC (ANN 2)",
+   "color": "RED"
+  },
+  {
+   "side": "R",
+   "connector": "P1 (37-pin)",
+   "group": "Annunciator",
+   "label": "28",
+   "func": "DN SW (ANN 37)",
+   "color": "GRN"
+  },
+  {
+   "side": "R",
+   "connector": "P1 (37-pin)",
+   "group": "Annunciator",
+   "label": "30",
+   "func": "YD SW (ANN 33)",
+   "color": "ORN"
+  },
+  {
+   "side": "R",
+   "connector": "P1 (37-pin)",
+   "group": "Annunciator",
+   "label": "31",
+   "func": "GND - ROLL CNTR POT (ANN 9)",
+   "color": "BLK"
+  },
+  {
+   "side": "R",
+   "connector": "P1 (37-pin)",
+   "group": "Annunciator",
+   "label": "32",
+   "func": "ROLL CENTER (ANN 19)",
+   "color": "WHT/RED"
+  },
+  {
+   "side": "R",
+   "connector": "P1 (37-pin)",
+   "group": "Annunciator",
+   "label": "33",
+   "func": "ALT SW (ANN 16)",
+   "color": "BRN"
+  },
+  {
+   "side": "R",
+   "connector": "P1 (37-pin)",
+   "group": "Annunciator",
+   "label": "34",
+   "func": "VS SW (ANN 35)",
+   "color": "YEL"
+  },
+  {
+   "side": "R",
+   "connector": "P1 (37-pin)",
+   "group": "Annunciator",
+   "label": "35",
+   "func": "FD SW (ANN 15)",
+   "color": "GRY"
+  },
+  {
+   "side": "R",
+   "connector": "P1 (37-pin)",
+   "group": "Annunciator",
+   "label": "36",
+   "func": "AC EL LIGHT (ANN 1)",
+   "color": "VIO"
+  },
+  {
+   "side": "R",
+   "connector": "P1 (37-pin)",
+   "group": "Annunciator",
+   "label": "37",
+   "func": "AC EL LIGHT (ANN 20)",
+   "color": "BLU"
+  }
+ ]
+}
