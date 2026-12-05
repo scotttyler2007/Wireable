@@ -1,0 +1,551 @@
+# LRUs, connectors, groups and pins: design
+
+Status: **draft 7: one pin at a time, B and B B keys, saving a box as a template.** Nothing here is built yet. The current app is the starting point; where it already does something right, this document says so and keeps it.
+
+This is the first part of a unified design for the whole app. Once LRUs work as described here, the same UI rules (part 10) extend to wires, cables, parts and sheets.
+
+Requirement IDs (`LRU-…`) are stable, so they can be cited in reviews, commits and issues. Priority: **Must** is needed for the redesign to ship, **Should** follows soon after, **Later** keeps the design open for it.
+
+---
+
+## 1. Why this matters
+
+LRUs and their pin assignments are the core of the app's value. A wrong pin in a drawing is a wrong pin in the aircraft.
+
+Manuals present the same pin data several ways: a master pin table per connector, a connector face drawing (front and rear) with groups colored, and interconnect drawings of two units side by side. Each is the best a static page can do, and none covers every configuration. The app bridges the idealized manual and the real job:
+
+- **References are key.** Layout, grouping and order come from the manufacturer's data by default, so a drawing reads the way the team already expects.
+- **Customization is key.** Every installation differs, so every default can be overridden per job, and the override is kept.
+- **They coexist.** The app always knows what came from the reference and what the user changed, and it can show the difference.
+- **No pen and paper.** Discrepancies are caught and corrected in the app, not by marking up printed pages.
+
+## 2. Principles
+
+1. **One source of truth.** There is one master build per project. Every view, list and export comes from it, so they can't disagree.
+2. **Data first, drawing second.** A pin's identity and properties live in the data. Its position on the drawing is derived from that data, plus the user's overrides.
+3. **Traceable.** Every template value can be traced to its source document, revision and table or figure.
+4. **Warn, don't block.** The app flags problems but never prevents drawing. Every warning can be acknowledged, with a note, and the acknowledgement is kept.
+5. **Same action, same gesture.** One interaction model throughout the app (part 10).
+
+## 3. Who uses it, and for what
+
+All four uses are in scope:
+
+| Use | What it needs most |
+|---|---|
+| Install wiring diagrams | Clear, correctly ordered boxes, readable at print size |
+| Wire and pin lists | Complete data: every contact, wire, gauge, color and end point |
+| Checking against manuals | Source traceability, and showing reference versus as-built |
+| Planning and quoting | Fast placement, and connections drawn before every pin is decided |
+
+## 4. Glossary
+
+- **LRU (unit):** one piece of equipment in the project, such as "GTX 345 #1". It is created from a template or from scratch.
+- **Template:** the reference data for a model: its connectors, contacts, groups and source documents.
+- **Connector:** a physical connector on the unit (J1, P3251). It has a type and every one of its contacts.
+- **Contact:** a numbered position in a connector, whether or not anything uses it.
+- **Pin:** a contact's function on this unit: name, signal type, direction and notes. Pin and contact are one-to-one. "Pin" is the word used in the UI.
+- **Group:** a functional set of pins (power, RS-232, ARINC 429 in, unused). A group can span connectors and can hold one level of sub-groups.
+- **Sub-group:** a set of pins inside a group that always stay together, such as RS-232 Port 1 (in, out, ground).
+- **Link:** a relationship between pins: a twisted pair or triple, a shield and its drain, or a TX matched with an RX.
+- **Master build:** the single canvas holding every unit and connection in the project.
+- **View:** a saved pictorial page drawn from part of the master build, such as two units' interconnect or a connector face. Its layout is its own, but its content is never edited apart from the master (part 6).
+- **Panel:** a table opened beside a view, listing the pins or connections of what that view shows.
+- **Override:** a per-job change to a reference default.
+
+## 5. Data model
+
+### 5.1 Unit
+
+| ID | Requirement | Priority |
+|---|---|---|
+| LRU-1 | A unit has a reference designator (unique in the project), a display label, a make and model, and a link to its template and template version. | Must |
+| LRU-2 | A unit created from a template keeps a link to it. The app can show the differences from the template and offer the newer template version's changes, one by one, but never applies them silently. *(Today editing a template never changes drawings; keep that, and add the comparison.)* | Must |
+| LRU-3 | A unit can also be built from scratch, and saved as a template ("My templates"), as now. | Must |
+| LRU-4 | Per-unit installation notes, configuration settings (for example "RS-232 1 set to MapMX") and part numbers or mod level. | Should |
+| LRU-5 | A template records its source: the manual's title, document number, revision and table or figure. There is no "verified by" sign-off (Q5). | Must |
+
+### 5.2 Connector
+
+| ID | Requirement | Priority |
+|---|---|---|
+| LRU-10 | A connector is a physical part: a reference (J1, P3251), a connector type (D-sub 15, 44HD, 62HD, circular and so on), a gender, and a contact count and layout. | Must |
+| LRU-14 | The harness side is a property of the connector, not a separate part (Q3): the mating plug's part number, its crimp contact part number and its backshell part number. Templates take them from the manual's connector kit table where the manual gives one. | Must |
+| LRU-11 | Every contact exists in the data, even unused ones. "Unused", "reserved" and "no connect" are explicit pin states, not missing pins. | Must |
+| LRU-12 | The connector type defines the face layout (rows and the position of each contact), so a face drawing can be generated (LRU-53). | Must |
+| LRU-13 | Shield termination and keying are recorded. | Later |
+
+### 5.3 Pin
+
+| ID | Requirement | Priority |
+|---|---|---|
+| LRU-20 | Identity: connector and contact number. These never change when the pin moves on the drawing. | Must |
+| LRU-21 | Name and function text as the manual writes them (for example "RS-232 OUT 1"). | Must |
+| LRU-22 | Direction: in, out, bidirectional, power in, power out, ground, or passive. *(Today: in, out, bidirectional.)* | Must |
+| LRU-23 | Signal type from a fixed, extendable list: power, ground, lighting, discrete in or out, analog, audio, ARINC 429 (A or B), RS-232, RS-422 or 485, CAN, Ethernet, USB, RF or coax, synchro, and so on. The type is data: it drives checks, tables and filtering, and gives no color on the drawing (Q7; color belongs to groups, LRU-35). | Must |
+| LRU-24 | Pin state: used, unused, reserved, no connect, or configurable. | Must |
+| LRU-25 | Notes: the manual's footnotes, "active low", "configurable", and whether the pin is required for the unit to work. | Must |
+| LRU-26 | Electrical limits: voltage, current and recommended wire gauge, where the manual gives them. | Should |
+| LRU-27 | Per-job overrides to name, notes or state are stored as overrides, so the reference value stays visible (LRU-2). | Must |
+| LRU-28 | **Configurable pins** (Q6): the pin lists its possible functions from the manual. Until one is chosen, it shows the manual's generic name. Once the user picks one for this LRU, it shows that function with a "configured" mark. If the manual's list isn't complete, the user can write in a function instead. Each LRU in the project is set separately, so two of the same model can differ. | Must |
+
+### 5.4 Group
+
+| ID | Requirement | Priority |
+|---|---|---|
+| LRU-30 | A group has a name, an order, a color and a hidden flag. Pins belong to at most one group. *(Kept from today.)* | Must |
+| LRU-31 | A group can span connectors. *(Kept.)* | Must |
+| LRU-32 | Templates define groups from the manual's interconnect sections. The groups assigned by script today get reviewed against the manuals. | Must |
+| LRU-33 | An "Unused" group starts hidden, and there is a per-unit "hide unused pins" toggle. *(Kept.)* | Must |
+| LRU-34 | **Sub-groups** (Q4): a group can hold sub-groups, one level deep, for example RS-232 → Port 1, Port 2. | Must |
+| LRU-35 | A group's color shows on its sub-group bars and on the connector face (LRU-53). It is the only color a box uses (Q7). | Must |
+| LRU-36 | A sub-group's pins are always adjacent and move as one, like a single pin. They can't be separated by a drag or an arrow key; to split them, take a pin out of the sub-group first. | Must |
+| LRU-37 | On the box, pins keep the manual's function text (for example "RS-232 IN 1", "RS-232 OUT 1", "RS-232 GND 1"). A single thin, rounded bar, in the group's color, ties the sub-group together. It sits near the box's outer edge, between the outline and the function texts. The sub-group's name is shown with the group handles while the LRU is selected (8.2). | Must |
+| LRU-38 | A pin shared by several sub-groups, like a legacy RS-232 common ground, belongs to the parent group, outside any sub-group. It is drawn right after the sub-groups. A pin is in at most one sub-group. | Must |
+
+### 5.5 Links
+
+| ID | Requirement | Priority |
+|---|---|---|
+| LRU-40 | Twisted pairs and triples are links between pins, with their order (A/B, HI/LO, +/−). | Must |
+| LRU-41 | A shield group links signal pins to their shield or drain pin, with the termination end. | Must |
+| LRU-42 | TX/RX and output/input complements, so the checks know what should meet. | Should |
+| LRU-43 | Links are drawn on the box (a small bracket or a shared mark), in the round style used across the app. | Should |
+
+## 6. Master build, views and panels
+
+The master build is the one source of truth. **Views** are pictorial pages drawn from it, and **panels** are tables of whatever a view shows. Eventually views become the printed pages the team takes to the job.
+
+### 6.1 Master build
+
+| ID | Requirement | Priority |
+|---|---|---|
+| LRU-50 | **Master build:** one canvas holds every unit and connection in the project. It is the only place connections are made. A project is one aircraft in one configuration; a variant is a copy of the project (Q2). | Must |
+| LRU-51 | **Box:** the LRU's symbol on the canvas and in views: connector blocks, groups in order with a blank row between them, sub-group bars, pin numbers, function text and connection marks. *(Kept from today, refined by part 7.)* | Must |
+
+### 6.2 Views (pictorial)
+
+| ID | Requirement | Priority |
+|---|---|---|
+| LRU-60 | Views only show pictures: drawings like the canvas, never tables. Tables are panels (6.3). | Must |
+| LRU-61 | **Views are saved in the project.** A view stores what it shows (its subject: a set of LRUs, connectors or connections) and its own arrangement. Its content always comes live from the master. | Must |
+| LRU-62 | **A view is made from a selection:** select LRUs, connectors or wires, and choose "New view". | Must |
+| LRU-63 | **A view can be made from a view:** for example, a new view of just one connector of an interconnect view. | Must |
+| LRU-64 | Things can be added to or taken out of a view's subject after it is made. | Must |
+| LRU-65 | **A view's layout is its own.** Units and wire routes can be moved in a view without moving them in the master. Connections and pin data are changed only in the master, so a view can't drift from it. | Must |
+| LRU-66 | Selecting something in a view selects it in the master too, and the reverse. | Must |
+| LRU-67 | **Views are tabs beside the master.** The master is always the first tab, and each saved view is a tab after it. | Must |
+| LRU-68 | Views need a project (part 13). A one-off drawing has only the master canvas. | Must |
+| LRU-69 | *Possible later:* dragging an LRU or connector from the outliner (`plans/outliner.md`) into a view adds it to the view's subject. This is not part of the design yet. | Later |
+
+The pictorial view types:
+
+| ID | View | What it shows | Priority |
+|---|---|---|---|
+| LRU-52 | **Interconnect diagram** | Two or more LRUs and only the connections between them, like a manual's interconnect drawing. | Must |
+| LRU-53 | **Connector face** | The connector drawn as its face, front and rear, with pin numbers, and pins colored by group (LRU-35). | Must |
+| LRU-54 | **Power and ground map** | Every LRU's power and ground pins, with the breakers, buses and ground points they connect to, and their ratings. Used to vet each LRU's power and grounds before the first power-on test during return to service. | Should |
+
+### 6.3 Panels (tabular)
+
+| ID | Requirement | Priority |
+|---|---|---|
+| LRU-160 | A panel is a table that the user opens beside any view, the master included. It lists only what the view shows: everything on the master, and only the view's LRUs in a view. | Must |
+| LRU-161 | **Pin table:** a hierarchical list of pin data. A full-width header row per LRU, then per connector, with sub-headings per group and sub-group (name and pin count). Every header row can collapse or expand its section. | Must |
+| LRU-162 | The pin table's connector header also shows the connector's type, gender and contact count (LRU-10), its mating plug and backshell (LRU-14, not the contacts), and how many pins are used. | Must |
+| LRU-163 | **Page markers:** like the tabs stuck on the pages of a binder, a strip of markers along the panel's edge, one per LRU and one per connector. Clicking a marker scrolls the table to that section. The markers appear only when the table is long enough to need real scrolling, as on the master, and stay hidden otherwise. | Must |
+| LRU-169 | Whether groups and sub-groups also get page markers is decided once a real pin list can be seen live, since a marker on every section stops being useful. | Later |
+| LRU-164 | Each pin row shows number, function (reference and as-built), direction, signal type, state, notes, its wire and its far end. | Must |
+| LRU-165 | **Interconnect table:** one row per connection, read left to right as the instructions for making it: from LRU, connector and pin, then the wire (number, gauge, color, shield or pair), then to LRU, connector and pin. | Must |
+| LRU-166 | Clicking a row selects that pin or wire in the view. | Must |
+
+### 6.4 Output
+
+| ID | Requirement | Priority |
+|---|---|---|
+| LRU-56 | Views print to Letter (8.5 × 11 in). Other sizes may come later (Q8). | Must |
+| LRU-57 | Views and panels export to PDF, readable on a phone or tablet in the aircraft. | Must |
+| LRU-58 | Panels export to CSV or Excel. | Should |
+| LRU-59 | **BOM:** a parts list of connectors, mating plugs, contacts, backshells and splices, to help with quoting and billing. It uses the harness side recorded on each connector (LRU-14). | Later |
+| LRU-167 | **Configuration sheet:** each LRU's configuration settings, as the installer enters them (LRU-4). | Later |
+| LRU-168 | **Wire lengths:** calculated from each LRU's physical location and size in the aircraft. | Later |
+
+## 7. Layout of a box
+
+| ID | Requirement | Priority |
+|---|---|---|
+| LRU-70 | The default layout comes from the data: connectors in template order, groups in template order within each connector, and pins in contact or manual order within each group. | Must |
+| LRU-71 | Which side a pin goes on comes from the template, by direction or by the manual's drawing, and can be overridden. | Must |
+| LRU-72 | Manual overrides: move a pin, group or connector up, down or to the other side; split a connector across sides. *(Kept from today: arrow keys, the Other side button, mouse drags and group handles.)* | Must |
+| LRU-73 | Overrides are kept as overrides. "Reset layout" returns a pin, group, connector or the whole unit to the reference order. | Must |
+| LRU-74 | Spacing: one blank row between groups and around connector blocks, and no other separators. *(Kept.)* A sub-group is tied by its bar (LRU-37), not by spacing. | Must |
+| LRU-75 | The box size follows its content, and the unit label scales with the box but never goes below the normal size. *(Kept.)* | Must |
+| LRU-76 | Hidden pins leave no gap, but a wired pin is never hidden. A count of hidden pins stays visible on the box. | Must |
+
+## 8. Interactions
+
+This part lists every way the mouse, keyboard and inspector act on an LRU. Where it describes today's app it says **Today**. Everything else is the proposed design. The decisions on I1 to I5 are in 8.7.
+
+### 8.1 States
+
+An LRU is in one of three states. Each state shows more controls than the last, so an idle drawing stays clean.
+
+| State | How you get there | What the box shows |
+|---|---|---|
+| **Idle** | Not selected, or selected together with other objects | Box, label, connector outlines, pins, connection marks |
+| **Selected** | The only selected object | Idle, plus edit controls: a pin's remove button (red −), group and sub-group name handles, and add-pin zones. There is no remove button on a connector (I2). |
+| **Pins picked** | Selected, with one or more of its pins picked (8.8). Pins can only be picked while the LRU is the only selected object, so a pick never spans two LRUs (I5). | Selected, plus the picked pins highlighted |
+
+### 8.2 Targets on the box
+
+What is under the pointer decides what a press does. When targets overlap, the one higher in this list wins.
+
+| # | Target | Exists in state | Part of the box |
+|---|---|---|---|
+| 1 | Connection mark (pin tip) | All | The empty or filled circle at the end of a pin's leader |
+| 2 | Pin remove button | Selected | Red − where the leader meets the box edge |
+| 3 | Pin leader, pin number, function text | Selected | The line from the box to the tip, and the pin's two texts |
+| 4 | Connector header | Selected | The connector's name and the top edge of its outline |
+| 5 | Group or sub-group handle | Selected | The group's or sub-group's name, drawn small inside the box above its pins |
+| 6 | Add-pin zone | Selected | Just below a connector's outline, or below the last pin on a side |
+| 7 | **Move handle** | All | The box's outline area and the unit's label, minus every target above |
+
+**Move handle rule:** an object's move handle is any space within its primary bounds that holds no other handle or interactive element. For an LRU the primary bounds are the box outline plus its label. Connector outlines, leaders and pin texts sit outside the box outline and are not part of the move handle. A press on them never moves the LRU.
+
+### 8.3 Mouse
+
+| ID | Target | Action | Result |
+|---|---|---|---|
+| LRU-100 | Move handle | Click | Selects the LRU alone. Clears any picked pins. |
+| LRU-101 | Move handle | `Shift`-click | Adds the LRU to the selection (the shared rule: `Shift` extends). |
+| LRU-127 | Move handle | `Ctrl`-click | Adds the LRU to the selection, or removes it (the shared rule: `Ctrl` toggles). |
+| LRU-102 | Move handle | Drag | Moves the LRU, or the whole selection if the LRU is part of one. Attached wires follow. |
+| LRU-103 | Move handle | `Ctrl`-drag | Moves only this LRU and detaches **every** connection from it: parts attached pin to pin, and the ends of wires and cables, which stay where they were. The same for every kind of object (part 10). *(Today: only pin-to-pin attachments are detached.)* |
+| LRU-104 | Move handle | `Shift`-drag | Moves only this LRU and leaves a new wire on every visible pin that has none: each new wire runs from where the pin was to where it is, so its far end is left loose at the old place. Pins that already have a wire keep it, and it stretches along. Hidden pins get nothing. *(Today: only pins attached pin to pin get a wire.)* Its main use is to pull the wires for a small LRU, such as a configuration module for a GTX 345 or an indicator for a GNS 530W, ready to connect. |
+| LRU-105 | Label | Double-click | Edits the label in place. |
+| LRU-106 | Connection mark | Drag, or click with the wire tool | Starts a wire from that pin. |
+| LRU-107 | Connection mark | Hover | Glows the pin and shows a tooltip: number, function, signal type, connection. |
+| LRU-108 | Pin leader or texts | Click | Picks that pin only. |
+| LRU-109 | Pin leader or texts | `Ctrl`-click | Adds the pin to the picked pins, or removes it (I4). |
+| LRU-125 | Pin leader or texts | `Shift`-click | Picks every pin from the last picked one to this one, in drawn order (I4). |
+| LRU-110 | Pin leader or texts | Drag | Moves the picked pins, or this pin if it isn't picked. A sub-group always moves whole (LRU-36). Up and down reorders. Across the box moves them to the other side and keeps their connector, which splits it. |
+| LRU-111 | Pin number | Double-click | Edits the pin number (for a pin built from scratch; a templated pin's number is fixed, see LRU-20). |
+| LRU-112 | Function text | Double-click | Edits the function text, stored as an override on a templated pin (LRU-27). |
+| LRU-113 | Pin remove button | Click | On a templated pin, marks it unused: it moves to the Unused group and hides while "hide unused" is on. On a pin built from scratch, deletes it (I1). This button is the only way to remove a pin. |
+| LRU-114 | Connector header | Click | Picks all the connector's pins, on both sides, hidden ones included (LRU-175). |
+| LRU-115 | Connector header | Drag | Moves the connector's block up, down or to the other side. |
+| LRU-116 | Connector name | Double-click | Renames the connector. |
+| LRU-117 | Connector | — | Nothing on the drawing removes a connector. That is done in the inspector (LRU-153, I2). |
+| LRU-118 | Group or sub-group handle | Click | Picks all its pins, hidden ones included (LRU-175). |
+| LRU-119 | Group or sub-group handle | Drag | Moves it up, down or to the other side. A sub-group moves only within its group. |
+| LRU-120 | Add-pin zone | Hover | Shows the new pin's place, and the connector outline grown around it. |
+| LRU-121 | Add-pin zone | Click | Adds one pin there, inheriting the connector and the group of the pin above (unless that group is hidden). The new pin is picked, like any newly placed object, and its text opens for typing (8.9). `Ctrl`-click on an add-pin zone while a new pin's text is open keeps that pin and adds the next one there. |
+| LRU-122 | Empty canvas | Drag down-right | Selects objects fully inside the box. With an LRU selected and the box only over its leaders, picks those pins. |
+| LRU-123 | Empty canvas | Drag up-left | Selects anything the box touches. |
+| LRU-124 | Empty canvas | Click | Clears the selection. |
+| LRU-126 | Anywhere | Right-click | Cancels or continues the current action, as today: for example, ends a wire or cancels a placement. With nothing in progress, it clears the selection, as it does today. There is no context menu (I3). |
+
+Every drag shows where things will land before you release (a ghost and an insertion line), and a drag that would change nothing does nothing. `Esc` during a drag cancels it.
+
+### 8.4 Keyboard
+
+| ID | State | Key | Result |
+|---|---|---|---|
+| LRU-130 | Selected | `←` `→` `↑` `↓` | Nudges the LRU one grid step. |
+| LRU-131 | Selected | `Ctrl` + arrows | Nudges only this LRU and detaches every connection from it, as `Ctrl`-drag does (LRU-103). |
+| LRU-146 | Selected | `Shift` + arrows | Nudges only this LRU and leaves a new wire on each visible unwired pin, as `Shift`-drag does (LRU-104). |
+| LRU-132 | Selected | `Enter` | Edits the label. |
+| LRU-133 | Selected | `Del` | Deletes the LRU and the wire ends on it. |
+| LRU-134 | Selected | `+` | Adds one pin at the end of the last connector, picked and open for typing (8.9). |
+| LRU-135 | Selected | `Esc` | Clears the selection. |
+| LRU-136 | Selected | `Ctrl` `A` | Picks all the LRU's pins. *(Proposed; today it selects the whole drawing.)* |
+| LRU-137 | Pins picked | `↑` `↓` | Steps the picked pins past the next pin, keeping their group together. |
+| LRU-138 | Pins picked | `←` `→` | Moves the picked pins to the other side, keeping their connector. |
+| LRU-139 | Pins picked | `Ctrl` `G` | If the picked pins already share one group, makes them a sub-group inside it. Otherwise makes them a new group. Either way, puts the cursor in its name. |
+| LRU-140 | Pins picked | `Ctrl` `Shift` `G` | Takes the picked pins out one level: out of their sub-group if they're in one, otherwise out of their group. |
+| LRU-141 | Pins picked | `Ctrl` `J` | Makes the picked pins a new connector. |
+| LRU-142 | Pins picked | `Del` | Does the same as each picked pin's − button: marks templated pins unused and deletes pins built from scratch (I1). |
+| LRU-143 | Pins picked | `Enter` | Edits the first picked pin's text. `Tab` moves between its number and function; `Ctrl` `Enter` keeps it and moves on to the next picked pin (8.9). |
+| LRU-144 | Pins picked | `Esc` | Clears the picked pins. A second `Esc` clears the selection. |
+| LRU-145 | Any | `B` | Opens template search, to place a templated LRU. *(Today `/` does this. In the redesign `/` becomes the general search for every kind of part, not designed yet.)* |
+| LRU-147 | Any | `B` `B` | Picks up a plain black box, to build an LRU from scratch. *(Today `B` does this.)* |
+
+### 8.5 Inspector
+
+The inspector shows only what the current selection needs (part 10). Inside an LRU, only pins are ever picked (8.8), and the inspector works out what the pick is from the pins: a whole connector, a whole group or sub-group, or some pins. The order within each panel is the shared one: identity, properties, relationships, actions. Each section has a help bubble.
+
+| ID | When | Shows | Actions |
+|---|---|---|---|
+| LRU-150 | **The LRU is selected, no pins picked** | Reference designator, label, label position, make and model, template and version, source; hide unused pins and the hidden pin count; this LRU's open warnings | Edit the label and job notes. Toggle hide unused. Open the source document. Compare with the template (LRU-2). Reset the whole layout. Save as template, or Edit template (12.4). Click a warning to select it; acknowledge it with a note. |
+| LRU-151 | **The picked pins are exactly one connector** | Name, type, gender, contact count, mating plug, crimp contact and backshell, pins used | Hide or show. On an LRU built from scratch, or while editing a template: edit every field, and delete the connector (its pins stay, I2). |
+| LRU-152 | **The picked pins are exactly one group or sub-group** | Name, color, pin count, hidden, and for a group its sub-groups | Hide or show. Reset its layout. While editing a template: rename, recolor, remove. |
+| LRU-153 | **One pin is picked** | Number, function (reference and as-built), direction, signal type, state, notes, limits, links, lead color, its wire and far end, and for a configurable pin its possible functions (LRU-28) | Edit the overridable fields (12.5), each shown beside its reference value with Reset. Choose or write in a configured function. Jump to the far end. |
+| LRU-154 | **Several pins are picked** | A heading naming the count and their closest common parent, for example "2 pins in RS-232 › Port 1", with a link that picks that whole parent. Below it, every pin field they share, shown once, and "mixed" where their values differ (Q17). | Setting a shared field sets it on every picked pin. Actions: Group, Connector, Ungroup, Other side, Reset layout. |
+
+**Exact matches.** A pick shows a connector's or group's panel only when it is exactly that part's pins. When it matches a connector *and* a group (for example a connector holding a single group), both panels show. A partial pick shows the pin fields and names the parent (LRU-154), but never the parent's own fields, so nobody renames a group while meaning to edit two of its pins. *(Today: the inspector lists every connector and group, and a row highlights when exactly its pins are picked. The redesign turns that same rule into the main mechanism.)*
+
+### 8.6 Feedback
+
+- Hovering any target glows what it acts on: a pin, a connector's pins, or a group's pins.
+- The cursor shows the action: a move cursor on the move handle, a grab cursor on a pin, connector or group handle, a crosshair on a connection mark, and a plus on an add-pin zone.
+- The status bar at the bottom names the keys that apply in the current state.
+
+### 8.7 Interaction decisions
+
+- **I1. Removing a pin.** The − button on the drawn pin is the only way to remove a pin; the inspector has none. On a templated pin it marks the pin unused, since every contact exists (LRU-11). On a pin built from scratch it deletes the pin.
+- **I2. Removing a connector.** There is no remove button on a connector on the drawing. In the inspector, a templated unit's connector can only be hidden. A connector of a unit built from scratch can be deleted, and its pins stay on the unit.
+- **I3. Right-click.** No context menu. Right-click stays the general cancel or continue button, as today.
+- **I4. Picking with modifiers.** `Ctrl`-click toggles one pin, and `Shift`-click picks the run from the last picked pin, as in a file manager. This follows the shared rule for the whole app (part 10).
+- **I6. Sub-group key.** `Ctrl` `G` works by context: on pins that already share a group it makes a sub-group, otherwise a group. `Ctrl` `Shift` `G` undoes one level at a time.
+- **I5. Picking across LRUs.** Never. Pins can only be picked while their LRU is the only selected object.
+
+### 8.8 Picking pins: the only selection inside an LRU
+
+A connector, group or sub-group is just a collection of pins, so the pins are what get picked. Clicking a part's header picks its pins, and the inspector works out what was picked (8.5).
+
+| ID | Requirement | Priority |
+|---|---|---|
+| LRU-170 | Inside an LRU, only pins can be picked. Connectors, groups and sub-groups are never selected themselves: clicking one picks its pins. Pins can only be picked while their LRU is the only selected object. | Must |
+| LRU-171 | **Pins come first.** Where a pin and a header overlap, the pin wins. | Must |
+| LRU-172 | **Headers have small hit areas,** to avoid mis-clicks: a connector's is its name and the top edge of its outline, and a group's or sub-group's is its name handle. These are the same areas as their move handles (8.2). | Must |
+| LRU-173 | **A marquee picks pins only,** and only inside the selected LRU. | Must |
+| LRU-174 | The inspector is worked out from the picked pins, in both hierarchies: physical (LRU › connector › pin) and functional (LRU › group › sub-group › pin), since a group can span connectors (8.5). | Must |
+| LRU-175 | A header click picks all the part's pins: a connector's on both sides of the box, and hidden pins too, since they are members. Moves, `Ctrl` `G`, `Ctrl` `J` and Other side then act on them like any pick, and hidden pins move along unseen. | Must |
+
+### 8.9 Creating pins
+
+A pin is created one at a time. Adding several in a row is possible, but only with `Ctrl`. *(Today, after typing a pin, `Enter` goes on to the next pin automatically, and `Tab` can end the entry.)*
+
+| ID | Requirement | Priority |
+|---|---|---|
+| LRU-180 | Clicking an add-pin zone, or pressing `+`, creates one pin. It is picked straight away, like any newly placed object, and its number opens for typing. | Must |
+| LRU-181 | `Tab` cycles between the pin's number and its function, and back. It never ends the creation. | Must |
+| LRU-182 | How the creation ends decides what happens next: | Must |
+
+| Ends with | Result |
+|---|---|
+| `Enter` | Keeps the pin and stops. The pin stays picked. |
+| `Ctrl` `Enter` | Keeps the pin and adds the next one below it, in the same connector and group, open for typing. |
+| Click elsewhere | Keeps the pin and stops. The click then does what it normally does. |
+| `Ctrl`-click on an add-pin zone | Keeps the pin and adds the next one there, open for typing. |
+| `Esc` | Stops. A pin whose number and function are both empty is removed. |
+| Right-click | The same as `Esc`: cancels. |
+
+Editing the text of existing pins follows the same keys: `Tab` cycles the fields, `Enter` stops, and `Ctrl` `Enter` moves on to the next picked pin.
+
+## 9. Checks
+
+Checks warn and never block (principle 4).
+
+| ID | Requirement | Priority |
+|---|---|---|
+| LRU-80 | Direction: output to output, a lone input, a power output into ground. | Must |
+| LRU-81 | Type mismatch: for example ARINC 429 to RS-232, or audio to a discrete. | Must |
+| LRU-82 | A pair split or reversed (A to B), or a shield not terminated. | Must |
+| LRU-83 | A required pin left unconnected. | Must |
+| LRU-84 | A wire gauge below a pin's rating. | Should |
+| LRU-85 | A unit that differs from its template, as a review list (not an error). | Must |
+| LRU-86 | A warnings panel listing each issue with its location. Clicking one selects it. Acknowledging one keeps a note with it. | Must |
+
+## 10. Unified UI rules (seed for the whole app)
+
+These start with LRUs and later apply everywhere.
+
+- **One inspector layout:** identity, then properties, then relationships, then actions, in the same order for every kind of object.
+- **Selection:** click selects, a box selection selects, and `Esc` clears. Modifiers mean the same everywhere: `Ctrl`-click toggles one item, and `Shift`-click extends. On the canvas, extending adds the object. In anything ordered (an LRU's pins, a table, the outliner), it picks the run from the last picked item. A drag is not a click, so `Ctrl`-drag can still detach.
+- **Move handle:** any space within an object's primary bounds that holds no other handle or interactive element. For an LRU, that is the box outline plus its label; its connector outlines are not part of it (8.2).
+- **Movement:** dragging moves and arrow keys step. `Ctrl`-drag (and `Ctrl` + arrows) moves an object alone and detaches every connection from it, wires and cables included. `Shift`-drag (and `Shift` + arrows) moves it alone and leaves a new wire on each unwired connection point (LRU-104, LRU-146).
+- **The inspector shows only what the selection needs.** One selected thing shows its own fields. Several selected things show a count and the actions that apply to all of them.
+- **Interacting selects.** Pressing, dragging or editing an object selects it.
+- **New objects are selected once placed:** parts, LRUs, wires, cables, an LRU's new pins (picked), and anything else that can be selected. *(Today a wire is not selected when you finish drawing it.)*
+- **`Ctrl` repeats a creation:** where finishing an object could go straight on to the next one (a pin, and later perhaps others), plain finishing stops and `Ctrl` continues.
+- **Right-click cancels or continues the current action and, with nothing in progress, clears the selection.** It never opens a menu.
+- **Inside an object, only its main targets are picked** (an LRU's pins), and only while that object is the only one selected. Clicking a collection's header (a connector, group or sub-group) picks its members, and the inspector works out what the pick is. Headers have small hit areas so the main targets win, and only the main targets respond to a marquee.
+- **Keys are named in words** (`Shift`, `Ctrl`), each in its own key cap.
+- **Marks:** an empty circle is unconnected, a filled one is connected, and a blue ring is a handle. Everything has rounded caps, joins and corners.
+- **Every reference value can be overridden, and every override can be reset**, with the same control everywhere.
+- **Help:** every inspector section has a help bubble, and every shortcut appears in the key list.
+
+## 11. What the current app already does
+
+The redesign starts from the app as it is. This section lists what it already does for LRUs, and whether the redesign keeps or changes it.
+
+### 11.1 Data and templates
+
+| Feature | What it does today | Redesign |
+|---|---|---|
+| Templates | A template is a JSON file describing one model of LRU: its pins, their connectors and groups, and the source manual in its notes. There are 29 in the repo, listed in `plans/templates.md`. Users can also save their own ("My templates"). | Kept. Extended with connector types, every contact, signal types, links and limits (part 5). |
+| Template format 2 | The version number of that JSON layout. Format 1 listed only "groups", which were really connectors. Format 2 lists connectors and groups separately, and each pin names its connector and its group. Older format 1 files still load. | Kept as the base. The new fields will make it format 3, and format 2 files will still load. |
+| Template version | Each template has its own version number, shown small after the LRU's label. Changing a template never changes drawings already made from it. | Kept, and the comparison with a newer version is added (LRU-2). |
+| Script-assigned groups | The groups in today's templates were assigned by a script that reads the function text (`tools/group-templates.py`), not taken from the manuals' interconnect drawings. | Replaced: groups come from the manuals and are reviewed (LRU-32). |
+
+### 11.2 Box and layout
+
+| Feature | What it does today | Redesign |
+|---|---|---|
+| Connectors on a box | Each connector's pins are drawn together, inside an outline with the connector's name. A grey × on the outline dissolves the connector. | The outline is kept (LRU-51). The × goes: connectors are removed only in the inspector (I2). |
+| Groups on a box | Within a connector, pins are ordered by group, with one blank row between groups. No other separators are drawn. | Kept (LRU-74). |
+| Hidden groups | Each group has a Hide checkbox. A group named "Unused" starts hidden. A hidden pin that is wired still shows. | Kept (LRU-33, LRU-76). |
+| Hide unused pins | One checkbox per LRU hides every pin with no wire. | Kept (LRU-33). |
+| Label size | The LRU's label grows with the box and never goes below the normal size or wider than the box. | Kept (LRU-75). |
+
+### 11.3 Editing
+
+| Feature | What it does today | Redesign |
+|---|---|---|
+| Picking pins | With the LRU selected, clicking a pin's leader or texts picks it; a selection box over the leaders picks several. | Kept (LRU-108, LRU-122). `Ctrl`-click toggles a pin and `Shift`-click picks a run (I4). |
+| Group and connector keys | `Ctrl` `G` groups the picked pins, `Ctrl` `Shift` `G` ungroups them, `Ctrl` `J` makes them a connector. | Kept, and `Ctrl` `G` also makes sub-groups by context (LRU-139 to 141). |
+| Splitting a connector | Moving picked pins to the other side keeps their connector, so it ends up on both sides. Works with `←` `→`, the Other side button and dragging. | Kept (LRU-110, LRU-138). |
+| Group handles | With the LRU selected, each group's name is drawn small above its pins. Dragging it moves the group, and clicking it picks the group's pins. | Kept (LRU-118, LRU-119). |
+| Inspector highlights | A group or connector row is highlighted when exactly its pins are picked. Clicking a group's name or count picks its pins. | The rule becomes the main mechanism: picking exactly a part's pins shows that part in the inspector (8.5). The lists of rows go. |
+
+## 12. Templates and authoring
+
+This part lists every field of a template, where today's app lets you edit it, what the redesign adds, and how each is edited without overloading the inspector.
+
+### 12.1 Two kinds of data
+
+An LRU carries two kinds of data, and they belong in different places:
+
+- **Reference data** describes the model of equipment, the same for every job: its connectors, contacts, pin functions, groups and source manual. It lives in the template.
+- **Job data** describes this LRU on this job: its label, layout overrides, configured functions, hidden groups and notes. It lives in the project.
+
+Both are edited on the canvas, in the inspector, which follows which pins are picked (8.5, 8.8), so no single panel shows everything at once. On a templated LRU, reference data is locked and job data can be overridden (12.5).
+
+### 12.2 Today's template file (format 2) and how the app edits it
+
+| Field | What it holds | How today's app sets it | Problem |
+|---|---|---|---|
+| `wireable`, `format` | The file's type and layout version | Written automatically | — |
+| `id` | The template's identity | Made from maker + name | Renaming a template makes a new one. Two templates with the same maker and name overwrite each other. |
+| `name` | Display name, for example "GTX 345" | Save as template form | — |
+| `maker` | Manufacturer | Save as template form | — |
+| `model` | Model text, for example "G5 (certified)" | **Nowhere.** Only by editing the JSON | Can't be set for My templates. |
+| `partNumber` | Unit part number | **Nowhere** | Can't be set; it's searchable, so My templates are harder to find. |
+| `version` | Template's own version | Save as template form, free text | Nothing links versions, so a newer version can't be compared (LRU-2). |
+| `keywords` | Extra search words | **Nowhere** | Can't be set for My templates. |
+| `label` | The label a new box gets | Taken from the box's label when saved | A job's label (for example "GTX 345 #2") can end up in the template. |
+| `notes` | Source manual and caveats, as free text | Save as template form; the Notes button on a templated box | Source, revision, table and per-pin footnotes are all mixed into one text. |
+| `hideUnused` | Hide unused pins | Display checkbox on the box | A display preference stored as reference data. |
+| `connectors[].name` | Connector names, in order | `Ctrl` `J`, the Connectors section, double-click a connector name | Name only. No type, gender or contact count. |
+| `groups[].name`, `hidden` | Groups, in order, and whether hidden | `Ctrl` `G`, the Groups section, Hide checkbox | No color, no sub-groups. |
+| `pins[].side` | Left or right | Drag, `←` `→`, Other side button | A layout choice stored as reference data. |
+| `pins[].label` | **Pin number** | Double-click the pin number | The field is called "label" but holds the number. Duplicate numbers are allowed. |
+| `pins[].func` | Function text | Double-click the function text | — |
+| `pins[].dir` | Direction | Pins section: Input, Output or Not set | Bidirectional exists on the canvas but isn't saved; only in or out survive. |
+| `pins[].color` | Wire color at the pin | The single-pin inspector ("Wire color") | Only meaningful for units with flying leads (S-TEC servos, A-30). Should be named "lead color". |
+| `pins[].connector`, `group` | Membership | `Ctrl` `J`, `Ctrl` `G`, pin moves | — |
+| *(unused contacts)* | — | **Not stored.** Only listed pins exist | Conflicts with LRU-11. |
+
+Other gaps in today's workflow:
+
+- **No way to edit a template directly.** The only path is: place it, edit the box, then "Save as template". Built-in templates can't be changed from the app at all.
+- **Exporting My templates** is a download button in the template search, and only for My templates.
+- **"Save as template" and "Import template" sit on every box's inspector**, even though most users rarely use them.
+
+### 12.3 Fields the redesign adds (format 3)
+
+| Level | New fields | From |
+|---|---|---|
+| Template | Source as structured fields (manual title, document number, revision, table or figure), separate from free notes | LRU-5 |
+| Connector | Type, gender, contact count and face layout; mating plug, crimp contact and backshell part numbers | LRU-10, 12, 14 |
+| Contact | Every contact, including unused, reserved and no-connect | LRU-11, 24 |
+| Pin | Direction (7 kinds), signal type, state, per-pin notes, required flag, voltage, current, recommended gauge, configurable options, lead color | LRU-22 to 28 |
+| Group | Color, sub-groups, default hidden | LRU-34 to 38 |
+| Links | Pairs and triples, shields with drains, TX/RX complements | LRU-40 to 42 |
+| Layout | Default side and order (a default, overridable per job) | LRU-70, 71 |
+
+### 12.4 Editing templates on the canvas
+
+There is no separate template editor (Q14). Templates are built and changed on the canvas, through the selection-driven inspector (8.5, 8.8), or written by Claude from the manual (Q16).
+
+| ID | Requirement | Priority |
+|---|---|---|
+| TPL-1 | **An LRU built from scratch** is fully editable: every field of every part, through the inspector of whatever pins are picked. "Save as template" on the LRU's inspector saves it to My templates. | Must |
+| TPL-11 | **Saving links the box.** Saving a black box built from scratch as a template turns it into a templated LRU, linked to the template just saved, so its reference data locks (12.5). | Must |
+| TPL-12 | **A confirmation comes first, every time.** It says that the box will become a linked LRU, that its connectors, pins and groups will then change only through Edit template (TPL-3), and that undo reverses both the link and the save. | Must |
+| TPL-13 | **Undo reverses both.** One undo turns the LRU back into a plain black box with the same pins, and deletes the template it just saved from My templates. If another LRU has used the template since, the template is kept and the undo says so. Redo saves it again and relinks. | Must |
+| TPL-2 | **A templated LRU is linked:** its reference data is locked, and only the overridable fields (12.5) can change, as job overrides. | Must |
+| TPL-3 | **"Edit template"** on a linked LRU's inspector unlocks its reference data in place. The LRU shows a clear editing state. "Save template" writes a new version of the template and relinks the LRU to it; "Cancel" discards the changes. Other LRUs made from the template are not changed (LRU-2). | Must |
+| TPL-4 | Template-level fields (name, maker, model, part number, keywords, version, source, notes) are edited in the LRU's inspector while it is being edited as a template, or before saving one from scratch. | Must |
+| TPL-5 | The template's ID stays fixed when its name changes. Saving writes a new version, not a new template. | Must |
+| TPL-6 | A template can be exported as a file and imported, whether it's built in or one of My templates. Built-in templates are changed by exporting the file and committing it to the repo. | Must |
+| TPL-7 | Templates written by Claude from a manual, as with today's 29, stay a main source. The file format is documented well enough for that (`resources/templates/README.md`). | Must |
+| TPL-8 | Pasting a pin table copied from a manual. | Later |
+
+### 12.5 What a job can override
+
+On a linked LRU, only the fields in the first list can be changed, and each shows its reference value beside it with Reset (LRU-27). Everything in the second list is locked, and changes only through "Edit template" (TPL-3).
+
+**Overridable on a linked LRU (job data):**
+
+- The LRU's label, reference designator, label position and job notes.
+- Hide unused pins, and each group's or sub-group's hidden state.
+- Layout: the side and order of pins, sub-groups, groups and connectors (LRU-72, LRU-73).
+- A pin's function text and its notes.
+- A pin's state, through its − button: marked unused (I1).
+- A configurable pin's chosen or written-in function (LRU-28).
+
+**Locked on a linked LRU (reference data):**
+
+- Template identity and source: name, maker, model, part number, keywords, version, source and template notes.
+- Connectors: adding, deleting, renaming, type, gender, contact count and layout, mating plug, crimp contact and backshell. (A connector can still be hidden, I2.)
+- Contacts: adding or removing pins, and pin numbers.
+- Pin properties: direction, signal type, required flag, voltage, current, recommended gauge, lead color, and the list of configurable functions.
+- Groups and sub-groups: making, removing, renaming, recoloring, and which pins belong to them.
+- Links: pairs, triples, shields and complements.
+
+So `Ctrl` `G`, `Ctrl` `Shift` `G`, `Ctrl` `J` and the add-pin zones apply only to an LRU built from scratch, or one being edited as a template.
+
+## 13. Projects
+
+Status: **outline only.** Projects need their own design pass; this records what is decided so far.
+
+The app serves simple one-off drawings and large projects at the same time. Nobody is forced into a project to draw a simple diagram.
+
+| ID | Requirement | Priority |
+|---|---|---|
+| PRJ-1 | **New** always opens a new blank canvas, with no project. | Must |
+| PRJ-2 | Projects are created, opened and managed from their own **project panel**, separate from the canvas toolbar. | Must |
+| PRJ-3 | A project holds what a one-off drawing doesn't need: the master build, saved views, overrides, sheets, notes and the project's own templates. | Must |
+| PRJ-4 | The app stays purely browser based and runs directly from the repo, with no server and no install. | Must |
+| PRJ-5 | **Storage** (Q10): IndexedDB holds the working copy of every project and saves each change automatically. A project can also be saved as a single project file, which works in every browser, or to a folder on disk where the browser supports it (Chrome and Edge). | Must |
+| PRJ-6 | **One master per job** (Q2): a project is one aircraft in one configuration. A variant is a copy of the project. | Must |
+| PRJ-7 | **Both ways** (Q11): "Make a project" turns a one-off drawing into a project's master, and "Export drawing" saves a project's master as a plain drawing file. | Must |
+| PRJ-8 | **Sharing** (Q12): for now, projects are shared as project files. The team works at one workstation or together in person, so there is no merging or simultaneous editing. | Must |
+| PRJ-9 | Storing project files in Google Drive, through its API. | Later |
+| PRJ-10 | The project file format stays readable text, so a later move to Drive or to another store is a change of where the file lives, not what is in it. | Should |
+
+## 14. Decisions
+
+Every question raised so far is settled. Each one points to the requirements it produced.
+
+| # | Question | Decision |
+|---|---|---|
+| Q1 | How are views made and kept? | Saved in the project, made from a selection or from another view, with their own layout, as tabs beside the master (LRU-60 to 68). |
+| Q2 | Configurations? | One master per job. A variant is a copy of the project (PRJ-6). |
+| Q3 | Harness side of a connector? | A property of the connector: mating plug, crimp contacts and backshell, from the manual's connector kit table. The pin table header shows the plug and backshell (LRU-14, LRU-162). |
+| Q4 | Sub-groups? | One level. Pins of a sub-group stay adjacent and move as one, tied by a single bar; shared pins belong to the parent group (LRU-34 to 38). |
+| Q5 | Template sign-off? | No sign-off. A template records its source only (LRU-5). |
+| Q6 | Configurable pins? | Chosen for each LRU from the manual's list, or written in, and marked "configured" (LRU-28). |
+| Q7 | Signal type on the drawing? | No color. Signal type is data. Color belongs to groups (LRU-23, LRU-35). |
+| Q8 | Print sizes? | Letter only for now, plus PDF export for phones and tablets (LRU-56, LRU-57). |
+| Q9 | View types? | Views are pictorial only: interconnect diagram, connector face, and later a power and ground map. Pin and interconnect tables are panels on any view (LRU-52 to 54, LRU-160 to 166). BOM and configuration sheet come later, separately (LRU-59, LRU-167). |
+| Q10 | Storage? | IndexedDB working copy, plus a project file, plus a folder where supported (PRJ-5). |
+| Q11 | Drawing to project and back? | Both ways (PRJ-7). |
+| Q12 | Sharing? | Project files for now; Google Drive later (PRJ-8, PRJ-9). |
+| Q14 | Where are templates edited? | In the inspector, worked out from which pins are picked. No separate editor (8.5, 8.8, 12.4). |
+| Q17 | Several pins picked? | The inspector shows their shared fields once, "mixed" where they differ; setting one sets them all (LRU-154). |
+| Q18 | How is a template changed? | In place: Edit template unlocks a linked LRU, Save template writes a new version and relinks it, Cancel discards (TPL-3). |
+| — | Creating pins | One at a time; `Ctrl` `Enter` or `Ctrl`-click adds the next. `Tab` cycles the fields. A new pin is picked (8.9). |
+| — | Template search key | `B` opens template search, `B` `B` picks up a plain black box; `/` becomes the general part search (LRU-145, LRU-147). |
+| — | Undoing a save as template | One undo unlinks the box and deletes the new template, after a confirmation before saving (TPL-11 to 13). |
+| — | Selecting parts of an LRU | Only pins are ever picked. A header click picks the part's pins, and the inspector shows the part when the pick matches it exactly (8.5, 8.8). |
+| Q15 | Can a job override reference data? | Some fields, listed explicitly; the rest are locked (12.5). |
+| Q16 | How are templates made? | Drawn on the canvas, or written by Claude from the manual. Pasting from a manual is later (TPL-7, TPL-8). |
+| I1 to I6 | Interaction points | See 8.7. |
+| — | Modifier keys across the app | `Ctrl`-click toggles, `Shift`-click extends: adds on the canvas, picks a run in ordered lists (part 10, I4). |
+
+## 15. Open questions
+
+None at the moment. New ones are added here as the design continues.
