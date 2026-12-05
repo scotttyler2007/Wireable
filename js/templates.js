@@ -48,6 +48,15 @@ function copyConnFields(src, out) {
 const groupColorKey = (v) => (GROUP_COLORS.some((g) => g[0] === v) ? v : '');
 
 // Check a template object and return a clean copy, or throw an Error saying what's wrong.
+// A template's source (LRU-5): the manual's title, document number, revision, the table or figure,
+// and optionally a link to the document online (LRU-150).
+const SOURCE_KEYS = ['title', 'document', 'revision', 'ref', 'url'];
+// The source's link, if it's a web address that can be opened (http or https only).
+function sourceUrl(s) {
+  const u = str(s?.url);
+  if (!u) return '';
+  try { const x = new URL(/^[a-z][a-z0-9+.-]*:/i.test(u) ? u : `https://${u}`); return x.protocol === 'http:' || x.protocol === 'https:' ? x.href : ''; } catch { return ''; }
+}
 function checkTemplate(t) {
   if (!t || typeof t !== 'object' || t.wireable !== 'template') throw new Error('not a Wireable template (missing "wireable": "template")');
   if ((t.format || 1) > TEMPLATE_FORMAT) throw new Error('made by a newer version of Wireable');
@@ -113,7 +122,7 @@ function checkTemplate(t) {
   });
   const src = t.source && typeof t.source === 'object' ? t.source : {};
   const source = {};
-  for (const k of ['title', 'document', 'revision', 'ref']) if (str(src[k])) source[k] = str(src[k]);
+  for (const k of SOURCE_KEYS) if (str(src[k])) source[k] = str(src[k]);
   const maker = String(t.maker || '').trim();
   const out = {
     wireable: 'template', format: TEMPLATE_FORMAT,
@@ -592,15 +601,15 @@ function templateMeta(c) {
   return {
     name: tp.name || '', maker: tp.maker || '', model: tp.model ?? t?.model ?? '', partNumber: tp.partNumber ?? t?.partNumber ?? '',
     keywords: (tp.keywords ?? t?.keywords ?? []).join(', '), version: tp.version || '1.0', notes: templateNotes(c),
-    source: { title: '', document: '', revision: '', ref: '', ...(tp.ref || t?.source || {}) },
+    source: { title: '', document: '', revision: '', ref: '', url: '', ...(tp.ref || t?.source || {}) },
   };
 }
 // A blank form, for saving a box built from scratch.
-const blankMeta = (c) => ({ name: c.label || '', maker: '', model: '', partNumber: '', keywords: '', version: '1.0', notes: '', source: { title: '', document: '', revision: '', ref: '' } });
+const blankMeta = (c) => ({ name: c.label || '', maker: '', model: '', partNumber: '', keywords: '', version: '1.0', notes: '', source: { title: '', document: '', revision: '', ref: '', url: '' } });
 // The form's fields as a template's.
 function metaFields(m) {
   const source = {};
-  for (const k of ['title', 'document', 'revision', 'ref']) if (str(m.source?.[k])) source[k] = str(m.source[k]);
+  for (const k of SOURCE_KEYS) if (str(m.source?.[k])) source[k] = str(m.source[k]);
   return {
     name: str(m.name), maker: str(m.maker), model: str(m.model), partNumber: str(m.partNumber),
     keywords: String(m.keywords || '').split(',').map((k) => k.trim()).filter(Boolean),
@@ -780,7 +789,7 @@ function diffTemplates(a, b) {
     if (!sameVal(a[k], b[k])) out.push({ kind: 'field', key: k, what: `Template ${n}`, from: valText(a[k]), to: valText(b[k]) });
   }
   if (!sameVal(a.source, b.source)) {
-    const s = (x) => (x ? [x.title, x.document, x.revision, x.ref].filter(Boolean).join(', ') : '');
+    const s = (x) => (x ? [x.title, x.document, x.revision, x.ref, x.url].filter(Boolean).join(', ') : '');
     out.push({ kind: 'field', key: 'source', what: 'Source', from: valText(s(a.source)), to: valText(s(b.source)) });
   }
   if (!!a.hideUnused !== !!b.hideUnused) out.push({ kind: 'field', key: 'hideUnused', what: 'Hide unused pins (starting value)', from: valText(!!a.hideUnused), to: valText(!!b.hideUnused) });

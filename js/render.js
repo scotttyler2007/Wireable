@@ -833,12 +833,45 @@ function drawOverlays(ctx) {
   if (picks) for (const id of picks.pins) leadGlow(picks.comp, id, COLORS.accentSoft);
   const rd = state.drag?.kind === 'reorder' ? state.drag : null;
   const gd = state.drag?.kind === 'cmove' ? state.drag : null;
-  if (rd) for (const id of rd.pins) leadGlow(rd.comp, id, COLORS.accentSoft);
+  // A pin or connector drag moves nothing until the drop (8.3): the dragged pins stay where they
+  // are, faded, and an accent line marks where they'll land (no line: the drop changes nothing).
+  const dropPreview = (dd, ids, conn = null) => {
+    const c = dd.comp, sym = symbolFor(c);
+    ctx.save();
+    ctx.globalAlpha = 0.7; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    for (const id of ids) {
+      const p = sym.pinMap.get(id);
+      if (!p) continue;
+      // a wash of paper over the leader (not the box's edge) and the pin's texts
+      const [a, b] = leaderEnds(c, sym, p), k = 0.12 / Math.max(1e-6, Math.hypot(b.x - a.x, b.y - a.y));
+      ctx.strokeStyle = COLORS.paper; ctx.lineWidth = 10;
+      tracePath(ctx, [{ x: a.x - (b.x - a.x) * 0.02, y: a.y - (b.y - a.y) * 0.02 }, { x: b.x - (b.x - a.x) * k, y: b.y - (b.y - a.y) * k }]); ctx.stroke();
+      for (const it of compLabels(c)) {
+        if (it.pin !== id || !it.text) continue;
+        ctx.fillStyle = it.type === 'pin' ? COLORS.paper : COLORS.boxFill;
+        roundRect(ctx, it.rect.x0 - 2, it.rect.y0 - 1, it.rect.x1 - it.rect.x0 + 4, it.rect.y1 - it.rect.y0 + 2, 4); ctx.fill();
+      }
+    }
+    // a connector being moved: its name fades with its pins
+    if (conn) for (const it of compLabels(c)) {
+      if (it.type !== 'cnlabel' || it.conn !== conn || it.side !== dd.side || !it.text) continue;
+      ctx.fillStyle = COLORS.boxFill;
+      roundRect(ctx, it.rect.x0 - 2, it.rect.y0 - 1, it.rect.x1 - it.rect.x0 + 4, it.rect.y1 - it.rect.y0 + 2, 4); ctx.fill();
+    }
+    ctx.restore();
+    const ln = dd.target?.line;
+    if (!ln) return;
+    ctx.save();
+    ctx.strokeStyle = COLORS.accent; ctx.lineWidth = 4; ctx.lineCap = 'round';
+    tracePath(ctx, [xf(c, sym, ln.x0, ln.y), xf(c, sym, ln.x1, ln.y)]); ctx.stroke();
+    ctx.restore();
+  };
+  if (rd) dropPreview(rd, rd.pins);
+  else if (gd) dropPreview(gd, gd.comp.pins.filter((p) => p.conn === gd.cid && p.side === gd.side).map((p) => p.id), gd.cid);
   else if (hov && hov.t === 'blead') leadGlow(hov.comp, hov.pin, COLORS.accentFaint);
   // a group's handle picks the whole group (every connector, both sides): all of it glows
   else if (hov && hov.t === 'grun') for (const p of hov.comp.pins) if (hov.sub ? p.sub === hov.sub : p.group === hov.run.group) leadGlow(hov.comp, p.id, COLORS.accentFaint);
-  if (gd) outlineGlow(gd.comp, gd.cid, gd.side, COLORS.accentSoft);
-  else if (hov && hov.t === 'chead') {
+  if (!gd && hov && hov.t === 'chead') {
     // a connector's header acts on all its pins, on both sides: every block of it glows
     for (const side of ['L', 'R']) outlineGlow(hov.comp, hov.conn, side, COLORS.accentFaint);
   }
