@@ -6,7 +6,7 @@
  "maker": "Garmin",
  "model": "GMA 345 / GMA 342",
  "partNumber": "",
- "version": "1.1",
+ "version": "1.2",
  "keywords": [
   "audio panel",
   "intercom",
@@ -18,12 +18,13 @@
   "audio"
  ],
  "label": "GMA 345",
- "notes": "Source: Garmin GMA 342/345 Installation Manual, 190-01878-02 Revision 6 (July 2023), Section 4.2, Table 4-1 (J3401) and Table 4-2 (J3402).\n\nPin names:\n- Pin names are for the standard GMA 342/345.\n- The alternate name in parentheses applies to the GMA 345 3-COM unit only.\n- '*' = active low.\n\nI/O as in the manual (pin 6 direction left blank: RESERVED on the standard unit).",
+ "notes": "Source: Garmin GMA 342/345 Installation Manual, 190-01878-02 Revision 6 (July 2023), Section 4.2, Table 4-1 (J3401) and Table 4-2 (J3402).\n\nPin names:\n- Pin names are for the standard GMA 342/345.\n- The alternate name in parentheses applies to the GMA 345 3-COM unit only.\n- '*' = active low.\n\nI/O as in the manual (pin 6 direction left blank: RESERVED on the standard unit).\n\nGroups follow the manual's functional tables: 4-3 Aircraft Power, 4-4 Lighting Bus, 4-5 RS-232, 4-6 Mic Audio Inputs and Mic Keys, 4-7/4-8 COM Audio and Mic Keys, 4-9 Alert Audio I/O, 4-10 AUX and NAV Audio Inputs, 4-11 Failsafe Warning Audio, 4-12 Music Inputs, 4-13/4-14 TEL Audio, 4-15 Headset Outputs, 4-16 Speaker, 4-17/4-18 Discrete Inputs and Outputs, 4.8 Marker Beacon. J3402-21 GROUND is in no functional table and is kept with Power.\n\nShared returns: J3401-43 is the LO for ALERT 3, ALERT 4 and RCVR 5/AUX 3; J3402-14 is the LO for ALERT 2 and FAILSAFE WARN.\n\nShields: the unit uses Garmin shield block backshells (4.1, 3.4, 3.5; Shield Block Installation Instructions 190-00313-09). Shield grounds terminate at the backshell, and audio shields at one end only (2.10 Electrical Noise). Neither connector has a shield or drain pin, so the template has no shield links.",
  "source": {
   "title": "GMA 342/345 Installation Manual",
   "document": "190-01878-02",
   "revision": "6",
-  "ref": "Section 4.2, Tables 4-1 and 4-2"
+  "ref": "Section 4.2, Tables 4-1 and 4-2; functional Tables 4-3 to 4-19",
+  "url": "https://static.garmin.com/pumac/190-01878-02_06.pdf"
  },
  "connectors": [
   {
@@ -34,7 +35,7 @@
    "plug": "330-00185-44",
    "crimp": "336-00021-00",
    "backshell": "011-00950-02",
-   "notes": "Connector kit 011-02302-00. Contact M39029/58-360 for 22-28 AWG; 336-00044-00 for 18-20 AWG power and ground (not in the kit). Ground adapter 011-01169-00. Gender derived. GMA 342/345 IM 190-01878-02 Rev 6, Tables 2-5, 3-1, Figure 4-2."
+   "notes": "Connector kit 011-02302-00. Contact M39029/58-360 for 22-28 AWG; 336-00044-00 for 18-20 AWG power and ground (not in the kit). Ground adapter 011-01169-00. Gender derived. GMA 342/345 IM 190-01878-02 Rev 6, Tables 2-5, 3-1, Figure 4-2. Shields terminate at the shield block backshell (no shield pin)."
   },
   {
    "name": "J3402",
@@ -44,7 +45,7 @@
    "plug": "330-00185-44",
    "crimp": "336-00021-00",
    "backshell": "011-00950-02",
-   "notes": "As J3401. GMA 342/345 IM 190-01878-02 Rev 6."
+   "notes": "As J3401. GMA 342/345 IM 190-01878-02 Rev 6. Shields terminate at the shield block backshell (no shield pin)."
   }
  ],
  "groups": [
@@ -73,20 +74,55 @@
    "color": "green"
   },
   {
-   "name": "Marker beacon",
-   "color": "green"
+   "name": "Alert audio",
+   "color": "green",
+   "subs": [
+    {
+     "name": "Alert 1"
+    },
+    {
+     "name": "Alert 2 / failsafe"
+    }
+   ]
   },
   {
-   "name": "Pilot",
-   "color": "green"
+   "name": "Mic inputs",
+   "color": "green",
+   "subs": [
+    {
+     "name": "Pilot"
+    },
+    {
+     "name": "Copilot"
+    },
+    {
+     "name": "Pass 1"
+    },
+    {
+     "name": "Pass 2"
+    },
+    {
+     "name": "Pass 3"
+    },
+    {
+     "name": "Pass 4"
+    }
+   ]
   },
   {
-   "name": "Copilot",
-   "color": "green"
-  },
-  {
-   "name": "Passengers",
-   "color": "green"
+   "name": "Headsets",
+   "color": "green",
+   "subs": [
+    {
+     "name": "Pilot"
+    },
+    {
+     "name": "Copilot"
+    },
+    {
+     "name": "Passengers"
+    }
+   ]
   },
   {
    "name": "Music",
@@ -97,11 +133,23 @@
    "color": "green"
   },
   {
-   "name": "Control",
-   "color": "orange"
+   "name": "Marker beacon",
+   "color": "green"
   },
   {
-   "name": "Serial",
+   "name": "Discretes",
+   "color": "orange",
+   "subs": [
+    {
+     "name": "Inputs"
+    },
+    {
+     "name": "Outputs"
+    }
+   ]
+  },
+  {
+   "name": "RS-232",
    "color": "violet"
   },
   {
@@ -117,7 +165,7 @@
    "group": "Power",
    "label": "8",
    "func": "AIRCRAFT POWER",
-   "dir": "in",
+   "dir": "pwrin",
    "sig": "power"
   },
   {
@@ -126,7 +174,7 @@
    "group": "Power",
    "label": "9",
    "func": "AIRCRAFT POWER",
-   "dir": "in",
+   "dir": "pwrin",
    "sig": "power"
   },
   {
@@ -135,6 +183,7 @@
    "group": "Power",
    "label": "10",
    "func": "POWER GROUND",
+   "dir": "gnd",
    "sig": "ground"
   },
   {
@@ -143,6 +192,7 @@
    "group": "Power",
    "label": "11",
    "func": "POWER GROUND",
+   "dir": "gnd",
    "sig": "ground"
   },
   {
@@ -151,6 +201,7 @@
    "group": "Power",
    "label": "21",
    "func": "GROUND",
+   "dir": "gnd",
    "sig": "ground"
   },
   {
@@ -279,6 +330,23 @@
    "side": "L",
    "connector": "J3401",
    "group": "Receivers",
+   "label": "21",
+   "func": "RCVR 3 AUDIO IN HI (AUX 1)",
+   "dir": "in",
+   "sig": "audio"
+  },
+  {
+   "side": "L",
+   "connector": "J3401",
+   "group": "Receivers",
+   "label": "22",
+   "func": "RCVR 3 AUDIO IN LO (AUX 1)",
+   "sig": "audio"
+  },
+  {
+   "side": "L",
+   "connector": "J3401",
+   "group": "Receivers",
    "label": "7",
    "func": "RCVR 4 AUDIO IN HI (AUX 2)",
    "dir": "in",
@@ -290,6 +358,15 @@
    "group": "Receivers",
    "label": "8",
    "func": "RCVR 4 AUDIO IN LO (AUX 2)",
+   "sig": "audio"
+  },
+  {
+   "side": "L",
+   "connector": "J3401",
+   "group": "Receivers",
+   "label": "23",
+   "func": "RCVR 5 AUDIO IN HI (AUX 3)",
+   "dir": "in",
    "sig": "audio"
   },
   {
@@ -329,42 +406,8 @@
   {
    "side": "L",
    "connector": "J3401",
-   "group": "Receivers",
-   "label": "21",
-   "func": "RCVR 3 AUDIO IN HI (AUX 1)",
-   "dir": "in",
-   "sig": "audio"
-  },
-  {
-   "side": "L",
-   "connector": "J3401",
-   "group": "Receivers",
-   "label": "22",
-   "func": "RCVR 3 AUDIO IN LO (AUX 1)",
-   "sig": "audio"
-  },
-  {
-   "side": "L",
-   "connector": "J3401",
-   "group": "Receivers",
-   "label": "23",
-   "func": "RCVR 5 AUDIO IN HI (AUX 3)",
-   "dir": "in",
-   "sig": "audio"
-  },
-  {
-   "side": "L",
-   "connector": "J3401",
-   "group": "Receivers",
-   "label": "29",
-   "func": "ALERT 3 AUDIO IN HI",
-   "dir": "in",
-   "sig": "audio"
-  },
-  {
-   "side": "L",
-   "connector": "J3401",
-   "group": "Receivers",
+   "group": "Alert audio",
+   "sub": "Alert 1",
    "label": "31",
    "func": "ALERT 1 AUDIO IN HI",
    "dir": "in",
@@ -373,40 +416,17 @@
   {
    "side": "L",
    "connector": "J3401",
-   "group": "Receivers",
+   "group": "Alert audio",
+   "sub": "Alert 1",
    "label": "32",
    "func": "ALERT 1 AUDIO IN LO",
    "sig": "audio"
   },
   {
-   "side": "L",
-   "connector": "J3401",
-   "group": "Receivers",
-   "label": "43",
-   "func": "ALERT 3, 4, AUX 3 AUDIO IN LO",
-   "sig": "audio"
-  },
-  {
-   "side": "L",
-   "connector": "J3401",
-   "group": "Receivers",
-   "label": "44",
-   "func": "ALERT 4 AUDIO IN HI",
-   "dir": "in",
-   "sig": "audio"
-  },
-  {
    "side": "R",
    "connector": "J3402",
-   "group": "Receivers",
-   "label": "14",
-   "func": "ALERT 2 LO, FAILSAFE AUDIO IN LO",
-   "sig": "audio"
-  },
-  {
-   "side": "R",
-   "connector": "J3402",
-   "group": "Receivers",
+   "group": "Alert audio",
+   "sub": "Alert 2 / failsafe",
    "label": "15",
    "func": "ALERT 2 AUDIO IN HI",
    "dir": "in",
@@ -415,10 +435,336 @@
   {
    "side": "R",
    "connector": "J3402",
-   "group": "Receivers",
+   "group": "Alert audio",
+   "sub": "Alert 2 / failsafe",
    "label": "29",
    "func": "FAILSAFE WARN AUDIO IN HI",
    "dir": "in",
+   "sig": "audio"
+  },
+  {
+   "side": "R",
+   "connector": "J3402",
+   "group": "Alert audio",
+   "sub": "Alert 2 / failsafe",
+   "label": "14",
+   "func": "ALERT 2 LO, FAILSAFE AUDIO IN LO",
+   "sig": "audio"
+  },
+  {
+   "side": "L",
+   "connector": "J3401",
+   "group": "Alert audio",
+   "label": "29",
+   "func": "ALERT 3 AUDIO IN HI",
+   "dir": "in",
+   "sig": "audio"
+  },
+  {
+   "side": "L",
+   "connector": "J3401",
+   "group": "Alert audio",
+   "label": "44",
+   "func": "ALERT 4 AUDIO IN HI",
+   "dir": "in",
+   "sig": "audio"
+  },
+  {
+   "side": "L",
+   "connector": "J3401",
+   "group": "Alert audio",
+   "label": "43",
+   "func": "ALERT 3, 4, AUX 3 AUDIO IN LO",
+   "sig": "audio"
+  },
+  {
+   "side": "L",
+   "connector": "J3401",
+   "group": "Mic inputs",
+   "sub": "Pilot",
+   "label": "33",
+   "func": "PILOT MIC AUDIO IN HI",
+   "dir": "in",
+   "sig": "audio"
+  },
+  {
+   "side": "L",
+   "connector": "J3401",
+   "group": "Mic inputs",
+   "sub": "Pilot",
+   "label": "34",
+   "func": "PILOT MIC KEY* IN",
+   "dir": "in",
+   "sig": "discrete-in"
+  },
+  {
+   "side": "L",
+   "connector": "J3401",
+   "group": "Mic inputs",
+   "sub": "Pilot",
+   "label": "35",
+   "func": "PILOT MIC AUDIO IN LO",
+   "sig": "audio"
+  },
+  {
+   "side": "R",
+   "connector": "J3402",
+   "group": "Mic inputs",
+   "sub": "Copilot",
+   "label": "32",
+   "func": "COPILOT MIC AUDIO IN HI",
+   "dir": "in",
+   "sig": "audio"
+  },
+  {
+   "side": "R",
+   "connector": "J3402",
+   "group": "Mic inputs",
+   "sub": "Copilot",
+   "label": "33",
+   "func": "COPILOT MIC KEY* IN",
+   "dir": "in",
+   "sig": "discrete-in"
+  },
+  {
+   "side": "R",
+   "connector": "J3402",
+   "group": "Mic inputs",
+   "sub": "Copilot",
+   "label": "34",
+   "func": "COPILOT MIC AUDIO IN LO",
+   "sig": "audio"
+  },
+  {
+   "side": "R",
+   "connector": "J3402",
+   "group": "Mic inputs",
+   "sub": "Pass 1",
+   "label": "35",
+   "func": "PASS 1 MIC AUDIO IN HI",
+   "dir": "in",
+   "sig": "audio"
+  },
+  {
+   "side": "R",
+   "connector": "J3402",
+   "group": "Mic inputs",
+   "sub": "Pass 1",
+   "label": "36",
+   "func": "PASS 1 MIC AUDIO IN LO",
+   "sig": "audio"
+  },
+  {
+   "side": "R",
+   "connector": "J3402",
+   "group": "Mic inputs",
+   "sub": "Pass 2",
+   "label": "37",
+   "func": "PASS 2 MIC AUDIO IN HI",
+   "dir": "in",
+   "sig": "audio"
+  },
+  {
+   "side": "R",
+   "connector": "J3402",
+   "group": "Mic inputs",
+   "sub": "Pass 2",
+   "label": "38",
+   "func": "PASS 2 MIC AUDIO IN LO",
+   "sig": "audio"
+  },
+  {
+   "side": "R",
+   "connector": "J3402",
+   "group": "Mic inputs",
+   "sub": "Pass 3",
+   "label": "39",
+   "func": "PASS 3 MIC AUDIO IN HI",
+   "dir": "in",
+   "sig": "audio"
+  },
+  {
+   "side": "R",
+   "connector": "J3402",
+   "group": "Mic inputs",
+   "sub": "Pass 3",
+   "label": "40",
+   "func": "PASS 3 MIC AUDIO IN LO",
+   "sig": "audio"
+  },
+  {
+   "side": "R",
+   "connector": "J3402",
+   "group": "Mic inputs",
+   "sub": "Pass 4",
+   "label": "41",
+   "func": "PASS 4 MIC AUDIO IN HI",
+   "dir": "in",
+   "sig": "audio"
+  },
+  {
+   "side": "R",
+   "connector": "J3402",
+   "group": "Mic inputs",
+   "sub": "Pass 4",
+   "label": "42",
+   "func": "PASS 4 MIC AUDIO IN LO",
+   "sig": "audio"
+  },
+  {
+   "side": "R",
+   "connector": "J3402",
+   "group": "Headsets",
+   "sub": "Pilot",
+   "label": "16",
+   "func": "PILOT HEADSET AUDIO OUT LEFT",
+   "dir": "out",
+   "sig": "audio"
+  },
+  {
+   "side": "R",
+   "connector": "J3402",
+   "group": "Headsets",
+   "sub": "Pilot",
+   "label": "31",
+   "func": "PILOT HEADSET AUDIO OUT RIGHT",
+   "dir": "out",
+   "sig": "audio"
+  },
+  {
+   "side": "R",
+   "connector": "J3402",
+   "group": "Headsets",
+   "sub": "Pilot",
+   "label": "1",
+   "func": "PILOT HEADSET AUDIO OUT LO",
+   "sig": "audio"
+  },
+  {
+   "side": "R",
+   "connector": "J3402",
+   "group": "Headsets",
+   "sub": "Copilot",
+   "label": "3",
+   "func": "COPILOT HEADSET AUDIO OUT LEFT",
+   "dir": "out",
+   "sig": "audio"
+  },
+  {
+   "side": "R",
+   "connector": "J3402",
+   "group": "Headsets",
+   "sub": "Copilot",
+   "label": "4",
+   "func": "COPILOT HEADSET AUDIO OUT RIGHT",
+   "dir": "out",
+   "sig": "audio"
+  },
+  {
+   "side": "R",
+   "connector": "J3402",
+   "group": "Headsets",
+   "sub": "Copilot",
+   "label": "2",
+   "func": "COPILOT HEADSET AUDIO OUT LO",
+   "sig": "audio"
+  },
+  {
+   "side": "L",
+   "connector": "J3401",
+   "group": "Headsets",
+   "sub": "Passengers",
+   "label": "40",
+   "func": "PASS HEADSET AUDIO OUT LEFT",
+   "dir": "out",
+   "sig": "audio"
+  },
+  {
+   "side": "L",
+   "connector": "J3401",
+   "group": "Headsets",
+   "sub": "Passengers",
+   "label": "41",
+   "func": "PASS HEADSET AUDIO OUT RIGHT",
+   "dir": "out",
+   "sig": "audio"
+  },
+  {
+   "side": "L",
+   "connector": "J3401",
+   "group": "Headsets",
+   "sub": "Passengers",
+   "label": "42",
+   "func": "PASS HEADSET AUDIO OUT LO",
+   "sig": "audio"
+  },
+  {
+   "side": "R",
+   "connector": "J3402",
+   "group": "Music",
+   "label": "23",
+   "func": "MUSIC 1 IN LEFT",
+   "dir": "in",
+   "sig": "audio"
+  },
+  {
+   "side": "R",
+   "connector": "J3402",
+   "group": "Music",
+   "label": "24",
+   "func": "MUSIC 1 IN RIGHT",
+   "dir": "in",
+   "sig": "audio"
+  },
+  {
+   "side": "R",
+   "connector": "J3402",
+   "group": "Music",
+   "label": "25",
+   "func": "MUSIC 1 IN LO",
+   "sig": "audio"
+  },
+  {
+   "side": "R",
+   "connector": "J3402",
+   "group": "Music",
+   "label": "26",
+   "func": "MUSIC 2 IN LEFT",
+   "dir": "in",
+   "sig": "audio"
+  },
+  {
+   "side": "R",
+   "connector": "J3402",
+   "group": "Music",
+   "label": "27",
+   "func": "MUSIC 2 IN RIGHT",
+   "dir": "in",
+   "sig": "audio"
+  },
+  {
+   "side": "R",
+   "connector": "J3402",
+   "group": "Music",
+   "label": "28",
+   "func": "MUSIC 2 IN LO",
+   "sig": "audio"
+  },
+  {
+   "side": "R",
+   "connector": "J3402",
+   "group": "Speaker",
+   "label": "44",
+   "func": "SPEAKER AUDIO OUT HI",
+   "dir": "out",
+   "sig": "audio"
+  },
+  {
+   "side": "R",
+   "connector": "J3402",
+   "group": "Speaker",
+   "label": "43",
+   "func": "SPEAKER AUDIO OUT LO",
    "sig": "audio"
   },
   {
@@ -477,155 +823,17 @@
   {
    "side": "L",
    "connector": "J3401",
-   "group": "Pilot",
+   "group": "Discretes",
    "label": "16",
    "func": "PILOT ICS KEY*",
    "dir": "in",
    "sig": "discrete-in"
   },
   {
-   "side": "L",
-   "connector": "J3401",
-   "group": "Pilot",
-   "label": "33",
-   "func": "PILOT MIC AUDIO IN HI",
-   "dir": "in",
-   "sig": "audio"
-  },
-  {
-   "side": "L",
-   "connector": "J3401",
-   "group": "Pilot",
-   "label": "34",
-   "func": "PILOT MIC KEY* IN",
-   "dir": "in",
-   "sig": "discrete-in"
-  },
-  {
-   "side": "L",
-   "connector": "J3401",
-   "group": "Pilot",
-   "label": "35",
-   "func": "PILOT MIC AUDIO IN LO",
-   "sig": "audio"
-  },
-  {
    "side": "R",
    "connector": "J3402",
-   "group": "Pilot",
-   "label": "1",
-   "func": "PILOT HEADSET AUDIO OUT LO",
-   "sig": "audio"
-  },
-  {
-   "side": "R",
-   "connector": "J3402",
-   "group": "Pilot",
-   "label": "16",
-   "func": "PILOT HEADSET AUDIO OUT LEFT",
-   "dir": "out",
-   "sig": "audio"
-  },
-  {
-   "side": "R",
-   "connector": "J3402",
-   "group": "Pilot",
-   "label": "31",
-   "func": "PILOT HEADSET AUDIO OUT RIGHT",
-   "dir": "out",
-   "sig": "audio"
-  },
-  {
-   "side": "R",
-   "connector": "J3402",
-   "group": "Copilot",
-   "label": "2",
-   "func": "COPILOT HEADSET AUDIO OUT LO",
-   "sig": "audio"
-  },
-  {
-   "side": "R",
-   "connector": "J3402",
-   "group": "Copilot",
-   "label": "3",
-   "func": "COPILOT HEADSET AUDIO OUT LEFT",
-   "dir": "out",
-   "sig": "audio"
-  },
-  {
-   "side": "R",
-   "connector": "J3402",
-   "group": "Copilot",
-   "label": "4",
-   "func": "COPILOT HEADSET AUDIO OUT RIGHT",
-   "dir": "out",
-   "sig": "audio"
-  },
-  {
-   "side": "R",
-   "connector": "J3402",
-   "group": "Copilot",
-   "label": "30",
-   "func": "COPILOT ICS KEY*",
-   "dir": "in",
-   "sig": "discrete-in"
-  },
-  {
-   "side": "R",
-   "connector": "J3402",
-   "group": "Copilot",
-   "label": "32",
-   "func": "COPILOT MIC AUDIO IN HI",
-   "dir": "in",
-   "sig": "audio"
-  },
-  {
-   "side": "R",
-   "connector": "J3402",
-   "group": "Copilot",
-   "label": "33",
-   "func": "COPILOT MIC KEY* IN",
-   "dir": "in",
-   "sig": "discrete-in"
-  },
-  {
-   "side": "R",
-   "connector": "J3402",
-   "group": "Copilot",
-   "label": "34",
-   "func": "COPILOT MIC AUDIO IN LO",
-   "sig": "audio"
-  },
-  {
-   "side": "L",
-   "connector": "J3401",
-   "group": "Passengers",
-   "label": "40",
-   "func": "PASS HEADSET AUDIO OUT LEFT",
-   "dir": "out",
-   "sig": "audio"
-  },
-  {
-   "side": "L",
-   "connector": "J3401",
-   "group": "Passengers",
-   "label": "41",
-   "func": "PASS HEADSET AUDIO OUT RIGHT",
-   "dir": "out",
-   "sig": "audio"
-  },
-  {
-   "side": "L",
-   "connector": "J3401",
-   "group": "Passengers",
-   "label": "42",
-   "func": "PASS HEADSET AUDIO OUT LO",
-   "sig": "audio"
-  },
-  {
-   "side": "R",
-   "connector": "J3402",
-   "group": "Passengers",
+   "group": "Discretes",
+   "sub": "Inputs",
    "label": "13",
    "func": "PASSENGER ICS KEY*",
    "dir": "in",
@@ -634,180 +842,18 @@
   {
    "side": "R",
    "connector": "J3402",
-   "group": "Passengers",
-   "label": "35",
-   "func": "PASS 1 MIC AUDIO IN HI",
-   "dir": "in",
-   "sig": "audio"
-  },
-  {
-   "side": "R",
-   "connector": "J3402",
-   "group": "Passengers",
-   "label": "36",
-   "func": "PASS 1 MIC AUDIO IN LO",
-   "sig": "audio"
-  },
-  {
-   "side": "R",
-   "connector": "J3402",
-   "group": "Passengers",
-   "label": "37",
-   "func": "PASS 2 MIC AUDIO IN HI",
-   "dir": "in",
-   "sig": "audio"
-  },
-  {
-   "side": "R",
-   "connector": "J3402",
-   "group": "Passengers",
-   "label": "38",
-   "func": "PASS 2 MIC AUDIO IN LO",
-   "sig": "audio"
-  },
-  {
-   "side": "R",
-   "connector": "J3402",
-   "group": "Passengers",
-   "label": "39",
-   "func": "PASS 3 MIC AUDIO IN HI",
-   "dir": "in",
-   "sig": "audio"
-  },
-  {
-   "side": "R",
-   "connector": "J3402",
-   "group": "Passengers",
-   "label": "40",
-   "func": "PASS 3 MIC AUDIO IN LO",
-   "sig": "audio"
-  },
-  {
-   "side": "R",
-   "connector": "J3402",
-   "group": "Passengers",
-   "label": "41",
-   "func": "PASS 4 MIC AUDIO IN HI",
-   "dir": "in",
-   "sig": "audio"
-  },
-  {
-   "side": "R",
-   "connector": "J3402",
-   "group": "Passengers",
-   "label": "42",
-   "func": "PASS 4 MIC AUDIO IN LO",
-   "sig": "audio"
-  },
-  {
-   "side": "R",
-   "connector": "J3402",
-   "group": "Music",
-   "label": "22",
-   "func": "PLAY KEY*",
+   "group": "Discretes",
+   "sub": "Inputs",
+   "label": "30",
+   "func": "COPILOT ICS KEY*",
    "dir": "in",
    "sig": "discrete-in"
   },
   {
    "side": "R",
    "connector": "J3402",
-   "group": "Music",
-   "label": "23",
-   "func": "MUSIC 1 IN LEFT",
-   "dir": "in",
-   "sig": "audio"
-  },
-  {
-   "side": "R",
-   "connector": "J3402",
-   "group": "Music",
-   "label": "24",
-   "func": "MUSIC 1 IN RIGHT",
-   "dir": "in",
-   "sig": "audio"
-  },
-  {
-   "side": "R",
-   "connector": "J3402",
-   "group": "Music",
-   "label": "25",
-   "func": "MUSIC 1 IN LO",
-   "sig": "audio"
-  },
-  {
-   "side": "R",
-   "connector": "J3402",
-   "group": "Music",
-   "label": "26",
-   "func": "MUSIC 2 IN LEFT",
-   "dir": "in",
-   "sig": "audio"
-  },
-  {
-   "side": "R",
-   "connector": "J3402",
-   "group": "Music",
-   "label": "27",
-   "func": "MUSIC 2 IN RIGHT",
-   "dir": "in",
-   "sig": "audio"
-  },
-  {
-   "side": "R",
-   "connector": "J3402",
-   "group": "Music",
-   "label": "28",
-   "func": "MUSIC 2 IN LO",
-   "sig": "audio"
-  },
-  {
-   "side": "R",
-   "connector": "J3402",
-   "group": "Speaker",
-   "label": "43",
-   "func": "SPEAKER AUDIO OUT LO",
-   "sig": "audio"
-  },
-  {
-   "side": "R",
-   "connector": "J3402",
-   "group": "Speaker",
-   "label": "44",
-   "func": "SPEAKER AUDIO OUT HI",
-   "dir": "out",
-   "sig": "audio"
-  },
-  {
-   "side": "L",
-   "connector": "J3401",
-   "group": "Control",
-   "label": "24",
-   "func": "COM ACTIVE* OUT",
-   "dir": "out",
-   "sig": "discrete-out"
-  },
-  {
-   "side": "R",
-   "connector": "J3402",
-   "group": "Control",
-   "label": "12",
-   "func": "PA MUTE* OUT",
-   "dir": "out",
-   "sig": "discrete-out"
-  },
-  {
-   "side": "R",
-   "connector": "J3402",
-   "group": "Control",
-   "label": "19",
-   "func": "PA MODE SELECTED*",
-   "dir": "out",
-   "sig": "discrete-out"
-  },
-  {
-   "side": "R",
-   "connector": "J3402",
-   "group": "Control",
+   "group": "Discretes",
+   "sub": "Inputs",
    "label": "20",
    "func": "COM SWAP*",
    "dir": "in",
@@ -816,7 +862,46 @@
   {
    "side": "R",
    "connector": "J3402",
-   "group": "Serial",
+   "group": "Discretes",
+   "sub": "Inputs",
+   "label": "22",
+   "func": "PLAY KEY*",
+   "dir": "in",
+   "sig": "discrete-in"
+  },
+  {
+   "side": "L",
+   "connector": "J3401",
+   "group": "Discretes",
+   "label": "24",
+   "func": "COM ACTIVE* OUT",
+   "dir": "out",
+   "sig": "discrete-out"
+  },
+  {
+   "side": "R",
+   "connector": "J3402",
+   "group": "Discretes",
+   "sub": "Outputs",
+   "label": "12",
+   "func": "PA MUTE* OUT",
+   "dir": "out",
+   "sig": "discrete-out"
+  },
+  {
+   "side": "R",
+   "connector": "J3402",
+   "group": "Discretes",
+   "sub": "Outputs",
+   "label": "19",
+   "func": "PA MODE SELECTED*",
+   "dir": "out",
+   "sig": "discrete-out"
+  },
+  {
+   "side": "R",
+   "connector": "J3402",
+   "group": "RS-232",
    "label": "18",
    "func": "RS-232 OUT",
    "dir": "out",
@@ -825,7 +910,7 @@
   {
    "side": "R",
    "connector": "J3402",
-   "group": "Serial",
+   "group": "RS-232",
    "label": "17",
    "func": "RS-232 IN",
    "dir": "in",

@@ -6,7 +6,7 @@
  "maker": "Garmin",
  "model": "GTX 345",
  "partNumber": "",
- "version": "1.1",
+ "version": "1.2",
  "keywords": [
   "transponder",
   "xpdr",
@@ -20,7 +20,7 @@
   "weather"
  ],
  "label": "GTX 345",
- "notes": "Source: Garmin GTX 3X5 Transponder TSO Installation Manual, 190-01499-02 Rev. 25 (October 2024), Section 5.2 Table 5-1 (J3251) and Section 5.3 Table 5-2 (J3252).\n\nPin names and I/O as in the manual. '*' = active low.\n\nPin notes:\n- [1] GPS KEEP ALIVE only on units with internal GPS.\n- [2] TIME MARK is an output on units with internal GPS and an input on diversity units.\n- Pin 20/35 direction left blank (table shows I, power table shows --).\n\nConnector shown as P3251/P3252 (harness side of J3251/J3252).\n\nCovers GTX 345/345R (and w/GPS variants). P3252 is the GTX 345 ADS-B board connector.",
+ "notes": "Source: Garmin GTX 3X5 Transponder TSO Installation Manual, 190-01499-02 Rev. 25 (October 2024), Section 5.2 Table 5-1 (J3251) and Section 5.3 Table 5-2 (J3252).\n\nPin names and I/O as in the manual. '*' = active low.\n\nPin notes:\n- [1] GPS KEEP ALIVE only on units with internal GPS.\n- [2] TIME MARK is an output on units with internal GPS and an input on diversity units.\n- Pin 20/35 direction left blank (table shows I, power table shows --).\n\nConnector shown as P3251/P3252 (harness side of J3251/J3252).\n\nCovers GTX 345/345R (and w/GPS variants). P3252 is the GTX 345 ADS-B board connector.\n\nShields: section 4.1 says the shield grounds are not made through the D-sub pins: they terminate at the connector backshells with the shield block of the ground adapter kit (4.2, 4.3, Figure 4-2; 6.2 check: shields connected to connector shield blocks; Appendix D: shield terminations 3.0 inches or less). Neither connector has a shield or drain pin, so the template has no shield links.\n\nThe config module (or GAE pressure sensor module) leads: white CLOCK (1), yellow DATA (22), red POWER (43), black GROUND (23), Table 5-17. The USB cable shipped with the unit (Figure D-6): red VBUS (44), green DATA HI (2), white DATA LO (24), black GND (45).",
  "source": {
   "title": "GTX 3X5 Transponder TSO Installation Manual",
   "document": "190-01499-02",
@@ -36,7 +36,7 @@
    "plug": "330-00185-62",
    "crimp": "336-00021-00",
    "backshell": "125-00084-00",
-   "notes": "Connector kit 011-02977-01; backshell kit 011-00950-03. Gender derived. GTX 3X5 IM 190-01499-02 Rev 25, Table 4-1, 5.2."
+   "notes": "Connector kit 011-02977-01; backshell kit 011-00950-03. Gender derived. GTX 3X5 IM 190-01499-02 Rev 25, Table 4-1, 5.2. Shields terminate at the backshell shield block (no shield pin)."
   },
   {
    "name": "P3252",
@@ -46,7 +46,7 @@
    "plug": "330-00185-15",
    "crimp": "336-00021-00",
    "backshell": "125-00081-00",
-   "notes": "Backshell kit 011-00950-00 (strain relief 115-00499-00, cover 115-00500-00); shield block 117-00147-00 in ground adapter kit 011-01169-00. GTX 3X5 IM Rev 25, Table 4-1, 5.3."
+   "notes": "Backshell kit 011-00950-00 (strain relief 115-00499-00, cover 115-00500-00); shield block 117-00147-00 in ground adapter kit 011-01169-00. GTX 3X5 IM Rev 25, Table 4-1, 5.3. Shields terminate at the backshell shield block (no shield pin)."
   }
  ],
  "groups": [
@@ -142,6 +142,10 @@
    "color": "orange"
   },
   {
+   "name": "Suppression bus",
+   "color": "orange"
+  },
+  {
    "name": "Unused",
    "color": "gray",
    "hidden": true
@@ -154,7 +158,9 @@
    "group": "Power",
    "label": "20",
    "func": "AIRCRAFT GROUND",
-   "sig": "ground"
+   "dir": "gnd",
+   "sig": "ground",
+   "notes": "Table 5-1 lists it as I; Table 5-3 Power Pins as --."
   },
   {
    "side": "L",
@@ -162,7 +168,7 @@
    "group": "Power",
    "label": "21",
    "func": "AIRCRAFT POWER 1",
-   "dir": "in",
+   "dir": "pwrin",
    "sig": "power"
   },
   {
@@ -180,7 +186,7 @@
    "group": "Power",
    "label": "39",
    "func": "SWITCHED POWER OUT",
-   "dir": "out",
+   "dir": "pwrout",
    "sig": "power"
   },
   {
@@ -189,6 +195,7 @@
    "group": "Power",
    "label": "41",
    "func": "AIRCRAFT GROUND",
+   "dir": "gnd",
    "sig": "ground"
   },
   {
@@ -197,7 +204,7 @@
    "group": "Power",
    "label": "42",
    "func": "AIRCRAFT POWER 1",
-   "dir": "in",
+   "dir": "pwrin",
    "sig": "power"
   },
   {
@@ -215,7 +222,7 @@
    "group": "Power",
    "label": "60",
    "func": "GPS KEEP ALIVE [1]",
-   "dir": "in",
+   "dir": "pwrin",
    "sig": "power"
   },
   {
@@ -224,7 +231,7 @@
    "group": "Power",
    "label": "61",
    "func": "AIRCRAFT POWER 2",
-   "dir": "in",
+   "dir": "pwrin",
    "sig": "power"
   },
   {
@@ -233,7 +240,7 @@
    "group": "Power",
    "label": "62",
    "func": "AIRCRAFT POWER 2",
-   "dir": "in",
+   "dir": "pwrin",
    "sig": "power"
   },
   {
@@ -378,6 +385,7 @@
    "group": "Altitude encoder",
    "label": "56",
    "func": "ALTITUDE GROUND",
+   "dir": "gnd",
    "sig": "ground"
   },
   {
@@ -660,7 +668,9 @@
    "group": "USB",
    "label": "2",
    "func": "USB DATA HI",
-   "sig": "usb"
+   "dir": "bidir",
+   "sig": "usb",
+   "lead": "GRN"
   },
   {
    "side": "L",
@@ -668,7 +678,9 @@
    "group": "USB",
    "label": "24",
    "func": "USB DATA LO",
-   "sig": "usb"
+   "dir": "bidir",
+   "sig": "usb",
+   "lead": "WHT"
   },
   {
    "side": "L",
@@ -677,7 +689,8 @@
    "label": "44",
    "func": "USB VBUS POWER",
    "dir": "in",
-   "sig": "usb"
+   "sig": "usb",
+   "lead": "RED"
   },
   {
    "side": "L",
@@ -685,7 +698,8 @@
    "group": "USB",
    "label": "45",
    "func": "USB GND",
-   "sig": "usb"
+   "sig": "usb",
+   "lead": "BLK"
   },
   {
    "side": "L",
@@ -694,7 +708,8 @@
    "label": "3",
    "func": "TEMP PROBE IN",
    "dir": "in",
-   "sig": "analog"
+   "sig": "analog",
+   "notes": "Probe negative wire (5.10)."
   },
   {
    "side": "L",
@@ -703,35 +718,42 @@
    "label": "25",
    "func": "TEMP PROBE OUT",
    "dir": "out",
-   "sig": "analog"
+   "sig": "analog",
+   "notes": "Probe positive wire (5.10)."
   },
   {
    "side": "L",
    "connector": "P3251",
    "group": "Time mark",
    "label": "4",
-   "func": "TIME MARK A [2]"
+   "func": "TIME MARK A [2]",
+   "dir": "bidir"
   },
   {
    "side": "L",
    "connector": "P3251",
    "group": "Time mark",
    "label": "26",
-   "func": "TIME MARK B [2]"
+   "func": "TIME MARK B [2]",
+   "dir": "bidir"
   },
   {
    "side": "L",
    "connector": "P3251",
    "group": "Config module",
    "label": "1",
-   "func": "ALT ENCODER/CONFIG MODULE CLOCK"
+   "func": "ALT ENCODER/CONFIG MODULE CLOCK",
+   "dir": "bidir",
+   "lead": "WHT"
   },
   {
    "side": "L",
    "connector": "P3251",
    "group": "Config module",
    "label": "22",
-   "func": "ALT ENCODER/CONFIG MODULE DATA"
+   "func": "ALT ENCODER/CONFIG MODULE DATA",
+   "dir": "bidir",
+   "lead": "YEL"
   },
   {
    "side": "L",
@@ -739,7 +761,10 @@
    "group": "Config module",
    "label": "23",
    "func": "ALT ENCODER/CONFIG MODULE GND",
-   "sig": "ground"
+   "dir": "gnd",
+   "sig": "ground",
+   "lead": "BLK",
+   "notes": "Table 5-1 and 5-17 list it as O."
   },
   {
    "side": "L",
@@ -748,7 +773,8 @@
    "label": "43",
    "func": "ALT ENCODER/CONFIG MODULE POWER",
    "dir": "out",
-   "sig": "power"
+   "sig": "power",
+   "lead": "RED"
   },
   {
    "side": "L",
@@ -766,6 +792,7 @@
    "group": "Discretes",
    "label": "15",
    "func": "CONFIGURABLE DISCRETE 1*",
+   "dir": "bidir",
    "state": "config"
   },
   {
@@ -774,6 +801,7 @@
    "group": "Discretes",
    "label": "16",
    "func": "CONFIGURABLE DISCRETE 2*",
+   "dir": "bidir",
    "state": "config"
   },
   {
@@ -789,9 +817,11 @@
   {
    "side": "L",
    "connector": "P3251",
-   "group": "Discretes",
+   "group": "Suppression bus",
    "label": "18",
-   "func": "EXTERNAL SUPPRESSION"
+   "func": "EXTERNAL SUPPRESSION",
+   "dir": "bidir",
+   "notes": "Mutual suppression I/O bus (5.9). Not compatible with DMEs that have an output-only suppression line (e.g. KN 62, KN 64, KNS 80)."
   },
   {
    "side": "L",
@@ -839,6 +869,7 @@
    "group": "Discretes",
    "label": "13",
    "func": "CONFIGURABLE DISCRETE 11*",
+   "dir": "bidir",
    "state": "config"
   },
   {
@@ -847,6 +878,7 @@
    "group": "Discretes",
    "label": "14",
    "func": "CONFIGURABLE DISCRETE 12*",
+   "dir": "bidir",
    "state": "config"
   },
   {
@@ -962,6 +994,13 @@
    "pins": [
     ["P3252", "5"],
     ["P3252", "10"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["P3251", "25"],
+    ["P3251", "3"]
    ]
   }
  ]

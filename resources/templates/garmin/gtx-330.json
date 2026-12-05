@@ -6,7 +6,7 @@
  "maker": "Garmin",
  "model": "GTX 330",
  "partNumber": "",
- "version": "1.1",
+ "version": "1.2",
  "keywords": [
   "transponder",
   "xpdr",
@@ -17,12 +17,12 @@
   "tis"
  ],
  "label": "GTX 330",
- "notes": "Source: Garmin GTX 330/330D Transponder Installation Manual, 190-00207-02 Revision K (June 2005), Table 4-1 P3301 Pin Assignments.\n\n'*' = active low.\n\nLater revisions (GTX 330ES / software 6.x) may assign some RESERVED/SPARE pins. Check the manual revision for the unit's software before using them.\n\nNot included: P3302 (GTX 330D diversity).",
+ "notes": "Source: Garmin GTX 330/330D Transponder Installation Manual, 190-00207-02 Revision K (June 2005), Table 4-1 P3301 Pin Assignments.\n\n'*' = active low.\n\nLater revisions (GTX 330ES / software 6.x) may assign some RESERVED/SPARE pins. Check the manual revision for the unit's software before using them.\n\nNot included: P3302 (GTX 330D diversity).\n\nGroups follow sections 4.2 to 4.6: Discrete Outputs (Table 4-6: ALTITUDE ALERT ANNUNCIATE*, EXTERNAL SUPPRESSION) and Discrete Inputs (Table 4-7) are sub-groups of Discretes.\n\nShields: section 3.2 says shield grounds are not made through P3301: the card-edge connector may be used to terminate them to the GTX 330 back plate. P3301 has no shield or drain pin, so the template has no shield links.",
  "source": {
   "title": "GTX 330/330D Transponder Installation Manual",
   "document": "190-00207-02",
   "revision": "K",
-  "ref": "Table 4-1"
+  "ref": "Table 4-1; Tables 4-2 to 4-9"
  },
  "connectors": [
   {
@@ -33,7 +33,7 @@
    "plug": "330-00185-62",
    "crimp": "336-00021-00",
    "backshell": "330-00220-37",
-   "notes": "Connector kit 011-00583-00. 336-00044-00 for 18-20 AWG power, 336-00044-01 for 16 AWG. Nutplate 125-00056-00. Gender derived. GTX 330 IM 190-00207-02 Rev K, Table 3-1, Figure B-2, Figure 4-1."
+   "notes": "Connector kit 011-00583-00. 336-00044-00 for 18-20 AWG power, 336-00044-01 for 16 AWG. Nutplate 125-00056-00. Gender derived. GTX 330 IM 190-00207-02 Rev K, Table 3-1, Figure B-2, Figure 4-1. Shield grounds terminate at the back plate via the card-edge connector (3.2), not on P3301 pins."
   }
  ],
  "groups": [
@@ -44,10 +44,6 @@
   {
    "name": "Lighting",
    "color": "yellow"
-  },
-  {
-   "name": "Annunciators",
-   "color": "orange"
   },
   {
    "name": "Audio",
@@ -99,7 +95,15 @@
   },
   {
    "name": "Discretes",
-   "color": "orange"
+   "color": "orange",
+   "subs": [
+    {
+     "name": "Inputs"
+    },
+    {
+     "name": "Outputs"
+    }
+   ]
   },
   {
    "name": "Unused",
@@ -123,7 +127,7 @@
    "group": "Power",
    "label": "21",
    "func": "AIRCRAFT POWER 1",
-   "dir": "in",
+   "dir": "pwrin",
    "sig": "power"
   },
   {
@@ -132,6 +136,7 @@
    "group": "Power",
    "label": "27",
    "func": "POWER GROUND",
+   "dir": "gnd",
    "sig": "ground"
   },
   {
@@ -140,7 +145,7 @@
    "group": "Power",
    "label": "42",
    "func": "AIRCRAFT POWER 1",
-   "dir": "in",
+   "dir": "pwrin",
    "sig": "power"
   },
   {
@@ -149,6 +154,7 @@
    "group": "Power",
    "label": "43",
    "func": "POWER GROUND",
+   "dir": "gnd",
    "sig": "ground"
   },
   {
@@ -157,7 +163,7 @@
    "group": "Power",
    "label": "56",
    "func": "AIRCRAFT POWER 2",
-   "dir": "in",
+   "dir": "pwrin",
    "sig": "power"
   },
   {
@@ -166,7 +172,7 @@
    "group": "Power",
    "label": "60",
    "func": "AIRCRAFT POWER 2",
-   "dir": "in",
+   "dir": "pwrin",
    "sig": "power"
   },
   {
@@ -175,7 +181,7 @@
    "group": "Power",
    "label": "62",
    "func": "SWITCHED POWER OUT",
-   "dir": "out",
+   "dir": "pwrout",
    "sig": "power"
   },
   {
@@ -195,15 +201,6 @@
    "func": "14 V/5 V LIGHTING BUS HI",
    "dir": "in",
    "sig": "lighting"
-  },
-  {
-   "side": "R",
-   "connector": "P3301",
-   "group": "Annunciators",
-   "label": "19",
-   "func": "ALTITUDE ALERT ANNUNCIATE*",
-   "dir": "out",
-   "sig": "discrete-out"
   },
   {
    "side": "R",
@@ -319,6 +316,7 @@
    "group": "Altitude encoder",
    "label": "50",
    "func": "ALTITUDE COMMON (GROUND)",
+   "dir": "gnd",
    "sig": "ground"
   },
   {
@@ -442,7 +440,7 @@
    "sig": "arinc429-b"
   },
   {
-   "side": "R",
+   "side": "L",
    "connector": "P3301",
    "group": "RS-232",
    "sub": "Port 1",
@@ -462,7 +460,7 @@
    "sig": "rs232"
   },
   {
-   "side": "R",
+   "side": "L",
    "connector": "P3301",
    "group": "RS-232",
    "sub": "Port 2",
@@ -488,7 +486,8 @@
    "label": "44",
    "func": "CURRENT TEMPERATURE PROBE IN",
    "dir": "in",
-   "sig": "analog"
+   "sig": "analog",
+   "notes": "Probe black wire (4.3, Table 4-4)."
   },
   {
    "side": "R",
@@ -497,12 +496,14 @@
    "label": "41",
    "func": "CURRENT TEMPERATURE PROBE OUT",
    "dir": "out",
-   "sig": "analog"
+   "sig": "analog",
+   "notes": "Probe red wire (4.3, Table 4-4)."
   },
   {
    "side": "L",
    "connector": "P3301",
    "group": "Discretes",
+   "sub": "Inputs",
    "label": "12",
    "func": "EXTERNAL IDENT SELECT*",
    "dir": "in",
@@ -512,6 +513,7 @@
    "side": "L",
    "connector": "P3301",
    "group": "Discretes",
+   "sub": "Inputs",
    "label": "13",
    "func": "EXTERNAL STANDBY SELECT*",
    "dir": "in",
@@ -521,6 +523,7 @@
    "side": "L",
    "connector": "P3301",
    "group": "Discretes",
+   "sub": "Inputs",
    "label": "17",
    "func": "SQUAT SWITCH IN",
    "dir": "in",
@@ -530,13 +533,7 @@
    "side": "L",
    "connector": "P3301",
    "group": "Discretes",
-   "label": "31",
-   "func": "EXTERNAL SUPPRESSION I/O"
-  },
-  {
-   "side": "L",
-   "connector": "P3301",
-   "group": "Discretes",
+   "sub": "Inputs",
    "label": "46",
    "func": "TIS CONNECT SELECT*",
    "dir": "in",
@@ -546,8 +543,32 @@
    "side": "L",
    "connector": "P3301",
    "group": "Discretes",
+   "sub": "Inputs",
    "label": "47",
-   "func": "AUDIO MUTE SELECT*"
+   "func": "AUDIO MUTE SELECT*",
+   "dir": "in",
+   "sig": "discrete-in",
+   "notes": "Table 4-1 gives no direction (--); Table 4-7 lists it as an input."
+  },
+  {
+   "side": "R",
+   "connector": "P3301",
+   "group": "Discretes",
+   "sub": "Outputs",
+   "label": "19",
+   "func": "ALTITUDE ALERT ANNUNCIATE*",
+   "dir": "out",
+   "sig": "discrete-out"
+  },
+  {
+   "side": "R",
+   "connector": "P3301",
+   "group": "Discretes",
+   "sub": "Outputs",
+   "label": "31",
+   "func": "EXTERNAL SUPPRESSION I/O",
+   "dir": "bidir",
+   "notes": "Table 4-1: I/O; Table 4-6: In/Out. Leave open with output-only DME suppression ports (KN 62, KN 64, KNS 80), 4.5."
   },
   {
    "side": "L",
@@ -724,6 +745,13 @@
    "pins": [
     ["P3301", "25"],
     ["P3301", "24"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["P3301", "41"],
+    ["P3301", "44"]
    ]
   }
  ]

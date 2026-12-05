@@ -6,7 +6,7 @@
  "maker": "Garmin",
  "model": "GMA 340",
  "partNumber": "",
- "version": "1.1",
+ "version": "1.2",
  "keywords": [
   "audio panel",
   "intercom",
@@ -17,7 +17,7 @@
   "audio"
  ],
  "label": "GMA 340",
- "notes": "Source: Garmin GMA 340 Audio Panel Installation Manual, 190-00149-01 Rev. L (2003), Section 2.5, Table 2-1 J1 and J2 Pin Assignments.\n\nPin names:\n- Names in parentheses are the GMA 340 Dual ADF assignment.\n- '*' = active low.\n\nPins J1-31/32 (ALT WRN) and J1-43/44 (TEL RINGER) are unswitched inputs (ALT WRN also un-muted).\n\nThe manual gives no I/O column, so pin directions are not set.",
+ "notes": "Source: Garmin GMA 340 Audio Panel Installation Manual, 190-00149-01 Rev. L (2003), Section 2.5, Table 2-1 J1 and J2 Pin Assignments.\n\nPin names:\n- Names in parentheses are the GMA 340 Dual ADF assignment.\n- '*' = active low.\n\nPins J1-31/32 (ALT WRN) and J1-43/44 (TEL RINGER) are unswitched inputs (ALT WRN also un-muted).\n\nThe manual gives no I/O column, so pin directions are not set.\n\nJ2-26 is MUSIC 2 L IN on the standard GMA 340; it is no connect only on the Dual ADF unit (pins 26 to 28 carry DME there), so it is a used pin in the Music group.\n\nJ1-36/37/38 (EXT WHITE/BLUE/AMBER LAMP; A/O/M) are the external marker beacon lamp outputs, so they are in the Marker beacon group.\n\nShields: section 2.5.2 and Figure 2-2 terminate the audio shields, daisy-chained, with a lug on a screw between J1 and J2 at the back of the rack. Neither connector has a shield or drain pin, so the template has no shield links.",
  "source": {
   "title": "GMA 340 Audio Panel Installation Manual",
   "document": "190-00149-01",
@@ -33,7 +33,7 @@
    "plug": "330-00185-44",
    "crimp": "336-00021-00",
    "backshell": "330-00220-25",
-   "notes": "Connector/rack kit 011-00403-00 (connector kit 011-00652-00); nutplate 125-00046-00. Gender derived. GMA 340 IM 190-00149-01 Rev L, Figure B2, Figure 2-1."
+   "notes": "Connector/rack kit 011-00403-00 (connector kit 011-00652-00); nutplate 125-00046-00. Gender derived. GMA 340 IM 190-00149-01 Rev L, Figure B2, Figure 2-1. Audio shields terminate at the rack screws between J1 and J2 (2.5.2, Figure 2-2), not on pins."
   },
   {
    "name": "J2",
@@ -43,7 +43,7 @@
    "plug": "330-00185-44",
    "crimp": "336-00021-00",
    "backshell": "330-00220-25",
-   "notes": "As J1. GMA 340 IM 190-00149-01 Rev L, Figure B2, Figure 2-1."
+   "notes": "As J1. GMA 340 IM 190-00149-01 Rev L, Figure B2, Figure 2-1. Audio shields terminate at the rack screws between J1 and J2 (2.5.2, Figure 2-2), not on pins."
   }
  ],
  "groups": [
@@ -427,6 +427,27 @@
    "side": "L",
    "connector": "J1",
    "group": "Marker beacon",
+   "label": "36",
+   "func": "EXT WHITE LAMP; A"
+  },
+  {
+   "side": "L",
+   "connector": "J1",
+   "group": "Marker beacon",
+   "label": "37",
+   "func": "EXT BLUE LAMP; O"
+  },
+  {
+   "side": "L",
+   "connector": "J1",
+   "group": "Marker beacon",
+   "label": "38",
+   "func": "EXT AMBER LAMP; M"
+  },
+  {
+   "side": "L",
+   "connector": "J1",
+   "group": "Marker beacon",
    "label": "39",
    "func": "MIDDLE MKR SENS"
   },
@@ -647,6 +668,14 @@
    "side": "R",
    "connector": "J2",
    "group": "Music",
+   "label": "26",
+   "func": "MUSIC 2 L IN (NC)",
+   "sig": "audio"
+  },
+  {
+   "side": "R",
+   "connector": "J2",
+   "group": "Music",
    "label": "27",
    "func": "MUSIC 2 R IN (DME IN)",
    "sig": "audio"
@@ -681,27 +710,6 @@
    "group": "Control",
    "label": "16",
    "func": "MASQ INH*"
-  },
-  {
-   "side": "L",
-   "connector": "J1",
-   "group": "Control",
-   "label": "36",
-   "func": "EXT WHITE LAMP; A"
-  },
-  {
-   "side": "L",
-   "connector": "J1",
-   "group": "Control",
-   "label": "37",
-   "func": "EXT BLUE LAMP; O"
-  },
-  {
-   "side": "L",
-   "connector": "J1",
-   "group": "Control",
-   "label": "38",
-   "func": "EXT AMBER LAMP; M"
   },
   {
    "side": "R",
@@ -782,14 +790,6 @@
    "label": "22",
    "func": "NC",
    "state": "nc"
-  },
-  {
-   "side": "R",
-   "connector": "J2",
-   "group": "Unused",
-   "label": "26",
-   "func": "MUSIC 2 L IN (NC)",
-   "state": "nc"
   }
  ],
  "links": [
@@ -823,6 +823,14 @@
     ["J2", "23"],
     ["J2", "24"],
     ["J2", "25"]
+   ]
+  },
+  {
+   "kind": "triple",
+   "pins": [
+    ["J2", "26"],
+    ["J2", "27"],
+    ["J2", "28"]
    ]
   },
   {

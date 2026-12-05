@@ -6,7 +6,7 @@
  "maker": "Garmin",
  "model": "GTX 327",
  "partNumber": "",
- "version": "1.1",
+ "version": "1.2",
  "keywords": [
   "transponder",
   "xpdr",
@@ -15,7 +15,7 @@
   "327"
  ],
  "label": "GTX 327",
- "notes": "Source: Garmin GTX 327 Transponder Installation Manual, 190-00187-02 Revision K (January 2005), Section 4, Table 4-1 P3271 Pin Assignments.\n\n'*' = active low.\n\nPin notes:\n- Pin 24: Table 4-1 lists it as 'Out' while Table 4-3 lists it as an input, so its direction is left blank.\n- Pin 25: Table 4-2 calls it SIGNAL GROUND.",
+ "notes": "Source: Garmin GTX 327 Transponder Installation Manual, 190-00187-02 Revision K (January 2005), Section 4, Table 4-1 P3271 Pin Assignments.\n\n'*' = active low.\n\nPin notes:\n- Pin 24: Table 4-1 lists it as 'Out' while Table 4-3 lists it as an input, so its direction is left blank.\n- Pin 25: Table 4-2 calls it SIGNAL GROUND.\n\nTable 4-4 lists RS-232 IN 2 at pin 19, which disagrees with Tables 4-1 and 4-6 (pin 19 = RS-232 IN 1, pin 2 = RS-232 IN 2). The template follows Tables 4-1 and 4-6.\n\nShields: section 3.2 says shield grounds are not made through P3271: the card-edge connector may be used to terminate them to the GTX 327 back plate. P3271 has no shield or drain pin, so the template has no shield links.",
  "source": {
   "title": "GTX 327 Transponder Installation Manual",
   "document": "190-00187-02",
@@ -29,7 +29,7 @@
    "contacts": 25,
    "plug": "330-00184-25",
    "backshell": "330-00220-25",
-   "notes": "Kit 011-00651-01; nutplate 125-00046-00. Figure B-2 lists contacts 336-00022-00 (socket, size 20) and 336-00023-00 (size 20-18, 5 of them). Conflict in the source: Table 3-1 lists high-density pin contacts for P3271, while Figure B-2 and Figure 4-1 show a standard-density socket connector, so the crimp contact and the unit's gender are left out until a later revision settles it. GTX 327 IM 190-00187-02 Rev K."
+   "notes": "Kit 011-00651-01; nutplate 125-00046-00. Figure B-2 lists contacts 336-00022-00 (socket, size 20) and 336-00023-00 (size 20-18, 5 of them). Conflict in the source: Table 3-1 lists high-density pin contacts for P3271, while Figure B-2 and Figure 4-1 show a standard-density socket connector, so the crimp contact and the unit's gender are left out until a later revision settles it. GTX 327 IM 190-00187-02 Rev K. Shield grounds terminate at the back plate via the card-edge connector (3.2), not on P3271 pins."
   }
  ],
  "groups": [
@@ -80,7 +80,9 @@
    "group": "Power",
    "label": "13",
    "func": "POWER GROUND",
-   "sig": "ground"
+   "dir": "gnd",
+   "sig": "ground",
+   "notes": "Altitude common may go to pin 13 or 25 (Table 4-4)."
   },
   {
    "side": "L",
@@ -88,7 +90,7 @@
    "group": "Power",
    "label": "15",
    "func": "POWER INPUT (+11 TO +33 VDC)",
-   "dir": "in",
+   "dir": "pwrin",
    "sig": "power"
   },
   {
@@ -97,7 +99,9 @@
    "group": "Power",
    "label": "25",
    "func": "POWER GROUND",
-   "sig": "ground"
+   "dir": "gnd",
+   "sig": "ground",
+   "notes": "Table 4-2 calls pin 25 SIGNAL GROUND. Altitude common may go to pin 13 or 25 (Table 4-4)."
   },
   {
    "side": "R",
@@ -105,7 +109,7 @@
    "group": "Power",
    "label": "14",
    "func": "SWITCHED POWER OUTPUT",
-   "dir": "out",
+   "dir": "pwrout",
    "sig": "power"
   },
   {
@@ -216,7 +220,7 @@
    "sig": "discrete-in"
   },
   {
-   "side": "R",
+   "side": "L",
    "connector": "P3271",
    "group": "RS-232",
    "sub": "Port 1",
@@ -260,14 +264,17 @@
    "label": "16",
    "func": "EXTERNAL STANDBY*",
    "dir": "in",
-   "sig": "discrete-in"
+   "sig": "discrete-in",
+   "notes": "Table 4-5 names pin 16 XPDR SYSTEM ID PROGRAM*, but its text and Table 4-1 call it EXTERNAL STANDBY SELECT* (remote STBY)."
   },
   {
    "side": "L",
    "connector": "P3271",
    "group": "Discretes",
    "label": "17",
-   "func": "EXTERNAL SUPPRESSION I/O"
+   "func": "EXTERNAL SUPPRESSION I/O",
+   "dir": "bidir",
+   "notes": "Table 4-1: I/O; Table 4-5: EXTERNAL SUPPRESSION (TXP/DME), In/Out. Leave open with output-only DME suppression ports (KN 62, KN 64, KNS 80), 4.3."
   },
   {
    "side": "L",

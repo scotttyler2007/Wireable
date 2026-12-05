@@ -6,7 +6,7 @@
  "maker": "Garmin",
  "model": "GNS 530W",
  "partNumber": "",
- "version": "1.1",
+ "version": "1.2",
  "keywords": [
   "gps",
   "nav",
@@ -21,12 +21,13 @@
   "glideslope"
  ],
  "label": "GNS 530W",
- "notes": "Source: Garmin 500W Series Installation Manual, 190-00357-02 Rev. E (March 2008), Section 4.1.1 (P5001 Main), 4.1.4 (P5002 COM) and 4.1.5 (P5006 NAV).\n\nI/O as in the manual.\n\nNot included: connector P5050/P4050 (I/O, TAWS) and the RF connectors.\n\nGarmin has since revised this manual. Check the current revision before use.",
+ "notes": "Source: Garmin 500W Series Installation Manual, 190-00357-02 Rev. E (March 2008), Section 4.1.1 (P5001 Main), 4.1.4 (P5002 COM) and 4.1.5 (P5006 NAV).\n\nI/O as in the manual.\n\nNot included: connector P5050/P4050 (I/O, TAWS) and the RF connectors.\n\nGarmin has since revised this manual. Check the current revision before use.\n\nGroups follow the manual's sections 4.2 to 4.10 (Power, Lighting, and Antennas; Altitude Gray Code; Main Indicator; Annunciators/Switches; Serial Data; COM/VOR/ILS Audio; VOR/ILS Indicator; RMI/OBI; DME Tuning). The indicator sub-groups follow their electrical-characteristics subsections (deviation, TO/FROM, flags, superflags, OBS). P5006-28 VLOC REMOTE TRANSFER is listed under COM/VOR/ILS Audio discrete inputs in the manual but kept with the VOR/LOC indicator pins here.\n\nShields: section 3 says the card-edge connector may be used to terminate shield grounds to the 500W Series back plate; shielded wiring per Appendix H. The D-sub connectors have no shield or drain pins, so the template has no shield links.",
  "source": {
   "title": "500W Series Installation Manual",
   "document": "190-00357-02",
   "revision": "E",
-  "ref": "Sections 4.1.1, 4.1.4 and 4.1.5"
+  "ref": "Sections 4.1.1, 4.1.4 and 4.1.5",
+  "url": "https://static.garmin.com/pumac/GNS530W_InstallationManual_190-00357-02_.pdf"
  },
  "connectors": [
   {
@@ -38,7 +39,7 @@
    "plug": "330-00185-78",
    "crimp": "336-00021-00",
    "backshell": "330-00220-50",
-   "notes": "Connector kit 011-00351-00; nutplate 125-00045-00. Garmin draws this face with its wide side down (mounted 180°). Backshell read from the drawing. Gender derived. 500W IM 190-00357-02 Rev E, Table 3-4, Figure F-2, 4.1.1."
+   "notes": "Connector kit 011-00351-00; nutplate 125-00045-00. Garmin draws this face with its wide side down (mounted 180°). Backshell read from the drawing. Gender derived. 500W IM 190-00357-02 Rev E, Table 3-4, Figure F-2, 4.1.1. Shield grounds terminate at the back plate via the card-edge connector, not on pins."
   },
   {
    "name": "P5002",
@@ -48,7 +49,7 @@
    "plug": "330-00184-25",
    "crimp": "336-00022-00",
    "backshell": "330-00220-25",
-   "notes": "336-00023-00 for the power and ground pins 11, 12, 21, 22. Nutplate 125-00046-00. Gender derived. 500W IM Rev E, 4.1.4."
+   "notes": "336-00023-00 for the power and ground pins 11, 12, 21, 22. Nutplate 125-00046-00. Gender derived. 500W IM Rev E, 4.1.4. Shield grounds terminate at the back plate via the card-edge connector, not on pins."
   },
   {
    "name": "P5006",
@@ -58,7 +59,7 @@
    "plug": "330-00185-44",
    "crimp": "336-00021-00",
    "backshell": "330-00220-25",
-   "notes": "Nutplate 125-00046-00. Gender derived. 500W IM Rev E, 4.1.5."
+   "notes": "Nutplate 125-00046-00. Gender derived. 500W IM Rev E, 4.1.5. Shield grounds terminate at the back plate via the card-edge connector, not on pins."
   }
  ],
  "groups": [
@@ -76,11 +77,42 @@
   },
   {
    "name": "Main indicator",
-   "color": "pink"
+   "color": "pink",
+   "subs": [
+    {
+     "name": "Deviation"
+    },
+    {
+     "name": "TO/FROM"
+    },
+    {
+     "name": "Flags"
+    },
+    {
+     "name": "Superflags"
+    },
+    {
+     "name": "OBS"
+    }
+   ]
   },
   {
    "name": "VOR/LOC indicator",
-   "color": "pink"
+   "color": "pink",
+   "subs": [
+    {
+     "name": "Deviation"
+    },
+    {
+     "name": "TO/FROM"
+    },
+    {
+     "name": "Flags"
+    },
+    {
+     "name": "OBS"
+    }
+   ]
   },
   {
    "name": "Glideslope indicator",
@@ -93,6 +125,18 @@
   {
    "name": "Audio",
    "color": "green"
+  },
+  {
+   "name": "OBI",
+   "color": "teal",
+   "subs": [
+    {
+     "name": "Main"
+    },
+    {
+     "name": "VOR"
+    }
+   ]
   },
   {
    "name": "DME",
@@ -162,7 +206,7 @@
    "group": "Power",
    "label": "15",
    "func": "AIRCRAFT POWER 2",
-   "dir": "in",
+   "dir": "pwrin",
    "sig": "power"
   },
   {
@@ -171,7 +215,7 @@
    "group": "Power",
    "label": "19",
    "func": "AIRCRAFT POWER 1",
-   "dir": "in",
+   "dir": "pwrin",
    "sig": "power"
   },
   {
@@ -180,7 +224,7 @@
    "group": "Power",
    "label": "20",
    "func": "AIRCRAFT POWER 1",
-   "dir": "in",
+   "dir": "pwrin",
    "sig": "power"
   },
   {
@@ -189,7 +233,7 @@
    "group": "Power",
    "label": "72",
    "func": "AIRCRAFT POWER 2",
-   "dir": "in",
+   "dir": "pwrin",
    "sig": "power"
   },
   {
@@ -198,6 +242,7 @@
    "group": "Power",
    "label": "77",
    "func": "AIRCRAFT GROUND",
+   "dir": "gnd",
    "sig": "ground"
   },
   {
@@ -206,6 +251,7 @@
    "group": "Power",
    "label": "78",
    "func": "AIRCRAFT GROUND",
+   "dir": "gnd",
    "sig": "ground"
   },
   {
@@ -214,7 +260,7 @@
    "group": "Power",
    "label": "11",
    "func": "AIRCRAFT POWER",
-   "dir": "in",
+   "dir": "pwrin",
    "sig": "power"
   },
   {
@@ -223,7 +269,7 @@
    "group": "Power",
    "label": "12",
    "func": "AIRCRAFT POWER",
-   "dir": "in",
+   "dir": "pwrin",
    "sig": "power"
   },
   {
@@ -232,6 +278,7 @@
    "group": "Power",
    "label": "21",
    "func": "AIRCRAFT GROUND",
+   "dir": "gnd",
    "sig": "ground"
   },
   {
@@ -240,6 +287,7 @@
    "group": "Power",
    "label": "22",
    "func": "AIRCRAFT GROUND",
+   "dir": "gnd",
    "sig": "ground"
   },
   {
@@ -248,6 +296,7 @@
    "group": "Power",
    "label": "41",
    "func": "AIRCRAFT GROUND",
+   "dir": "gnd",
    "sig": "ground"
   },
   {
@@ -256,7 +305,7 @@
    "group": "Power",
    "label": "44",
    "func": "AIRCRAFT POWER",
-   "dir": "in",
+   "dir": "pwrin",
    "sig": "power"
   },
   {
@@ -379,25 +428,26 @@
   {
    "side": "L",
    "connector": "P5001",
-   "group": "Main indicator",
-   "label": "17",
-   "func": "MAIN LATERAL SUPERFLAG",
+   "group": "Annunciators",
+   "label": "13",
+   "func": "GPS SELECT",
    "dir": "out",
-   "sig": "analog"
+   "sig": "discrete-out"
+  },
+  {
+   "side": "L",
+   "connector": "P5001",
+   "group": "Annunciators",
+   "label": "14",
+   "func": "ILS/GPS APPROACH",
+   "dir": "out",
+   "sig": "discrete-out"
   },
   {
    "side": "L",
    "connector": "P5001",
    "group": "Main indicator",
-   "label": "18",
-   "func": "MAIN VERTICAL SUPERFLAG",
-   "dir": "out",
-   "sig": "analog"
-  },
-  {
-   "side": "L",
-   "connector": "P5001",
-   "group": "Main indicator",
+   "sub": "Deviation",
    "label": "21",
    "func": "MAIN +LEFT",
    "dir": "out",
@@ -407,6 +457,7 @@
    "side": "L",
    "connector": "P5001",
    "group": "Main indicator",
+   "sub": "Deviation",
    "label": "22",
    "func": "MAIN +RIGHT",
    "dir": "out",
@@ -416,41 +467,7 @@
    "side": "L",
    "connector": "P5001",
    "group": "Main indicator",
-   "label": "23",
-   "func": "MAIN LATERAL +FLAG",
-   "dir": "out",
-   "sig": "analog"
-  },
-  {
-   "side": "L",
-   "connector": "P5001",
-   "group": "Main indicator",
-   "label": "24",
-   "func": "MAIN LATERAL -FLAG (GROUND)",
-   "sig": "analog"
-  },
-  {
-   "side": "L",
-   "connector": "P5001",
-   "group": "Main indicator",
-   "label": "25",
-   "func": "MAIN +TO",
-   "dir": "out",
-   "sig": "analog"
-  },
-  {
-   "side": "L",
-   "connector": "P5001",
-   "group": "Main indicator",
-   "label": "26",
-   "func": "MAIN +FROM",
-   "dir": "out",
-   "sig": "analog"
-  },
-  {
-   "side": "L",
-   "connector": "P5001",
-   "group": "Main indicator",
+   "sub": "Deviation",
    "label": "27",
    "func": "MAIN +UP",
    "dir": "out",
@@ -460,6 +477,7 @@
    "side": "L",
    "connector": "P5001",
    "group": "Main indicator",
+   "sub": "Deviation",
    "label": "28",
    "func": "MAIN +DOWN",
    "dir": "out",
@@ -469,6 +487,47 @@
    "side": "L",
    "connector": "P5001",
    "group": "Main indicator",
+   "sub": "TO/FROM",
+   "label": "25",
+   "func": "MAIN +TO",
+   "dir": "out",
+   "sig": "analog"
+  },
+  {
+   "side": "L",
+   "connector": "P5001",
+   "group": "Main indicator",
+   "sub": "TO/FROM",
+   "label": "26",
+   "func": "MAIN +FROM",
+   "dir": "out",
+   "sig": "analog"
+  },
+  {
+   "side": "L",
+   "connector": "P5001",
+   "group": "Main indicator",
+   "sub": "Flags",
+   "label": "23",
+   "func": "MAIN LATERAL +FLAG",
+   "dir": "out",
+   "sig": "analog"
+  },
+  {
+   "side": "L",
+   "connector": "P5001",
+   "group": "Main indicator",
+   "sub": "Flags",
+   "label": "24",
+   "func": "MAIN LATERAL -FLAG (GROUND)",
+   "dir": "out",
+   "sig": "analog"
+  },
+  {
+   "side": "L",
+   "connector": "P5001",
+   "group": "Main indicator",
+   "sub": "Flags",
    "label": "29",
    "func": "MAIN VERTICAL +FLAG",
    "dir": "out",
@@ -478,14 +537,37 @@
    "side": "L",
    "connector": "P5001",
    "group": "Main indicator",
+   "sub": "Flags",
    "label": "30",
    "func": "MAIN VERTICAL -FLAG (GROUND)",
+   "dir": "out",
    "sig": "analog"
   },
   {
    "side": "L",
    "connector": "P5001",
    "group": "Main indicator",
+   "sub": "Superflags",
+   "label": "17",
+   "func": "MAIN LATERAL SUPERFLAG",
+   "dir": "out",
+   "sig": "analog"
+  },
+  {
+   "side": "L",
+   "connector": "P5001",
+   "group": "Main indicator",
+   "sub": "Superflags",
+   "label": "18",
+   "func": "MAIN VERTICAL SUPERFLAG",
+   "dir": "out",
+   "sig": "analog"
+  },
+  {
+   "side": "L",
+   "connector": "P5001",
+   "group": "Main indicator",
+   "sub": "OBS",
    "label": "31",
    "func": "MAIN OBS ROTOR C",
    "dir": "out",
@@ -495,14 +577,17 @@
    "side": "L",
    "connector": "P5001",
    "group": "Main indicator",
+   "sub": "OBS",
    "label": "32",
    "func": "MAIN OBS ROTOR H (GROUND)",
+   "dir": "out",
    "sig": "synchro"
   },
   {
    "side": "L",
    "connector": "P5001",
    "group": "Main indicator",
+   "sub": "OBS",
    "label": "33",
    "func": "MAIN OBS STATOR D",
    "dir": "in",
@@ -512,6 +597,7 @@
    "side": "L",
    "connector": "P5001",
    "group": "Main indicator",
+   "sub": "OBS",
    "label": "34",
    "func": "MAIN OBS STATOR E (2.5V COMMON OBS)",
    "dir": "out",
@@ -521,6 +607,7 @@
    "side": "L",
    "connector": "P5001",
    "group": "Main indicator",
+   "sub": "OBS",
    "label": "35",
    "func": "MAIN OBS STATOR F",
    "dir": "in",
@@ -530,74 +617,17 @@
    "side": "L",
    "connector": "P5001",
    "group": "Main indicator",
+   "sub": "OBS",
    "label": "36",
    "func": "MAIN OBS STATOR G (2.5V COMMON OBS)",
    "dir": "out",
    "sig": "synchro"
   },
   {
-   "side": "L",
-   "connector": "P5001",
-   "group": "Main indicator",
-   "label": "43",
-   "func": "MAIN OBI CLOCK",
-   "dir": "out"
-  },
-  {
-   "side": "L",
-   "connector": "P5001",
-   "group": "Main indicator",
-   "label": "44",
-   "func": "MAIN OBI DATA",
-   "dir": "out"
-  },
-  {
-   "side": "L",
-   "connector": "P5001",
-   "group": "Main indicator",
-   "label": "45",
-   "func": "MAIN OBI SYNC"
-  },
-  {
    "side": "R",
    "connector": "P5006",
    "group": "VOR/LOC indicator",
-   "label": "1",
-   "func": "VOR/LOC +TO",
-   "dir": "out",
-   "sig": "analog"
-  },
-  {
-   "side": "R",
-   "connector": "P5006",
-   "group": "VOR/LOC indicator",
-   "label": "2",
-   "func": "VOR/LOC +FROM (VOR/LOC COMMON)",
-   "dir": "out",
-   "sig": "analog"
-  },
-  {
-   "side": "R",
-   "connector": "P5006",
-   "group": "VOR/LOC indicator",
-   "label": "3",
-   "func": "VOR/LOC +FLAG",
-   "dir": "out",
-   "sig": "analog"
-  },
-  {
-   "side": "R",
-   "connector": "P5006",
-   "group": "VOR/LOC indicator",
-   "label": "4",
-   "func": "VOR/LOC -FLAG (VOR/LOC COMMON)",
-   "dir": "out",
-   "sig": "analog"
-  },
-  {
-   "side": "R",
-   "connector": "P5006",
-   "group": "VOR/LOC indicator",
+   "sub": "Deviation",
    "label": "5",
    "func": "VOR/LOC +LEFT",
    "dir": "out",
@@ -607,10 +637,101 @@
    "side": "R",
    "connector": "P5006",
    "group": "VOR/LOC indicator",
+   "sub": "Deviation",
    "label": "6",
    "func": "VOR/LOC +RIGHT (VOR/LOC COMMON)",
    "dir": "out",
    "sig": "analog"
+  },
+  {
+   "side": "R",
+   "connector": "P5006",
+   "group": "VOR/LOC indicator",
+   "sub": "TO/FROM",
+   "label": "1",
+   "func": "VOR/LOC +TO",
+   "dir": "out",
+   "sig": "analog"
+  },
+  {
+   "side": "R",
+   "connector": "P5006",
+   "group": "VOR/LOC indicator",
+   "sub": "TO/FROM",
+   "label": "2",
+   "func": "VOR/LOC +FROM (VOR/LOC COMMON)",
+   "dir": "out",
+   "sig": "analog"
+  },
+  {
+   "side": "R",
+   "connector": "P5006",
+   "group": "VOR/LOC indicator",
+   "sub": "Flags",
+   "label": "3",
+   "func": "VOR/LOC +FLAG",
+   "dir": "out",
+   "sig": "analog"
+  },
+  {
+   "side": "R",
+   "connector": "P5006",
+   "group": "VOR/LOC indicator",
+   "sub": "Flags",
+   "label": "4",
+   "func": "VOR/LOC -FLAG (VOR/LOC COMMON)",
+   "dir": "out",
+   "sig": "analog"
+  },
+  {
+   "side": "R",
+   "connector": "P5006",
+   "group": "VOR/LOC indicator",
+   "sub": "OBS",
+   "label": "9",
+   "func": "VOR OBS ROTOR C",
+   "dir": "out",
+   "sig": "synchro"
+  },
+  {
+   "side": "R",
+   "connector": "P5006",
+   "group": "VOR/LOC indicator",
+   "sub": "OBS",
+   "label": "10",
+   "func": "VOR OBS ROTOR H (GROUND)",
+   "dir": "out",
+   "sig": "synchro"
+  },
+  {
+   "side": "R",
+   "connector": "P5006",
+   "group": "VOR/LOC indicator",
+   "sub": "OBS",
+   "label": "13",
+   "func": "VOR OBS STATOR D",
+   "dir": "in",
+   "sig": "synchro"
+  },
+  {
+   "side": "R",
+   "connector": "P5006",
+   "group": "VOR/LOC indicator",
+   "sub": "OBS",
+   "label": "12",
+   "func": "VOR OBS STATOR F",
+   "dir": "in",
+   "sig": "synchro"
+  },
+  {
+   "side": "R",
+   "connector": "P5006",
+   "group": "VOR/LOC indicator",
+   "sub": "OBS",
+   "label": "11",
+   "func": "VOR OBS STATOR E/G (VOR/LOC COMMON)",
+   "dir": "in",
+   "sig": "synchro"
   },
   {
    "side": "R",
@@ -625,77 +746,10 @@
    "side": "R",
    "connector": "P5006",
    "group": "VOR/LOC indicator",
-   "label": "9",
-   "func": "VOR OBS ROTOR C",
-   "dir": "out",
-   "sig": "synchro"
-  },
-  {
-   "side": "R",
-   "connector": "P5006",
-   "group": "VOR/LOC indicator",
-   "label": "10",
-   "func": "VOR OBS ROTOR H (GROUND)",
-   "sig": "synchro"
-  },
-  {
-   "side": "R",
-   "connector": "P5006",
-   "group": "VOR/LOC indicator",
-   "label": "11",
-   "func": "VOR OBS STATOR E/G (VOR/LOC COMMON)",
-   "dir": "in",
-   "sig": "synchro"
-  },
-  {
-   "side": "R",
-   "connector": "P5006",
-   "group": "VOR/LOC indicator",
-   "label": "12",
-   "func": "VOR OBS STATOR F",
-   "dir": "in",
-   "sig": "synchro"
-  },
-  {
-   "side": "R",
-   "connector": "P5006",
-   "group": "VOR/LOC indicator",
-   "label": "13",
-   "func": "VOR OBS STATOR D",
-   "dir": "in",
-   "sig": "synchro"
-  },
-  {
-   "side": "R",
-   "connector": "P5006",
-   "group": "VOR/LOC indicator",
    "label": "15",
    "func": "VOR/LOC SUPERFLAG",
    "dir": "out",
    "sig": "analog"
-  },
-  {
-   "side": "R",
-   "connector": "P5006",
-   "group": "VOR/LOC indicator",
-   "label": "25",
-   "func": "VOR OBI CLOCK",
-   "dir": "out"
-  },
-  {
-   "side": "R",
-   "connector": "P5006",
-   "group": "VOR/LOC indicator",
-   "label": "26",
-   "func": "VOR OBI SYNC"
-  },
-  {
-   "side": "R",
-   "connector": "P5006",
-   "group": "VOR/LOC indicator",
-   "label": "27",
-   "func": "VOR OBI DATA",
-   "dir": "out"
   },
   {
    "side": "R",
@@ -751,15 +805,6 @@
    "sig": "analog"
   },
   {
-   "side": "L",
-   "connector": "P5001",
-   "group": "COM",
-   "label": "74",
-   "func": "COM REMOTE RECALL [1]",
-   "dir": "in",
-   "sig": "discrete-in"
-  },
-  {
    "side": "R",
    "connector": "P5002",
    "group": "COM",
@@ -791,7 +836,7 @@
    "connector": "P5002",
    "group": "COM",
    "label": "7",
-   "func": "500 COM AUDIO HI",
+   "func": "500Ω COM AUDIO HI",
    "dir": "out",
    "sig": "audio"
   },
@@ -836,7 +881,7 @@
    "connector": "P5002",
    "group": "COM",
    "label": "19",
-   "func": "500 COM AUDIO LO",
+   "func": "500Ω COM AUDIO LO",
    "dir": "out",
    "sig": "audio"
   },
@@ -855,6 +900,7 @@
    "group": "Audio",
    "label": "38",
    "func": "AUDIO 1 LO (GROUND)",
+   "dir": "out",
    "sig": "audio"
   },
   {
@@ -879,7 +925,7 @@
    "connector": "P5006",
    "group": "Audio",
    "label": "16",
-   "func": "500 VOR/ILS AUDIO HI",
+   "func": "500Ω VOR/ILS AUDIO HI",
    "dir": "out",
    "sig": "audio"
   },
@@ -888,9 +934,63 @@
    "connector": "P5006",
    "group": "Audio",
    "label": "17",
-   "func": "500 VOR/ILS AUDIO LO",
+   "func": "500Ω VOR/ILS AUDIO LO",
    "dir": "out",
    "sig": "audio"
+  },
+  {
+   "side": "L",
+   "connector": "P5001",
+   "group": "OBI",
+   "sub": "Main",
+   "label": "43",
+   "func": "MAIN OBI CLOCK",
+   "dir": "out"
+  },
+  {
+   "side": "L",
+   "connector": "P5001",
+   "group": "OBI",
+   "sub": "Main",
+   "label": "44",
+   "func": "MAIN OBI DATA",
+   "dir": "out"
+  },
+  {
+   "side": "L",
+   "connector": "P5001",
+   "group": "OBI",
+   "sub": "Main",
+   "label": "45",
+   "func": "MAIN OBI SYNC",
+   "dir": "out"
+  },
+  {
+   "side": "R",
+   "connector": "P5006",
+   "group": "OBI",
+   "sub": "VOR",
+   "label": "25",
+   "func": "VOR OBI CLOCK",
+   "dir": "out"
+  },
+  {
+   "side": "R",
+   "connector": "P5006",
+   "group": "OBI",
+   "sub": "VOR",
+   "label": "27",
+   "func": "VOR OBI DATA",
+   "dir": "out"
+  },
+  {
+   "side": "R",
+   "connector": "P5006",
+   "group": "OBI",
+   "sub": "VOR",
+   "label": "26",
+   "func": "VOR OBI SYNC",
+   "dir": "out"
   },
   {
    "side": "R",
@@ -921,14 +1021,18 @@
    "connector": "P5006",
    "group": "DME",
    "label": "20",
-   "func": "SER DME - CHAN REQ/PAR DME - 4MHZ"
+   "func": "SER DME - CHAN REQ/PAR DME - 4MHZ",
+   "dir": "bidir",
+   "notes": "Pin Function List: I/O. DME Tuning: an output for parallel DME tuning, an input for King serial DME tuning."
   },
   {
    "side": "R",
    "connector": "P5006",
    "group": "DME",
    "label": "21",
-   "func": "SER DME - RNAV MODE/PAR DME - 2MHZ"
+   "func": "SER DME - RNAV MODE/PAR DME - 2MHZ",
+   "dir": "bidir",
+   "notes": "Pin Function List: I/O. DME Tuning: an output for parallel DME tuning, an input for King serial DME tuning."
   },
   {
    "side": "R",
@@ -1082,6 +1186,7 @@
    "group": "Altitude encoder",
    "label": "60",
    "func": "ALTITUDE COMMON (GROUND)",
+   "dir": "out",
    "sig": "ground"
   },
   {
@@ -1276,19 +1381,10 @@
    "side": "L",
    "connector": "P5001",
    "group": "Discretes",
-   "label": "13",
-   "func": "GPS SELECT",
-   "dir": "out",
-   "sig": "discrete-out"
-  },
-  {
-   "side": "L",
-   "connector": "P5001",
-   "group": "Discretes",
-   "label": "14",
-   "func": "ILS/GPS APPROACH",
-   "dir": "out",
-   "sig": "discrete-out"
+   "label": "74",
+   "func": "COM REMOTE RECALL [1]",
+   "dir": "in",
+   "sig": "discrete-in"
   },
   {
    "side": "L",
@@ -1323,6 +1419,7 @@
    "group": "Unused",
    "label": "8",
    "func": "SPARE ANNUNCIATE",
+   "dir": "out",
    "state": "unused"
   },
   {

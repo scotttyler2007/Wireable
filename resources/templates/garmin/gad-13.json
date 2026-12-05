@@ -6,7 +6,7 @@
  "maker": "Garmin",
  "model": "GAD 13",
  "partNumber": "",
- "version": "1.1",
+ "version": "1.2",
  "keywords": [
   "oat",
   "temperature",
@@ -15,12 +15,13 @@
   "gad"
  ],
  "label": "GAD 13",
- "notes": "Source: Garmin G5 Electronic Flight Instrument Part 23 AML STC Installation Manual, 190-01112-10 Rev. 29 (December 2021), Appendix A Connector Information, A.4.1 J131.",
+ "notes": "Source: Garmin G5 Electronic Flight Instrument Part 23 AML STC Installation Manual, 190-01112-10 Rev. 29 (December 2021), Appendix A Connector Information, A.4.1 J131.\n\nShields: the manual terminates the CAN bus and temperature probe cable shields at the connector backshell (3.4.5.2.2, 3.4.8, Figures 4-49 to 4-51; \"terminate shield grounds to connector backshell\" on the interconnect drawings). The connector has no shield or drain pin, so the template has no shield links.\n\nProbe wiring (Figures 5-2 and 5-25): GTP 59 white = TEMP PROBE POWER OUT (8), blue = TEMP PROBE IN HI (3), orange = TEMP PROBE IN LO (6), in a shielded twisted 3-conductor cable whose shield goes to the GAD 13 backshell with a 16 AWG wire (Figure 5-2 note 6). An active probe (e.g. Davtron C307PS) uses 5 (power) and 4 (signal) as a shielded pair.",
  "source": {
   "title": "G5 Electronic Flight Instrument Part 23 AML STC Installation Manual",
   "document": "190-01112-10",
   "revision": "29",
-  "ref": "Appendix A, A.4.1 (J131)"
+  "ref": "Appendix A, A.4.1 (J131)",
+  "url": "https://static.garmin.com/pumac/190-01112-10_29.pdf"
  },
  "connectors": [
   {
@@ -31,7 +32,7 @@
    "plug": "330-00625-09",
    "crimp": "336-00022-02",
    "backshell": "011-01855-00",
-   "notes": "Connector kit 011-03002-10 (ordered separately). Contact also M39029/63-368. Gender derived. G5 IM 190-01112-10 Rev 29, Tables 3-3, 4-4."
+   "notes": "Connector kit 011-03002-10 (ordered separately). Contact also M39029/63-368. Gender derived. G5 IM 190-01112-10 Rev 29, Tables 3-3, 4-4. Shields terminate at the backshell (no shield pin)."
   }
  ],
  "groups": [
@@ -45,7 +46,15 @@
   },
   {
    "name": "Temperature probe",
-   "color": "pink"
+   "color": "pink",
+   "subs": [
+    {
+     "name": "Passive probe (GTP 59)"
+    },
+    {
+     "name": "Active probe"
+    }
+   ]
   }
  ],
  "pins": [
@@ -55,7 +64,7 @@
    "group": "Power",
    "label": "7",
    "func": "AIRCRAFT POWER",
-   "dir": "in",
+   "dir": "pwrin",
    "sig": "power"
   },
   {
@@ -64,6 +73,7 @@
    "group": "Power",
    "label": "9",
    "func": "GROUND",
+   "dir": "gnd",
    "sig": "ground"
   },
   {
@@ -72,6 +82,7 @@
    "group": "CAN bus",
    "label": "1",
    "func": "CAN-H",
+   "dir": "bidir",
    "sig": "can"
   },
   {
@@ -80,30 +91,34 @@
    "group": "CAN bus",
    "label": "2",
    "func": "CAN-L",
+   "dir": "bidir",
    "sig": "can"
   },
   {
-   "side": "L",
+   "side": "R",
    "connector": "J131",
    "group": "Temperature probe",
+   "sub": "Passive probe (GTP 59)",
+   "label": "8",
+   "func": "TEMP PROBE POWER OUT",
+   "dir": "out",
+   "sig": "analog"
+  },
+  {
+   "side": "R",
+   "connector": "J131",
+   "group": "Temperature probe",
+   "sub": "Passive probe (GTP 59)",
    "label": "3",
    "func": "TEMP PROBE IN HI",
    "dir": "in",
    "sig": "analog"
   },
   {
-   "side": "L",
+   "side": "R",
    "connector": "J131",
    "group": "Temperature probe",
-   "label": "4",
-   "func": "ACTIVE TEMP PROBE IN",
-   "dir": "in",
-   "sig": "analog"
-  },
-  {
-   "side": "L",
-   "connector": "J131",
-   "group": "Temperature probe",
+   "sub": "Passive probe (GTP 59)",
    "label": "6",
    "func": "TEMP PROBE IN LO",
    "dir": "in",
@@ -113,25 +128,35 @@
    "side": "R",
    "connector": "J131",
    "group": "Temperature probe",
+   "sub": "Active probe",
    "label": "5",
    "func": "ACTIVE TEMP PROBE POWER OUT",
    "dir": "out",
-   "sig": "power"
+   "sig": "analog"
   },
   {
    "side": "R",
    "connector": "J131",
    "group": "Temperature probe",
-   "label": "8",
-   "func": "TEMP PROBE POWER OUT",
-   "dir": "out",
-   "sig": "power"
+   "sub": "Active probe",
+   "label": "4",
+   "func": "ACTIVE TEMP PROBE IN",
+   "dir": "in",
+   "sig": "analog"
   }
  ],
  "links": [
   {
    "kind": "pair",
    "pins": [
+    ["J131", "1"],
+    ["J131", "2"]
+   ]
+  },
+  {
+   "kind": "triple",
+   "pins": [
+    ["J131", "8"],
     ["J131", "3"],
     ["J131", "6"]
    ]
@@ -139,8 +164,8 @@
   {
    "kind": "pair",
    "pins": [
-    ["J131", "1"],
-    ["J131", "2"]
+    ["J131", "5"],
+    ["J131", "4"]
    ]
   }
  ]
