@@ -6,7 +6,7 @@
  "maker": "Garmin",
  "model": "GAD 29 / GAD 29B / GAD 29D",
  "partNumber": "",
- "version": "1.1",
+ "version": "1.2",
  "keywords": [
   "adapter",
   "arinc 429",
@@ -17,12 +17,13 @@
   "course"
  ],
  "label": "GAD 29/29B/29D",
- "notes": "Source: Garmin G5 Electronic Flight Instrument Part 23 AML STC Installation Manual, 190-01112-10 Rev. 29 (December 2021), Appendix A Connector Information, A.3.1 J291 and A.3.2 J292.\n\nPin names and I/O as printed (e.g. HEADING/COURSE ERROR LO are listed as In).\n\nAIRCRAFT POWER 2 is not used under the STC.",
+ "notes": "Source: Garmin G5 Electronic Flight Instrument Part 23 AML STC Installation Manual, 190-01112-10 Rev. 29 (December 2021), Appendix A Connector Information, A.3.1 J291 and A.3.2 J292.\n\nPin names and I/O as printed (e.g. HEADING/COURSE ERROR LO are listed as In).\n\nAIRCRAFT POWER 2 is not used under the STC.\n\nShields: the manual terminates the CAN bus and ARINC 429 cable shields at the connector backshell (3.4.5.2.2, 3.4.8, Figures 4-49 to 4-51; \"terminate shield grounds to connector backshell\" on the interconnect drawings). The connector has no shield or drain pin, so the template has no shield links.",
  "source": {
   "title": "G5 Electronic Flight Instrument Part 23 AML STC Installation Manual",
   "document": "190-01112-10",
   "revision": "29",
-  "ref": "Appendix A, A.3.1 (J291) and A.3.2 (J292)"
+  "ref": "Appendix A, A.3.1 (J291) and A.3.2 (J292)",
+  "url": "https://static.garmin.com/pumac/190-01112-10_29.pdf"
  },
  "connectors": [
   {
@@ -33,7 +34,7 @@
    "plug": "330-00625-09",
    "crimp": "336-00022-02",
    "backshell": "011-01855-00",
-   "notes": "Connector kit 011-03271-00. Contact also M39029/63-368. Gender derived. G5 IM 190-01112-10 Rev 29, Tables 3-5, 4-5."
+   "notes": "Connector kit 011-03271-00. Contact also M39029/63-368. Gender derived. G5 IM 190-01112-10 Rev 29, Tables 3-5, 4-5. Shields terminate at the backshell (no shield pin)."
   },
   {
    "name": "J292",
@@ -43,7 +44,7 @@
    "plug": "330-00624-25",
    "crimp": "336-00024-00",
    "backshell": "011-01855-02",
-   "notes": "Contact also M39029/64-369. Backshell 011-01855-02 (125-00173-00, clamp 115-01078-02, cover 115-01079-02). Table 4-6 calls the plug \"MIL Crimp Socket\", which looks like a copy error. Gender derived. G5 IM 190-01112-10 Rev 29, Tables 3-5, 4-6."
+   "notes": "Contact also M39029/64-369. Backshell 011-01855-02 (125-00173-00, clamp 115-01078-02, cover 115-01079-02). Table 4-6 calls the plug \"MIL Crimp Socket\", which looks like a copy error. Gender derived. G5 IM 190-01112-10 Rev 29, Tables 3-5, 4-6. Shields terminate at the backshell (no shield pin)."
   }
  ],
  "groups": [
@@ -81,7 +82,18 @@
   },
   {
    "name": "Heading / course (29B, 29D)",
-   "color": "pink"
+   "color": "pink",
+   "subs": [
+    {
+     "name": "AC reference"
+    },
+    {
+     "name": "Heading error"
+    },
+    {
+     "name": "Course error"
+    }
+   ]
   },
   {
    "name": "Unused",
@@ -96,6 +108,7 @@
    "group": "Power",
    "label": "6",
    "func": "GROUND",
+   "dir": "gnd",
    "sig": "ground"
   },
   {
@@ -104,7 +117,7 @@
    "group": "Power",
    "label": "7",
    "func": "AIRCRAFT POWER 1",
-   "dir": "in",
+   "dir": "pwrin",
    "sig": "power"
   },
   {
@@ -113,7 +126,7 @@
    "group": "Power",
    "label": "8",
    "func": "AIRCRAFT POWER 2",
-   "dir": "in",
+   "dir": "pwrin",
    "sig": "power"
   },
   {
@@ -122,6 +135,7 @@
    "group": "Power",
    "label": "9",
    "func": "GROUND",
+   "dir": "gnd",
    "sig": "ground"
   },
   {
@@ -290,6 +304,7 @@
    "group": "CAN bus",
    "label": "1",
    "func": "CAN-H",
+   "dir": "bidir",
    "sig": "can"
   },
   {
@@ -298,6 +313,7 @@
    "group": "CAN bus",
    "label": "2",
    "func": "CAN-L",
+   "dir": "bidir",
    "sig": "can"
   },
   {
@@ -320,6 +336,7 @@
    "side": "R",
    "connector": "J292",
    "group": "Heading / course (29B, 29D)",
+   "sub": "AC reference",
    "label": "1",
    "func": "AC REFERENCE HI (GAD 29B/29D ONLY)",
    "dir": "in",
@@ -329,6 +346,7 @@
    "side": "R",
    "connector": "J292",
    "group": "Heading / course (29B, 29D)",
+   "sub": "AC reference",
    "label": "2",
    "func": "AC REFERENCE LO (GAD 29B/29D ONLY)",
    "dir": "in",
@@ -347,6 +365,7 @@
    "side": "R",
    "connector": "J292",
    "group": "Heading / course (29B, 29D)",
+   "sub": "Heading error",
    "label": "8",
    "func": "HEADING ERROR HI (GAD 29B/29D ONLY)",
    "dir": "out",
@@ -356,6 +375,7 @@
    "side": "R",
    "connector": "J292",
    "group": "Heading / course (29B, 29D)",
+   "sub": "Heading error",
    "label": "14",
    "func": "HEADING ERROR LO (GAD 29B/29D ONLY)",
    "dir": "in",
@@ -365,6 +385,7 @@
    "side": "R",
    "connector": "J292",
    "group": "Heading / course (29B, 29D)",
+   "sub": "Course error",
    "label": "15",
    "func": "COURSE ERROR HI (GAD 29B/29D ONLY)",
    "dir": "out",
@@ -374,6 +395,7 @@
    "side": "R",
    "connector": "J292",
    "group": "Heading / course (29B, 29D)",
+   "sub": "Course error",
    "label": "20",
    "func": "COURSE ERROR LO (GAD 29B/29D ONLY)",
    "dir": "in",
