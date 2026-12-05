@@ -250,10 +250,12 @@ function warningsFor(comp) {
 
 function recomputeChecks() {
   if (state.drag) { scheduleChecks(); return; } // settle once the drag is dropped
-  const sig = JSON.stringify([state.doc.comps, state.doc.wires, state.doc.cables, state.doc.acks || null]);
+  // the checks are always the master's, in a view too (js/views.js)
+  const doc = masterDoc();
+  const sig = JSON.stringify([doc.comps, doc.wires, doc.cables, doc.acks || null]);
   if (sig === checks.sig) return;
   checks.sig = sig;
-  try { checks.list = computeWarnings(state.doc); } catch (err) { console.error('checks', err); checks.list = []; }
+  try { checks.list = withMaster(() => computeWarnings(doc)); } catch (err) { console.error('checks', err); checks.list = []; }
   checks.open = checks.list.filter((w) => !isAcked(w));
   refreshChecksUI();
   invalidate();

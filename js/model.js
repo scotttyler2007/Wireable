@@ -83,6 +83,19 @@ function reindex() {
   symCache = new Map();
 }
 const getComp = (id) => compIndex.get(id);
+// Views (js/views.js): while a view's tab is shown, state.doc is that view's drawing (built from the
+// master, with the view's own arrangement) and the master waits here. Anything that must see the
+// whole master (saving, the checks, the tables) goes through these.
+let shownMaster = null;
+const masterDoc = () => shownMaster || state.doc;
+const masterSnapshot = () => JSON.stringify(masterDoc());
+// Run fn with the master as the drawing (and back to the view after).
+function withMaster(fn) {
+  if (!shownMaster || state.doc === shownMaster) return fn();
+  const cur = state.doc;
+  state.doc = shownMaster; reindex();
+  try { return fn(); } finally { state.doc = cur; reindex(); }
+}
 const getWire = (id) => state.doc.wires.find((w) => w.id === id);
 const getCable = (id) => state.doc.cables.find((c) => c.id === id);
 const uid = () => state.doc.nextId++;
@@ -102,6 +115,7 @@ let saveTimer = 0;
 function touch() {
   reindex();
   syncSplices();
+  if (typeof viewsAfterTouch === 'function') viewsAfterTouch(); // views.js: a view's edits go to its layout or the master
   state.dirty = true;
   clearTimeout(saveTimer);
   saveTimer = setTimeout(autosave, 400);
@@ -529,6 +543,7 @@ function contentBounds() {
   }
   for (const w of wires) for (const p of w.pts) add(p.x, p.y);
   for (const cb of state.doc.cables) for (const p of cableSpine(cb)) add(p.x, p.y);
+  if (typeof viewExtraBounds === 'function') for (const r of viewExtraBounds()) { add(r.x0, r.y0); add(r.x1, r.y1); } // a connector face view's faces
   return { x0, y0, x1, y1 };
 }
 
@@ -729,11 +744,13 @@ function boxWiredPins(c) {
 // Is this pin hidden? (By the box's "hide unused pins", or its connector's, group's or sub-group's
 // "hide"; never if wired.)
 function pinHidden(c, p, wired) {
+  // a box in a view shows the pins the view is about (c.viewPins, see js/views.js), and its wired ones
+  if (c.viewPins) return !c.viewPins.includes(p.id) && !wired.has(p.id);
   if (!c.hideUnused && !boxGroup(c, p.group)?.hidden && !pinSub(c, p)?.hidden && !boxConn(c, p.conn)?.hidden) return false;
   return !wired.has(p.id);
 }
 // Does anything on the box hide pins? (Then the wired pins are needed to tell which show.)
-const boxHides = (c) => c.hideUnused || (c.groups || []).some((g) => g.hidden || (g.subs || []).some((s) => s.hidden)) || (c.conns || []).some((g) => g.hidden);
+const boxHides = (c) => !!c.viewPins || c.hideUnused || (c.groups || []).some((g) => g.hidden || (g.subs || []).some((s) => s.hidden)) || (c.conns || []).some((g) => g.hidden);
 // Where everything goes on the drawn box. Returns:
 //   rows: pin id -> display row (hidden pins are absent)
 //   heads: [{ conn, side, row, last }] - each connector block's header row and its last row (= row
@@ -751,7 +768,7 @@ function boxLayout(c) {
     // a hidden connector with nothing showing on this side draws nothing there, not even its header
     const shows = new Set(wired ? sidePins(c, side).filter((p) => p.conn && !pinHidden(c, p, wired)).map((p) => p.conn) : []);
     for (const p of sidePins(c, side)) {
-      if (wired && boxConn(c, p.conn)?.hidden && !shows.has(p.conn)) {
+      if (wired && p.conn && (boxConn(c, p.conn)?.hidden || c.viewPins) && !shows.has(p.conn)) {
         const g = p.group && boxGroup(c, p.group) ? p.group : '';
         hidden.set(g, (hidden.get(g) || 0) + 1); hiddenCount++;
         continue;
@@ -1402,6 +1419,7 @@ function adoptDoc(doc) {
 }
 function loadDoc(doc, fileName) {
   if (doc?.app !== 'wireable' || !Array.isArray(doc.comps) || !Array.isArray(doc.wires)) throw new Error('Not a Wireable file');
+  if (typeof viewsBeforeLoad === 'function') viewsBeforeLoad(); // views.js: back to the master before it is replaced
   if (typeof projectBeforeLoad === 'function') projectBeforeLoad(); // projects.js: save and close an open project first
   adoptDoc(doc);
   state.fileName = fileName || 'Untitled';
@@ -1412,7 +1430,7 @@ function loadDoc(doc, fileName) {
   state.dirty = false;
   emit();
 }
-const serialize = () => JSON.stringify(state.doc, null, 1);
+const serialize = () => JSON.stringify(masterDoc(), null, 1);
 
 // ---------- files ----------
 async function fetchJson(url) {

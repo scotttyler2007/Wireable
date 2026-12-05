@@ -15,8 +15,9 @@ const OUT_ORIENT = [['auto', 'Auto'], ['portrait', 'Portrait'], ['landscape', 'L
 const LETTER = { w: 8.5, h: 11 };
 const SHEET_MARGIN = 0.35, TITLE_H = 0.62, DRAW_DPI = 220;
 
-// VIEWS HOOK: the world area the printed drawing shows. Today that's the master's content; a view
-// will return its own subject's bounds (and draw only its subject; see outDrawingImage).
+// The world area the printed drawing shows: what the open tab draws. In a view (js/views.js)
+// state.doc is the view's own drawing, so that's the view's subject in its own arrangement (a
+// connector face view's faces included), and the title block names the view (panelSubject).
 function printBounds() { return contentBounds(); }
 
 const outName = () => (typeof prj !== 'undefined' && prj.current?.name) || state.fileName || 'Untitled';
@@ -145,7 +146,8 @@ function printHtml(html, title) {
 function printOutput(what = outState.what, orient = outState.orient) {
   closeEditor();
   const html = what === 'drawing' ? drawingPrintHtml(orient) : tablePrintHtml(what, orient);
-  const title = `${outFileName()} - ${what === 'drawing' ? 'drawing' : TABLE_TITLES[what].toLowerCase()}`;
+  const subj = panelSubject(); // a view's printout is named after the view
+  const title = `${outFileName()} - ${subj.kind === 'view' ? `${subj.name.replace(/[\\/:*?"<>|]+/g, '_')} - ` : ''}${what === 'drawing' ? 'drawing' : TABLE_TITLES[what].toLowerCase()}`;
   printHtml(html, title);
 }
 

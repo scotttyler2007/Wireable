@@ -555,7 +555,8 @@ function drawScene(ctx, opts = {}) {
   // once two or more things meet at it, so a wire's loose end is an empty circle. A terminal is
   // connected once anything is. Empty circles are an editing aid and are left out of exports.
   // (connectionStatus in model.js decides; mid-drag it's the status from the drag's start)
-  const conn = liveConnections();
+  // in a view, a pin connected in the master shows connected, even if its wire isn't in the view
+  const conn = typeof viewConnections === 'function' ? viewConnections(liveConnections()) : liveConnections();
   for (const c of doc.comps) {
     if (!isPointish(c)) continue;
     const terminal = kindOf(c) === 'terminal', at = xf(c, symbolFor(c), 0, 0);
@@ -622,6 +623,9 @@ function drawScene(ctx, opts = {}) {
     haloText(ctx, text, 0, L.base, FONTS.wire, 'center', isSelWire(w) ? COLORS.accent : COLORS.ink, 'alphabetic');
     ctx.restore();
   }
+
+  // what a view draws besides its parts and wires (a connector's face, a part's rating)
+  if (typeof drawViewExtras === 'function') drawViewExtras(ctx, exp);
 
   if (!exp) drawOverlays(ctx);
 }
