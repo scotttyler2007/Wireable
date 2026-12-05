@@ -1,6 +1,6 @@
 # LRUs, connectors, groups and pins: design
 
-Status: **draft 7: one pin at a time, B and B B keys, saving a box as a template.** Nothing here is built yet. The current app is the starting point; where it already does something right, this document says so and keeps it.
+Status: **draft 7, first build done; review issues in part 16.** The first build is merged; `plans/design/lru-review-1.md` compares it with this document. The current app is the starting point; where it already does something right, this document says so and keeps it.
 
 This is the first part of a unified design for the whole app. Once LRUs work as described here, the same UI rules (part 10) extend to wires, cables, parts and sheets.
 
@@ -549,3 +549,35 @@ Every question raised so far is settled. Each one points to the requirements it 
 ## 15. Open questions
 
 None at the moment. New ones are added here as the design continues.
+
+## 16. Issues from review
+
+Issues found while reviewing the first build (`plans/design/lru-review-1.md`). Every issue found from now on is recorded here with a stable `REV-…` ID, so commits and fixes can cite it. Each one is a requirement: once fixed, it stays true.
+
+### 16.1 Wires and cables
+
+| ID | Issue and required behaviour | Priority |
+|---|---|---|
+| REV-1 | **Batch editing wires.** Selecting several wires shows the same inspector fields as one wire: label, gauge, color, tracer and every other wire parameter. A field whose values differ shows *mixed*, and setting it sets it on every selected wire, as one undo step. | Must |
+| REV-2 | **Wire inheritance copies everything.** A new wire drawn from an existing one inherits every wire parameter (gauge, color, tracer, label pattern and the rest), not only its color. | Must |
+| REV-3 | **Cable conductors can do everything a wire can.** Nothing a plain wire can do is missing for a cable conductor: every inspector field and action, splicing onto it, and its own shield, since some cables carry a conductor with its own shielding inside the cable shield. | Must |
+| REV-4 | **Splicing onto a cable conductor.** A wire end dropped on a conductor's body splices onto it, as it does on a plain wire. | Must |
+| REV-5 | **Stacked wire ends share a connection point.** A wire end dropped on another wire's end joins it at that point: it never makes a splice. Only an end dropped on a wire's body splices into it. Two wires fanned out from one breaker terminal are both connected to the breaker. | Must |
+| REV-6 | **Wires and cables keep their tidy routing when a part moves.** Moving a part (an LRU or anything else) moves, with it, each attached wire's end and that wire's nearest node to the part. For a cable it also moves the cable end and the cable's nearest route point. A splice on that nearest node comes along with it, so a branch spliced near the connector follows too. Nodes further out stay where they are. This keeps hand-aligned wires square to the pins instead of punishing neat routing. | Must |
+
+### 16.2 The box
+
+| ID | Issue and required behaviour | Priority |
+|---|---|---|
+| REV-10 | **Sub-group headers get their own column.** Group and sub-group headers no longer share a line. Group headers stay where they are; every sub-group header moves inwards to its own vertical alignment, with its own space, so all sub-group headers line up with each other. | Must |
+| REV-11 | **Sub-group bars are never covered.** A sub-group header's halo must not cover its bar, so separate sub-groups never look like one long bar. | Must |
+| REV-12 | **Sub-group bars sit further inside the box,** away from the LRU outline. | Must |
+| REV-13 | **The shield hint mirrors the sub-group bars.** The mark for pins to be shielded together sits the same distance from the LRU outline as the sub-group bars, on the other side of the outline, and is never covered by the pin labels. | Must |
+
+### 16.3 Tables
+
+| ID | Issue and required behaviour | Priority |
+|---|---|---|
+| REV-20 | **Tables follow the box's order.** Pin table and interconnect table rows are in the order the pins are drawn on the LRU, not by pin number. Reordering pins on the canvas reorders the tables. | Must |
+| REV-21 | **The interconnect table is about LRUs.** Every row starts at an LRU pin and branches out from it. Connections that don't touch an LRU are not listed. | Must |
+| REV-22 | **Splice-aware destinations.** A row's far end is found by following the wiring through splices, nodes and stacked ends to the real destination (another LRU pin, a breaker, a bus, a ground), never "splice". If a second power pin is wired to a splice on the first pin's wire, the table shows the second pin connected to the breaker too. Where one connection fans out to several destinations, each gets its own row. | Must |
