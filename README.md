@@ -113,6 +113,19 @@ A cable bundles several conductors along one shared route, drawn as one band twi
 - **Label variables:** a label can hold variables in curly brackets, filled in from the thing it labels: `{gauge}` (22 AWG), `{color}` (WHT/BLU), `{shield}` (SHLD), `{conductors}` (2C, drain wires included), `{rating}` (5A) and `{part}` (the part's name). In the inspector each variable is a chip showing its value. Drag a chip to move it; drag it out of the field, or double-click it, to remove it. Typing `{gauge}` turns into a chip too. Field titles marked ⠿ (Gauge, Color, Shield, Conductors, Rating, and a part's name) can be dragged into a label to insert their variable.
 - **Auto label:** the wand button beside a label adds a label made of variables: `{gauge} {color}` for a wire, `{gauge} {conductors} {shield}` for a cable, `{rating}` for circuit protection, `{part}` for other parts.
 
+## Checks
+
+Wireable warns about likely wiring mistakes as you draw, and never stops you drawing. The **Checks** button in the top bar shows how many warnings are open; click it for the panel listing each one with where it is.
+
+- **Direction:** two outputs (or power outputs) wired together, an input with nothing on its wire that could drive it, and a power output wired to ground (a ground pin or a ground symbol).
+- **Signal type:** pins of different types on one wire, for example ARINC 429 to RS-232, or audio to a discrete. Pins with no signal type (or Other) are left out; a discrete may meet power or ground, and a shield may meet ground.
+- **Pairs and shields:** a twisted pair or triple whose wires go to different units or different pairs (split), one whose A meets the far pair's B (reversed), ARINC 429 A wired to B, and a shield link whose set end has no termination (its drain pin unconnected at this unit, or at the far end no shielded cable, or a cable shield end left unconnected).
+- **Required pins:** a pin marked Required with nothing connected.
+- **Gauge:** a wire thinner than a pin's recommended gauge (a higher AWG number).
+- **Template:** an LRU that differs from its template is listed for review, once template comparison is in.
+
+Click a warning to select what it's about (on an LRU its pins are picked) and bring it into view. **Acknowledge…** keeps a note with the warning, saved in the drawing (`acks` in the file); acknowledged warnings move to a collapsed list, dimmed, and **Reopen** brings one back. Undo covers acknowledging too. On the canvas, a small amber dot sits just above each pin with an open warning; connection marks are unchanged. A selected LRU's inspector lists its own open warnings.
+
 ## Drawing and selecting
 
 - **Connection marks:** every connection point shows an empty circle while nothing is connected to it, and a filled dot once something is. That covers part pins, black box pins, wire ends (a wire's loose end is an empty circle), splices (filled once two or more things meet), terminals (filled once anything connects) and shield contacts. Empty circles are only an editing aid: they're left out of **Export PNG**. Selection handles are blue rings drawn around a point, so its mark always shows through.
@@ -156,6 +169,7 @@ The scripts are plain classic scripts with no modules and no bundler. `index.htm
 7. `js/example.js`: the starter diagram shown on first launch.
 8. `js/ui.js`: top bar, toolbar, hotkey bar, inspector, template search panel, help.
 9. `js/main.js`: entry point.
+10. `js/checks.js`: the checks (warnings), their panel, canvas marks and the LRU inspector's warnings. Loaded after `main.js`; it starts itself.
 
 `resources/demos/` holds the demo drawings (listed in its `index.json`); `resources/templates/` holds the repo's templates; `tools/index-templates.mjs` rebuilds their index (`node tools/index-templates.mjs`).
 

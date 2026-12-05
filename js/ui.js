@@ -767,6 +767,7 @@ function refreshInspector() {
         ${params}
         ${jointsHtml(c)}
         ${r.kind === 'box' ? boxPinsHtml(c) + boxTemplateHtml(c) : ''}
+        ${r.kind === 'box' && typeof boxWarningsHtml === 'function' ? boxWarningsHtml(c) : ''}
         <div class="insp-actions">${rot ? '<button data-act="rotate">Rotate</button><button data-act="mirror">Mirror</button>' : ''}<button data-act="delete" class="danger">Delete</button></div>`;
     } else if (it.t === 'wire') {
       const w = getWire(it.id);

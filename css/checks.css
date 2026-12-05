@@ -1,0 +1,63 @@
+/* ---------- checks (LRU-80 to 86) ---------- */
+#btn-checks { display: inline-flex; align-items: center; gap: 6px; }
+#btn-checks.on { background: var(--accent-soft); border-color: #c9d8fb; color: var(--accent); }
+.chk-badge {
+  display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; box-sizing: border-box;
+  font: 600 11px/1 var(--font); border-radius: 9px; background: #eef0ec; color: var(--muted);
+}
+#btn-checks.has .chk-badge, .chk-insp .chk-badge { background: #fbefc9; color: #7a5800; }
+
+#checks-panel {
+  position: absolute; left: 12px; top: 12px; z-index: 5; width: 330px;
+  max-height: calc(100% - 24px); display: flex; flex-direction: column; box-sizing: border-box;
+  background: rgba(255, 255, 255, 0.98); border: 1px solid var(--border); border-radius: 12px;
+  box-shadow: 0 8px 28px rgba(20, 24, 28, 0.12);
+}
+#checks-panel[hidden] { display: none; }
+#checks-panel header { display: flex; align-items: baseline; gap: 8px; padding: 10px 12px 6px; }
+.chk-title { font-weight: 600; }
+.chk-close {
+  margin-left: auto; width: 24px; height: 24px; border: 0; border-radius: 6px; background: transparent; cursor: pointer;
+  font-size: 16px; line-height: 1; color: var(--muted);
+}
+.chk-close:hover { background: #f1f1ed; color: var(--ink); }
+.chk-body { overflow-y: auto; overscroll-behavior: contain; padding: 0 8px 8px; }
+.chk-empty { margin: 4px 6px 8px; color: var(--muted); font-size: 12px; }
+.chk-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.chk-row { border: 1px solid transparent; border-radius: 9px; padding: 2px 2px 6px; }
+.chk-row:hover { border-color: var(--border); background: #fafaf8; }
+.chk-go {
+  display: flex; gap: 8px; align-items: flex-start; width: 100%; padding: 4px 6px; text-align: left;
+  border: 0; border-radius: 7px; background: transparent; cursor: pointer;
+}
+.chk-go:hover .chk-msg { color: var(--ink); }
+.chk-dot { flex: none; width: 8px; height: 8px; margin-top: 5px; border-radius: 50%; background: #e0a100; }
+.chk-dot.info { background: #9aa0a6; }
+.chk-text { display: grid; gap: 1px; min-width: 0; }
+.chk-kind { font-weight: 600; font-size: 12px; }
+.chk-req { font-weight: 400; color: var(--muted); font-size: 11px; margin-left: 4px; }
+.chk-msg { font-size: 12px; color: #3b4148; overflow-wrap: anywhere; }
+.chk-loc { font-size: 11px; color: var(--muted); }
+.chk-note { margin: 0 6px 4px 22px; font-size: 12px; color: #3b4148; overflow-wrap: anywhere; }
+.chk-btns { display: flex; gap: 6px; margin-left: 22px; }
+.chk-btns button {
+  height: 24px; padding: 0 9px; font-size: 12px; border: 1px solid var(--border); border-radius: 7px; background: #fff; cursor: pointer;
+}
+.chk-btns button:hover { border-color: var(--accent); color: var(--accent); }
+.chk-btns button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.chk-ackform { display: grid; gap: 6px; margin: 2px 6px 0 22px; }
+.chk-ackform .chk-btns { margin-left: 0; }
+.chk-ackform input {
+  height: 28px; padding: 0 8px; font: 12px var(--font); border: 1px solid var(--border); border-radius: 7px;
+}
+.chk-ackform input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+/* acknowledged: dimmed, under a collapsed heading */
+.chk-acked { margin-top: 8px; }
+.chk-acked summary { cursor: pointer; padding: 4px 6px; font-size: 12px; color: var(--muted); border-radius: 7px; }
+.chk-acked summary:hover { background: #f4f4f1; }
+.chk-row.acked .chk-go, .chk-row.acked .chk-note { opacity: 0.6; }
+.chk-row.acked .chk-dot { background: #c9ccc6; }
+/* in the LRU inspector */
+.chk-insp .chk-list { gap: 2px; }
+.chk-insp .chk-go { padding: 3px 2px; }
+.chk-insp .chk-btns, .chk-insp .chk-ackform { margin-left: 18px; }
