@@ -211,10 +211,9 @@ function hitBoxLead(w) {
   // a group's handle: its name, inside the box above the group's run of pins
   for (const r of sym.box.runs) {
     const hd = r.handle;
-    if (l.y < hd.y0 || l.y > hd.y1) continue;
-    // its sub-groups' names follow the group's name in the same row
-    for (const s of hd.subs) if (l.x >= s.x0 - 0.1 && l.x <= s.x1 + 0.1) return { t: 'grun', comp: c, run: r, sub: s.id };
-    if (l.x >= hd.x0 - 0.15 && l.x <= hd.x1 + 0.15) return { t: 'grun', comp: c, run: r };
+    // each sub-group's name sits by its own bar (or after the group's name, on its row)
+    for (const s of hd.subs) if (l.y >= s.y0 && l.y <= s.y1 && l.x >= s.x0 - 0.1 && l.x <= s.x1 + 0.1) return { t: 'grun', comp: c, run: r, sub: s.id };
+    if (l.y >= hd.y0 && l.y <= hd.y1 && l.x >= hd.x0 - 0.15 && l.x <= hd.x1 + 0.15) return { t: 'grun', comp: c, run: r };
   }
   for (const it of labels) {
     if (it.type === 'cnlabel' && inRect(mx, my, it.rect, 2)) return { t: 'chead', comp: c, conn: it.conn, side: it.side };
@@ -231,6 +230,7 @@ function hitBoxAdd(w) {
   const l = invXf(c, sym, w.x, w.y);
   const { LL, RL, inner, lay } = sym.box;
   if (c.hideUnused) return null; // a new pin would be hidden at once
+  if (lruLocked(c)) return null; // a linked LRU's pins are the template's (every contact exists)
   let side = null;
   // the pin leaders' strip on each side, not the box itself
   if (l.x >= -LL - 0.4 && l.x <= 0) side = 'L';
@@ -1118,6 +1118,7 @@ function arrowPins(k) {
 function groupPicked() {
   const pk = boxPicks();
   if (!pk) { flash(); return; }
+  if (lruLocked(pk.comp)) { lockHint('Its groups and sub-groups'); return; }
   const snap = snapshot();
   const r = groupByContext(pk.comp, pk.pins);
   if (!r) { flash(); return; }
@@ -1129,6 +1130,7 @@ function groupPicked() {
 function ungroupPicked() {
   const pk = boxPicks();
   if (!pk) { flash(); return; }
+  if (lruLocked(pk.comp)) { lockHint('Its groups and sub-groups'); return; }
   const snap = snapshot();
   if (!ungroupOneLevel(pk.comp, pk.pins)) { flash(); return; }
   pushUndo(snap);
@@ -1138,6 +1140,7 @@ function ungroupPicked() {
 function connectPicked() {
   const pk = boxPicks();
   if (!pk) { flash(); return; }
+  if (lruLocked(pk.comp)) { lockHint('Its connectors'); return; }
   const snap = snapshot();
   const g = connectPins(pk.comp, pk.pins);
   state.pick = null;
@@ -1159,13 +1162,14 @@ function removeBoxPin(c, pinId) {
   packBox(c);
   cleanupNodes();
 }
-// Remove pins the way their − button does. A templated box never loses a pin (every contact of
+// Remove pins the way their − button does. A linked LRU never loses a pin (every contact of
 // its connectors exists): the pin is marked unused instead, by moving it into the box's "Unused"
-// group (made, hidden, if the box has none), and it hides unless a wire is on it. On a box built
-// from scratch the pins are deleted; their wires stay, with loose ends. The removed pins leave
-// the pick.
+// group (made, hidden, if the box has none), and it hides unless a wire is on it. That is a job
+// override of the pin's state: Reset (in the pin's panel) puts it back. On a box built from scratch,
+// or one whose template is being edited, the pins are deleted; their wires stay, with loose ends.
+// The removed pins leave the pick.
 function removePins(c, ids) {
-  if (c.template) {
+  if (lruLocked(c)) {
     const g = ensureUnusedGroup(c);
     for (const p of c.pins) if (ids.includes(p.id)) { p.group = g.id; delete p.sub; p.state = 'unused'; }
     packBox(c);
@@ -1210,6 +1214,7 @@ function insertBoxPin(comp, side, conn, below = null) {
 // newly placed object it's selected, that is picked, and its number opens for typing (see
 // bindEditor for the keys that end it). The pin is one undo step.
 function addBoxPin(comp, side, conn, below = null) {
+  if (lruLocked(comp)) { lockHint('Its pins'); return; }
   if (comp.hideUnused) { flash(); return; } // a new pin has no wire: it would be hidden at once
   const snap = snapshot();
   const pin = insertBoxPin(comp, side, conn, below);
@@ -1222,6 +1227,7 @@ function addBoxPin(comp, side, conn, below = null) {
 function addPinAtEnd() {
   const c = editedBox();
   if (!c) { flash(); return; }
+  if (lruLocked(c)) { lockHint('Its pins'); return; }
   const last = (c.conns || []).filter((g) => c.pins.some((p) => p.conn === g.id)).at(-1);
   if (last) {
     const side = boxLayout(c).heads.filter((h) => h.conn === last.id).at(-1)?.side || c.pins.find((p) => p.conn === last.id).side;
@@ -1257,6 +1263,13 @@ function setTargetText(t, v) {
 
 function openEditor(target, snap) {
   closeEditor();
+  // on a linked LRU a connector's name and a pin's number are the template's; a pin's function is
+  // this job's to change
+  const lc = (target.kind === 'conn' || target.kind === 'bpin') && getComp(target.id);
+  if (lc && lruLocked(lc)) {
+    if (target.kind === 'conn') { lockHint('Its connector names'); return; }
+    if (target.field === 'label') target = { ...target, field: 'func' };
+  }
   if (target.kind === 'wire') {
     const w = getWire(target.id);
     if (!w) return;
@@ -1304,6 +1317,7 @@ function cancelEditor() {
 }
 
 function switchField(field) {
+  if (field === 'label' && lruLocked(getComp(ed.target.id))) return; // the number is the template's
   ed.target = { ...ed.target, field };
   state.editorEl.value = targetText(ed.target);
   positionEditor();

@@ -479,6 +479,25 @@ function drawScene(ctx, opts = {}) {
     ctx.fill();
   }
 
+  // an LRU whose template is being edited in place (TPL-3): an accent outline, rounded, with a tag
+  if (!exp) {
+    for (const c of doc.comps) {
+      if (!c.edit) continue;
+      const b = worldBounds(c), x = (b.x0 - 0.45) * G, y = (b.y0 - 0.45) * G, w = (b.x1 - b.x0 + 0.9) * G, h = (b.y1 - b.y0 + 0.9) * G;
+      ctx.save();
+      ctx.strokeStyle = COLORS.accent; ctx.lineWidth = 2; ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.setLineDash([7, 5]);
+      roundRect(ctx, x, y, w, h, 8); ctx.stroke();
+      ctx.setLineDash([]);
+      const tag = 'Editing template';
+      ctx.font = fontCss(FONTS.grip);
+      const tw = ctx.measureText(tag).width + 12;
+      ctx.fillStyle = COLORS.accent; roundRect(ctx, x + 8, y - 8, tw, 16, 8); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+      ctx.fillText(tag, x + 14, y);
+      ctx.restore();
+    }
+  }
+
   // component layers that sit beneath wires (e.g. an alternator's case)
   for (const c of doc.comps) {
     if (symbolFor(c).under) drawComp(ctx, c, compColor(c), 1, 'under');
@@ -773,17 +792,19 @@ function drawOverlays(ctx) {
     const draggedSub = state.drag?.kind === 'reorder' && state.drag.comp === c && state.drag.sub;
     for (const r of sym.box.runs) {
       const hd = r.handle;
-      // the group's name, then each of its sub-groups' names (a sub-group's is in italics)
-      const items = [{ x0: hd.x0, x1: hd.x1, name: hd.name, sub: null }, ...hd.subs.map((s) => ({ ...s, sub: s.id }))];
+      // the group's name, then each sub-group's name by its own bar (lighter, on a white pill so it
+      // reads between two pins' texts)
+      const items = [{ x0: hd.x0, x1: hd.x1, y: hd.y, y0: hd.y0, y1: hd.y1, name: hd.name, sub: null }, ...hd.subs.map((s) => ({ ...s, sub: s.id }))];
       for (const t of items) {
         const hot = hov && hov.t === 'grun' && hov.comp === c && hov.run.pin === r.pin && (hov.sub || null) === t.sub;
         const on = hot || (dragged && (t.sub ? draggedSub === t.sub : !draggedSub && dragged.includes(r.pin)));
-        const a = xf(c, sym, t.x0, hd.y0), b = xf(c, sym, t.x1, hd.y1);
-        if (on) { ctx.globalAlpha = 1; ctx.fillStyle = COLORS.accentSoft; roundRect(ctx, a.x * G - 4, a.y * G, (b.x - a.x) * G + 8, (b.y - a.y) * G, 5); ctx.fill(); }
+        const a = xf(c, sym, t.x0, t.y0), b = xf(c, sym, t.x1, t.y1);
+        const pill = (fill) => { ctx.fillStyle = fill; roundRect(ctx, Math.min(a.x, b.x) * G - 3, Math.min(a.y, b.y) * G, Math.abs(b.x - a.x) * G + 6, Math.abs(b.y - a.y) * G, 4); ctx.fill(); };
+        if (on) { ctx.globalAlpha = 1; pill(COLORS.accentSoft); } else if (t.sub) { ctx.globalAlpha = 0.9; pill(COLORS.boxFill); }
         ctx.globalAlpha = on ? 1 : 0.6; ctx.fillStyle = COLORS.accent;
         ctx.textAlign = 'left';
-        ctx.font = fontCss(t.sub ? { ...FONTS.grip, weight: 500 } : FONTS.grip);
-        ctx.fillText(t.name, a.x * G, xf(c, sym, t.x0, hd.y).y * G);
+        ctx.font = fontCss(t.sub ? FONTS.sub : FONTS.grip);
+        ctx.fillText(t.name, Math.min(a.x, b.x) * G, xf(c, sym, t.x0, t.y).y * G);
       }
     }
     ctx.restore();
@@ -939,7 +960,7 @@ function render() {
 
 function exportPNG(fileName) {
   const b = contentBounds();
-  if (!b) { alert('Nothing to export yet.'); return; }
+  if (!b) { prjAlert('Nothing to export yet.'); return; }
   const pad = 2.5, scale = 2;
   const w = (b.x1 - b.x0 + pad * 2) * G, h = (b.y1 - b.y0 + pad * 2) * G;
   const cv = document.createElement('canvas');
