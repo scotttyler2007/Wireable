@@ -164,9 +164,10 @@ function cableLabelLayout(cb) {
 }
 
 // Shield: a dotted capsule around the route, a constant SHIELD_R from it. Its ends and the outside
-// of every corner are arcs of that same radius; the inside of a corner meets in a point.
+// of every corner are arcs of that same radius; the inside of a corner meets in a point. `cb` is a
+// cable, or the points of a conductor's own shield (condShieldRun).
 function traceShield(ctx, cb) {
-  const R = SHIELD_R, P = cableSpine(cb);
+  const R = Array.isArray(cb) ? COND_SHIELD_R : SHIELD_R, P = Array.isArray(cb) ? uniquePts(cb) : cableSpine(cb);
   ctx.beginPath();
   if (P.length < 2) return;
   const n = P.length;
@@ -259,8 +260,8 @@ function strokeShield(ctx, cb) {
 
 // Where a wire leaves a shield end: it attaches at the end's centre, but is drawn only from the
 // capsule's rim, where its contact dot sits. Trims `pts` (starting at the centre) to the rim.
-function trimToRim(pts) {
-  const c = pts[0], R = SHIELD_R;
+function trimToRim(pts, R = SHIELD_R) {
+  const c = pts[0];
   for (let i = 0; i < pts.length - 1; i++) {
     const b = pts[i + 1];
     if (Math.hypot(b.x - c.x, b.y - c.y) <= R) continue;
@@ -272,7 +273,7 @@ function trimToRim(pts) {
   }
   return [pts[pts.length - 1]];
 }
-const shieldEndRef = (ref) => isShieldPin(ref) && getCable(ref.c)?.shield;
+const shieldEndRef = (ref) => shieldOn(ref); // a cable's shield, or a conductor's own (REV-3)
 // A wire as drawn: trimmed to the rim at any shield end, plus the contact dot(s) where it meets a shield.
 // `hidden` is the index (in pts) of the stretch inside a cable's band, or -1.
 function drawnPath(w) {
@@ -294,7 +295,7 @@ function drawnPath(w) {
     if (!shieldEndRef(ref) || (atEnd ? dr.b : dr.a)) continue;
     if (atEnd) pts.reverse();
     const n = pts.length;
-    pts = trimToRim(pts);
+    pts = trimToRim(pts, shieldR(ref));
     if (atEnd) pts.reverse();
     else if (hidden >= 0) hidden = Math.max(-1, hidden - (n - pts.length));
     contacts.push({ p: atEnd ? pts[pts.length - 1] : pts[0], cb: getCable(ref.c), wire: w });
@@ -546,6 +547,15 @@ function drawScene(ctx, opts = {}) {
     strokeShield(ctx, cb);
     ctx.restore();
   }
+  // a conductor's own shield, inside its cable's: a stub round each lead where it leaves the band
+  for (const w of doc.wires) {
+    if (!hasOwnShield(w)) continue;
+    ctx.save();
+    ctx.lineWidth = 1.6; ctx.lineCap = 'round';
+    ctx.strokeStyle = !exp && isWireSel(w) ? COLORS.accent : COLORS.ink;
+    for (const end of ['A', 'B']) { const run = condShieldRun(w, end); if (run) strokeShield(ctx, run); }
+    ctx.restore();
+  }
 
   // shield contacts: a contact only exists where a wire is connected, so it's the ordinary filled
   // connection dot, on the capsule's rim (shields joined where they touch share one)
@@ -640,7 +650,7 @@ function drawScene(ctx, opts = {}) {
 function pointerTarget(hov) {
   const p = snapP(state.mouse);
   if (hov?.t === 'pin') return pinWorld({ c: hov.comp.id, p: hov.pin }) || p;
-  if (hov?.t === 'spin') return shieldPinPos(hov.cable, hov.end);
+  if (hov?.t === 'spin') return pinWorld(spinRef(hov));
   return p;
 }
 // A wire or conductor being drawn: dashed legs in the ghost color, a dot at each placed point.
@@ -728,10 +738,11 @@ function drawOverlays(ctx) {
   }
 
   // hovered shield connection point
-  if (hov && hov.t === 'spin') {
-    const c = shieldPinPos(hov.cable, hov.end);
+  if (hov && hov.t === 'spin' && pinWorld(spinRef(hov))) {
+    const c = pinWorld(spinRef(hov));
     const dx = state.mouse.x - c.x, dy = state.mouse.y - c.y, l = Math.hypot(dx, dy) || 1;
-    const p = l > 0.05 ? { x: c.x + (dx / l) * SHIELD_R, y: c.y + (dy / l) * SHIELD_R } : c;
+    const R = shieldR(spinRef(hov));
+    const p = l > 0.05 ? { x: c.x + (dx / l) * R, y: c.y + (dy / l) * R } : c;
     strokeCircle(ctx, p, 5.5, COLORS.accent, 2);
   }
 

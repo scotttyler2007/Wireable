@@ -160,7 +160,8 @@ function hudSpec() {
       ? [{ label: 'Colors', html: CABLE_COLORS.slice(0, n).map(([c, t], i) =>
         `<span class="cond"><span class="cond-sw" style="--c:${colorHex(c)};--t:${colorHex(t) || colorHex(c)}"></span>${i + 1}</span>`).join('')
         + `<span class="sep"></span>${shieldChip(state.cableShield, 'data-cshield="1"')}` }]
-      : [{ label: 'Color', html: swatches(state.wireColor, 'wcolor') }, { label: 'Tracer', html: swatches(state.wireTracer, 'wtracer') }];
+      : [{ label: 'Color', html: swatches(state.wireColor, 'wcolor') }, { label: 'Tracer', html: swatches(state.wireTracer, 'wtracer') },
+        ...(copiedStyleText() ? [{ label: 'Copied', html: `<span class="muted">${esc(copiedStyleText())}</span>` }] : [])];
     return { keys: n ? ['W', String(n)] : ['W'], name: n ? `${n}-conductor cable` : 'Wire', status,
       chips: [n ? stepper(mc, n, 2, 9, 'data-cstep') : mc], rows,
       hints: [['2–9', 'conductors']], esc: state.wire ? 'finish here' : cd ? 'cancel' : 'done' };
@@ -173,6 +174,16 @@ function hudSpec() {
       hints: [['Enter', 'leave this end loose']], esc: cd.pts.length || cd.phase === 2 ? 'leave this end loose' : 'cancel' };
   }
   return null;
+}
+// The rest of the style copied from the selected wire (REV-2), as the wire bar says it.
+function copiedStyleText() {
+  const x = state.wireExtra || {}, out = [];
+  if (x.gauge) out.push(`${x.gauge} AWG`);
+  if (x.label) out.push(`label ${x.label}`);
+  if (x.labelSide === -1) out.push('label below'); else if (x.labelSide === 0) out.push('label on the wire');
+  if (x.labelFlip) out.push('label turned over');
+  if (x.shield) out.push('shielded');
+  return out.join(' · ');
 }
 // A click on the i-th key in the bar: go back to the step that key made.
 function hudJump(i) {
@@ -275,7 +286,7 @@ function selectionSig() {
   const extra = selItems().map((it) => {
     const w = it.t === 'wire' ? getWire(it.id) : null;
     const cb = w?.cable != null ? getCable(w.cable) : it.t === 'tp' ? getCable(it.id) : null;
-    const wl = w ? `${w.labelFlip ? 'f' : ''}${w.labelSide ?? ''}` : '';
+    const wl = w ? `${w.labelFlip ? 'f' : ''}${w.labelSide ?? ''}${w.shield ? 'S' : ''}/${w.color || ''}/${w.tracer || ''}` : '';
     const cl = cb ? `${cb.labelFlip ? 'f' : ''}${cb.labelSide ?? ''}` : '';
     const bp = it.t === 'bpin' ? getComp(it.id)?.pins?.find((p) => p.id === it.pin) : null;
     const pd = bp ? JSON.stringify([bp.dir, bp.sig, bp.state, bp.req, bp.opts, !!bp.cfg, pinLinks(getComp(it.id), bp.id)]) : '';
@@ -360,9 +371,12 @@ function selectField(p, value) {
   const opts = [{ v: '', name: '' }, ...p.options].map((o) => `<option value="${esc(o.v)}"${(value || '') === o.v ? ' selected' : ''}>${esc(o.name)}</option>`).join('');
   return `<label class="field"><span>${esc(p.title)}</span><select data-pselect="${esc(p.key)}">${opts}</select></label>`;
 }
-// The Shielded chip for a wire or cable, with a reminder about grounding once it's on.
-function shieldField(on) {
-  return `<div class="field">${varTitle('shield')}<div class="chip-row">${shieldChip(on, 'data-act="shield-toggle"')}${on ? '<span class="muted">wire either shield end to ground</span>' : ''}</div></div>`;
+// The Shielded chip for a wire or cable, with a reminder about grounding once it's on. `on` may be
+// MIXED (several wires, some shielded). A wire's chip (wshield-toggle) shields that wire: a plain
+// wire becomes a shielded one, and a cable's conductor gets its own shield inside the cable's (REV-3).
+function shieldField(on, act = 'shield-toggle', own = false) {
+  const note = on === MIXED ? 'mixed' : on ? (own ? 'its own, inside the cable\'s · wire either end to ground' : 'wire either shield end to ground') : '';
+  return `<div class="field">${varTitle('shield', own ? 'Own shield' : undefined)}<div class="chip-row">${shieldChip(on === true, `data-act="${act}"`)}${note ? `<span class="muted">${note}</span>` : ''}</div></div>`;
 }
 function cableFields(cb) {
   const n = cableMembers(cb).length;
@@ -1051,6 +1065,24 @@ function renderCompare() {
   </div>`;
 }
 
+// Several wires selected (REV-1): the same fields as one wire, each set on all of them at once (one
+// undo step). A field whose values differ shows "mixed".
+const wireVal = (ws, f) => { const v = ws.map(f); return v.every((x) => x === v[0]) ? v[0] : MIXED; };
+function multiWireHtml(ws) {
+  const n = ws.length, bundle = canBundle(ws);
+  const label = wireVal(ws, (w) => w.label || ''), gauge = wireVal(ws, (w) => w.gauge || '');
+  const color = wireVal(ws, (w) => w.color || null), tracer = wireVal(ws, (w) => w.tracer || null);
+  const shield = wireVal(ws, wireShielded);
+  const mixed = '<span class="muted"> mixed</span>';
+  const tip = infoTip(`Each field sets every selected wire, as one undo step; a field whose values differ shows <i>mixed</i> until you set it. The gauge arrows step each wire's own gauge.<br><br>Drag any of them to move them all; the arrow keys step them. ${kbd('Ctrl')}-click adds or removes one, ${kbd('Shift')}-click adds one. ${kbd('Ctrl')}-drag moves them alone, off everything they are connected to. ${kbd('Del')} deletes them all; ${kbd('Esc')} clears the selection.${bundle ? '<br><br><b>Make cable</b> bundles the selected wires into one multi-conductor cable. Each wire keeps its ends, color, tracer, gauge and label; its bend points give way to the route of the cable.' : ''}`);
+  return `<div class="insp-title">${n} wires selected${tip}</div>
+    ${labelField('wlabel', 'Label', label === MIXED ? '' : label, 'wire', ws[0], 'e.g. 22 AWG WHT/BLU', wireLabelButtons(ws[0]))}
+    ${stepField('Gauge', 'gauge', 'wgauge', gauge === MIXED ? '' : gauge, 'e.g. 22', 'AWG')}
+    <div class="field"><span>${varTitle('color')}${color === MIXED ? mixed : ''}</span><div class="sw-grid">${swatches(color, 'icolor')}</div></div>
+    <div class="field"><span>Tracer${tracer === MIXED ? mixed : ''}</span><div class="sw-grid">${swatches(tracer, 'itracer')}</div></div>
+    ${shieldField(shield, 'wshield-toggle')}
+    <div class="insp-actions">${bundle ? '<button data-act="make-cable">Make cable</button>' : ''}<button data-act="delete" class="danger">Delete</button></div>`;
+}
 function refreshInspector() {
   const el = $('#inspector');
   const items = selItems();
@@ -1070,12 +1102,12 @@ function refreshInspector() {
     html = `<div class="insp-title">Cable <span class="muted">${n} conductor${n > 1 ? 's' : ''}</span>${infoTip('Click a single conductor to change its color or label. Drag along the cable to add a route point.')}</div>
       ${cableFields(cbSel)}
       <div class="insp-actions"><button data-act="add-cond">Add conductor</button><button data-act="delete" class="danger">Delete cable</button></div>`;
+  } else if (items.length > 1 && items.every((it) => it.t === 'wire')) {
+    html = multiWireHtml(items.map((it) => getWire(it.id)).filter(Boolean));
   } else if (items.length > 1) {
-    const wires = items.every((it) => it.t === 'wire') ? items.map((it) => getWire(it.id)) : null;
-    const bundle = wires && canBundle(wires);
-    const tip = infoTip(`Drag any of them to move them all; the arrow keys step them. <kbd>Ctrl</kbd>-click adds or removes one, <kbd>Shift</kbd>-click adds one. <kbd>Ctrl</kbd>-drag moves them alone, off everything they are connected to; <kbd>Shift</kbd>-drag leaves a wire on each unwired pin. <kbd>Del</kbd> deletes them all; <kbd>Esc</kbd> clears the selection.${bundle ? '<br><br><b>Make cable</b> bundles the selected wires into one multi-conductor cable. Each wire keeps its ends, color, tracer, gauge and label; its bend points give way to the route of the cable.' : ''}`);
-    html = `<div class="insp-title">${wires ? `${items.length} wires selected` : `${items.length} items selected`}${tip}</div>
-      <div class="insp-actions">${bundle ? '<button data-act="make-cable">Make cable</button>' : ''}<button data-act="rotate">Rotate</button><button data-act="mirror">Mirror</button><button data-act="delete" class="danger">Delete</button></div>`;
+    const tip = infoTip('Drag any of them to move them all; the arrow keys step them. <kbd>Ctrl</kbd>-click adds or removes one, <kbd>Shift</kbd>-click adds one. <kbd>Ctrl</kbd>-drag moves them alone, off everything they are connected to; <kbd>Shift</kbd>-drag leaves a wire on each unwired pin. <kbd>Del</kbd> deletes them all; <kbd>Esc</kbd> clears the selection.');
+    html = `<div class="insp-title">${items.length} items selected${tip}</div>
+      <div class="insp-actions"><button data-act="rotate">Rotate</button><button data-act="mirror">Mirror</button><button data-act="delete" class="danger">Delete</button></div>`;
   } else {
     const it = items[0];
     if (it.t === 'comp') {
@@ -1106,14 +1138,14 @@ function refreshInspector() {
       const cb = w.cable != null ? getCable(w.cable) : null;
       const n = cb ? cableMembers(cb).length : 0;
       const solo = cb && n === 1; // a shielded wire: still just a wire, with a shield
-      const tip = cb && !solo ? infoTip('One conductor of a cable: its own label, gauge, color and tracer. The cable label, gauge and shield are below, shared by every conductor. Drag along the conductor lead to bend it; drag along the cable band to add a route point. <b>Select whole cable</b> selects every conductor; <b>Add conductor</b> routes one more out of the cable.')
-        : infoTip('Drag a segment to bend it. Double-click a bend point to remove it. Drag the label along the wire. Drag an end (when selected) to reconnect it.');
+      const tip = cb && !solo ? infoTip('One conductor of a cable: its own label, gauge, color, tracer and shield, like any wire. <b>Own shield</b> shields just this conductor, inside the cable\'s shield: it shows round its leads where they leave the cable, and wires connect to its outer ends. Wire onto a lead to splice into it. The cable label, gauge and shield are below, shared by every conductor. Drag along the conductor lead to bend it; drag along the cable band to add a route point. <b>Select whole cable</b> selects every conductor; <b>Add conductor</b> routes one more out of the cable.')
+        : infoTip('Drag a segment to bend it. Double-click a bend point to remove it. Drag the label along the wire. Drag a loose end (when selected) to reconnect it; dragging out of an end on a pin fans out a new wire from that pin, and ' + kbd('Ctrl') + '-drag reconnects it. New wires drawn with this wire selected copy all of it: color, tracer, gauge, label, label position and shield.');
       html = `<div class="insp-title">${solo ? 'Shielded wire' : cb ? `Conductor ${w.ci + 1} <span class="muted">of ${n}</span>` : 'Wire'}${tip}</div>
         ${labelField('wlabel', 'Label', w.label, 'wire', w, 'e.g. 22 AWG WHT/BLU', wireLabelButtons(w))}
         ${stepField('Gauge', 'gauge', 'wgauge', w.gauge || '', cb && !solo ? (cb.gauge ? `${cb.gauge} (cable)` : 'as the cable') : 'e.g. 22', 'AWG')}
         <div class="field">${varTitle('color')}<div class="sw-grid">${swatches(w.color, 'icolor')}</div></div>
         <div class="field"><span>Tracer</span><div class="sw-grid">${swatches(w.tracer, 'itracer')}</div></div>
-        ${solo || !cb ? shieldField(!!cb) : ''}
+        ${shieldField(wireShielded(w), 'wshield-toggle', cb && !solo)}
         ${cb && !solo ? `<div class="insp-section">${cableFields(cb)}<button class="link" data-act="select-cable">Select whole cable</button></div>` : ''}
         <div class="insp-actions">${cb && !solo ? '<button data-act="add-cond">Add conductor</button>' : ''}<button data-act="delete" class="danger">${cb && !solo ? 'Delete conductor' : 'Delete'}</button></div>`;
     } else if (it.t === 'tp' || it.t === 'cp') {
@@ -1132,6 +1164,9 @@ function refreshInspector() {
   const keep = el.contains(a) && a.matches('input[data-bind]') ? { bind: a.dataset.bind, s: a.selectionStart, e: a.selectionEnd } : null;
   // views.js: New view, Add to view, Remove from view (LRU-62 to 64)
   el.innerHTML = html + (typeof viewInspectorHtml === 'function' ? viewInspectorHtml(items) : '');
+  // each field's own placeholder, for when it stops (or starts) being "mixed" (syncInspectorValues)
+  el.querySelectorAll('[data-bind]').forEach((f) => { f.dataset.ph = f.dataset.placeholder ?? f.placeholder ?? ''; });
+  syncMixed();
   if (tipFor && !tipFor.isConnected) hideTip();
   // a Required box over pins that differ shows as neither ticked nor clear
   el.querySelectorAll('input[data-mixed]').forEach((x) => { x.indeterminate = true; });
@@ -1162,11 +1197,14 @@ function bound(input) {
     const c = getComp(it.id), key = JOB_KEYS[b];
     return c && { get: () => c[key] || '', set: (v) => { if (v.trim()) c[key] = v; else delete c[key]; } };
   }
-  if (b === 'wlabel') { const w = getWire(it.id); return w && { get: () => w.label, set: (v) => { w.label = v; } }; }
+  // a wire's label and gauge: every selected wire's (REV-1); several that differ read '' (mixed)
+  const ws = items.every((x) => x.t === 'wire') ? items.map((x) => getWire(x.id)).filter(Boolean) : [];
+  const allWires = (f, set) => ws.length > 0 && { get: () => (wireVal(ws, f) === MIXED ? '' : f(ws[0])), set: (v) => ws.forEach((w) => set(w, v)), mixed: () => wireVal(ws, f) === MIXED };
+  if (b === 'wlabel') return allWires((w) => w.label || '', (w, v) => { w.label = v; });
   if (b === 'cblabel') { const cb = selectedCable([it]); return cb && { get: () => cb.label, set: (v) => { cb.label = v; } }; }
   // a gauge takes any AWG size typed (22, 4/0, 0000...); emptied, it goes back to none (or the cable's)
   const gaugeOf = (o) => o && { get: () => o.gauge || '', set: (v) => { const g = parseGauge(v); if (g) o.gauge = g; else if (!v.trim()) delete o.gauge; } };
-  if (b === 'wgauge') return gaugeOf(getWire(it.id));
+  if (b === 'wgauge') return allWires((w) => w.gauge || '', (w, v) => gaugeOf(w).set(v));
   if (b === 'cbgauge') return gaugeOf(selectedCable(items));
   if (b.startsWith('param:')) {
     const c = getComp(it.id), key = b.slice(6);
@@ -1202,7 +1240,17 @@ function pickedPinsOf(it) {
   const ids = it?.t === 'bpin' ? [it.pin] : pk && pk.comp === c ? pk.pins : [];
   return c?.pins?.filter((p) => ids.includes(p.id)) || [];
 }
+// A field over several wires says "mixed" while their values differ (REV-1).
+function syncMixed() {
+  document.querySelectorAll('#inspector [data-bind]').forEach((inp) => {
+    const b = (inp.dataset.bind === 'wlabel' || inp.dataset.bind === 'wgauge') && bound(inp);
+    if (!b?.mixed) return;
+    const ph = b.mixed() ? 'mixed' : inp.dataset.ph || '';
+    if (inp.classList.contains('tok-field')) inp.dataset.placeholder = ph; else inp.placeholder = ph;
+  });
+}
 function syncInspectorValues() {
+  syncMixed();
   document.querySelectorAll('#inspector [data-bind]').forEach((inp) => {
     if (inp === document.activeElement) return;
     const b = bound(inp);
@@ -1231,10 +1279,11 @@ function syncInspectorValues() {
     if (g) inp.value = g.name;
   });
   const items = selItems(), it = items[0];
-  if (it?.t === 'wire') {
-    const w = getWire(it.id);
-    document.querySelectorAll('#inspector [data-icolor]').forEach((s) => s.classList.toggle('on', (s.dataset.icolor || null) === w?.color));
-    document.querySelectorAll('#inspector [data-itracer]').forEach((s) => s.classList.toggle('on', (s.dataset.itracer || null) === w?.tracer));
+  if (it?.t === 'wire' && items.every((x) => x.t === 'wire')) {
+    const ws = items.map((x) => getWire(x.id)).filter(Boolean);
+    const color = ws.length ? wireVal(ws, (w) => w.color || null) : MIXED, tracer = ws.length ? wireVal(ws, (w) => w.tracer || null) : MIXED;
+    document.querySelectorAll('#inspector [data-icolor]').forEach((s) => s.classList.toggle('on', (s.dataset.icolor || null) === color));
+    document.querySelectorAll('#inspector [data-itracer]').forEach((s) => s.classList.toggle('on', (s.dataset.itracer || null) === tracer));
   }
   const cb = selectedCable(items);
   if (cb) document.querySelectorAll('#inspector [data-ccolor]').forEach((s) => s.classList.toggle('on', s.dataset.ccolor === (cb.color || 'WHT')));
@@ -1268,7 +1317,7 @@ function stepBound(bind, dir) {
   const items = selItems(), it = items[0];
   if (!it) return;
   change(() => {
-    if (bind === 'wgauge') { const w = getWire(it.id); if (w) w.gauge = stepGauge(w.gauge || wireGauge(w), dir); }
+    if (bind === 'wgauge') { for (const w of selectedWires()) w.gauge = stepGauge(w.gauge || wireGauge(w), dir); } // each its own size (REV-1)
     else if (bind === 'cbgauge') { const cb = selectedCable(items); if (cb) cb.gauge = stepGauge(cb.gauge, dir); }
     else if (bind.startsWith('param:')) {
       const c = getComp(it.id), p = c && partParams(c).find((q) => q.key === bind.slice(6));
@@ -1293,6 +1342,14 @@ const INSPECTOR_ACTIONS = {
     });
     state.canvas.focus();
   },
+  // a wire's own Shielded chip, on one wire or several (REV-1, REV-3): all on, unless all are on already
+  'wshield-toggle'() {
+    const ws = selectedWires();
+    if (!ws.length) return;
+    const on = !ws.every(wireShielded);
+    change(() => { ws.forEach((w) => setWireShield(w, on)); cleanupNodes(); });
+    state.canvas.focus();
+  },
   'make-cable'({ items }) {
     const ws = items.filter((it) => it.t === 'wire').map((it) => getWire(it.id));
     if (!canBundle(ws)) { flash(); return; }
@@ -1314,9 +1371,12 @@ const INSPECTOR_ACTIONS = {
     renderTokField(f, bd.get());
   },
   // a wire's or cable's label: turn it over, or move it round top (1, the default) -> centre (0) -> bottom (-1)
-  'wl-flip'({ it }) { flipLabel(getWire(it.id)); },
+  'wl-flip'() { const ws = selectedWires(); if (ws.length) change(() => { const v = !ws[0].labelFlip; ws.forEach((w) => { w.labelFlip = v; }); }); },
   'cl-flip'({ items }) { flipLabel(selectedCable(items)); },
-  'wl-side'({ it }) { cycleLabelSide(getWire(it.id)); },
+  'wl-side'() {
+    const ws = selectedWires(), s = ws[0]?.labelSide;
+    if (ws.length) change(() => { const v = s === 0 ? -1 : s === -1 ? 1 : 0; ws.forEach((w) => { w.labelSide = v; }); });
+  },
   'cl-side'({ items }) { cycleLabelSide(selectedCable(items)); },
   labelpos({ it }) {
     const c = getComp(it.id);
@@ -1451,12 +1511,12 @@ function inspectorValueButton({ items, it }, b) {
   }
   if ('ccolor' in d) { const cb = selectedCable(items); if (cb) change(() => { cb.color = d.ccolor; }); return; }
   if ('icolor' in d || 'itracer' in d) {
-    const w = getWire(it.id);
-    if (!w) return;
+    const ws = selectedWires(); // one wire, or several at once (REV-1)
+    if (!ws.length) return;
     // the wire tool takes the color picked last, for the next wire drawn
     change(() => {
-      if ('icolor' in d) { w.color = d.icolor || null; state.wireColor = w.color; }
-      else { w.tracer = d.itracer || null; state.wireTracer = w.tracer; }
+      if ('icolor' in d) { state.wireColor = d.icolor || null; ws.forEach((w) => { w.color = state.wireColor; }); }
+      else { state.wireTracer = d.itracer || null; ws.forEach((w) => { w.tracer = state.wireTracer; }); }
     });
   }
 }
@@ -1774,16 +1834,19 @@ function buildHelp() {
       <div class="help-row"><span class="seq">${kbd('W')}</span><span>Wire tool</span></div>
       <div class="help-row"><span class="seq">drag a pin</span><span>Draw a wire from any pin (wire tool: click or drag)</span></div>
       <div class="help-row"><span class="seq">${kbd('W')} then ${kbd('2')}–${kbd('9')}</span><span>Cable: pick each start, click the route, pick each end</span></div>
-      <div class="help-row"><span class="seq">inspector</span><span>Shielded chip shields a wire or cable; Add conductor routes one more out of a cable</span></div>
+      <div class="help-row"><span class="seq">inspector</span><span>Shielded chip shields a wire or cable; Own shield shields one conductor inside its cable; Add conductor routes one more out of a cable</span></div>
       <div class="help-row"><span class="seq">drag any of a selection</span><span>Move the whole selection (beats a node's or wire's own drag)</span></div>
       <div class="help-row"><span class="seq">drag a wire</span><span>Pull out a bend point</span></div>
       <div class="help-row"><span class="seq">drag a cable</span><span>Pull out a route point</span></div>
-      <div class="help-row"><span class="seq">drag a selected wire's end</span><span>Reconnect that end</span></div>
+      <div class="help-row"><span class="seq">drag a selected wire's end</span><span>A loose end: move it. An end on a pin or point: fan out a new wire from there (${kbd('Ctrl')}-drag reconnects it)</span></div>
+      <div class="help-row"><span class="seq">wire end on a wire's end</span><span>Joins whatever that end is on (never a splice)</span></div>
+      <div class="help-row"><span class="seq">move a part</span><span>Each wire's end and its node nearest the part come along (a cable's end too), so wires stay square</span></div>
+      <div class="help-row"><span class="seq">several wires selected</span><span>Edit them all at once: label, gauge, color, tracer, shield (<i>mixed</i> where they differ)</span></div>
       <div class="help-row"><span class="seq">pin on pin</span><span>Attach parts with no wire; they move together</span></div>
       <div class="help-row"><span class="seq">${kbd('Ctrl')}+drag · ${kbd('Ctrl')}+arrows</span><span>Move just the selection, off everything: attached parts stay, wire and cable ends stay behind, loose</span></div>
       <div class="help-row"><span class="seq">${kbd('Shift')}+drag · ${kbd('Shift')}+arrows</span><span>Move just the selection, leaving a new wire on each visible pin with none (its far end loose where the pin was)</span></div>
-      <div class="help-row"><span class="seq">select a wire, ${kbd('W')}</span><span>New wires copy its color</span></div>
-      <div class="help-row"><span class="seq">wire onto a wire</span><span>Splice: joins it there (drag the splice to move that point)</span></div>
+      <div class="help-row"><span class="seq">select a wire, ${kbd('W')}</span><span>New wires copy all of it: color, tracer, gauge, label, label position, shield</span></div>
+      <div class="help-row"><span class="seq">wire onto a wire</span><span>Splice: joins it there, a cable conductor's lead too (drag the splice to move that point)</span></div>
       <div class="help-row"><span class="seq">${kbd('B')}</span><span>LRU from a template: search repo and My templates</span></div>
       <div class="help-row"><span class="seq">${kbd('B')}${kbd('B')}</span><span>Plain black box, to build an LRU from scratch (press B twice quickly)</span></div>
       <div class="help-row"><span class="seq">box selected</span><span>Click a side's <b>+</b> or press ${kbd('+')} to add one pin; drag a leader to reorder (a line shows where it will land; it moves when you let go, ${kbd('Esc')} cancels)</span></div>

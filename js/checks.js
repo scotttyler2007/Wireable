@@ -59,6 +59,7 @@ function buildNets(doc) {
     if (host) union(`${c.id}:1`, key(host.a));
   }
   for (const cb of doc.cables) if (cb.shield) union(`${cb.id}:shield:A`, `${cb.id}:shield:B`);
+  for (const w of doc.wires) if (w.shield && w.cable != null) union(`${w.id}:shield:A`, `${w.id}:shield:B`); // a conductor's own shield (REV-3)
   for (const list of pinSpots().values()) for (let i = 1; i < list.length; i++) union(`${list[0].c.id}:${list[0].pin}`, `${list[i].c.id}:${list[i].pin}`);
   const nets = new Map();
   const net = (k) => { const r = find(k); if (!nets.has(r)) nets.set(r, { keys: new Set(), wires: [] }); return nets.get(r); };
@@ -234,12 +235,14 @@ function computeWarnings(doc = state.doc) {
         const open = [];
         for (const w of sigWires) {
           const cb = w.cable != null ? doc.cables.find((x) => x.id === w.cable) : null;
-          if (!cb?.shield) { open.push(w); continue; }
+          // the conductor's own shield (REV-3) or its cable's
+          const sh = cb && w.shield ? w : cb?.shield ? cb : null;
+          if (!sh) { open.push(w); continue; }
           const far = w.a.c === c.id && l.pins.includes(w.a.p) ? 'B' : 'A';
-          if (!doc.wires.some((x) => [x.a, x.b].some((r) => r.c === cb.id && r.p === `shield:${far}`))) open.push(w);
+          if (!doc.wires.some((x) => [x.a, x.b].some((r) => r.c === sh.id && r.p === `shield:${far}`))) open.push(w);
         }
         if (open.length) {
-          add(`shield:far:${c.id}:${l.id}`, 'shield', `${what} is set to terminate at the far end, but ${open.some((w) => w.cable == null || !doc.cables.find((x) => x.id === w.cable)?.shield) ? 'its wires are not in a shielded cable' : 'the cable shield\'s far end is not connected'}.`, { ...base, wires: open.map((w) => w.id) });
+          add(`shield:far:${c.id}:${l.id}`, 'shield', `${what} is set to terminate at the far end, but ${open.some((w) => w.cable == null || !(w.shield || doc.cables.find((x) => x.id === w.cable)?.shield)) ? 'its wires are not in a shielded cable' : 'the cable shield\'s far end is not connected'}.`, { ...base, wires: open.map((w) => w.id) });
         }
       }
     }
