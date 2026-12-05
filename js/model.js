@@ -586,7 +586,10 @@ function cableToWire(cb) {
   state.doc.cables = state.doc.cables.filter((c) => c !== cb);
 }
 // Plain wires (two or more, none already in a cable) can be bundled into one cable.
-const canBundle = (ws) => ws.length > 1 && ws.every((w) => w && w.cable == null && pinWorld(w.a) && pinWorld(w.b));
+// A wire holding a splice is left out: its bend points give way to the cable route, which would
+// orphan the splice (REV-7).
+const canBundle = (ws) => ws.length > 1 && ws.every((w) => w && w.cable == null && pinWorld(w.a) && pinWorld(w.b)
+  && !w.pts.some((p) => p.splice && getComp(p.splice)));
 // Bundle plain wires into one multi-conductor cable. Each wire keeps its endpoints, color, tracer,
 // gauge, label and label style; only its bend points give way to the cable's route. Wires are
 // turned to run the same way (A ends together) and numbered across the cable so leads don't cross.
