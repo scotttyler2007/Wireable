@@ -68,29 +68,58 @@ An audit read the code behind every Must and Should requirement. It found 8 part
 - **LRU-42:** a TX/RX check, at info level.
 - **Part 10 and 8.6:** a selected part's empty circles are no longer blue, and the placement ghost's pins are empty circles. Bend handles, the selection box and box outlines are rounded. Cursors are grab and plus. Three panels got their missing help bubbles.
 
-Still open in code:
+Then the rest was finished:
 
-- **LRU-150:** there's no "Open the source document" action. It waits on templates having a structured source (LRU-5).
-- **LRU-110:** a pin drag moves the pins live. There's no ghost or insertion line as 8.3 describes. Is live movement acceptable?
+- **LRU-150:** "Open source" on the LRU panel. With a link (the new optional `source.url`, http or https only) it opens the document. Without one, a dialog shows the title, document number, revision, table and the template notes, with **Copy document number**. It is greyed out when the template names no source.
+- **LRU-110, 115, 119 and 8.3:** dragging pins, a connector or a group no longer moves them live. They stay in place, faded, while a rounded accent line marks where they will land. The move happens on release, as one undo step. A drag that changes nothing adds no step.
+- **LRU-4:** each LRU has its own unit part number, mod level and configuration settings (one per line). The part number and mod level also show in the pin table's LRU header.
 
 Decisions these fixes made:
 
 - **The hidden-pin count** takes one extra row at the bottom of the box, and counts pins hidden for any reason.
 - **The tooltip** lists the far ends, or "Not connected".
+- **Drag line:** the pointer's row is measured against the pins as they are drawn now, so the line sits where the pointer is.
+- **"Open source" without a link** shows the source instead of searching the web for it.
+- **The configuration settings** are free text, one per line, rather than a field per setting.
 
-### Template data (content work, not code)
+### Template data
 
-- **LRU-5:** none of the 29 templates has a structured `source` yet. Their sources are only in free notes.
-- **LRU-32:** the groups were assigned by script and haven't been reviewed against the manuals.
-- **LRU-35, 40, 41:** no template has group colors, pairs or shields yet. 13 of 29 have sub-groups.
-- **LRU-14:** mating plugs, crimp contacts and backshells are in `plans/research/connector-data.md` (61 connectors: 26 full, 24 partial, 11 not found). They haven't been written into the templates yet.
+`tools/fill-templates.mjs` filled the 29 repo templates. Running it again changes nothing, and each template went to version 1.1.
 
-### Should items left partial
+- **LRU-5 sources:** 28 of 29 are filled in from each template's notes. The made-up sample has none. No document numbers or links were invented, so no template has a link yet.
+- **LRU-14 connector parts:** 21 of 29 connectors have all three part numbers. The rest are partial where the research found nothing or the manual contradicts itself:
+  - the Dynon backshells;
+  - the A-30, E-04, KX 155A/165A and PMA8000BT parts;
+  - the GTX 327's crimp contact and gender, where Table 3-1 and Figure B-2 disagree.
+  The gaps are listed in `plans/research/connector-data.md`.
+- **LRU-35 group colors:** every group has one, chosen by function so the same function is the same color in every template:
 
-- **LRU-4:** there is only a free-text Job notes field. There are no structured fields for configuration settings, part number or mod level.
+  | Color | Function |
+  |---|---|
+  | red | power |
+  | brown | signal ground |
+  | yellow | lighting |
+  | green | audio |
+  | blue | ARINC 429 |
+  | violet | serial |
+  | teal | buses |
+  | orange | discretes |
+  | pink | analog |
+  | grey | unused |
 
-## 4. Not tested
+- **LRU-40, 42 links:** 162 pairs, 15 triples and 31 TX/RX pairs, found from the function text.
+- **LRU-41 shields:** there are no shield links, because no template has a shield or drain pin.
+- **LRU-32 groups:** the groups still need a check against the manuals, which aren't in the repo (only the S-TEC ones are). `plans/templates.md` lists the most likely errors, template by template. Two were fixed: in the G5 and GMU 11, "Config module" held only a strap input, so it was renamed Discretes.
 
-- Printing and PDF were built but not run end to end: Ctrl+P handling depends on the browser.
-- Saving a project to a folder needs Chrome or Edge's folder access and wasn't tried.
-- Dragging and renaming view tabs, and the "Turn round" button, weren't driven with the mouse.
+## 4. Testing
+
+Every change was tried in the browser on the Avionics demo with a GTX 345 placed from its template. Also checked:
+
+- **Print and PDF pages:** the drawing with its title block, the pin table and the interconnect table, rendered from the generated print pages.
+- **CSV:** both tables.
+- **View tabs:** renaming, reordering (kept after a reload) and **Turn round**.
+
+Not tested:
+
+- **The browser's own print dialog**, and so the saved PDF itself.
+- **Saving a project to a folder**, which opens the operating system's folder picker.
