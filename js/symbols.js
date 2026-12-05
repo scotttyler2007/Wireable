@@ -484,6 +484,12 @@ const CFG_MARK = 'cfg';
 const SUB_BAR_X = 0.2, TEXT_IN = 0.35, TEXT_IN_SUBS = 0.55, LINK_X = 0.6;
 // Which way a direction's arrow points: in (towards the box), out, or both.
 const DIR_ARROWS = { in: ['in'], pwrin: ['in'], out: ['out'], pwrout: ['out'], bidir: ['in', 'out'] };
+// The corner radius of a box's and a connector's outline (grid units).
+const BOX_R = 0.15;
+// A rounded rectangle, as a sub-path (a plain one where the context has no roundRect).
+function rrect(c, x, y, w, h, r) {
+  if (c.roundRect) c.roundRect(x, y, w, h, r); else c.rect(x, y, w, h);
+}
 function buildBox(comp) {
   const pins = comp.pins || [];
   const conns = comp.conns || [];
@@ -506,9 +512,13 @@ function buildBox(comp) {
   const subbed = shown.some((p) => p.sub);
   const tin = subbed ? TEXT_IN_SUBS : TEXT_IN;
   const fl = onSide('L').reduce((m, p) => Math.max(m, funcW(p)), 0), fr = onSide('R').reduce((m, p) => Math.max(m, funcW(p)), 0);
-  const inner = Math.max(4, Math.ceil((fl + fr + (fl && fr ? 24 : 0) + 16 + (subbed ? 2 * (tin - TEXT_IN) * G : 0)) / G));
+  // A count of the pins hidden for any reason (hide unused, a hidden group, sub-group or connector)
+  // stays on the box, small and subdued, in a row of its own at the bottom (LRU-76).
+  const hiddenN = lay.hiddenCount;
+  const noteW = hiddenN ? measure(`+${hiddenN} hidden`, FONTS.ver) + 12 : 0;
+  const inner = Math.max(4, Math.ceil(noteW / G), Math.ceil((fl + fr + (fl && fr ? 24 : 0) + 16 + (subbed ? 2 * (tin - TEXT_IN) * G : 0)) / G));
   const maxRow = Math.max(-1, lay.used.L - 1, lay.used.R - 1);
-  const H = Math.max(2, maxRow + 2);
+  const H = Math.max(2, maxRow + 2) + (hiddenN ? 1 : 0);
   // A pin with no name and no function is a space: it holds its row but draws no leader and has no
   // connection point (unless a wire is already on it, which keeps it a pin).
   const wired = comp.id != null ? boxWiredPins(comp) : new Set();
@@ -610,12 +620,15 @@ function buildBox(comp) {
     texts,
     connLabels,
     labelAt: { x: inner / 2, y: 0 },
-    box: { LL, RL, inner, H, maxRow, lay, outlines, runs, bars, links },
+    box: { LL, RL, inner, H, maxRow, lay, outlines, runs, bars, links,
+      hiddenNote: hiddenN ? { text: `+${hiddenN} hidden`, x: inner / 2, y: H - 0.5 } : null },
     draw: (c) => {
-      fillWith(c, COLORS.boxFill, (c) => c.rect(0, 0, inner, H));
-      thick(c, 1.3, (c) => c.rect(0, 0, inner, H));
+      // the box and its connector outlines have slightly rounded corners; the leaders meet the
+      // straight part of each edge, well clear of the corners
+      fillWith(c, COLORS.boxFill, (c) => rrect(c, 0, 0, inner, H, BOX_R));
+      thick(c, 1.3, (c) => rrect(c, 0, 0, inner, H, BOX_R));
       // connector outlines: clearly lighter than the leaders, so a pin never reads as part of the frame
-      thick(c, 0.55, (c) => { for (const o of outlines) c.rect(o.x0, o.top, o.x1 - o.x0, o.bottom - o.top); });
+      thick(c, 0.55, (c) => { for (const o of outlines) rrect(c, o.x0, o.top, o.x1 - o.x0, o.bottom - o.top, BOX_R); });
       S(c, (c) => { for (const p of spins) { if (p.blank) continue; if (p.side === 'L') L(c, p.x, p.y, 0, p.y); else L(c, inner, p.y, p.x, p.y); } });
       // Direction arrows on the leaders: an input points in, its point on the box's outline; an
       // output points out, its point on the rim of the pin's connection mark; a bidirectional pin

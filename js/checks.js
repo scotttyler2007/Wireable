@@ -17,6 +17,7 @@ const CHECK_KINDS = {
   'pair-split': { req: 'LRU-82', title: 'Pair split' },
   'pair-reversed': { req: 'LRU-82', title: 'Pair reversed' },
   'shield': { req: 'LRU-82', title: 'Shield not terminated' },
+  'txrx': { req: 'LRU-42', title: 'TX/RX not complementary' },
   'required': { req: 'LRU-83', title: 'Required pin unconnected' },
   'gauge': { req: 'LRU-84', title: 'Wire thinner than recommended' },
   'template': { req: 'LRU-85', title: 'Differs from its template' },
@@ -94,6 +95,16 @@ function pinGaugeLimit(s) {
   if (one) return one;
   const all = String(s ?? '').match(/\d\/0|\d+/g)?.map(parseGauge).filter(Boolean) || [];
   return all.length ? all.reduce((a, b) => (gaugeNum(b) > gaugeNum(a) ? b : a)) : null;
+}
+
+// A pin's place in a TX/RX link on its LRU (LRU-42): { l, role: 'TX' | 'RX' }, or null.
+function txrxRole(c, pid) {
+  for (const l of c.links || []) {
+    if (l.kind !== 'txrx') continue;
+    const i = l.pins.indexOf(pid);
+    if (i === 0 || i === 1) return { l, role: i ? 'RX' : 'TX' };
+  }
+  return null;
 }
 
 // ---------- the checks ----------
@@ -182,6 +193,32 @@ function computeWarnings(doc = state.doc) {
         add(`pair-split:${pairId}`, 'pair-split', `${name} is split: ${why}.`, { comp: c.id, pins, wires, refs });
       }
       if (!split.length && !apart.length && reversed) add(`pair-reversed:${pairId}`, 'pair-reversed', `${name} is reversed: A meets B at ${chkCompName(farLink.x)}.`, { comp: c.id, pins, wires, refs });
+    }
+    // LRU-42: a TX/RX link's TX should meet an RX on the far LRU, and its RX a TX. Says so (info)
+    // when a TX meets a TX (or an RX an RX), or when the two legs reach two different TX/RX links.
+    for (const l of c.links || []) {
+      if (l.kind !== 'txrx' || l.pins.length < 2) continue;
+      const legs = l.pins.slice(0, 2).map((id, i) => {
+        const n = netOf({ c: c.id, p: id });
+        const far = n ? netMembers(doc, n).box.filter((m) => m.c !== c).map((m) => ({ ...m, link: txrxRole(m.c, m.p.id) })) : [];
+        return { id, role: i ? 'RX' : 'TX', n, far };
+      });
+      for (const g of legs) {
+        const same = g.far.filter((m) => m.link?.role === g.role);
+        if (!same.length) continue;
+        const refs = [{ c: c.id, p: g.id }, ...same.map((m) => m.ref)];
+        add(`txrx:same:${sortedKey(refs)}`, 'txrx', `${g.role} wired to ${g.role}: ${chkCompName(c)} ${chkPinName(c, pinOf(g.id) || {})} meets ${list(same)}. ${g.role === 'TX' ? 'A TX should meet an RX' : 'An RX should meet a TX'}.`,
+          { comp: c.id, pins: [g.id], wires: wireIds(g.n), refs }, 'info');
+      }
+      // both legs on one far LRU, each on a TX/RX link there, but not the same link
+      const [tx, rx] = legs;
+      for (const a of tx.far) {
+        const b = rx.far.find((m) => m.c === a.c && m.link && a.link && m.link.l !== a.link.l);
+        if (!b || a.link.role !== 'RX' || b.link.role !== 'TX') continue;
+        const refs = [...l.pins.slice(0, 2).map((p) => ({ c: c.id, p })), a.ref, b.ref];
+        add(`txrx:apart:${sortedKey(refs)}`, 'txrx', `TX/RX ${chkPinName(c, pinOf(tx.id) || {})} / ${chkPinName(c, pinOf(rx.id) || {})} on ${chkCompName(c)} reaches two different TX/RX pairs on ${chkCompName(a.c)} (${chkPinName(a.c, a.p)} and ${chkPinName(b.c, b.p)}).`,
+          { comp: c.id, pins: l.pins.slice(0, 2), wires: [...new Set([...wireIds(tx.n), ...wireIds(rx.n)])], refs }, 'info');
+      }
     }
     // LRU-82: a shield terminated at its set end
     for (const l of c.links || []) {

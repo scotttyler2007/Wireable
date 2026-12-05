@@ -287,7 +287,7 @@ function hitTest(w, mode = 'select') {
   for (let i = doc.comps.length - 1; i >= 0; i--) {
     const c = doc.comps[i];
     for (const it of compLabels(c)) {
-      if (!it.text || it.type === 'ver' || !inRect(mx, my, it.rect, 2)) continue;
+      if (!it.text || it.type === 'ver' || it.type === 'hidden' || !inRect(mx, my, it.rect, 2)) continue;
       if (it.type === 'cnlabel') return { t: 'comp', comp: c };
       return { t: it.type === 'comp' ? 'clabel' : it.type === 'pin' ? 'plabel' : 'flabel', comp: c, pin: it.pin };
     }
@@ -389,7 +389,14 @@ function modDragSel(m) {
 }
 const selectedWires = () => selItems().filter((it) => it.t === 'wire').map((it) => getWire(it.id)).filter(Boolean);
 const selectedComps = () => selItems().filter((it) => it.t === 'comp').map((it) => getComp(it.id)).filter(Boolean);
+// Ctrl+A: with one LRU the only thing selected it picks all that LRU's pins, hidden ones included
+// (as a header click does, LRU-136, LRU-175); otherwise it selects the whole drawing.
 function selectAll() {
+  const box = editedBox();
+  if (box && kindOf(box) === 'box') {
+    if (box.pins.length) pickPins(box, ['L', 'R'].flatMap((s) => sidePins(box, s)).map((p) => p.id));
+    return;
+  }
   state.sel.clear();
   for (const c of state.doc.comps) state.sel.set(`c${c.id}`, { t: 'comp', id: c.id });
   for (const w of state.doc.wires) state.sel.set(`w${w.id}`, { t: 'wire', id: w.id });
@@ -1421,17 +1428,20 @@ function bindEditor(input) {
 }
 
 // ---------- cursor ----------
-// The select tool's cursor over each kind of hit (anything else: move).
+// The select tool's cursor over each kind of hit (anything else: move), as 8.6 sets out: a grab
+// hand on a pin, connector or group handle, a crosshair on a connection mark, a plus on an add-pin zone.
+// A plus with round caps: dark strokes over a white halo, so it shows on any background.
+const PLUS_CURSOR = `url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="none" stroke-linecap="round"><path d="M10 3v14M3 10h14" stroke="#fff" stroke-width="5"/><path d="M10 3v14M3 10h14" stroke="#222" stroke-width="2"/></svg>')}") 10 10, copy`;
 const HOVER_CURSORS = {
   pin: 'crosshair', spin: 'crosshair',
-  boxadd: 'pointer', boxdel: 'pointer', wire: 'pointer', cable: 'pointer',
-  blead: 'ns-resize', chead: 'ns-resize', grun: 'ns-resize',
+  boxadd: PLUS_CURSOR, boxdel: 'pointer', wire: 'pointer', cable: 'pointer',
+  blead: 'grab', chead: 'grab', grun: 'grab',
   cblabel: 'ew-resize', wlabel: 'ew-resize',
 };
 function updateCursor() {
   const h = state.hover;
   let cur = 'default';
-  if (state.drag?.kind === 'pan') cur = 'grabbing';
+  if (state.drag?.kind === 'pan' || state.drag?.kind === 'reorder' || state.drag?.kind === 'cmove') cur = 'grabbing';
   else if (state.spaceDown) cur = 'grab';
   else if (state.tool === 'place') cur = 'copy';
   else if (state.tool === 'wire') cur = 'crosshair';
@@ -1451,6 +1461,7 @@ function eventPos(e) {
 
 function onPointerDown(e) {
   const { sx, sy, w } = eventPos(e);
+  if (typeof updatePinTip === 'function') updatePinTip(true); // a press hides the pin tooltip
   // Suppress the browser's own focus change so an inline editor opened by this click keeps focus.
   e.preventDefault();
   // panning with the middle button leaves focus where it is, so a text box being typed in (the
@@ -1504,12 +1515,13 @@ function onPointerDown(e) {
     // them (a plain click on empty canvas still deselects, when the button comes up).
     const box = editedBox();
     if (box) {
-      state.drag = { kind: 'marquee', x0: w.x, y0: w.y, x1: w.x, y1: w.y, pickBox: box, mode };
+      state.drag = { kind: 'marquee', x0: w.x, y0: w.y, x1: w.x, y1: w.y, pickBox: box, mode, pre: dragPre(false) };
       invalidate();
       return;
     }
+    const pre = dragPre(false);
     if (!mode) selectOnly(null);
-    state.drag = { kind: 'marquee', x0: w.x, y0: w.y, x1: w.x, y1: w.y, base: new Map(state.sel) };
+    state.drag = { kind: 'marquee', x0: w.x, y0: w.y, x1: w.x, y1: w.y, base: new Map(state.sel), pre };
     emit(); invalidate();
     return;
   }
@@ -1568,6 +1580,7 @@ function onPointerMove(e) {
   if (!d) {
     state.hover = hoverAt(w);
     updateCursor(); invalidate();
+    if (typeof updatePinTip === 'function') updatePinTip(); // ui.js: a connection mark's tooltip (LRU-107)
     return;
   }
   if (d.kind === 'wiredrag') {
@@ -1586,6 +1599,8 @@ function onPointerMove(e) {
     if (!down || Math.hypot(sx - down.sx, sy - down.sy) < 4) return; // not a drag yet
     // connection status holds still for the whole drag (see connectionStatus)
     const conn = connectionStatus();
+    // how things stood before the drag, so Esc can put them back with no undo step (cancelDrag)
+    const pre = dragPre();
     if (d.kind === 'pendingMove') {
       // Ctrl moves just the selection, off everything it's connected to (detachSelection); Shift
       // moves just the selection and leaves a wire on each unwired connection point (leaveWires).
@@ -1635,7 +1650,7 @@ function onPointerMove(e) {
       const snap = snapshot();
       const P = snapP(down.w);
       const i = insertRoutePt(d.cable, d.seg, P);
-      if (i < 0) { state.drag = { kind: 'move', start: P, m: collectMovable(), moved: false }; return; }
+      if (i < 0) { state.drag = { kind: 'move', start: P, m: collectMovable(), moved: false, pre }; return; }
       pushUndo(snap);
       ensureCableSel(d.cable);
       state.drag = { kind: 'move', start: P, m: { comps: [], pts: [{ arr: d.cable.pts, i, x: P.x, y: P.y }] }, moved: true };
@@ -1655,7 +1670,7 @@ function onPointerMove(e) {
       checkpoint();
       state.drag = { kind: 'label', wire: d.wire };
     }
-    if (state.drag && state.drag !== d) state.drag.conn = conn;
+    if (state.drag && state.drag !== d) { state.drag.conn = conn; state.drag.pre = pre; updateCursor(); }
   }
   const dd = state.drag;
   if (dd.kind === 'move') {
@@ -1692,6 +1707,32 @@ function onPointerMove(e) {
     state.hover = hitTest(w, 'wire');
     invalidate();
   }
+}
+
+// What a drag may change, taken as it starts: the drawing (unless `doc` is false), the history and
+// the selection.
+function dragPre(doc = true) {
+  return { snap: doc ? snapshot() : null, undoLen: undoStack.length, redo: redoStack.slice(),
+    sel: new Map(state.sel), pick: state.pick };
+}
+// Esc during a drag cancels it: the drawing, the selection and the history go back to how they were
+// before it started, leaving no undo step (8.3). A wire being dragged out of a pin is dropped.
+function cancelDrag() {
+  const d = state.drag;
+  if (!d || d.kind.startsWith('pending') || d.kind === 'wiredrag' || !d.pre) { state.drag = null; down = null; updateCursor(); return !!d; }
+  state.drag = null; down = null;
+  const pre = d.pre;
+  if (d.kind === 'pinwire') { state.wire = null; setTool('select'); }
+  if (pre.snap) {
+    revertTo(pre.snap);
+    undoStack.length = Math.min(undoStack.length, pre.undoLen);
+    redoStack.length = 0; redoStack.push(...pre.redo);
+  }
+  state.sel = pre.sel; state.pick = pre.pick;
+  state.hover = null;
+  if (pre.snap) touch();
+  emit(); invalidate(); updateCursor();
+  return true;
 }
 
 function onPointerUp(e) {
@@ -1927,7 +1968,7 @@ function onKeyDown(e) {
   }
   if (e.altKey) return;
   if (k === ' ') { e.preventDefault(); if (!state.spaceDown) { state.spaceDown = true; updateCursor(); } return; }
-  if (k === 'Escape') { cancelAction(); return; }
+  if (k === 'Escape') { if (state.drag) cancelDrag(); else cancelAction(); return; }
   if (k === 'Tab') { e.preventDefault(); if (e.shiftKey) mirrorSel(); else rotateSel(1); return; }
   // Backspace is the bar's back button, in any mode that has one
   if (k === 'Backspace' && (state.tool === 'wire' || state.tool === 'conductor' || (state.tool === 'place' && !state.place.committed))) {
@@ -1968,7 +2009,7 @@ function initInteraction(canvas, editorEl) {
   canvas.addEventListener('pointermove', onPointerMove);
   canvas.addEventListener('pointerup', onPointerUp);
   canvas.addEventListener('pointercancel', () => { state.drag = null; down = null; });
-  canvas.addEventListener('pointerleave', () => { state.mouse.inside = false; if (!state.drag) { state.hover = null; invalidate(); } });
+  canvas.addEventListener('pointerleave', () => { state.mouse.inside = false; if (!state.drag) { state.hover = null; invalidate(); } if (typeof updatePinTip === 'function') updatePinTip(); });
   canvas.addEventListener('dblclick', onDblClick);
   canvas.addEventListener('contextmenu', (e) => e.preventDefault());
   canvas.addEventListener('auxclick', (e) => e.preventDefault());

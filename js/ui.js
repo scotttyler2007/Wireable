@@ -551,6 +551,76 @@ function onePinHtml(c, p) {
     ${r ? ovLine(r.notes || '', { k: 'notes', pin: p.id }, 'notes', o.notes !== undefined) : ''}
     ${stateLine}`;
 }
+// What a pin is wired to (LRU-153, LRU-107): its wires, and every far end (LRU, connector, pin,
+// function, or another part), worked out on the whole master as the tables do (js/panels.js).
+function pinWiring(c, pid) {
+  return withMaster(() => {
+    const doc = state.doc, nets = buildNets(doc), ref = { c: c.id, p: pid };
+    const wires = doc.wires.filter((w) => [w.a, w.b].some((r) => r.c === c.id && r.p === pid)).map(tpWireInfo);
+    const far = tpFarEnds(doc, nets, ref).map((f) => {
+      const e = tpEndInfo(doc, nets, f.ref, ref);
+      const where = e.box ? `${e.lru} ${e.conn ? `${e.conn}-` : ''}${e.pin}` : f.text;
+      return { ref: f.ref, box: e.box, where, fn: e.box ? e.fn : '' };
+    });
+    return { wires, far };
+  });
+}
+const refKey = (r) => `${r.c}:${r.p}`;
+// The one-pin panel's wiring: each wire (number, gauge, color) and each far end, with a jump to it.
+function pinWiringHtml(c, p) {
+  const { wires, far } = pinWiring(c, p.id);
+  const tip = infoTip('The wires on this pin, and what they reach at the far end: another LRU\'s pin (its connector, number and function) or another part. Splices and junctions are followed through. <b>Jump to the far end</b> selects it, picking the pin on an LRU, and brings it into view.');
+  const wireRows = wires.map((wi) => `<div class="field inline"><span>Wire</span><span class="val">${esc(tpWireText(wi) || 'no number')}</span></div>`).join('');
+  const farRows = far.map((f) => `<div class="field inline far-end"><span>Far end</span><span class="val"><button class="link" data-farjump="${esc(refKey(f.ref))}" title="Jump to the far end">${esc(f.where)}</button>${f.fn ? ` <span class="muted">${esc(f.fn)}</span>` : ''}</span></div>`).join('');
+  const body = wireRows || farRows ? wireRows + farRows : '<p class="insp-note">Not connected.</p>';
+  const jump = far.length ? `<div class="insp-actions"><button data-farjump="${esc(refKey(far[0].ref))}" title="Select the far end and bring it into view">Jump to the far end</button></div>` : '';
+  return `<div class="insp-section"><div class="insp-sub">Wire and far end${tip}</div>${body}${jump}</div>`;
+}
+// Select a far end and pan it into view: an LRU is selected with that pin picked; any other part is
+// selected. A far end outside the current view says so.
+function jumpToRef(key) {
+  const i = key.indexOf(':'), c = getComp(Number(key.slice(0, i))), pid = key.slice(i + 1);
+  if (!c) { notify('The far end is not in this view.'); return; }
+  state.pick = null;
+  selectOnly({ t: 'comp', id: c.id });
+  if (tpIsBox(c)) pickPins(c, [pid]);
+  const b = worldBounds(c);
+  tpReveal([pinWorld({ c: c.id, p: pid }) || { x: (b.x0 + b.x1) / 2, y: (b.y0 + b.y1) / 2 }]);
+  emit(); invalidate();
+  state.canvas.focus();
+}
+// Hovering a connection mark shows what the pin is (LRU-107): its number, function and signal type,
+// and what it connects to. A small rounded tooltip by the pointer; it follows the hover, and goes
+// while anything is dragged.
+let pinTipKey = '';
+function updatePinTip(hide = false) {
+  const stage = $('#stage');
+  let el = $('#pin-tip');
+  const h = state.hover;
+  const on = !hide && h && h.t === 'pin' && h.comp && !state.drag && state.mouse.inside && (state.tool === 'select' || state.tool === 'wire');
+  if (!on) { if (el) el.hidden = true; pinTipKey = ''; return; }
+  if (!el) { el = document.createElement('div'); el.id = 'pin-tip'; el.setAttribute('role', 'tooltip'); stage.appendChild(el); }
+  const c = h.comp, key = `${c.id}:${h.pin}`;
+  if (key !== pinTipKey) {
+    pinTipKey = key;
+    const { far } = pinWiring(c, h.pin);
+    const conn = far.length ? far.map((f) => `${esc(f.where)}${f.fn ? ` <span class="muted">${esc(f.fn)}</span>` : ''}`).join('<br>') : '<span class="muted">Not connected</span>';
+    let head;
+    if (tpIsBox(c)) {
+      const p = c.pins.find((q) => q.id === h.pin);
+      const sig = p && optName(SIGNAL_TYPES, p.sig);
+      head = `<b>Pin ${esc(p ? tpPinNum(c, p) : h.pin)}</b>${p && tpPinFunc(c, p).text ? ` ${esc(tpPinFunc(c, p).text)}` : ''}${sig ? `<div class="muted">${esc(sig)}</div>` : ''}`;
+    } else head = `<b>${esc(tpPartName(c, h.pin))}</b>`;
+    el.innerHTML = `${head}<div class="pt-conn"><span class="muted">To</span> ${conn}</div>`;
+  }
+  el.hidden = false;
+  // beside the pointer, kept inside the stage
+  const W = stage.clientWidth, H = stage.clientHeight, w = el.offsetWidth, ht = el.offsetHeight;
+  let x = state.mouse.sx + 14, y = state.mouse.sy + 16;
+  if (x + w > W - 4) x = state.mouse.sx - 14 - w;
+  if (y + ht > H - 4) y = state.mouse.sy - 12 - ht;
+  el.style.left = `${Math.max(4, x)}px`; el.style.top = `${Math.max(4, y)}px`;
+}
 // The panel for picked pins. It works out what the pick is: exactly one connector's pins show
 // that connector, exactly one group's or sub-group's pins that group (both, if both match); one
 // pin shows the pin; any other pick shows the pins with their closest common connector, group or
@@ -589,6 +659,7 @@ function boxPickHtml(c, picked) {
     html += `<div class="insp-title">Pin${where ? ` <span class="muted">in ${where}</span>` : ''}${tip}</div>${back}
       ${onePinHtml(c, p)}
       ${pinLinksHtml(c, p)}
+      ${pinWiringHtml(c, p)}
       ${actions()}`;
     return html;
   }
@@ -832,7 +903,7 @@ function lruPanelHtml(c, title, rot) {
     ${tplPart}
     ${jointsHtml(c)}
     ${boxPinsHtml(c)}
-    <label class="field"><span>Job notes</span><textarea data-bind="jobnotes" rows="2" placeholder="This unit on this job: installation notes, configuration, mod level">${esc(c.jobNotes || '')}</textarea></label>
+    <label class="field"><span class="field-title">Job notes${infoTip('Notes about this unit on this job: installation notes, configuration, mod level. They belong to the drawing, not the template, so other LRUs made from the same template do not get them. The template notes are under <b>Template notes</b>.')}</span><textarea data-bind="jobnotes" rows="2" placeholder="This unit on this job: installation notes, configuration, mod level">${esc(c.jobNotes || '')}</textarea></label>
     ${acts ? `<div class="insp-actions wrap">${acts}</div>` : ''}
     <div class="insp-actions">${rot ? '<button data-act="rotate">Rotate</button><button data-act="mirror">Mirror</button>' : ''}<button data-act="delete" class="danger">Delete</button></div>`;
 }
@@ -952,7 +1023,7 @@ function refreshInspector() {
       ${cableFields(cbSel)}
       <div class="insp-actions"><button data-act="add-cond">Add conductor</button><button data-act="delete" class="danger">Delete cable</button></div>`;
   } else if (items.length > 1) {
-    html = `<div class="insp-title">${items.length} items selected</div>
+    html = `<div class="insp-title">${items.length} items selected${infoTip('Drag any of them to move them all; the arrow keys step them. <kbd>Ctrl</kbd>-click adds or removes one, <kbd>Shift</kbd>-click adds one. <kbd>Ctrl</kbd>-drag moves them alone, off everything they are connected to; <kbd>Shift</kbd>-drag leaves a wire on each unwired pin. <kbd>Del</kbd> deletes them all; <kbd>Esc</kbd> clears the selection.')}</div>
       <div class="insp-actions"><button data-act="rotate">Rotate</button><button data-act="mirror">Mirror</button><button data-act="delete" class="danger">Delete</button></div>`;
   } else {
     const it = items[0];
@@ -984,7 +1055,8 @@ function refreshInspector() {
       const cb = w.cable != null ? getCable(w.cable) : null;
       const n = cb ? cableMembers(cb).length : 0;
       const solo = cb && n === 1; // a shielded wire: still just a wire, with a shield
-      const tip = cb ? '' : infoTip('Drag a segment to bend it. Double-click a bend point to remove it. Drag the label along the wire. Drag an end (when selected) to reconnect it.');
+      const tip = cb && !solo ? infoTip('One conductor of a cable: its own label, gauge, color and tracer. The cable label, gauge and shield are below, shared by every conductor. Drag along the conductor lead to bend it; drag along the cable band to add a route point. <b>Select whole cable</b> selects every conductor; <b>Add conductor</b> routes one more out of the cable.')
+        : infoTip('Drag a segment to bend it. Double-click a bend point to remove it. Drag the label along the wire. Drag an end (when selected) to reconnect it.');
       html = `<div class="insp-title">${solo ? 'Shielded wire' : cb ? `Conductor ${w.ci + 1} <span class="muted">of ${n}</span>` : 'Wire'}${tip}</div>
         ${labelField('wlabel', 'Label', w.label, 'wire', w, 'e.g. 22 AWG WHT/BLU', wireLabelButtons(w))}
         ${stepField('Gauge', 'gauge', 'wgauge', w.gauge || '', cb && !solo ? (cb.gauge ? `${cb.gauge} (cable)` : 'as the cable') : 'e.g. 22', 'AWG')}
@@ -1268,6 +1340,7 @@ function inspectorValueButton({ items, it }, b) {
   const d = b.dataset;
   if (d.stepBind) { stepBound(d.stepBind, Number(d.dir)); return; }
   const c = getComp(it.id);
+  if (d.farjump) { jumpToRef(d.farjump); return; }
   if (d.ovreset) {
     // back to the template's value (an override), or the template's layout for some pins
     let r;
@@ -1654,6 +1727,7 @@ function buildHelp() {
       <div class="help-row"><span class="seq">red − on a pin · ${kbd('Del')}</span><span>Remove the pin (or the picked pins); on a linked LRU it is marked unused instead (Reset in the pin's panel undoes that)</span></div>
       <div class="help-row"><span class="seq">typing a new pin</span><span>${kbd('Tab')} number / function · ${kbd('Enter')} keep · ${kbd('Ctrl')}${kbd('Enter')} keep and add the next · ${kbd('Esc')} stop</span></div>
       <div class="help-row"><span class="seq">click / box-select leaders</span><span>Pick a box's pins: ${kbd('Ctrl')}-click toggles one, ${kbd('Shift')}-click picks the run from the last picked pin</span></div>
+      <div class="help-row"><span class="seq">hover a connection mark</span><span>Tooltip: pin number, function, signal type and what it connects to</span></div>
       <div class="help-row"><span class="seq">click a connector's or group's name</span><span>Pick all its pins, on both sides, hidden ones too</span></div>
       <div class="help-row"><span class="seq">${kbd('Ctrl')}${kbd('G')}</span><span>Group the picked pins: a sub-group if they share a group, else a new group (not on a linked LRU)</span></div>
       <div class="help-row"><span class="seq">${kbd('Ctrl')}${kbd('Shift')}${kbd('G')}</span><span>Take the picked pins out one level: out of their sub-group, else their group (not on a linked LRU)</span></div>
@@ -1671,13 +1745,13 @@ function buildHelp() {
       <div class="help-row"><span class="seq">${kbd('Tab')} ${kbd('Shift')}${kbd('Tab')}</span><span>Rotate / mirror</span></div>
       <div class="help-row"><span class="seq">${kbd('←')}${kbd('→')}${kbd('↑')}${kbd('↓')}</span><span>Nudge selection (box pins picked: move the pins)</span></div>
       <div class="help-row"><span class="seq">${kbd('Del')}</span><span>Delete selection (picked pins first)</span></div>
-      <div class="help-row"><span class="seq">${kbd('Esc')}</span><span>Cancel / back to select (picked pins: clear them first)</span></div>
+      <div class="help-row"><span class="seq">${kbd('Esc')}</span><span>Cancel / back to select (picked pins: clear them first; during a drag: cancel it, putting everything back)</span></div>
       <div class="help-row"><span class="seq">wheel</span><span>Zoom at cursor</span></div>
       <div class="help-row"><span class="seq">middle-drag · ${kbd('Space')}+drag</span><span>Pan</span></div>
       <div class="help-row"><span class="seq">${kbd('Home')}</span><span>Fit diagram to view</span></div>
       <div class="help-row"><span class="seq">${kbd('Ctrl')}${kbd('Z')} / ${kbd('Ctrl')}${kbd('Y')}</span><span>Undo / redo</span></div>
       <div class="help-row"><span class="seq">${kbd('Ctrl')}${kbd('S')} / ${kbd('Ctrl')}${kbd('O')}</span><span>Save / open file</span></div>
-      <div class="help-row"><span class="seq">${kbd('Ctrl')}${kbd('A')}</span><span>Select all</span></div>
+      <div class="help-row"><span class="seq">${kbd('Ctrl')}${kbd('A')}</span><span>Select all (one LRU selected: pick all its pins, hidden ones too)</span></div>
     </div></section>`;
 }
 
