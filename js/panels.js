@@ -215,7 +215,7 @@ function pinTableHtml(data, { print = false } = {}) {
   const head = (cls, key, inner, attrs = '') => `<tr class="tp-h ${cls}" data-sec="${tpEsc(key)}"${attrs}><td colspan="${n}"><div class="tp-hc">${print ? '' : tpCaret(key, open(key))}${inner}</div></td></tr>`;
   let body = '';
   for (const L of data) {
-    const sub = [L.model && L.model !== L.name ? tpEsc(L.model) : '', tpPlural(L.conns.filter((k) => k.g).length, 'connector'), `${L.used} of ${tpPlural(L.count, 'pin')} used`].filter(Boolean).join(' · ');
+    const sub = [L.model && L.model !== L.name ? tpEsc(L.model) : '', L.c.unitPn ? `P/N ${tpEsc(L.c.unitPn)}` : '', L.c.modLevel ? tpEsc(L.c.modLevel) : '', tpPlural(L.conns.filter((k) => k.g).length, 'connector'), `${L.used} of ${tpPlural(L.count, 'pin')} used`].filter(Boolean).join(' · ');
     body += `<tbody class="tp-lru">${head('tp-hl', L.key, `<span class="tp-name">${tpEsc(L.name)}</span><span class="tp-meta">${sub}</span>`, ` data-comp="${L.c.id}"`)}`;
     if (open(L.key)) {
       for (const K of L.conns) {

@@ -949,6 +949,8 @@ function lruPanelHtml(c, title, rot) {
     ${tplPart}
     ${jointsHtml(c)}
     ${boxPinsHtml(c)}
+    <div class="field-pair">${textField('Unit part number', 'unitpn', c.unitPn || '', 'e.g. 011-03303-00')}${textField('Mod level', 'modlevel', c.modLevel || '', 'e.g. Mod 2')}</div>
+    <label class="field"><span class="field-title">Configuration${infoTip('The configuration settings of this unit, as the installer enters them (LRU-4), one per line, for example <i>RS-232 1: MapMX</i>. They belong to this job, not the template.')}</span><textarea data-bind="config" rows="2" placeholder="e.g. RS-232 1: MapMX">${esc(c.config || '')}</textarea></label>
     <label class="field"><span class="field-title">Job notes${infoTip('Notes about this unit on this job: installation notes, configuration, mod level. They belong to the drawing, not the template, so other LRUs made from the same template do not get them. The template notes are under <b>Template notes</b>.')}</span><textarea data-bind="jobnotes" rows="2" placeholder="This unit on this job: installation notes, configuration, mod level">${esc(c.jobNotes || '')}</textarea></label>
     ${acts ? `<div class="insp-actions wrap">${acts}</div>` : ''}
     <div class="insp-actions">${rot ? '<button data-act="rotate">Rotate</button><button data-act="mirror">Mirror</button>' : ''}<button data-act="delete" class="danger">Delete</button></div>`;
@@ -1150,9 +1152,11 @@ function bound(input) {
   if (!it) return null;
   const b = input.dataset.bind;
   if (b === 'label') { const c = getComp(it.id); return c && { get: () => c.label, set: (v) => { c.label = v; } }; }
-  // an LRU's reference designator and job notes: this job's, never the template's
-  if (b === 'refdes' || b === 'jobnotes') {
-    const c = getComp(it.id), key = b === 'refdes' ? 'refdes' : 'jobNotes';
+  // an LRU's reference designator, part number, mod level, configuration and job notes (LRU-4):
+  // this job's, never the template's
+  const JOB_KEYS = { refdes: 'refdes', jobnotes: 'jobNotes', unitpn: 'unitPn', modlevel: 'modLevel', config: 'config' };
+  if (JOB_KEYS[b]) {
+    const c = getComp(it.id), key = JOB_KEYS[b];
     return c && { get: () => c[key] || '', set: (v) => { if (v.trim()) c[key] = v; else delete c[key]; } };
   }
   if (b === 'wlabel') { const w = getWire(it.id); return w && { get: () => w.label, set: (v) => { w.label = v; } }; }
