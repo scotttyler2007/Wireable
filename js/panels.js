@@ -83,6 +83,7 @@ function tpWireInfo(w) {
     const label = cableText(cb);
     if (n > 1) extra.push(label ? `cable ${label}${cb.shield && !/shld|shield/i.test(label) ? ', shielded' : ''}` : `${n}C cable${cb.shield ? ', shielded' : ''}`);
     else if (cb.shield) extra.push('shielded');
+    if (hasOwnShield(w)) extra.push('own shield'); // a conductor shielded inside its cable (REV-3)
   }
   // a twisted pair or triple on an LRU it ends at
   for (const r of [w.a, w.b]) {
