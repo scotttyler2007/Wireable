@@ -12,6 +12,18 @@ New here? Open **Demos** in the top bar: a parts showcase with every symbol and 
 
 Your work autosaves in the browser. **Save** downloads a `.wireable.json` file, which you can **Open** again later. **Export PNG** saves an image.
 
+## Projects
+
+A quick diagram doesn't need a project: **New** always opens a blank one-off drawing, which keeps **Open**, **Save** and the browser autosave above. A project is for a job: one aircraft in one configuration. It holds a master drawing plus project notes, and later its saved views and overrides.
+
+- **Projects** in the top bar opens the project panel: **New project**, **Open from file**, and for each project **Rename**, **Duplicate** (a variant is a copy of the project), **Save to file** and **Delete**.
+- Projects are kept in this browser (IndexedDB), and every change to the open project is saved as you work. Undo and redo work within the project's master.
+- **Save to file** writes one `.wireable-project.json` file: readable JSON, the way to back a project up or share it. A project file carries the My templates its boxes came from, which are added to My templates when it's opened.
+- In Chrome and Edge, **Save to folder** keeps a project's file in a folder on disk, updated as you work (after a reload, press **Save** or `Ctrl` `S` to let the browser write there again). **Open folder** brings in every project file in a folder.
+- The top bar shows **Project** beside the open project's name (edit the name there to rename it). Its **×** closes the project and returns to a blank one-off drawing. **Save** (`Ctrl` `S`) saves the project to its folder, or to a file.
+- **Make a project** (in the panel) turns the current one-off drawing into a new project's master; **Export drawing** saves the open project's master as a plain `.wireable.json` drawing.
+- Leaving a one-off drawing with unsaved changes for a project asks first: save it to a file, make it a project, or discard it.
+
 ## Keys
 
 | Key | Family | Refine with |

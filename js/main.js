@@ -4,6 +4,7 @@ initInteraction(canvas, document.getElementById('inline-editor'));
 state.renderer = render;
 initUI();
 initTemplates();
+initProjects();
 
 if (!loadAutosave()) {
   buildExample();

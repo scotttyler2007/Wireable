@@ -1142,6 +1142,7 @@ const canRedo = () => redoStack.length > 0;
 // ---------- persistence ----------
 const AUTOSAVE_KEY = 'wireable.autosave.v1';
 function autosave() {
+  if (typeof projectAutosave === 'function' && projectAutosave()) return; // projects.js: an open project saves to IndexedDB instead
   try { localStorage.setItem(AUTOSAVE_KEY, JSON.stringify({ fileName: state.fileName, doc: state.doc })); } catch { /* storage full or blocked */ }
 }
 function loadAutosave() {
@@ -1163,6 +1164,7 @@ function adoptDoc(doc) {
 }
 function loadDoc(doc, fileName) {
   if (doc?.app !== 'wireable' || !Array.isArray(doc.comps) || !Array.isArray(doc.wires)) throw new Error('Not a Wireable file');
+  if (typeof projectBeforeLoad === 'function') projectBeforeLoad(); // projects.js: save and close an open project first
   adoptDoc(doc);
   state.fileName = fileName || 'Untitled';
   state.sel.clear();
