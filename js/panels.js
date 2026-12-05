@@ -3,14 +3,15 @@
 //  - the pin table (LRU-161 to 164): a header row per LRU, then per connector, with sub-headings per
 //    group and sub-group; every header collapses its section. Page markers along the panel's edge
 //    (LRU-163) jump to each LRU and connector once the table is long enough to need them.
-//  - the interconnect table (LRU-165): one row per wire, read left to right as the instructions
-//    for making it.
+//  - the interconnect table (LRU-165, REV-21, REV-22): one row per connection from an LRU pin to
+//    the real far end its wiring leads to (through splices and junctions), read left to right as
+//    the instructions for making it.
 // Clicking a row selects that pin or wire on the canvas (LRU-166), and the canvas selection
 // highlights the matching rows. In a view the tables list what the view shows (panelSubject).
 //
 // The data functions (pinTableData, wireTableData) and the HTML builders (pinTableHtml,
-// wireTableHtml) are shared with printing and CSV export (js/output.js). Connectivity comes from
-// the checks' net walker (buildNets and netMembers in js/checks.js). Loads after checks.js and
+// wireTableHtml) are shared with printing and CSV export (js/output.js). Far ends come from the
+// routing walker (tpRouting); rows follow the boxes' drawn pin order (REV-20). Loads after checks.js and
 // starts itself.
 
 const TABLES_KEY = 'e'; // the key that opens and closes the panel (no part's key sequence uses E)
@@ -92,25 +93,98 @@ function tpWireInfo(w) {
   }
   return { id: w.id, num: wireText(w), gauge: wireGauge(w) || '', color: colorText(w), extra: extra.join(', ') };
 }
-// Everything a pin, or any point, is joined to by conductors, except itself: names.
-function tpFarEnds(doc, nets, ref, skip = []) {
-  const n = nets.netOf(ref);
-  if (!n) return [];
-  const own = `${ref.c}:${ref.p}`, skipK = new Set(skip.map((r) => `${r.c}:${r.p}`));
-  const { box, parts } = netMembers(doc, n);
-  const out = [];
-  for (const m of box) {
-    const k = `${m.c.id}:${m.p.id}`;
-    if (k === own || skipK.has(k)) continue;
-    out.push({ text: `${tpBoxName(m.c)} ${chkPinName(m.c, m.p)}`, ref: m.ref });
+// ---------- routing (REV-21, REV-22) ----------
+// Where a connection really goes. From a pin (or any point) along one of its wires, the wiring is
+// followed through splices, nodes, terminals, stacked wire ends, pins sitting on pins and cable
+// shields, to the real far ends: a pin of an LRU or of any other part (a breaker, a bus, a ground).
+// A wire is one conductor from end to end, so its two ends and every splice on it meet on it.
+// A part's own pins are not joined through it.
+// Built once per table (cached on the nets the caller worked out, so every row shares it).
+const tpRouteCache = new WeakMap();
+function tpRouting(doc, nets) {
+  if (nets && tpRouteCache.has(nets)) return tpRouteCache.get(nets);
+  const key = (r) => `${r.c}:${r.p}`;
+  const comps = new Map(doc.comps.map((c) => [c.id, c]));
+  const wireKeys = new Map(doc.wires.map((w) => [w.id, [key(w.a), key(w.b)]]));
+  for (const c of doc.comps) if (c.host != null && isPointish(c) && wireKeys.has(c.host)) wireKeys.get(c.host).push(`${c.id}:1`);
+  const touch = new Map();
+  for (const w of doc.wires) for (const k of wireKeys.get(w.id)) { if (!touch.has(k)) touch.set(k, []); touch.get(k).push(w); }
+  const spots = new Map();
+  for (const list of pinSpots().values()) {
+    if (list.length < 2) continue;
+    const ks = list.map((o) => `${o.c.id}:${o.pin}`);
+    for (const k of ks) spots.set(k, ks);
   }
-  for (const m of parts) {
-    const k = `${m.ref.c}:${m.ref.p}`;
-    if (k === own || skipK.has(k)) continue;
-    out.push({ text: tpPartName(m.c, m.ref.p), ref: m.ref });
-  }
-  return out.sort((a, b) => tpNat(a.text, b.text));
+  const shield = new Map();
+  for (const cb of doc.cables) if (cb.shield) { shield.set(`${cb.id}:shield:A`, `${cb.id}:shield:B`); shield.set(`${cb.id}:shield:B`, `${cb.id}:shield:A`); }
+  const parse = (k) => { const i = k.indexOf(':'); return { c: Number(k.slice(0, i)), p: k.slice(i + 1) }; };
+  // a real far end: a pin of an LRU or another part (not a splice, node or terminal, nor a shield end)
+  const isEnd = (k) => { const r = parse(k); if (isShieldPin(r)) return false; const c = comps.get(r.c); return !!c && !isPointish(c); };
+  const next = (k) => [...(touch.get(k) || []).flatMap((w) => wireKeys.get(w.id)), ...(spots.get(k) || []), ...(shield.has(k) ? [shield.get(k)] : [])];
+  // Out from `fromK` through `seeds` ([{ k, direct }]): the far ends reached, [{ ref, direct }].
+  // `direct`: reached without passing a junction (the wire's own other end, or a pin on the pin).
+  const reach = (fromK, seeds) => {
+    const seen = new Set([fromK]), found = new Map(), queue = [...seeds];
+    while (queue.length) {
+      const { k, direct } = queue.shift();
+      if (seen.has(k)) { if (direct && found.has(k)) found.get(k).direct = true; continue; }
+      seen.add(k);
+      if (isEnd(k)) { found.set(k, { ref: parse(k), direct }); continue; }
+      for (const n of next(k)) if (!seen.has(n)) queue.push({ k: n, direct: false });
+    }
+    return [...found.values()];
+  };
+  // Which far ends a connection is listed as going to. An LRU pin reached only through a junction
+  // shares that junction with the start: where the junction also leads on to a part (a breaker, a
+  // bus, a ground), the part is the destination and the LRU pins on it are only siblings (two
+  // power pins spliced together both go to the breaker, not to each other). The start's own LRU's
+  // pins are siblings too, unless they are all there is (a strap between two of its pins).
+  const destinations = (fromRef, found) => {
+    const box = (d) => tpIsBox(comps.get(d.ref.c));
+    const anyPart = found.some((d) => !box(d)), other = found.some((d) => d.ref.c !== fromRef.c);
+    return found.filter((d) => d.direct || !box(d) || (!anyPart && !(d.ref.c === fromRef.c && other)));
+  };
+  const rt = {
+    // the far ends of one wire on this pin; a wire that leads nowhere gives its own far end
+    along(ref, w) {
+      const fromK = key(ref), ends = [key(w.a), key(w.b)];
+      const seeds = wireKeys.get(w.id).filter((k) => k !== fromK).map((k) => ({ k, direct: ends.includes(k) }));
+      const out = destinations(ref, reach(fromK, seeds));
+      if (out.length) return out;
+      const far = ends.find((k) => k !== fromK) || ends[0];
+      return [{ ref: parse(far), direct: true }];
+    },
+    // every far end of a pin or point: through each of its wires, and anything sitting on it
+    all(ref) {
+      const fromK = key(ref), out = new Map();
+      const put = (d) => { const k = key(d.ref); if (k !== fromK && !out.has(k)) out.set(k, d); };
+      for (const w of touch.get(fromK) || []) for (const d of rt.along(ref, w)) put(d);
+      const seeds = [...(spots.get(fromK) || []), ...(shield.has(fromK) ? [shield.get(fromK)] : [])].filter((k) => k !== fromK).map((k) => ({ k, direct: true }));
+      if (seeds.length) for (const d of destinations(ref, reach(fromK, seeds))) put(d);
+      return [...out.values()];
+    },
+  };
+  if (nets) tpRouteCache.set(nets, rt);
+  return rt;
 }
+// A far end's name: "GNS 530W P5001-21 (AIRCRAFT POWER)", "CB1 5A", or a splice's, a shield end's.
+function tpFarText(doc, ref) {
+  if (isShieldPin(ref)) return chkRefName(doc, ref);
+  const c = getComp(ref.c);
+  if (!c) return '?';
+  const p = tpIsBox(c) ? c.pins.find((q) => q.id === ref.p) : null;
+  if (p) return `${tpBoxName(c)} ${chkPinName(c, p)}`;
+  return isPointish(c) ? chkCompName(c) : tpPartName(c, ref.p);
+}
+// Everything a pin, or any point, really connects to (REV-22): its far ends' names, by name.
+function tpFarEnds(doc, nets, ref, skip = []) {
+  const skipK = new Set(skip.filter(Boolean).map((r) => `${r.c}:${r.p}`));
+  return tpRouting(doc, nets).all(ref).filter((d) => !skipK.has(`${d.ref.c}:${d.ref.p}`))
+    .map((d) => ({ text: tpFarText(doc, d.ref), ref: d.ref }))
+    .sort((a, b) => tpNat(a.text, b.text));
+}
+// A box's pins in the order they're drawn: the left side top to bottom, then the right (REV-20).
+const tpDrawn = (a, b) => (a.side === b.side ? a.row - b.row : a.side === 'L' ? -1 : 1);
 
 // The pin table: [{ c, key, name, model, pins, used, conns: [{ g, key, name, pins, used, loose:
 // [pin rows], groups: [{ g, key, own: [rows], subs: [{ s, key, rows }] }] }] }]. Pins keep the
@@ -119,7 +193,7 @@ function pinTableData(subject = panelSubject()) { return withMaster(() => pinTab
 function pinTableRows(subject) {
   const doc = state.doc, nets = buildNets(doc), status = connectionStatus(), byPin = tpWiresByPin(doc.wires);
   const lrus = subject.comps.filter(tpIsBox).sort((a, b) => tpNat(tpBoxName(a), tpBoxName(b)));
-  const drawn = (a, b) => (a.side === b.side ? a.row - b.row : a.side === 'L' ? -1 : 1);
+  const drawn = tpDrawn;
   return lrus.map((c) => {
     const L = `L${c.id}`;
     const row = (p) => {
@@ -133,25 +207,42 @@ function pinTableRows(subject) {
         used: !!status.get(`${c.id}:${p.id}`),
       };
     };
+    // Every section follows the box (REV-20): connectors, groups, sub-groups and loose pins come in
+    // the order their first pin is drawn, so reordering pins on the canvas reorders the table.
     const known = new Set((c.conns || []).map((g) => g.id));
+    const pos = new Map([...c.pins].sort(drawn).map((p, i) => [p.id, i]));
+    const firstAt = (ps) => (ps.length ? Math.min(...ps.map((p) => pos.get(p.id))) : Infinity);
     const units = [...(c.conns || []).map((g) => ({ g, pins: c.pins.filter((p) => p.conn === g.id) })),
-      { g: null, pins: c.pins.filter((p) => !p.conn || !known.has(p.conn)) }].filter((u) => u.g || u.pins.length);
+      { g: null, pins: c.pins.filter((p) => !p.conn || !known.has(p.conn)) }].filter((u) => u.g || u.pins.length)
+      .map((u, i) => ({ ...u, i })).sort((a, b) => firstAt(a.pins) - firstAt(b.pins) || a.i - b.i);
     const conns = units.map(({ g, pins }) => {
       const K = `${L}/K${g ? g.id : '-'}`;
       // a pin with no number and no function is a space on the box, not a pin (unless wired)
       const sorted = pins.filter((p) => p.label || p.func || byPin.has(`${c.id}:${p.id}`) || status.get(`${c.id}:${p.id}`)).sort(drawn);
       const gids = new Set((c.groups || []).map((x) => x.id));
-      const loose = sorted.filter((p) => !p.group || !gids.has(p.group)).map(row);
-      const groups = (c.groups || []).map((grp) => {
-        const gp = sorted.filter((p) => p.group === grp.id);
-        if (!gp.length) return null;
-        const G = `${K}/G${grp.id}`;
-        const sids = new Set((grp.subs || []).map((s) => s.id));
-        const subs = (grp.subs || []).map((s) => ({ s, key: `${G}/S${s.id}`, rows: gp.filter((p) => p.sub === s.id).map(row) })).filter((s) => s.rows.length);
-        return { g: grp, key: G, subs, own: gp.filter((p) => !p.sub || !sids.has(p.sub)).map(row), count: gp.length };
-      }).filter(Boolean);
-      const all = [...loose, ...groups.flatMap((x) => [...x.subs.flatMap((s) => s.rows), ...x.own])];
-      return { g, key: K, name: g ? g.name || 'Connector' : 'No connector', loose, groups, count: all.length, used: all.filter((r) => r.used).length };
+      const rowOf = new Map(sorted.map((p) => [p.id, row(p)]));
+      const loose = sorted.filter((p) => !p.group || !gids.has(p.group)).map((p) => rowOf.get(p.id));
+      // `items`: what the section shows, in drawn order: pin rows ({ row }) and group sections
+      // ({ G }); a group's own items likewise hold its pin rows and its sub-group sections ({ S })
+      const items = [], groups = [], seenG = new Map(), seenS = new Map();
+      for (const p of sorted) {
+        const grp = p.group && gids.has(p.group) ? (c.groups || []).find((x) => x.id === p.group) : null;
+        const r = rowOf.get(p.id);
+        if (!grp) { items.push({ row: r }); continue; }
+        let G = seenG.get(grp.id);
+        if (!G) {
+          G = { g: grp, key: `${K}/G${grp.id}`, subs: [], own: [], items: [], count: 0 };
+          seenG.set(grp.id, G); groups.push(G); items.push({ G });
+        }
+        G.count++;
+        const s = p.sub && (grp.subs || []).find((x) => x.id === p.sub);
+        if (!s) { G.own.push(r); G.items.push({ row: r }); continue; }
+        let S = seenS.get(`${grp.id}/${s.id}`);
+        if (!S) { S = { s, key: `${G.key}/S${s.id}`, rows: [] }; seenS.set(`${grp.id}/${s.id}`, S); G.subs.push(S); G.items.push({ S }); }
+        S.rows.push(r);
+      }
+      const all = [...rowOf.values()];
+      return { g, key: K, name: g ? g.name || 'Connector' : 'No connector', loose, groups, items, count: all.length, used: all.filter((r) => r.used).length };
     });
     const total = conns.reduce((n, k) => n + k.count, 0), used = conns.reduce((n, k) => n + k.used, 0);
     return { c, key: L, name: tpBoxName(c), model: c.template?.name || '', conns, count: total, used };
@@ -179,16 +270,38 @@ function tpEndInfo(doc, nets, ref, other) {
   }
   return { lru: chkCompName(c), conn: '', pin: (symbolFor(c)?.pins?.length || 0) > 1 ? ref.p : '', fn: '', box: false, ref, sort: `zx${chkCompName(c)}\u0001${ref.p}` };
 }
-// The interconnect table: one row per wire, its LRU end first ({ w, from, to, wire }).
+// The interconnect table (LRU-165, REV-20 to REV-22) starts at the LRUs: one row per connection
+// from an LRU pin, read as the instructions for making it: the pin, the wire on that pin, and the
+// real far end its wiring leads to through splices, nodes and stacked ends. A wire that fans out
+// gives a row per destination, each with the LRU-side wire. Wiring that touches no LRU is not
+// listed. Rows follow the LRUs (by name) and each box's drawn pin order; a connection between two
+// LRUs is listed once, from the first of them. [{ w, key, from, to, wire }]
 function wireTableData(subject = panelSubject()) { return withMaster(() => wireTableRows(subject)); }
 function wireTableRows(subject) {
-  const doc = state.doc, nets = buildNets(doc);
-  const rows = subject.wires.map((w) => {
-    let from = tpEndInfo(doc, nets, w.a, w.b), to = tpEndInfo(doc, nets, w.b, w.a);
-    if ((!from.box && to.box) || (from.box === to.box && tpNat(to.sort, from.sort) < 0)) [from, to] = [to, from];
-    return { w, key: String(w.id), from, to, wire: tpWireInfo(w) };
-  });
-  return rows.sort((a, b) => tpNat(a.from.sort, b.from.sort) || tpNat(a.to.sort, b.to.sort));
+  const doc = state.doc, nets = buildNets(doc), rt = tpRouting(doc, nets);
+  const inView = new Set(subject.wires.map((w) => w.id)), byPin = tpWiresByPin(doc.wires);
+  const lrus = subject.comps.filter(tpIsBox).sort((a, b) => tpNat(tpBoxName(a), tpBoxName(b)));
+  const rows = [], pairs = new Set();
+  for (const c of lrus) {
+    for (const p of [...c.pins].sort(tpDrawn)) {
+      const ref = { c: c.id, p: p.id }, pk = `${c.id}:${p.id}`;
+      const wires = (byPin.get(pk) || []).filter((w) => inView.has(w.id));
+      if (!wires.length) continue;
+      const from = tpEndInfo(doc, nets, ref, null);
+      for (const w of wires) {
+        for (const d of rt.along(ref, w)) {
+          const dk = `${d.ref.c}:${d.ref.p}`;
+          if (tpIsBox(getComp(d.ref.c))) {
+            const pair = [pk, dk].sort().join('|');
+            if (pairs.has(pair)) continue;
+            pairs.add(pair);
+          }
+          rows.push({ w, key: `${w.id}>${dk}`, from, to: tpEndInfo(doc, nets, d.ref, ref), wire: tpWireInfo(w) });
+        }
+      }
+    }
+  }
+  return rows;
 }
 
 // ---------- HTML ----------
@@ -225,17 +338,18 @@ function pinTableHtml(data, { print = false } = {}) {
         meta.push(`${K.used} of ${K.count} used`);
         body += head('tp-hk', K.key, `<span class="tp-name">${tpEsc(K.name)}</span><span class="tp-meta">${meta.filter(Boolean).map(tpEsc).join(' · ')}</span>`);
         if (!open(K.key)) continue;
-        body += K.loose.map(tpPinRowHtml).join('');
-        for (const G of K.groups) {
-          const hex = groupColorHex(G.g.color);
+        for (const it of K.items) {
+          if (it.row) { body += tpPinRowHtml(it.row); continue; }
+          const G = it.G, hex = groupColorHex(G.g.color);
           const sw = `<span class="tp-sw"${hex ? ` style="background:${hex}"` : ''}></span>`;
           body += head('tp-hg', G.key, `${sw}<span class="tp-name">${tpEsc(G.g.name || 'Group')}</span><span class="tp-meta">${tpPlural(G.count, 'pin')}${G.g.hidden ? ' · hidden on the box' : ''}</span>`);
           if (!open(G.key)) continue;
-          for (const S of G.subs) {
+          for (const gi of G.items) {
+            if (gi.row) { body += tpPinRowHtml(gi.row); continue; }
+            const S = gi.S;
             body += head('tp-hs', S.key, `<span class="tp-bar"${hex ? ` style="background:${hex}"` : ''}></span><span class="tp-name">${tpEsc(S.s.name || 'Sub-group')}</span><span class="tp-meta">${tpPlural(S.rows.length, 'pin')}</span>`);
             if (open(S.key)) body += S.rows.map(tpPinRowHtml).join('');
           }
-          body += G.own.map(tpPinRowHtml).join('');
         }
       }
     }
@@ -249,7 +363,7 @@ function wireTableHtml(data) {
   const end = (e) => `<td class="tp-e1">${tpEsc(e.lru)}</td><td>${tpEsc(e.conn)}</td><td class="tp-num">${tpEsc(e.pin)}</td><td class="tp-efn${e.splice ? ' muted' : ''}">${tpEsc(e.fn)}</td>`;
   const rows = data.map((r) => `<tr class="tp-wire" data-wire="${r.w.id}">${end(r.from)}<td class="tp-w1">${tpEsc(r.wire.num)}</td><td>${tpEsc(r.wire.gauge && `${r.wire.gauge} AWG`)}</td><td>${tpEsc(r.wire.color)}</td><td>${tpEsc(r.wire.extra)}</td>${end(r.to)}</tr>`).join('');
   const groups = '<tr class="tp-cols"><th colspan="4" class="tp-e1">From</th><th colspan="4" class="tp-w1">Wire</th><th colspan="4" class="tp-e1">To</th></tr>';
-  return `<table class="tp-table tp-wires"><thead>${groups}<tr>${WIRE_COLS.map(([h, part]) => `<th class="${part === 'wire' && h === 'Wire' ? 'tp-w1' : (h === 'LRU' ? 'tp-e1' : '')}">${h}</th>`).join('')}</tr></thead><tbody>${rows || `<tr><td colspan="12" class="tp-empty">No wires in this view.</td></tr>`}</tbody></table>`;
+  return `<table class="tp-table tp-wires"><thead>${groups}<tr>${WIRE_COLS.map(([h, part]) => `<th class="${part === 'wire' && h === 'Wire' ? 'tp-w1' : (h === 'LRU' ? 'tp-e1' : '')}">${h}</th>`).join('')}</tr></thead><tbody>${rows || `<tr><td colspan="12" class="tp-empty">No connections from LRUs in this view.</td></tr>`}</tbody></table>`;
 }
 
 // ---------- the panel ----------
@@ -307,7 +421,7 @@ function tpRebuild(force = false) {
   for (const b of el.querySelectorAll('[data-tp-tab]')) b.classList.toggle('on', b.dataset.tpTab === tp.tab);
   for (const b of el.querySelectorAll('[data-tp-pinsonly]')) b.hidden = tp.tab !== 'pins';
   const nL = subj.comps.filter(tpIsBox).length;
-  el.querySelector('.tp-subject').textContent = `${subj.name} · ${tp.tab === 'pins' ? tpPlural(nL, 'LRU') : tpPlural(subj.wires.length, 'wire')}`;
+  el.querySelector('.tp-subject').textContent = `${subj.name} · ${tp.tab === 'pins' ? tpPlural(nL, 'LRU') : tpPlural(tp.wires?.length || 0, 'connection')}`;
   tp.selSig = '';
   tpHighlight();
   tpMarkers();
@@ -519,6 +633,7 @@ function tpAddHelp() {
   grid.insertAdjacentHTML('beforeend',
     `<div class="help-row" data-tp-help><span class="seq">${k('E')}</span><span>Tables: the pin and interconnect tables of what the view shows</span></div>`
     + `<div class="help-row" data-tp-help><span class="seq">${k('Ctrl')}${k('P')}</span><span>Print or export PDF: the drawing or a table, on Letter</span></div>`
+    + `<div class="help-row" data-tp-help><span class="seq">Interconnect table</span><span>One row per connection from an LRU pin, to the real far end through splices; rows follow each box's pin order</span></div>`
     + `<div class="help-row" data-tp-help><span class="seq">click a table row</span><span>Select that pin or wire (${k('Ctrl')}-click toggles, ${k('Shift')}-click picks the run)</span></div>`);
 }
 
@@ -540,6 +655,7 @@ function initTables() {
   p.innerHTML = `<div class="tp-resize" title="Drag to resize"></div>
     <header class="tp-head">
       <div class="tp-tabs" role="tablist"><button data-tp-tab="pins" role="tab">Pins</button><button data-tp-tab="wires" role="tab">Interconnect</button></div>
+      ${typeof infoTip === 'function' ? infoTip('<b>Pins</b>: every pin of each LRU, in the order the box draws them (left side top to bottom, then the right), under its connector, group and sub-group. Reorder pins on the canvas and the table follows.<br><br><b>Interconnect</b>: one row per connection from an LRU pin: the pin, the wire on it, and where the wiring really goes. Splices, nodes and stacked wire ends are followed through to the far end (another LRU\'s pin, a breaker, a bus, a ground); a wire that branches gives a row per destination. Wiring that touches no LRU is not listed.<br><br>Click a row to select it on the canvas.') : ''}
       <span class="tp-subject muted"></span>
       <span class="tp-spacer"></span>
       <button data-tp="expand" data-tp-pinsonly title="Open every section">Expand all</button>
