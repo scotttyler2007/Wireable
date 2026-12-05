@@ -1445,6 +1445,8 @@ function bindInspector() {
       // a connector's type, gender, mounting or contact count; every contact then exists (LRU-11)
       const g = c && boxConn(c, d.conn || d.cfcount);
       if (!g) return;
+      // a pick of the whole connector stays whole when new contacts are filled in, so the panel stays
+      const whole = state.pick?.comp === c.id &&pickIsExactly(c, state.pick.pins, 'conn', g.id);
       change(() => {
         const v = e.target.value.trim();
         if (d.cfcount) { const n = Math.round(Number(v)); if (n > 0 && n <= 400) g.contacts = n; else if (!v) delete g.contacts; }
@@ -1453,6 +1455,7 @@ function bindInspector() {
         // a standard type sets the count; a flying-leads connector has no contacts to fill in
         if (d.cfsel === 'type') { const t = connType(v); if (t?.contacts) g.contacts = t.contacts; if (v === 'flying' && !g.gender) g.gender = 'none'; }
         ensureContacts(c, g.id);
+        if (whole) state.pick.pins = memberPins(c, 'conn', g.id);
       });
       return;
     }
