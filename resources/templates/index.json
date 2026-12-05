@@ -268,7 +268,7 @@
    "maker": "Garmin",
    "model": "Configuration module (backshell EEPROM)",
    "partNumber": "011-00979-03",
-   "version": "1.1",
+   "version": "1.2",
    "keywords": [
     "config",
     "configuration",
@@ -291,7 +291,7 @@
    "maker": "Garmin",
    "model": "G5 (certified)",
    "partNumber": "",
-   "version": "1.1",
+   "version": "1.2",
    "keywords": [
     "efis",
     "attitude",
@@ -310,7 +310,7 @@
    "maker": "Garmin",
    "model": "GAD 13",
    "partNumber": "",
-   "version": "1.1",
+   "version": "1.2",
    "keywords": [
     "oat",
     "temperature",
@@ -327,7 +327,7 @@
    "maker": "Garmin",
    "model": "GAD 29 / GAD 29B / GAD 29D",
    "partNumber": "",
-   "version": "1.1",
+   "version": "1.2",
    "keywords": [
     "adapter",
     "arinc 429",
@@ -346,7 +346,7 @@
    "maker": "Garmin",
    "model": "GMA 340",
    "partNumber": "",
-   "version": "1.1",
+   "version": "1.2",
    "keywords": [
     "audio panel",
     "intercom",
@@ -365,7 +365,7 @@
    "maker": "Garmin",
    "model": "GMA 345 / GMA 342",
    "partNumber": "",
-   "version": "1.1",
+   "version": "1.2",
    "keywords": [
     "audio panel",
     "intercom",
@@ -385,7 +385,7 @@
    "maker": "Garmin",
    "model": "GMU 11",
    "partNumber": "",
-   "version": "1.1",
+   "version": "1.2",
    "keywords": [
     "magnetometer",
     "heading",
@@ -401,7 +401,7 @@
    "maker": "Garmin",
    "model": "GNS 430W",
    "partNumber": "",
-   "version": "1.1",
+   "version": "1.2",
    "keywords": [
     "gps",
     "nav",
@@ -424,7 +424,7 @@
    "maker": "Garmin",
    "model": "GNS 530W",
    "partNumber": "",
-   "version": "1.1",
+   "version": "1.2",
    "keywords": [
     "gps",
     "nav",
@@ -447,7 +447,7 @@
    "maker": "Garmin",
    "model": "GTX 327",
    "partNumber": "",
-   "version": "1.1",
+   "version": "1.2",
    "keywords": [
     "transponder",
     "xpdr",
@@ -464,7 +464,7 @@
    "maker": "Garmin",
    "model": "GTX 330",
    "partNumber": "",
-   "version": "1.1",
+   "version": "1.2",
    "keywords": [
     "transponder",
     "xpdr",
@@ -483,7 +483,7 @@
    "maker": "Garmin",
    "model": "GTX 335",
    "partNumber": "",
-   "version": "1.1",
+   "version": "1.2",
    "keywords": [
     "transponder",
     "xpdr",
@@ -504,7 +504,7 @@
    "maker": "Garmin",
    "model": "GTX 345",
    "partNumber": "",
-   "version": "1.1",
+   "version": "1.2",
    "keywords": [
     "transponder",
     "xpdr",
