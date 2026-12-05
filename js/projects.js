@@ -28,6 +28,7 @@ const prj = {
   current: null, // the open project's record, without its master (that is state.doc)
   lastJson: '', // the master as last saved, to tell a real change from a redraw
   metaDirty: false, // name or notes changed since the last save
+  pending: false, // the open project has changes not yet saved to IndexedDB
   loading: false, // a project's master is being loaded: loadDoc must not close it
   folder: null, // { id, dir, file } where the open project is also written, or null
   folderState: '', // '' | 'ok' | 'needs-permission' | 'error'
@@ -142,13 +143,14 @@ function prjSaveNow() {
   const json = snapshot();
   if (state.fileName && state.fileName !== c.name) { c.name = state.fileName; prj.metaDirty = true; }
   state.dirty = false;
+  prj.pending = false;
   if (json === prj.lastJson && !prj.metaDirty) return Promise.resolve();
   if (json !== prj.lastJson) c.modified = prjNow();
   prj.lastJson = json;
   prj.metaDirty = false;
   const rec = currentRecord(json);
   c.templates = rec.templates;
-  const done = prjPut(rec).catch((err) => { state.dirty = true; emit(); alert(`Could not save the project in this browser: ${err.message}`); });
+  const done = prjPut(rec).catch((err) => { prj.pending = true; refreshProjectUI(); prjAlert(`Could not save the project in this browser: ${err.message}`); });
   scheduleFolderWrite();
   return done;
 }
@@ -204,7 +206,7 @@ async function writeOpenToFolder(ask) {
     prj.folderState = 'ok';
   } catch (err) {
     prj.folderState = 'error';
-    if (ask) alert(`Could not write to the folder: ${err.message}`);
+    if (ask) prjAlert(`Could not write to the folder: ${err.message}`);
   }
   refreshProjectUI();
   return prj.folderState === 'ok';
@@ -221,12 +223,12 @@ async function saveProjectToFolder(id, pickNew) {
       const dir = await window.showDirectoryPicker({ id: 'wireable-projects', mode: 'readwrite' });
       f = { id, dir, file: prjFileName(p.name) };
     }
-    if (!(await folderPermission(f.dir, true))) { alert('The browser did not allow writing to that folder.'); return; }
+    if (!(await folderPermission(f.dir, true))) { prjAlert('The browser did not allow writing to that folder.'); return; }
     await writeToFolder(f, projectText(p));
     await folderPut(f);
     if (open) { prj.folder = f; prj.folderState = 'ok'; }
   } catch (err) {
-    if (err.name !== 'AbortError') alert(`Could not save to the folder: ${err.message}`);
+    if (err.name !== 'AbortError') prjAlert(`Could not save to the folder: ${err.message}`);
   }
   refreshProjectUI();
 }
@@ -236,7 +238,7 @@ async function openFolder() {
   if (!prjFolderSupported) return;
   let dir;
   try { dir = await window.showDirectoryPicker({ id: 'wireable-projects', mode: 'readwrite' }); } catch (err) {
-    if (err.name !== 'AbortError') alert(`Could not open the folder: ${err.message}`);
+    if (err.name !== 'AbortError') prjAlert(`Could not open the folder: ${err.message}`);
     return;
   }
   const added = [], updated = [], kept = [], failed = [];
@@ -260,7 +262,7 @@ async function openFolder() {
   if (updated.length) lines.push(`Updated from the folder: ${updated.join(', ')}`);
   if (kept.length) lines.push(`Already up to date here: ${kept.join(', ')}`);
   if (failed.length) lines.push(`Could not read:\n${failed.join('\n')}`);
-  alert(lines.length ? lines.join('\n') : 'No project files (.wireable-project.json) in that folder.');
+  prjAlert(lines.length ? lines.join('\n') : 'No project files (.wireable-project.json) in that folder.');
 }
 
 // ---------- switching ----------
@@ -306,8 +308,8 @@ async function openProject(id) {
   if (prj.current?.id === id) { closeProjectPanel(); return; }
   if (!(await leaveCurrent())) return;
   const p = await prjGet(id);
-  if (!p) { alert('That project is no longer in this browser.'); renderProjectList(); return; }
-  try { showProject(p); } catch (err) { alert(`Could not open the project: ${err.message}`); return; }
+  if (!p) { prjAlert('That project is no longer in this browser.'); renderProjectList(); return; }
+  try { showProject(p); } catch (err) { prjAlert(`Could not open the project: ${err.message}`); return; }
   closeProjectPanel();
 }
 // Closing a project returns to a blank one-off canvas.
@@ -322,10 +324,10 @@ async function closeProject() {
 // ---------- panel actions ----------
 async function newProject() {
   if (!(await leaveCurrent())) return;
-  const name = prompt('Name of the new project (one aircraft in one configuration):', 'New project');
+  const name = await prjPrompt('Name of the new project (one aircraft in one configuration):', 'New project', 'Create');
   if (name == null) return;
   const p = makeProject(name.trim() || 'New project', newDoc());
-  try { await prjPut(p); } catch (err) { alert(`Could not create the project: ${err.message}`); return; }
+  try { await prjPut(p); } catch (err) { prjAlert(`Could not create the project: ${err.message}`); return; }
   showProject(p);
   closeProjectPanel();
 }
@@ -333,11 +335,11 @@ async function newProject() {
 async function makeProjectFromDrawing() {
   if (prj.current) return false;
   closeEditor();
-  const name = prompt('Name of the new project:', state.fileName && state.fileName !== 'Untitled' ? state.fileName : 'New project');
+  const name = await prjPrompt('Make this drawing a project. Name of the project:', state.fileName && state.fileName !== 'Untitled' ? state.fileName : 'New project', 'Make project');
   if (name == null) return false;
   const p = makeProject(name.trim() || 'New project', JSON.parse(snapshot()));
   p.templates = projectTemplates(p.master, []);
-  try { await prjPut(p); } catch (err) { alert(`Could not create the project: ${err.message}`); return false; }
+  try { await prjPut(p); } catch (err) { prjAlert(`Could not create the project: ${err.message}`); return false; }
   const { master, ...rest } = p;
   prj.current = rest;
   prj.lastJson = snapshot();
@@ -358,7 +360,7 @@ function exportDrawing() {
 async function renameProject(id) {
   const p = prj.current?.id === id ? prj.current : await prjGet(id);
   if (!p) return;
-  const name = prompt('Rename the project:', p.name);
+  const name = await prjPrompt('Rename the project:', p.name, 'Rename');
   if (name == null || !name.trim() || name.trim() === p.name) return;
   if (prj.current?.id === id) {
     state.fileName = prj.current.name = name.trim();
@@ -376,11 +378,11 @@ async function duplicateProject(id) {
   if (prj.current?.id === id) await prjSaveNow();
   const p = await prjGet(id);
   if (!p) return;
-  const name = prompt('Name of the copy (a variant of this project):', `${p.name} (copy)`);
+  const name = await prjPrompt('Name of the copy (a variant of this project):', `${p.name} (copy)`, 'Duplicate');
   if (name == null) return;
   const t = prjNow();
   const copy = { ...structuredClone(p), id: prjNewId(), name: name.trim() || `${p.name} (copy)`, created: t, modified: t };
-  try { await prjPut(copy); } catch (err) { alert(`Could not copy the project: ${err.message}`); return; }
+  try { await prjPut(copy); } catch (err) { prjAlert(`Could not copy the project: ${err.message}`); return; }
   renderProjectList();
 }
 async function deleteProject(id) {
@@ -397,7 +399,7 @@ async function deleteProject(id) {
     forgetCurrent();
     openDocument(newDoc(), 'Untitled');
   }
-  try { await prjDelete(id); await folderDelete(id); } catch (err) { alert(`Could not delete the project: ${err.message}`); }
+  try { await prjDelete(id); await folderDelete(id); } catch (err) { prjAlert(`Could not delete the project: ${err.message}`); }
   renderProjectList();
 }
 async function saveProjectToFile(id) {
@@ -417,7 +419,7 @@ async function saveOpenProject() {
 }
 async function openProjectFile(file) {
   let p;
-  try { p = checkProject(JSON.parse(await file.text())); } catch (err) { alert(`Could not open ${file.name}: ${err.message}`); return; }
+  try { p = checkProject(JSON.parse(await file.text())); } catch (err) { prjAlert(`Could not open ${file.name}: ${err.message}`); return; }
   const have = await prjGet(p.id).catch(() => null);
   if (have) {
     const a = await prjAsk(`This browser already has the project "${have.name}" (changed ${prjWhen(have.modified)}). The file was changed ${prjWhen(p.modified)}.`, [
@@ -429,27 +431,46 @@ async function openProjectFile(file) {
     if (a === 'both') { p.id = prjNewId(); p.name = `${p.name} (from file)`; }
     else if (prj.current?.id === p.id) { forgetCurrent(); openDocument(newDoc(), 'Untitled'); }
   }
-  try { await prjPut(p); } catch (err) { alert(`Could not store the project: ${err.message}`); return; }
+  try { await prjPut(p); } catch (err) { prjAlert(`Could not store the project: ${err.message}`); return; }
   adoptProjectTemplates(p);
   await openProject(p.id);
   renderProjectList();
 }
 
-// ---------- a small choice dialog ----------
-function prjAsk(message, buttons) {
+// ---------- in-app dialogs (no native prompt, confirm or alert) ----------
+// A message with buttons; with `input`, also a text field (Enter is OK). Resolves to the chosen
+// button's key, or with a field to { key, value }; Esc, Cancel or a click outside resolve to null.
+function prjDialog(message, buttons, input) {
   return new Promise((resolve) => {
     const el = document.createElement('div');
-    el.id = 'prj-ask';
-    el.innerHTML = `<div class="prj-ask-card" role="dialog" aria-modal="true"><p>${esc(message)}</p><div class="prj-ask-btns">${buttons.map((b) => `<button data-k="${b.key}" class="${b.cls || ''}">${esc(b.label)}</button>`).join('')}</div></div>`;
-    const done = (k) => { window.removeEventListener('keydown', onKey, true); el.remove(); resolve(k); };
-    // keys go to the dialog's buttons only, never on to the canvas
-    const onKey = (e) => { e.stopImmediatePropagation(); if (e.key === 'Escape') { e.preventDefault(); done(null); } };
-    el.addEventListener('click', (e) => { const b = e.target.closest('[data-k]'); if (b) done(b.dataset.k === 'cancel' ? null : b.dataset.k); else if (e.target === el) done(null); });
+    el.className = 'prj-ask';
+    el.innerHTML = `<div class="prj-ask-card" role="dialog" aria-modal="true"><p>${esc(message)}</p>${input ? `<input class="prj-ask-input" spellcheck="false" autocomplete="off" value="${esc(input.value || '')}">` : ''}<div class="prj-ask-btns">${buttons.map((b) => `<button data-k="${b.key}" class="${b.cls || ''}">${esc(b.label)}</button>`).join('')}</div></div>`;
+    const field = el.querySelector('.prj-ask-input');
+    const done = (k) => {
+      window.removeEventListener('keydown', onKey, true);
+      el.remove();
+      resolve(k == null || k === 'cancel' ? null : field ? { key: k, value: field.value } : k);
+    };
+    // keys go to the dialog only, never on to the canvas or the panel
+    const onKey = (e) => {
+      if (el !== [...document.querySelectorAll('.prj-ask')].pop()) return; // the topmost dialog takes them
+      e.stopImmediatePropagation();
+      if (e.key === 'Escape') { e.preventDefault(); done(null); }
+      else if (e.key === 'Enter' && field && e.target === field) { e.preventDefault(); done(buttons.find((b) => b.primary)?.key || buttons[0].key); }
+    };
+    el.addEventListener('click', (e) => { const b = e.target.closest('[data-k]'); if (b) done(b.dataset.k); else if (e.target === el) done(null); });
     window.addEventListener('keydown', onKey, true);
     document.body.appendChild(el);
-    el.querySelector('button')?.focus();
+    if (field) { field.focus(); field.select(); } else (el.querySelector('button.primary') || el.querySelector('button'))?.focus();
   });
 }
+const prjAsk = (message, buttons) => prjDialog(message, buttons);
+// A name: resolves to the trimmed text, or null when cancelled.
+async function prjPrompt(message, value, okLabel = 'OK') {
+  const r = await prjDialog(message, [{ key: 'ok', label: okLabel, cls: 'primary', primary: true }, { key: 'cancel', label: 'Cancel' }], { value });
+  return r ? r.value.trim() : null;
+}
+const prjAlert = (message) => prjDialog(message, [{ key: 'ok', label: 'OK', cls: 'primary', primary: true }]);
 
 // ---------- panel ----------
 function prjWhen(iso) {
@@ -573,7 +594,7 @@ function bindProjectPanel() {
   });
   // while the panel is open, keys belong to it, not the canvas
   window.addEventListener('keydown', (e) => {
-    if (panel.hidden || document.getElementById('prj-ask')) return;
+    if (panel.hidden || document.querySelector('.prj-ask')) return;
     if (e.key === 'Escape') { e.preventDefault(); closeProjectPanel(); }
     e.stopImmediatePropagation();
   }, true);
@@ -592,8 +613,8 @@ function refreshProjectUI() {
   const st = $('#file-status');
   if (c && st) {
     const where = prj.folder && prj.folderState === 'ok' ? 'Saved in this browser and its folder' : 'Saved in this browser';
-    st.textContent = state.dirty ? 'Saving…' : prj.folderState === 'needs-permission' ? `${where} · press Save to update the folder` : where;
-    st.classList.toggle('dirty', state.dirty);
+    st.textContent = prj.pending ? 'Saving…' : prj.folderState === 'needs-permission' ? `${where} · press Save to update the folder` : where;
+    st.classList.toggle('dirty', prj.pending);
   }
 }
 
@@ -612,6 +633,11 @@ function initProjects() {
   $('#btn-save').onclick = () => state.actions.save();
   // the file name field names the project while one is open
   subscribe(() => {
+    // In a project, "dirty" only means "not yet in IndexedDB", which the debounced save takes care
+    // of; it is cleared at once so the one-off "discard changes?" prompts (New, a demo) and the
+    // page's unsaved-changes warning never fire for a project. Anything not yet stored is saved
+    // before the project is closed (projectBeforeLoad) or the page is left (keepPending below).
+    if (prj.current && state.dirty) { state.dirty = false; prj.pending = true; }
     if (prj.current && state.fileName && state.fileName !== prj.current.name) {
       prj.current.name = state.fileName;
       prj.metaDirty = true;
