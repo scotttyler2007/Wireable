@@ -79,7 +79,8 @@ const TABLE_TITLES = { pins: 'Pin table', wires: 'Interconnect table' };
 function tablePrintHtml(kind, orient) {
   const subj = panelSubject();
   const land = orient !== 'portrait'; // a table is wide: landscape unless portrait is asked for
-  const table = kind === 'pins' ? pinTableHtml(pinTableData(subj), { print: true }) : wireTableHtml(wireTableData(subj));
+  const rows = kind === 'pins' ? null : wireTableData(subj);
+  const table = kind === 'pins' ? pinTableHtml(pinTableData(subj), { print: true }) : wireTableHtml(rows);
   const title = TABLE_TITLES[kind];
   const foot = (pos, content) => `@${pos} { content: ${content}; font: 7.5pt "Segoe UI", system-ui, sans-serif; color: #6b7178; }`;
   const css = `@page { size: letter ${land ? 'landscape' : 'portrait'}; margin: 0.4in 0.4in 0.55in;
@@ -113,7 +114,7 @@ function tablePrintHtml(kind, orient) {
     .tp-cols th { border-bottom: 0; color: #1d2125; font-size: 7.5pt; }
     .tp-e1, .tp-w1 { border-left: 1.2px solid #c9ccc6; }
     .tp-empty { color: #6b7178; padding: 10px; }`;
-  const count = kind === 'pins' ? tpPlural(subj.comps.filter(tpIsBox).length, 'LRU') : tpPlural(subj.wires.length, 'wire');
+  const count = kind === 'pins' ? tpPlural(subj.comps.filter(tpIsBox).length, 'LRU') : tpPlural(rows.length, 'connection');
   const body = `<h1>${tpEsc(title)}</h1><p class="sub">${tpEsc(outName())} · ${tpEsc(subj.name)} · ${count} · ${tpEsc(outDate())}</p>${table}`;
   return outDoc(`${outName()} - ${title.toLowerCase()}`, css, body);
 }
@@ -169,10 +170,13 @@ function pinTableCsv(data = pinTableData()) {
       g.contacts || '', g.plug || '', g.backshell || '', grp?.name || '', sub?.name || '', r.num, r.fn.ref, r.fn.built, r.dir, r.sig, r.state, r.req ? 'yes' : '', r.notes,
       r.volt, r.amp, r.gauge, r.wires.map((w) => w.num).join('; '), r.wires.map((w) => w.gauge).join('; '), r.wires.map((w) => w.color).join('; '),
       r.wires.map((w) => w.extra).filter(Boolean).join('; '), r.far.map((f) => f.text).join('; ')]);
-    for (const r of K.loose) add(r, null, null);
-    for (const G of K.groups) {
-      for (const S of G.subs) for (const r of S.rows) add(r, G.g, S.s);
-      for (const r of G.own) add(r, G.g, null);
+    // in the box's drawn order, as the table shows them (REV-20)
+    for (const it of K.items) {
+      if (it.row) { add(it.row, null, null); continue; }
+      for (const gi of it.G.items) {
+        if (gi.row) add(gi.row, it.G.g, null);
+        else for (const r of gi.S.rows) add(r, it.G.g, gi.S.s);
+      }
     }
   }
   return csvLines(rows);
