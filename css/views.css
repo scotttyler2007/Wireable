@@ -16,7 +16,8 @@
   background: var(--bg); border-bottom: 1px solid var(--border); user-select: none;
 }
 #view-tabs[hidden] { display: none; }
-.vt-list { display: flex; align-items: flex-end; gap: 3px; min-width: 0; overflow-x: auto; scrollbar-width: thin; }
+.vt-list { display: flex; align-items: flex-end; gap: 3px; min-width: 0; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+.vt-list::-webkit-scrollbar { display: none; }
 .vt-tab {
   display: flex; align-items: center; gap: 6px; height: 29px; max-width: 230px; padding: 0 6px 0 10px; flex-shrink: 0;
   border: 1px solid var(--border); border-bottom: 0; border-radius: 9px 9px 0 0;
