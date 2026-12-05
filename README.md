@@ -45,7 +45,7 @@ A quick diagram doesn't need a project: **New** always opens a blank one-off dra
 | `T` | Terminal: a labelled end point for a wire leaving the drawing (a bus, stud or external reference) | `2`–`9` terminal strip with that many poles (one connection point each) · `B` terminal block, then `2`–`9` poles (two connection points each) |
 | `W` | Wire tool (always opens on a plain wire) | `2`–`9` multi-conductor cable (press another digit to change the count) |
 
-Press `?` in the app for the full list and the mouse controls.
+`E` opens the tables (see **Tables**), and `Ctrl` `P` prints (see **Printing and export**). Press `?` in the app for the full list and the mouse controls.
 
 **The hotkey bar.** While you're placing a part or drawing, the bar at the bottom shows what you're making, the keys that refine it, and what `Esc` does. Its back button (top left, or `⌫`) steps back one level: one key of a part's sequence, or the last point of a wire. Each key shown in the bar is a button too: click one to jump back to that step.
 
@@ -126,6 +126,28 @@ Wireable warns about likely wiring mistakes as you draw, and never stops you dra
 
 Click a warning to select what it's about (on an LRU its pins are picked) and bring it into view. **Acknowledge…** keeps a note with the warning, saved in the drawing (`acks` in the file); acknowledged warnings move to a collapsed list, dimmed, and **Reopen** brings one back. Undo covers acknowledging too. On the canvas, a small amber dot sits just above each pin with an open warning; connection marks are unchanged. A selected LRU's inspector lists its own open warnings.
 
+## Tables
+
+The **Tables** button in the top bar (or `E`) opens a panel under the canvas with two tables of what the current view shows (today that's the master: every LRU and wire). Drag the panel's top edge to resize it; `E` or × closes it.
+
+- **Pins:** a full-width header row per LRU, then one per connector (its type, gender, contact count, mating plug and backshell, and how many pins are used), with sub-headings per group and sub-group (name and pin count). Each header's arrow collapses or expands its section; **Expand all** and **Collapse all** do every one. Each pin row shows its number, function (with the reference function beside it when the as-built one differs, such as a configured pin), direction, signal type, state, notes, its wire and its far end.
+- **Interconnect:** one row per wire, read left to right as the instructions for making it: from LRU, connector, pin and function, then the wire (number, gauge, color, and its cable, shield or twisted pair), then to LRU, connector, pin and function. A wire ending at a splice says what else the splice joins, so each leg reads on its own.
+
+When the pin table is long (more than about two panels tall), **page markers** appear along the panel's right edge, like tabs on binder pages: one per LRU and one per connector. Click one to jump to that section.
+
+Click a row to select it on the canvas: a pin row selects its LRU and picks the pin (`Ctrl`-click toggles a pin, `Shift`-click picks the run from the last picked pin), and an interconnect row selects the wire. It works the other way too: whatever is selected or picked on the canvas is highlighted in the table.
+
+## Printing and export
+
+**Print or PDF** in the top bar (or `Ctrl` `P`) prints on Letter paper (8.5 × 11 in). Choose what to print and the orientation:
+
+- **Drawing:** the current view fitted to one page, with a small title block (drawing name, view, date and sheet).
+- **Pin table** or **Interconnect table:** every section, over as many pages as it takes, each LRU starting on a new page in the pin table. Column headings repeat on every page, and the name, date and page number sit in the bottom margin. Auto prints tables landscape.
+
+**Export PDF** opens the same layout in the browser's print window: choose **Save as PDF** as the printer. Nothing is uploaded; the PDF is made by the browser. The tables panel has its own **Print or PDF** button, which starts on that table.
+
+**CSV:** the tables panel's **CSV** button (or **Download CSV** in the print dialog) saves the open table as a CSV file that Excel opens, one row per pin (with its LRU, connector, group and sub-group) or one row per wire.
+
 ## Drawing and selecting
 
 - **Connection marks:** every connection point shows an empty circle while nothing is connected to it, and a filled dot once something is. That covers part pins, black box pins, wire ends (a wire's loose end is an empty circle), splices (filled once two or more things meet), terminals (filled once anything connects) and shield contacts. Empty circles are only an editing aid: they're left out of **Export PNG**. Selection handles are blue rings drawn around a point, so its mark always shows through.
@@ -170,6 +192,8 @@ The scripts are plain classic scripts with no modules and no bundler. `index.htm
 8. `js/ui.js`: top bar, toolbar, hotkey bar, inspector, template search panel, help.
 9. `js/main.js`: entry point.
 10. `js/checks.js`: the checks (warnings), their panel, canvas marks and the LRU inspector's warnings. Loaded after `main.js`; it starts itself.
+11. `js/panels.js`: the tables panel: pin and interconnect tables, page markers, row selection. Starts itself.
+12. `js/output.js`: printing (drawing and tables on Letter), PDF through the browser, CSV export. Starts itself.
 
 `resources/demos/` holds the demo drawings (listed in its `index.json`); `resources/templates/` holds the repo's templates; `tools/index-templates.mjs` rebuilds their index (`node tools/index-templates.mjs`).
 
