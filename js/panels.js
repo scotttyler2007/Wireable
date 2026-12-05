@@ -50,8 +50,11 @@ function tpPartName(c, pid) {
 // When per-job overrides land (12.5), return the overridden function as `built` and the template's
 // as `ref`.
 function tpPinFunc(c, p) {
-  const ref = p.func || '';
-  const built = p.cfg && p.cfg !== ref ? p.cfg : '';
+  // reference = the template's function (LRU-27); as-built = this job's override or configured function
+  const o = typeof pinOverrides === 'function' ? pinOverrides(c, p) : {};
+  const ref = 'func' in o ? o.func : p.func || '';
+  const job = p.cfg || p.func || '';
+  const built = job !== ref ? job : '';
   return { ref, built, text: built || ref };
 }
 const tpPinNum = (c, p) => {

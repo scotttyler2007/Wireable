@@ -470,6 +470,10 @@ function movedPins(c, ids = null) {
 }
 // Every override on the box, for Compare with template: [{ where, what, ref, cur, reset }], where
 // `reset` is what resetOverride takes.
+// LRU-85: how a linked LRU differs from its template, as a review list for the checks panel.
+function templateDiffs(c) {
+  return lruOverrides(c).map((o) => `${o.where}: ${o.what} (template: ${o.ref})`);
+}
 function lruOverrides(c) {
   if (!c.ref || c.edit) return [];
   const out = [];
