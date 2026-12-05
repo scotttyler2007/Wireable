@@ -6,7 +6,7 @@
  "maker": "Garmin",
  "model": "G5 (certified)",
  "partNumber": "",
- "version": "1.0",
+ "version": "1.1",
  "keywords": [
   "efis",
   "attitude",
@@ -18,6 +18,12 @@
  ],
  "label": "G5",
  "notes": "Source: Garmin G5 Electronic Flight Instrument Part 23 AML STC Installation Manual, 190-01112-10 Rev. 29 (December 2021), Appendix A Connector Information, A.1.1 J51.\n\nPin notes:\n- Pin 8 AIRCRAFT POWER 2 is not used under the STC.\n- UNIT ID (pin 3): open = G5 #1, grounded = G5 #2.",
+ "source": {
+  "title": "G5 Electronic Flight Instrument Part 23 AML STC Installation Manual",
+  "document": "190-01112-10",
+  "revision": "29",
+  "ref": "Appendix A, A.1.1 (J51)"
+ },
  "connectors": [
   {
    "name": "J51",
@@ -32,16 +38,20 @@
  ],
  "groups": [
   {
-   "name": "Power"
+   "name": "Power",
+   "color": "red"
   },
   {
-   "name": "RS-232"
+   "name": "RS-232",
+   "color": "violet"
   },
   {
-   "name": "CAN bus"
+   "name": "CAN bus",
+   "color": "teal"
   },
   {
-   "name": "Config module"
+   "name": "Discretes",
+   "color": "orange"
   }
  ],
  "pins": [
@@ -116,10 +126,26 @@
   {
    "side": "L",
    "connector": "J51",
-   "group": "Config module",
+   "group": "Discretes",
    "label": "3",
    "func": "UNIT ID",
    "dir": "in"
+  }
+ ],
+ "links": [
+  {
+   "kind": "pair",
+   "pins": [
+    ["J51", "1"],
+    ["J51", "2"]
+   ]
+  },
+  {
+   "kind": "txrx",
+   "pins": [
+    ["J51", "5"],
+    ["J51", "4"]
+   ]
   }
  ]
 }

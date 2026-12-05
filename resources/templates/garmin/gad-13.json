@@ -6,7 +6,7 @@
  "maker": "Garmin",
  "model": "GAD 13",
  "partNumber": "",
- "version": "1.0",
+ "version": "1.1",
  "keywords": [
   "oat",
   "temperature",
@@ -16,6 +16,12 @@
  ],
  "label": "GAD 13",
  "notes": "Source: Garmin G5 Electronic Flight Instrument Part 23 AML STC Installation Manual, 190-01112-10 Rev. 29 (December 2021), Appendix A Connector Information, A.4.1 J131.",
+ "source": {
+  "title": "G5 Electronic Flight Instrument Part 23 AML STC Installation Manual",
+  "document": "190-01112-10",
+  "revision": "29",
+  "ref": "Appendix A, A.4.1 (J131)"
+ },
  "connectors": [
   {
    "name": "J131",
@@ -30,13 +36,16 @@
  ],
  "groups": [
   {
-   "name": "Power"
+   "name": "Power",
+   "color": "red"
   },
   {
-   "name": "CAN bus"
+   "name": "CAN bus",
+   "color": "teal"
   },
   {
-   "name": "Temperature probe"
+   "name": "Temperature probe",
+   "color": "pink"
   }
  ],
  "pins": [
@@ -117,6 +126,22 @@
    "func": "TEMP PROBE POWER OUT",
    "dir": "out",
    "sig": "power"
+  }
+ ],
+ "links": [
+  {
+   "kind": "pair",
+   "pins": [
+    ["J131", "3"],
+    ["J131", "6"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["J131", "1"],
+    ["J131", "2"]
+   ]
   }
  ]
 }

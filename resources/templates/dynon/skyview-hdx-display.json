@@ -6,7 +6,7 @@
  "maker": "Dynon",
  "model": "SV-HDX800 / SV-HDX1100 (certified)",
  "partNumber": "",
- "version": "1.0",
+ "version": "1.1",
  "keywords": [
   "efis",
   "pfd",
@@ -19,6 +19,12 @@
  ],
  "label": "SKYVIEW HDX DISPLAY",
  "notes": "Source: Dynon SkyView HDX System Installation Manual (STC SA02594SE), document 103261-000 Rev P (9/5/2023), Section 31.6.2 Table 72 SkyView Display D37M Pinout (SV-HARNESS-D37).\n\nNot included: the display also has two identical SkyView Network D9M connectors (use the SV-NET network pinout), plus USB, RJ45, OAT and battery connectors.\n\nDirection not given in the manual, so not set.",
+ "source": {
+  "title": "SkyView HDX System Installation Manual",
+  "document": "103261-000",
+  "revision": "P",
+  "ref": "Section 31.6.2, Table 72"
+ },
  "connectors": [
   {
    "name": "D37",
@@ -32,16 +38,20 @@
  ],
  "groups": [
   {
-   "name": "Power"
+   "name": "Power",
+   "color": "red"
   },
   {
-   "name": "Lighting"
+   "name": "Lighting",
+   "color": "yellow"
   },
   {
-   "name": "Audio"
+   "name": "Audio",
+   "color": "green"
   },
   {
    "name": "Serial ports",
+   "color": "violet",
    "subs": [
     {
      "name": "Port 1"
@@ -61,13 +71,16 @@
    ]
   },
   {
-   "name": "USB"
+   "name": "USB",
+   "color": "teal"
   },
   {
-   "name": "Contact inputs"
+   "name": "Contact inputs",
+   "color": "orange"
   },
   {
    "name": "Unused",
+   "color": "gray",
    "hidden": true
   }
  ],
@@ -377,6 +390,58 @@
    "label": "37",
    "func": "DO NOT CONNECT",
    "state": "nc"
+  }
+ ],
+ "links": [
+  {
+   "kind": "pair",
+   "pins": [
+    ["D37", "19"],
+    ["D37", "18"]
+   ]
+  },
+  {
+   "kind": "txrx",
+   "pins": [
+    ["D37", "4"],
+    ["D37", "3"]
+   ]
+  },
+  {
+   "kind": "txrx",
+   "pins": [
+    ["D37", "6"],
+    ["D37", "5"]
+   ]
+  },
+  {
+   "kind": "txrx",
+   "pins": [
+    ["D37", "8"],
+    ["D37", "7"]
+   ]
+  },
+  {
+   "kind": "txrx",
+   "pins": [
+    ["D37", "10"],
+    ["D37", "9"]
+   ]
+  },
+  {
+   "kind": "txrx",
+   "pins": [
+    ["D37", "12"],
+    ["D37", "11"]
+   ]
+  },
+  {
+   "kind": "triple",
+   "pins": [
+    ["D37", "13"],
+    ["D37", "31"],
+    ["D37", "30"]
+   ]
   }
  ]
 }

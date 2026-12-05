@@ -6,7 +6,7 @@
  "maker": "Garmin",
  "model": "GTX 327",
  "partNumber": "",
- "version": "1.0",
+ "version": "1.1",
  "keywords": [
   "transponder",
   "xpdr",
@@ -16,30 +16,38 @@
  ],
  "label": "GTX 327",
  "notes": "Source: Garmin GTX 327 Transponder Installation Manual, 190-00187-02 Revision K (January 2005), Section 4, Table 4-1 P3271 Pin Assignments.\n\n'*' = active low.\n\nPin notes:\n- Pin 24: Table 4-1 lists it as 'Out' while Table 4-3 lists it as an input, so its direction is left blank.\n- Pin 25: Table 4-2 calls it SIGNAL GROUND.",
+ "source": {
+  "title": "GTX 327 Transponder Installation Manual",
+  "document": "190-00187-02",
+  "revision": "K",
+  "ref": "Section 4, Table 4-1"
+ },
  "connectors": [
   {
    "name": "P3271",
    "type": "DB-25",
-   "gender": "pins",
    "contacts": 25,
    "plug": "330-00184-25",
-   "crimp": "336-00022-00",
    "backshell": "330-00220-25",
-   "notes": "Kit 011-00651-01; 336-00023-00 (size 20-18) for 5 contacts; nutplate 125-00046-00. Conflict in the source: Table 3-1 lists high-density pin contacts, Figure B-2 and Figure 4-1 a standard-density socket connector. GTX 327 IM 190-00187-02 Rev K."
+   "notes": "Kit 011-00651-01; nutplate 125-00046-00. Figure B-2 lists contacts 336-00022-00 (socket, size 20) and 336-00023-00 (size 20-18, 5 of them). Conflict in the source: Table 3-1 lists high-density pin contacts for P3271, while Figure B-2 and Figure 4-1 show a standard-density socket connector, so the crimp contact and the unit's gender are left out until a later revision settles it. GTX 327 IM 190-00187-02 Rev K."
   }
  ],
  "groups": [
   {
-   "name": "Power"
+   "name": "Power",
+   "color": "red"
   },
   {
-   "name": "Lighting"
+   "name": "Lighting",
+   "color": "yellow"
   },
   {
-   "name": "Altitude encoder"
+   "name": "Altitude encoder",
+   "color": "orange"
   },
   {
    "name": "RS-232",
+   "color": "violet",
    "subs": [
     {
      "name": "Port 1"
@@ -47,10 +55,12 @@
    ]
   },
   {
-   "name": "Discretes"
+   "name": "Discretes",
+   "color": "orange"
   },
   {
    "name": "Unused",
+   "color": "gray",
    "hidden": true
   }
  ],
@@ -275,6 +285,15 @@
    "label": "21",
    "func": "(RESERVED FOR SOFTWARE UPLOAD)",
    "state": "reserved"
+  }
+ ],
+ "links": [
+  {
+   "kind": "txrx",
+   "pins": [
+    ["P3271", "20"],
+    ["P3271", "19"]
+   ]
   }
  ]
 }

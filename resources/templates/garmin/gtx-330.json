@@ -6,7 +6,7 @@
  "maker": "Garmin",
  "model": "GTX 330",
  "partNumber": "",
- "version": "1.0",
+ "version": "1.1",
  "keywords": [
   "transponder",
   "xpdr",
@@ -18,6 +18,12 @@
  ],
  "label": "GTX 330",
  "notes": "Source: Garmin GTX 330/330D Transponder Installation Manual, 190-00207-02 Revision K (June 2005), Table 4-1 P3301 Pin Assignments.\n\n'*' = active low.\n\nLater revisions (GTX 330ES / software 6.x) may assign some RESERVED/SPARE pins. Check the manual revision for the unit's software before using them.\n\nNot included: P3302 (GTX 330D diversity).",
+ "source": {
+  "title": "GTX 330/330D Transponder Installation Manual",
+  "document": "190-00207-02",
+  "revision": "K",
+  "ref": "Table 4-1"
+ },
  "connectors": [
   {
    "name": "P3301",
@@ -32,22 +38,28 @@
  ],
  "groups": [
   {
-   "name": "Power"
+   "name": "Power",
+   "color": "red"
   },
   {
-   "name": "Lighting"
+   "name": "Lighting",
+   "color": "yellow"
   },
   {
-   "name": "Annunciators"
+   "name": "Annunciators",
+   "color": "orange"
   },
   {
-   "name": "Audio"
+   "name": "Audio",
+   "color": "green"
   },
   {
-   "name": "Altitude encoder"
+   "name": "Altitude encoder",
+   "color": "orange"
   },
   {
    "name": "ARINC 429",
+   "color": "blue",
    "subs": [
     {
      "name": "Out 1"
@@ -71,6 +83,7 @@
   },
   {
    "name": "RS-232",
+   "color": "violet",
    "subs": [
     {
      "name": "Port 1"
@@ -81,13 +94,16 @@
    ]
   },
   {
-   "name": "Temperature probe"
+   "name": "Temperature probe",
+   "color": "pink"
   },
   {
-   "name": "Discretes"
+   "name": "Discretes",
+   "color": "orange"
   },
   {
    "name": "Unused",
+   "color": "gray",
    "hidden": true
   }
  ],
@@ -644,6 +660,71 @@
    "label": "61",
    "func": "SPARE",
    "state": "unused"
+  }
+ ],
+ "links": [
+  {
+   "kind": "pair",
+   "pins": [
+    ["P3301", "37"],
+    ["P3301", "34"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["P3301", "30"],
+    ["P3301", "28"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["P3301", "32"],
+    ["P3301", "35"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["P3301", "33"],
+    ["P3301", "36"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["P3301", "26"],
+    ["P3301", "29"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["P3301", "48"],
+    ["P3301", "49"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["P3301", "15"],
+    ["P3301", "16"]
+   ]
+  },
+  {
+   "kind": "txrx",
+   "pins": [
+    ["P3301", "23"],
+    ["P3301", "22"]
+   ]
+  },
+  {
+   "kind": "txrx",
+   "pins": [
+    ["P3301", "25"],
+    ["P3301", "24"]
+   ]
   }
  ]
 }

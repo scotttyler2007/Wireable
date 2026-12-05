@@ -6,7 +6,7 @@
  "maker": "Dynon",
  "model": "SV-ADAHRS-200 / SV-ADAHRS-201",
  "partNumber": "",
- "version": "1.0",
+ "version": "1.1",
  "keywords": [
   "adahrs",
   "ahrs",
@@ -18,6 +18,12 @@
  ],
  "label": "SV-ADAHRS-200/201",
  "notes": "Source: Dynon SkyView HDX System Installation Manual (STC SA02594SE), document 103261-000 Rev P (9/5/2023), Section 31.6.4 and Section 9.2.\n\nThe ADAHRS connects to the SkyView Network through its D9 network connector. SkyView Network D9 pinout from Table 73 (wire colors are on the pins).\n\nPitot/static/AOA ports and the OAT probe are not shown.",
+ "source": {
+  "title": "SkyView HDX System Installation Manual",
+  "document": "103261-000",
+  "revision": "P",
+  "ref": "Section 31.6.4, Table 73; Section 9.2"
+ },
  "connectors": [
   {
    "name": "NETWORK D9",
@@ -31,10 +37,12 @@
  ],
  "groups": [
   {
-   "name": "Power"
+   "name": "Power",
+   "color": "red"
   },
   {
-   "name": "SkyView network"
+   "name": "SkyView network",
+   "color": "teal"
   }
  ],
  "pins": [
@@ -113,6 +121,22 @@
    "func": "SKYVIEW NETWORK POWER 2",
    "sig": "power",
    "lead": "WHT/RED"
+  }
+ ],
+ "links": [
+  {
+   "kind": "pair",
+   "pins": [
+    ["NETWORK D9", "1"],
+    ["NETWORK D9", "6"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["NETWORK D9", "8"],
+    ["NETWORK D9", "4"]
+   ]
   }
  ]
 }

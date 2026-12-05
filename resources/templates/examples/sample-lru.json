@@ -5,7 +5,7 @@
  "name": "Sample LRU",
  "maker": "Wireable",
  "model": "Example only",
- "version": "1.0",
+ "version": "1.1",
  "keywords": [
   "example",
   "sample",
@@ -23,19 +23,24 @@
  ],
  "groups": [
   {
-   "name": "Power"
+   "name": "Power",
+   "color": "red"
   },
   {
-   "name": "Lighting"
+   "name": "Lighting",
+   "color": "yellow"
   },
   {
-   "name": "Audio"
+   "name": "Audio",
+   "color": "green"
   },
   {
-   "name": "RS-232"
+   "name": "RS-232",
+   "color": "violet"
   },
   {
-   "name": "Discretes"
+   "name": "Discretes",
+   "color": "orange"
   }
  ],
  "pins": [
@@ -118,6 +123,22 @@
    "label": "3",
    "func": "PTT IN",
    "sig": "discrete-in"
+  }
+ ],
+ "links": [
+  {
+   "kind": "pair",
+   "pins": [
+    ["J2", "1"],
+    ["J2", "2"]
+   ]
+  },
+  {
+   "kind": "txrx",
+   "pins": [
+    ["J2", "4"],
+    ["J2", "5"]
+   ]
   }
  ]
 }
