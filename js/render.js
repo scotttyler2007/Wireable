@@ -626,15 +626,6 @@ function roundButton(ctx, q, kind, hot) {
     ctx.strokeStyle = COLORS.danger; ctx.lineWidth = 1.6;
     traceCircle(ctx, q, 7); ctx.fill(); ctx.stroke();
     ctx.strokeStyle = hot ? '#fff' : COLORS.danger;
-  } else if (kind === 'ungroup') {
-    // grey and crossed: takes the outline away, the pins stay
-    ctx.fillStyle = hot ? '#5f656c' : '#fff';
-    ctx.strokeStyle = '#5f656c'; ctx.lineWidth = 1.4;
-    traceCircle(ctx, q, 6.5); ctx.fill(); ctx.stroke();
-    ctx.strokeStyle = hot ? '#fff' : '#5f656c'; ctx.lineWidth = 1.8; ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.moveTo(x - 2.6, y - 2.6); ctx.lineTo(x + 2.6, y + 2.6); ctx.moveTo(x + 2.6, y - 2.6); ctx.lineTo(x - 2.6, y + 2.6); ctx.stroke();
-    ctx.restore();
-    return;
   } else {
     fillCircle(ctx, q, 7, COLORS.accent);
     ctx.strokeStyle = '#fff';
@@ -800,18 +791,18 @@ function drawOverlays(ctx) {
   const gd = state.drag?.kind === 'cmove' ? state.drag : null;
   if (rd) for (const id of rd.pins) leadGlow(rd.comp, id, COLORS.accentSoft);
   else if (hov && hov.t === 'blead') leadGlow(hov.comp, hov.pin, COLORS.accentFaint);
-  else if (hov && hov.t === 'grun') for (const id of runPins(hov.comp, hov.run)) leadGlow(hov.comp, id, COLORS.accentFaint);
+  // a group's handle picks the whole group (every connector, both sides): all of it glows
+  else if (hov && hov.t === 'grun') for (const p of hov.comp.pins) if (p.group === hov.run.group) leadGlow(hov.comp, p.id, COLORS.accentFaint);
   if (gd) outlineGlow(gd.comp, gd.cid, gd.side, COLORS.accentSoft);
-  else if (hov && (hov.t === 'chead' || hov.t === 'cdel')) outlineGlow(hov.comp, hov.conn, hov.side, COLORS.accentFaint);
+  else if (hov && hov.t === 'chead') {
+    // a connector's header acts on all its pins, on both sides: every block of it glows
+    for (const side of ['L', 'R']) outlineGlow(hov.comp, hov.conn, side, COLORS.accentFaint);
+  }
   if (!rd && !gd && hov) {
-    // a pin's minus beside the hovered pin; a connector's × on the hovered connector's outer top corner
+    // a pin's minus beside the hovered pin (a connector has no remove button on the drawing)
     if (hov.t === 'boxdel' || hov.t === 'blead' || (hov.t === 'pin' && symbolFor(hov.comp).box && editingBox(hov.comp))) {
       const sym = symbolFor(hov.comp), p = sym.pinMap.get(hov.pin);
       if (p) roundButton(ctx, boxDelPos(hov.comp, sym, p), 'minus', hov.t === 'boxdel');
-    }
-    if (hov.t === 'chead' || hov.t === 'cdel') {
-      const sym = symbolFor(hov.comp), o = sym.box.outlines.find((x) => x.conn === hov.conn && x.side === hov.side);
-      if (o) roundButton(ctx, connDelPos(hov.comp, sym, o), 'ungroup', hov.t === 'cdel');
     }
   }
 
