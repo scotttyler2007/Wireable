@@ -850,7 +850,52 @@ function templateKindHtml(c) {
     ${mm ? `<div class="field inline"><span>Make</span><span class="val">${esc(mm)}</span></div>` : ''}
     ${tp.partNumber ? `<div class="field inline"><span>Part number</span><span class="val">${esc(tp.partNumber)}</span></div>` : ''}
     ${src ? `<div class="field inline"><span>Source</span><span class="val">${esc(src)}</span></div>` : ''}
-    ${c.edit ? '' : `<div class="insp-actions notes-row"><button class="notes-btn${open ? ' on' : ''}" data-act="tpl-notes" aria-pressed="${open}" title="${has ? 'The template\'s notes: its source and anything to know (read only on a linked LRU)' : 'The template has no notes'}">Template notes${has ? '' : ' <span class="muted">(none)</span>'}</button></div>`}`;
+    ${c.edit ? '' : `<div class="insp-actions notes-row"><button class="notes-btn${open ? ' on' : ''}" data-act="tpl-notes" aria-pressed="${open}" title="${has ? 'The template\'s notes: its source and anything to know (read only on a linked LRU)' : 'The template has no notes'}">Template notes${has ? '' : ' <span class="muted">(none)</span>'}</button>${openSourceButton(tp)}</div>`}`;
+}
+// Open source (LRU-150): the source document online when the template links to it, else a dialog
+// with the source's details to look it up by. Disabled when the template names no source.
+function openSourceButton(tp) {
+  const s = tp.ref || {}, url = sourceUrl(s), any = SOURCE_KEYS.some((k) => String(s[k] || '').trim());
+  const title = url ? `Open the source document in a new tab: ${url}` : any ? 'Show the source document\'s title, number, revision and table, to look it up' : 'The template names no source document';
+  return `<button data-act="tpl-source" title="${esc(title)}"${any ? '' : ' aria-disabled="true"'}>Open source</button>`;
+}
+function openSource(c) {
+  const s = c.template?.ref;
+  if (!s || !SOURCE_KEYS.some((k) => String(s[k] || '').trim())) return; // no source: the button is off
+  const url = sourceUrl(s);
+  if (url) { window.open(url, '_blank', 'noopener'); return; }
+  showSourceDialog(c);
+}
+// The source's details, the template notes, and a button that copies the document number.
+function showSourceDialog(c) {
+  const tp = c.template, s = tp.ref || {};
+  const row = (k, v) => (v ? `<div class="src-row"><span>${esc(k)}</span><b>${esc(v)}</b></div>` : '');
+  const notes = templateNotes(c).trim();
+  const el = document.createElement('div');
+  el.className = 'prj-ask src-dlg';
+  el.innerHTML = `<div class="prj-ask-card" role="dialog" aria-modal="true" aria-label="Source document">
+    <div class="src-head"><b>Source document</b>${infoTip('The manual this LRU\'s pinout was taken from (LRU-5), as the template names it. Check pins against it before relying on them.<br><br>The template has no link to the document online, so look it up by its number. <b>Edit template</b> can add one: <b>Link</b>, under Source.')}</div>
+    <div class="src-sub">${esc([tp.maker, tp.name].filter(Boolean).join(' '))} <span class="muted">v${esc(tp.version || '')}</span></div>
+    ${row('Title', s.title)}${row('Document number', s.document)}${row('Revision', s.revision)}${row('Table or figure', s.ref)}
+    ${notes ? `<div class="src-notes-k">Template notes</div><div class="src-notes">${esc(notes)}</div>` : ''}
+    <div class="prj-ask-btns">${s.document ? '<button data-k="copy">Copy document number</button>' : ''}<button data-k="close" class="primary">Close</button></div></div>`;
+  const done = () => { window.removeEventListener('keydown', onKey, true); el.remove(); state.canvas.focus(); };
+  // keys go to the dialog only, never on to the canvas or the panel
+  const onKey = (e) => {
+    if (el !== [...document.querySelectorAll('.prj-ask')].pop()) return;
+    e.stopImmediatePropagation();
+    if (e.key === 'Escape') { e.preventDefault(); done(); }
+  };
+  el.addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-k]');
+    if (e.target === el || b?.dataset.k === 'close') { done(); return; }
+    if (b?.dataset.k === 'copy') {
+      try { await navigator.clipboard.writeText(s.document); notify(`Copied ${s.document}`); } catch { notify('Could not copy: the browser refused'); }
+    }
+  });
+  window.addEventListener('keydown', onKey, true);
+  document.body.appendChild(el);
+  el.querySelector('button.primary')?.focus();
 }
 // The template-level fields (TPL-4): while a template is edited in place, or before a box built
 // from scratch is saved as one. `m` is c.edit.meta or the draft.
@@ -861,9 +906,10 @@ function metaFormHtml(m) {
     <div class="field-pair">${f('Maker', 'maker', 'e.g. Garmin')}${f('Model', 'model', 'e.g. GTX 345R')}</div>
     <div class="field-pair">${f('Part number', 'partNumber', 'e.g. 011-03302-00')}${f('Version', 'version', '1.0')}</div>
     ${f('Keywords', 'keywords', 'searched by B, comma separated')}
-    <div class="insp-sub">Source${infoTip('The manual the pinout came from (LRU-5). A wrong pin in a template becomes a wrong pin in every drawing made from it.')}</div>
+    <div class="insp-sub">Source${infoTip('The manual the pinout came from (LRU-5). A wrong pin in a template becomes a wrong pin in every drawing made from it.<br><br><b>Link</b> (optional) is where the document is online: <b>Open source</b> on a placed LRU opens it.')}</div>
     ${f('Manual title', 'source.title', 'e.g. GTX 345 Installation Manual', s.title)}
     <div class="field-trio">${f('Document', 'source.document', '190-01499-02', s.document)}${f('Revision', 'source.revision', 'e.g. 12', s.revision)}${f('Table or figure', 'source.ref', 'Table 4-2', s.ref)}</div>
+    ${f('Link', 'source.url', 'optional: https://… where it is online', s.url)}
     <label class="field"><span>Template notes</span><textarea data-tm="notes" rows="3" placeholder="Caveats, what was checked, anything an installer should know">${esc(m.notes || '')}</textarea></label>`;
 }
 // The template form's fields: the selected box's template being edited (in the drawing, so undo
@@ -1320,6 +1366,7 @@ const INSPECTOR_ACTIONS = {
     try { notify(saveEditTemplate(c), 8000); } catch (err) { notify(err.message); $('#inspector [data-tm="name"]')?.focus(); return; }
     state.canvas.focus();
   },
+  'tpl-source'({ it }) { const c = lruOf(it); if (c?.template) openSource(c); },
   'tpl-compare'({ it }) { const c = lruOf(it); if (c?.template) openCompare(c); },
   'layout-reset'({ it }) {
     const c = lruOf(it);
@@ -1723,7 +1770,7 @@ function buildHelp() {
       <div class="help-row"><span class="seq">wire onto a wire</span><span>Splice: joins it there (drag the splice to move that point)</span></div>
       <div class="help-row"><span class="seq">${kbd('B')}</span><span>LRU from a template: search repo and My templates</span></div>
       <div class="help-row"><span class="seq">${kbd('B')}${kbd('B')}</span><span>Plain black box, to build an LRU from scratch (press B twice quickly)</span></div>
-      <div class="help-row"><span class="seq">box selected</span><span>Click a side's <b>+</b> or press ${kbd('+')} to add one pin; drag a leader to reorder</span></div>
+      <div class="help-row"><span class="seq">box selected</span><span>Click a side's <b>+</b> or press ${kbd('+')} to add one pin; drag a leader to reorder (a line shows where it will land; it moves when you let go, ${kbd('Esc')} cancels)</span></div>
       <div class="help-row"><span class="seq">red − on a pin · ${kbd('Del')}</span><span>Remove the pin (or the picked pins); on a linked LRU it is marked unused instead (Reset in the pin's panel undoes that)</span></div>
       <div class="help-row"><span class="seq">typing a new pin</span><span>${kbd('Tab')} number / function · ${kbd('Enter')} keep · ${kbd('Ctrl')}${kbd('Enter')} keep and add the next · ${kbd('Esc')} stop</span></div>
       <div class="help-row"><span class="seq">click / box-select leaders</span><span>Pick a box's pins: ${kbd('Ctrl')}-click toggles one, ${kbd('Shift')}-click picks the run from the last picked pin</span></div>
@@ -1733,7 +1780,7 @@ function buildHelp() {
       <div class="help-row"><span class="seq">${kbd('Ctrl')}${kbd('Shift')}${kbd('G')}</span><span>Take the picked pins out one level: out of their sub-group, else their group (not on a linked LRU)</span></div>
       <div class="help-row"><span class="seq">${kbd('Ctrl')}${kbd('J')}</span><span>Make the picked pins a connector (not on a linked LRU)</span></div>
       <div class="help-row"><span class="seq">linked LRU</span><span>Placed from a template, or saved as one: its connectors, pin numbers and properties, groups and links are locked; label, layout, hiding, a pin's function and notes are this job's, each with Reset</span></div>
-      <div class="help-row"><span class="seq">LRU panel</span><span>Compare with template · Reset layout · Edit template, then Save template (a new version) or Cancel · Save as template on a box built from scratch</span></div>
+      <div class="help-row"><span class="seq">LRU panel</span><span>Template notes · Open source (its link, or the manual's number, revision and table) · Compare with template · Reset layout · Edit template, then Save template (a new version) or Cancel · Save as template on a box built from scratch</span></div>
       <div class="help-row"><span class="seq">drag a group's name</span><span>Move the group, or a sub-group by its name (box selected)</span></div>
       <div class="help-row"><span class="seq">${kbd('←')}${kbd('→')} on picked pins</span><span>Other side, keeping the connector (splits it)</span></div>
       <div class="help-row"><span class="seq">drag ↓</span><span>Select what's fully inside, plus bend points</span></div>

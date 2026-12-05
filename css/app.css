@@ -221,6 +221,16 @@ button.link:hover { text-decoration: underline; }
 .insp-kind { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: -4px 0 10px; font-size: 13px; font-weight: 600; color: var(--ink); }
 .insp-actions.notes-row { margin-bottom: 12px; }
 #inspector .insp-actions button.notes-btn.on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+#inspector .insp-actions button[aria-disabled="true"] { opacity: 0.45; cursor: default; background: #fff; border-color: var(--border); }
+/* Open source, with no link: the source document's details and the template notes (LRU-150) */
+.src-head { display: flex; align-items: center; gap: 6px; font-size: 14px; }
+.src-sub { margin: 2px 0 12px; font-size: 12px; color: var(--muted, #6b6b66); }
+.src-row { display: flex; gap: 10px; padding: 5px 0; border-top: 1px solid var(--border); font-size: 13px; }
+.src-row span { flex: 0 0 120px; color: var(--muted, #6b6b66); }
+.src-row b { font-weight: 600; overflow-wrap: anywhere; user-select: text; }
+.src-notes-k { margin: 12px 0 4px; font-size: 12px; font-weight: 600; }
+.src-notes { max-height: 200px; overflow: auto; margin-bottom: 14px; padding: 8px 10px; font-size: 12px; line-height: 1.5; white-space: pre-wrap; border: 1px solid var(--border); border-radius: 7px; background: #fafaf7; user-select: text; }
+.src-dlg .prj-ask-btns { margin-top: 14px; }
 .notes-btn .muted { font-size: 11px; font-weight: 400; }
 
 /* the template notes: their own panel, docked to the inspector's left, along the top */
@@ -248,7 +258,7 @@ button.link:hover { text-decoration: underline; }
 }
 .info-i:hover, .info-i.on, .info-i:focus-visible { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); outline: none; }
 #tip-bubble {
-  position: fixed; z-index: 30; width: max-content; max-width: 280px; padding: 9px 11px; box-sizing: border-box;
+  position: fixed; z-index: 40; width: max-content; max-width: 280px; padding: 9px 11px; box-sizing: border-box;
   font-size: 12px; line-height: 1.45; color: var(--ink); background: #fff;
   border: 1px solid var(--border); border-radius: 10px; box-shadow: 0 8px 26px rgba(20, 24, 28, 0.16);
 }

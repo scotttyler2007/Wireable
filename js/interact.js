@@ -1689,12 +1689,11 @@ function onPointerMove(e) {
     const best = dd.kind === 'label' ? nearestSeg(wirePath(o), w, hiddenSeg(o)) : nearestSeg(cableSpine(o), w);
     if (best) { o.labelSeg = best.i; o.labelT = clamp(best.t, 0.08, 0.92); touch(); }
   } else if (dd.kind === 'reorder' || dd.kind === 'cmove') {
-    // the pin (or connector) goes to the side the pointer is on, at the row under it; a pin dropped
-    // inside a connector's outline joins that connector, anywhere else it's in none
-    const c = dd.comp, sym = symbolFor(c), l = invXf(c, sym, w.x, w.y);
-    const side = l.x < sym.box.inner / 2 ? 'L' : 'R';
-    const moved = dd.kind === 'reorder' ? dropPins(c, dd.pins, dd.pin, side, l.y - 1, dd.origin) : dropConn(c, dd.cid, dd.side, side, l.y - 1);
-    if (moved) { if (dd.kind === 'cmove') dd.side = side; touch(); }
+    // Nothing moves until the drop (8.3): where the pins would land is worked out on a scratch copy
+    // of the box, and the preview (the dragged pins faded in place, an insertion line at the slot)
+    // is drawn from it.
+    dd.target = dropTarget(dd, w);
+    invalidate();
   } else if (dd.kind === 'wend') {
     const P = snapP(w);
     if (dd.node.x !== P.x || dd.node.y !== P.y) { dd.node.x = P.x; dd.node.y = P.y; touch(); }
@@ -1707,6 +1706,69 @@ function onPointerMove(e) {
     state.hover = hitTest(w, 'wire');
     invalidate();
   }
+}
+
+// Where a pin (or connector) drag would drop, without moving anything: the pins go to the side the
+// pointer is on, at the row under it; a pin dropped inside a connector's outline joins that
+// connector, anywhere else it's in none. The move is tried on a scratch copy of the box. Returns
+// { side, y, changed, line } where `line` is the insertion line (local box coordinates:
+// { y, x0, x1 }), or null when the drop would change nothing.
+function dropTarget(dd, w) {
+  const c = dd.comp, sym = symbolFor(c), l = invXf(c, sym, w.x, w.y);
+  const side = l.x < sym.box.inner / 2 ? 'L' : 'R', Y = l.y - 1;
+  const ids = dd.kind === 'reorder' ? dd.pins : c.pins.filter((p) => p.conn === dd.cid && p.side === dd.side).map((p) => p.id);
+  // The pointer is over the box as drawn now, with the dragged pins still in place; the drop
+  // functions measure rows as if the pins were already out of the way and the pins' top went
+  // where the line is. So: below the pins (same side) the rows they take up don't count, and the
+  // line sits half a row above the block's first pin. Over the pins themselves they stay put.
+  const lay = boxLayout(c), rows = ids.map((id) => lay.rows.get(id)).filter((r) => r != null);
+  let y = Y;
+  if (dd.kind === 'reorder') {
+    const b0 = Math.min(...rows), b1 = Math.max(...rows), g = lay.rows.get(dd.pin) ?? b0;
+    const same = rows.length && c.pins.every((p) => !ids.includes(p.id) || p.side === side);
+    if (!rows.length) y = Y;
+    else if (same && Y >= b0 - 0.5 && Y <= b1 + 0.5) y = g;
+    else y = (same && Y > b1 ? Y - (b1 - b0 + 1) : Y) + 0.5 + (g - b0);
+  } else {
+    const h = lay.heads.find((x) => x.conn === dd.cid && x.side === dd.side);
+    y = (h && side === dd.side && Y > h.last ? Y - (h.last - h.row + 2) : Y) + 1;
+    if (h && side === dd.side && Y >= h.row - 0.5 && Y <= h.last + 0.5) y = h.row; // over itself: stays
+    if (side !== dd.side && lay.heads.some((x) => x.conn === dd.cid && x.side === side)) y = Y; // onto its other half's outline
+  }
+  const t = JSON.parse(JSON.stringify(c));
+  const changed = dd.kind === 'reorder' ? dropPins(t, dd.pins, dd.pin, side, y, dd.origin) : dropConn(t, dd.cid, dd.side, side, y);
+  return { side, y, changed, line: changed ? insertionLine(c, sym, t, ids) : null };
+}
+// The insertion line for a drop: on the side the pins land, between the pins (still drawn where
+// they are now) that will be either side of them. Inside a connector the line spans its outline;
+// between blocks it spans the pin's leader and into the box.
+function insertionLine(c, sym, t, ids) {
+  const moved = t.pins.filter((p) => ids.includes(p.id));
+  if (!moved.length) return null;
+  const S = moved[0].side, K = moved[0].conn || null;
+  const lay = boxLayout(c), shows = (p) => p && !ids.includes(p.id) && lay.rows.has(p.id);
+  const list = sidePins(t, S), i0 = list.findIndex((p) => ids.includes(p.id));
+  let i1 = i0;
+  while (i1 + 1 < list.length && ids.includes(list[i1 + 1].id)) i1++;
+  const orig = new Map(c.pins.map((p) => [p.id, p]));
+  let prev = null, next = null;
+  for (let i = i0 - 1; i >= 0 && !prev; i--) if (shows(orig.get(list[i].id))) prev = orig.get(list[i].id);
+  for (let i = i1 + 1; i < list.length && !next; i++) if (shows(orig.get(list[i].id))) next = orig.get(list[i].id);
+  const head = (p) => lay.heads.find((h) => h.conn === p.conn && h.side === p.side && lay.rows.get(p.id) >= h.row && lay.rows.get(p.id) <= h.last);
+  const row = (p) => lay.rows.get(p.id);
+  const bottom = (p) => (p.conn && p.conn !== K ? (head(p)?.last ?? row(p)) + 0.5 : row(p)); // past the end of its block
+  const top = (p) => (p.conn && p.conn !== K ? (head(p)?.row ?? row(p)) - 0.5 : row(p));
+  let r;
+  if (K && prev?.conn === K && next?.conn !== K) r = row(prev) + 0.5; // last in the connector
+  else if (K && next?.conn === K && prev?.conn !== K) r = row(next) - 0.5; // first in it
+  else if (prev && next) r = (bottom(prev) + top(next)) / 2;
+  else if (prev) r = bottom(prev) + 0.5;
+  else if (next) r = next.conn && next.conn !== K ? top(next) - 0.15 : row(next) - 0.5; // first on the side: between the box's top edge and the name
+  else r = -0.5;
+  const { LL, RL, inner } = sym.box;
+  const o = K && sym.box.outlines.find((x) => x.conn === K && x.side === S && r + 1 >= x.top - 0.01 && r + 1 <= x.bottom + 0.01);
+  const [x0, x1] = o ? [o.x0 + 0.15, o.x1 - 0.15] : S === 'L' ? [-LL + 0.15, inner / 2] : [inner / 2, inner + RL - 0.15];
+  return { y: r + 1, x0, x1 };
 }
 
 // What a drag may change, taken as it starts: the drawing (unless `doc` is false), the history and
@@ -1755,7 +1817,15 @@ function onPointerUp(e) {
     }
     else if (d.kind === 'wend') { finishEndDrag(d, w); if (collapseNodes()) touch(); }
     else if (d.kind === 'move' && d.moved) { if (collapseNodes()) touch(); } // nodes dropped on each other become one
-    else if (d.kind === 'reorder' || d.kind === 'cmove') pushUndoIfChanged(d.snap);
+    else if (d.kind === 'reorder' || d.kind === 'cmove') {
+      // the drop: the same move the preview showed, made for real as one undo step (none if it
+      // would change nothing)
+      const t = d.target;
+      if (t?.changed) {
+        const moved = d.kind === 'reorder' ? dropPins(d.comp, d.pins, d.pin, t.side, t.y, d.origin) : dropConn(d.comp, d.cid, d.side, t.side, t.y);
+        if (moved) { pushUndoIfChanged(d.snap); touch(); }
+      }
+    }
     // a click on a group's name picks the whole group, in every connector, hidden pins included;
     // a click on a connector's header picks all its pins, on both sides, hidden ones included
     else if (d.kind === 'pendingReorder' && d.run) pickPins(d.comp, d.sub ? memberPins(d.comp, 'sub', d.sub) : memberPins(d.comp, 'group', d.group), d.mode);
