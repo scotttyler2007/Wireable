@@ -141,4 +141,6 @@ The scripts are plain classic scripts with no modules and no bundler. `index.htm
 
 ## License
 
-[MIT](LICENSE)
+Copyright (c) 2026 scotttyler2007 and Wireable contributors.
+
+Licensed under the [GNU Affero General Public License v3.0](LICENSE) (AGPL-3.0-only).
