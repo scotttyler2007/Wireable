@@ -30,6 +30,7 @@ const FONTS = {
   ver: { weight: 500, size: 9 },
   conn: { weight: 700, size: 10 },
   grip: { weight: 600, size: 9 },
+  sub: { weight: 500, size: 9 },
 };
 const fontCss = (f, scale = 1) => `${f.weight} ${f.size * scale}px ${FF}`;
 
@@ -538,21 +539,32 @@ function buildBox(comp) {
       if (run) runs.push(run);
     }
   }
-  const GRIP_IN = 0.35, GRIP_GAP = 0.45;
+  // A sub-group's name is drawn by its own bar (LRU-37): small, just above the sub-group's first
+  // pin, starting where the bar does, in the gap between that pin's text and the one above. A
+  // sub-group that starts the run has its name on the group's row instead, after the group's name.
+  const GRIP_IN = 0.35, GRIP_GAP = 0.45, SUB_NAME_H = 0.22;
   for (const r of runs) {
     const g = groups.find((x) => x.id === r.group);
     const name = g?.name || 'group';
     const y = r.first + 0.42;
-    // the names in a row: the group's, then its sub-groups'
-    const names = [name, ...r.subs.map((sid) => (g?.subs || []).find((s) => s.id === sid)?.name || 'sub-group')];
-    const ws = names.map((n) => measure(n, FONTS.grip) / G);
-    const total = ws.reduce((a, b) => a + b, 0) + GRIP_GAP * (names.length - 1);
-    let x = r.side === 'L' ? GRIP_IN : inner - GRIP_IN - total;
-    const spans = ws.map((w) => { const sp = { x0: x, x1: x + w }; x += w + GRIP_GAP; return sp; });
-    r.handle = {
-      name, x0: spans[0].x0, x1: spans[0].x1, y, y0: y - 0.28, y1: y + 0.28,
-      subs: r.subs.map((sid, i) => ({ id: sid, name: names[i + 1], x0: spans[i + 1].x0, x1: spans[i + 1].x1 })),
-    };
+    const gw = measure(name, FONTS.grip) / G;
+    const x0 = r.side === 'L' ? GRIP_IN : inner - GRIP_IN - gw;
+    let lx = x0 + gw + GRIP_GAP, rx = x0 - GRIP_GAP; // the group's row: next free place either way
+    const subs = r.subs.map((sid) => {
+      const sname = (g?.subs || []).find((s) => s.id === sid)?.name || 'sub-group';
+      const w = measure(sname, FONTS.sub) / G;
+      const first = Math.min(...byRow(r.side).filter((p) => p.sub === sid && p.group === r.group && (p.conn || null) === r.conn).map((p) => lay.rows.get(p.id)));
+      let sx, sy;
+      if (first === r.first) {
+        sy = y;
+        if (r.side === 'L') { sx = lx; lx += w + GRIP_GAP; } else { sx = rx - w; rx -= w + GRIP_GAP; }
+      } else {
+        sy = first + 0.5;
+        sx = r.side === 'L' ? SUB_BAR_X - 0.05 : inner - SUB_BAR_X + 0.05 - w;
+      }
+      return { id: sid, name: sname, x0: sx, x1: sx + w, y: sy, y0: sy - SUB_NAME_H, y1: sy + SUB_NAME_H };
+    });
+    r.handle = { name, x0, x1: x0 + gw, y, y0: y - 0.28, y1: y + 0.28, subs };
   }
   const texts = shown.map((p) => ({
     pin: p.id, text: funcText(p), cfg: !!p.cfg, x: p.side === 'L' ? tin : inner - tin, y: lay.rows.get(p.id) + 1, align: p.side === 'L' ? 'left' : 'right',

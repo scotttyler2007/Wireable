@@ -367,7 +367,7 @@ button.primary { background: var(--accent); color: #fff; border-color: var(--acc
 .var-title:hover { color: var(--accent); background: var(--accent-soft); }
 .insp-title .var-title { padding: 0 2px; }
 .field.inline { grid-template-columns: auto 1fr; align-items: center; gap: 8px; }
-.field.inline .val { font-size: 13px; }
+.field.inline .val { font-size: 13px; font-weight: 500; color: var(--ink); text-transform: none; letter-spacing: 0; }
 /* LRU pin, connector and group fields: two or three short fields side by side */
 .field-pair, .field-trio { display: grid; grid-template-columns: 1fr 1fr; gap: 0 8px; align-items: end; }
 .field-trio { grid-template-columns: 1fr 1fr 1fr; }
@@ -403,3 +403,41 @@ details.pin-fields[open] > summary { margin-bottom: 10px; }
 }
 .inline-btn svg { width: 11px; height: 11px; }
 .inline-btn:hover { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+
+/* ---------- linked LRUs: locked fields, overrides, editing a template, compare ---------- */
+/* a locked field shows its value, read-only */
+.field input[readonly], .field select:disabled, .field input:disabled { background: #f6f6f3; color: #4d535a; cursor: default; }
+.field input[readonly]:focus { border-color: var(--border); box-shadow: none; }
+.sw-grid.locked .sw { cursor: default; opacity: 0.55; }
+.sw-grid.locked .sw.on { opacity: 1; }
+.insp-note.lock { padding: 6px 9px; background: #f6f6f3; border-radius: 8px; color: #4d535a; }
+.insp-note.warn { color: #a15c00; }
+/* an overridden field: the template's value under it, with Reset */
+.ov-line { margin: -6px 0 10px; font-size: 11.5px; color: var(--ink); overflow-wrap: anywhere; }
+.ov-line[hidden] { display: none; }
+.ov-line .ov-ref { font-style: italic; }
+.ov-line button.link { font-size: 11.5px; margin-left: 4px; }
+.insp-actions.wrap { flex-wrap: wrap; }
+.insp-actions.wrap button { flex: 1 1 auto; padding: 0 10px; }
+/* the bar over an LRU whose template is being edited in place */
+.tpl-edit-bar { margin: -4px -4px 12px; padding: 9px 10px; border-radius: 10px; background: var(--accent-soft); box-shadow: inset 0 0 0 1.5px var(--accent); }
+.tpl-edit-bar .kicker { font-size: 11px; font-weight: 600; color: var(--accent); text-transform: uppercase; letter-spacing: 0.4px; }
+.tpl-edit-bar .insp-actions { margin-top: 8px; }
+/* a notice over the bottom bar */
+#notice {
+  position: absolute; left: 50%; bottom: 92px; z-index: 12; transform: translateX(-50%); max-width: min(560px, calc(100% - 40px));
+  padding: 9px 14px; border-radius: 10px; background: #1d2125; color: #fff; font-size: 12.5px; line-height: 1.45;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.22); cursor: pointer;
+}
+#notice[hidden] { display: none; }
+/* Compare with template */
+.cmp-card { width: min(760px, calc(100vw - 40px)); max-height: calc(100vh - 60px); display: flex; flex-direction: column; }
+.cmp-card header { margin-bottom: 6px; }
+.cmp-card h4 { margin: 12px 0 6px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--muted); }
+.cmp-card p { margin: 0 0 8px; }
+.cmp-scroll { overflow: auto; max-height: 32vh; border: 1px solid var(--border); border-radius: 8px; margin-bottom: 8px; }
+.cmp-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.cmp-table th { position: sticky; top: 0; background: #f6f6f3; text-align: left; font-weight: 600; color: var(--muted); }
+.cmp-table th, .cmp-table td { padding: 5px 8px; border-bottom: 1px solid var(--border); vertical-align: top; overflow-wrap: anywhere; }
+.cmp-table tr:last-child td { border-bottom: 0; }
+.cmp-table td:last-child { white-space: nowrap; text-align: right; }

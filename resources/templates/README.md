@@ -1,16 +1,16 @@
 # Black box templates
 
-Each `.json` file here is one piece of equipment (an LRU). In the app, press `/` to search these together with your own **My templates**, then click to place a templated black box.
+Each `.json` file here is one piece of equipment (an LRU). In the app, press `B` to search these together with your own **My templates**, then click to place a linked LRU.
 
 Files are organised by maker, e.g. `garmin/gtx-345.json` or `bendix-king/kx-155a.json`. `examples/sample-lru.json` is a made-up unit that only shows the format. [`plans/templates.md`](../../plans/templates.md) lists what's here, where each pinout came from, and the manuals still needed for units not yet added.
 
 ## Adding or changing a template
 
-1. Add or edit the `.json` file (the format is below). You can also build the box in the app, select it and use **Save as template…** (it goes to My templates), then download it from the `/` list with ⤓.
+1. Add or edit the `.json` file (the format is below). You can also do it in the app: build a box from scratch and use **Save as template…** in its panel, or place a template and use **Edit template**, then **Save template** (a new version, in My templates, with the same `id`). Then export it from the `B` search with its export button and put the file here.
 2. From the repo root, run `node tools/index-templates.mjs`. This rebuilds `index.json`, the list the app reads (a web page can't list a folder on GitHub Pages). It reports any file it skips.
 3. Commit both the template and `index.json`.
 
-Take pin data from the equipment's installation manual, and name the manual, its document number and revision, and the table or figure in `notes`. A wrong pin in a template becomes a wrong pin in every diagram built from it. If you could only check some connectors or pins, include just those and say so in `notes`.
+Take pin data from the equipment's installation manual, and name the manual, its document number and revision, and the table or figure in `source` (and in `notes`, for people reading the file). A wrong pin in a template becomes a wrong pin in every diagram built from it. If you could only check some connectors or pins, include just those and say so in `notes`.
 
 ## Format
 
@@ -56,12 +56,12 @@ Pins 8 and 9 aren't listed: the connector has 9 contacts, so the app adds them, 
 **Required:** `wireable` (always `"template"`), `name`, and `pins`.
 
 **About the unit:**
-- `id`: a unique id. It defaults to the maker and name, e.g. `garmin-g5`.
+- `id`: a unique id. It defaults to the maker and name, e.g. `garmin-g5`, but once a template exists its id never changes, even if its name does: a placed LRU finds newer versions of its template by id. The app gives a new template from **Save as template…** an id no other template has.
 - `maker`, `model`, `partNumber` and `keywords` are searched by `/`, along with `name`.
 - `label`: the box's starting label. It defaults to `name`.
-- `version`: the template's own revision, not the equipment's. It's shown small beside the box's label, so a drawing records which revision of the template it was built from. Raise it when you change pins.
-- `notes`: where the pinout came from, and anything an installer should know. A placed box keeps a copy, shown in the inspector under **Notes**.
-- `source` (optional): the manual the pinout came from, as `title`, `document` (its number), `revision` and `ref` (the table or figure). A placed box shows it in its panel. Name the source in `notes` too.
+- `version`: the template's own revision, not the equipment's, as numbers separated by dots (`1.0`, `1.1`, `2.0`; `1.10` comes after `1.9`). It's shown small beside the box's label, so a drawing records which revision of the template it was built from. Raise it whenever you change the template: **Compare with template** offers a placed LRU the changes of any version newer than its own. **Save template** in the app raises it for you.
+- `notes`: where the pinout came from, and anything an installer should know. A placed LRU keeps a copy, shown from its panel with **Template notes**.
+- `source` (optional): the manual the pinout came from, as `title`, `document` (its number), `revision` and `ref` (the table or figure), e.g. `{ "title": "GTX 345 Installation Manual", "document": "190-01499-02", "revision": "13", "ref": "Table 4-2" }`. A placed LRU shows it in its panel. Leave out any part the manual doesn't give.
 - `format`: the template format, currently `3`. The app refuses a template from a newer format. Older files still load: format 2 (no connector types, sub-groups, links or pin fields beyond `dir` and `color`; `color` is read as `lead`), and format 1 (connectors listed as `groups`, each pin's connector as its `group`).
 - `hideUnused` (optional): `true` starts the box showing only pins with a wire.
 
@@ -101,5 +101,7 @@ Pins 8 and 9 aren't listed: the connector has 9 contacts, so the app adds them, 
 - `{ "kind": "shield", "pins": [signal pins...], "shield": drain, "end": "unit" }`: a shield over the signal pins, its drain on `shield`, terminated at `"unit"`, `"far"` or `"both"` ends.
 
 **Layout.** On each side, pins are drawn connector by connector, in `connectors` order (pins in no connector last). Inside each connector they're drawn group by group, in `groups` order (ungrouped pins last), with a blank row between groups. Within one connector's share of a group, pins keep the order they're listed in, so list them in the order that reads best (an RS-232 port's OUT, IN and GND together, the altitude code A1 to D4). A connector can have pins on both sides of the box: for example power, ground and inputs on the left and outputs on the right. Each side then draws its own outline with the connector's name. A group can span connectors: it gets a run in each.
+
+**What a template doesn't hold.** A drawing's own changes to a placed LRU (its label, reference designator, layout, hidden parts, a pin's function or notes, pins marked unused, configured functions) are *overrides*, kept in the drawing with a copy of the template version it was placed from, never in the template. So a template only ever holds the reference data from the manual, and `label`, `hideUnused`, `hidden` and `side` are only where a new LRU starts.
 
 `tools/group-templates.py` converted the format 1 templates, sorting pins into groups by rules on their function text. `tools/upgrade-templates-3.mjs` took them to format 3: connector facts from `plans/research/connector-data.md`, and signal types, states and sub-groups by rules on the function text. Check its groups, signal types and sub-groups against the manual when you next touch a template.

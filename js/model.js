@@ -25,7 +25,14 @@ function normalizeDoc(doc) {
     if (ms.length === 1 && cb.label) { if (!ms[0].label) ms[0].label = cb.label; cb.label = ''; }
   }
   doc.comps = doc.comps.filter((c) => known.has(c.id));
-  for (const c of doc.comps) if (Array.isArray(c.pins)) { if (v < 4) migrateBox(c); if (v < 5) migrateBox5(c); packBox(c); }
+  for (const c of doc.comps) {
+    if (!Array.isArray(c.pins)) continue;
+    if (v < 4) migrateBox(c);
+    if (v < 5) migrateBox5(c);
+    packBox(c);
+    // a templated box from before reference data was kept takes what it has as its reference
+    if (c.template && !c.ref) c.ref = refFromBox(c, c.label || c.template.name || '');
+  }
   doc.wires = doc.wires.filter((w) => known.has(w.a?.c) && known.has(w.b?.c));
   doc.version = DOC_VERSION;
   return doc;
@@ -840,6 +847,10 @@ function trialPlace(c, block, side, at, conn, conns = c.conns) {
 function dropPins(c, ids, grab, side, y, origin = null) {
   const block = pinBlock(c, ids), pin = block.find((p) => p.id === grab);
   if (!pin) return false;
+  // On a linked LRU a pin's connector is reference data: the pins only move within their own
+  // connector (or among the pins in none), and pins of several connectors don't move as one.
+  const fixed = typeof lruLocked === 'function' && lruLocked(c);
+  if (fixed && !blockConn(block) && !block.every((p) => !p.conn)) return false;
   const before = pinOrder(c);
   const conns = origin?.conns || c.conns || [];
   const list = sidePins(c, side).filter((p) => !block.includes(p));
@@ -867,7 +878,7 @@ function dropPins(c, ids, grab, side, y, origin = null) {
     // (only places near the pointer are tried, except across the box, where the only places that
     // fit may be beside the connector's other half)
     if (!across && !(near(prev) || near(next) || at === 0 || at === list.length)) continue;
-    const conns = across ? [origin.conn || null] : [null, prev?.conn || null, next?.conn || null];
+    const conns = across ? [origin.conn || null] : fixed ? [blockConn(block)] : [null, prev?.conn || null, next?.conn || null];
     for (const g of new Set(conns)) consider(at, g);
   }
   // back where they started, in their own connector (which moving them out may have emptied)
@@ -893,7 +904,8 @@ function stepPins(c, ids, dir) {
     for (const part of parts.values()) any = stepWithin(c, part, dir) || any;
     return any;
   }
-  return stepBlock(c, block, dir);
+  // on a linked LRU the pins stay in their connector (see dropPins)
+  return stepBlock(c, block, dir, typeof lruLocked === 'function' && lruLocked(c) ? block[0].conn || null : undefined);
 }
 // Step pins that share a connector (or none) one place, keeping them in it.
 function stepWithin(c, ids, dir) {
@@ -1324,11 +1336,13 @@ function loosenRefs(match) {
 // ---------- history ----------
 // Undo steps are whole-document JSON snapshots. An edit either calls checkpoint() before changing
 // anything, or (when it may turn out to change nothing) takes a snapshot() first and hands it to
-// pushUndo / pushUndoIfChanged once it knows.
+// pushUndo / pushUndoIfChanged once it knows. A step that also changed something outside the
+// document (a template saved to My templates) carries `fx`: { undo(), redo() }, run after the
+// document is put back.
 const undoStack = [], redoStack = [];
 const snapshot = () => JSON.stringify(state.doc);
-function pushUndo(snap) {
-  undoStack.push(snap);
+function pushUndo(snap, fx = null) {
+  undoStack.push({ snap, fx });
   if (undoStack.length > 300) undoStack.shift();
   redoStack.length = 0;
 }
@@ -1347,13 +1361,17 @@ function restore(json) {
 }
 function undo() {
   if (!undoStack.length) return;
-  redoStack.push(snapshot());
-  restore(undoStack.pop());
+  const e = undoStack.pop();
+  redoStack.push({ snap: snapshot(), fx: e.fx });
+  restore(e.snap);
+  e.fx?.undo();
 }
 function redo() {
   if (!redoStack.length) return;
-  undoStack.push(snapshot());
-  restore(redoStack.pop());
+  const e = redoStack.pop();
+  undoStack.push({ snap: snapshot(), fx: e.fx });
+  restore(e.snap);
+  e.fx?.redo();
 }
 function resetHistory() { undoStack.length = 0; redoStack.length = 0; }
 const canUndo = () => undoStack.length > 0;
