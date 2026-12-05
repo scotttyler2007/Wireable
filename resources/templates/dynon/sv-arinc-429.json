@@ -1,6 +1,6 @@
 {
  "wireable": "template",
- "format": 2,
+ "format": 3,
  "id": "dynon-sv-arinc-429",
  "name": "SV-ARINC-429",
  "maker": "Dynon",
@@ -21,7 +21,12 @@
  "notes": "Source: Dynon SkyView HDX System Installation Manual (STC SA02594SE), document 103261-000 Rev P (9/5/2023), Section 31.6.6 Table 76 SV-ARINC-429 D25F connector.\n\nPin notes:\n- TX pins 12/13 and 24/25 are the same signal, for multiple receivers.\n- Pin 3 Serial RX takes Aviation-format data from the connected ARINC-429 GPS.\n\nNot included: the module also has a SkyView Network D9 connector.",
  "connectors": [
   {
-   "name": "D25"
+   "name": "D25",
+   "type": "DB-25",
+   "gender": "sockets",
+   "contacts": 25,
+   "crimp": "M39029/64-369",
+   "notes": "Installer-built D25M harness. HDX IM Rev P, 15.2.1, 31.6.6 Table 76."
   }
  ],
  "groups": [
@@ -29,7 +34,18 @@
    "name": "Power"
   },
   {
-   "name": "ARINC 429"
+   "name": "ARINC 429",
+   "subs": [
+    {
+     "name": "TX"
+    },
+    {
+     "name": "1 RX"
+    },
+    {
+     "name": "2 RX"
+    }
+   ]
   },
   {
    "name": "RS-232"
@@ -45,175 +61,208 @@
    "connector": "D25",
    "group": "Power",
    "label": "20",
-   "func": "GROUND"
+   "func": "GROUND",
+   "sig": "ground"
   },
   {
    "side": "R",
    "connector": "D25",
    "group": "ARINC 429",
+   "sub": "TX",
    "label": "24",
-   "func": "ARINC TX A"
+   "func": "ARINC TX A",
+   "sig": "arinc429-a"
   },
   {
    "side": "R",
    "connector": "D25",
    "group": "ARINC 429",
+   "sub": "TX",
    "label": "25",
-   "func": "ARINC TX A"
+   "func": "ARINC TX A",
+   "sig": "arinc429-a"
   },
   {
    "side": "R",
    "connector": "D25",
    "group": "ARINC 429",
+   "sub": "TX",
    "label": "12",
-   "func": "ARINC TX B"
+   "func": "ARINC TX B",
+   "sig": "arinc429-b"
   },
   {
    "side": "R",
    "connector": "D25",
    "group": "ARINC 429",
+   "sub": "TX",
    "label": "13",
-   "func": "ARINC TX B"
+   "func": "ARINC TX B",
+   "sig": "arinc429-b"
   },
   {
    "side": "L",
    "connector": "D25",
    "group": "ARINC 429",
+   "sub": "1 RX",
    "label": "23",
-   "func": "ARINC 1 RX A"
+   "func": "ARINC 1 RX A",
+   "sig": "arinc429-a"
   },
   {
    "side": "L",
    "connector": "D25",
    "group": "ARINC 429",
+   "sub": "1 RX",
    "label": "11",
-   "func": "ARINC 1 RX B"
+   "func": "ARINC 1 RX B",
+   "sig": "arinc429-b"
   },
   {
    "side": "L",
    "connector": "D25",
    "group": "ARINC 429",
+   "sub": "2 RX",
    "label": "22",
-   "func": "ARINC 2 RX A"
+   "func": "ARINC 2 RX A",
+   "sig": "arinc429-a"
   },
   {
    "side": "L",
    "connector": "D25",
    "group": "ARINC 429",
+   "sub": "2 RX",
    "label": "10",
-   "func": "ARINC 2 RX B"
+   "func": "ARINC 2 RX B",
+   "sig": "arinc429-b"
   },
   {
    "side": "L",
    "connector": "D25",
    "group": "RS-232",
    "label": "3",
-   "func": "SERIAL RX"
+   "func": "SERIAL RX",
+   "sig": "rs232"
   },
   {
    "side": "L",
    "connector": "D25",
    "group": "Unused",
    "label": "1",
-   "func": "NO CONNECT"
+   "func": "NO CONNECT",
+   "state": "nc"
   },
   {
    "side": "L",
    "connector": "D25",
    "group": "Unused",
    "label": "2",
-   "func": "NO CONNECT"
+   "func": "NO CONNECT",
+   "state": "nc"
   },
   {
    "side": "L",
    "connector": "D25",
    "group": "Unused",
    "label": "4",
-   "func": "NO CONNECT"
+   "func": "NO CONNECT",
+   "state": "nc"
   },
   {
    "side": "L",
    "connector": "D25",
    "group": "Unused",
    "label": "5",
-   "func": "NO CONNECT"
+   "func": "NO CONNECT",
+   "state": "nc"
   },
   {
    "side": "L",
    "connector": "D25",
    "group": "Unused",
    "label": "6",
-   "func": "NO CONNECT"
+   "func": "NO CONNECT",
+   "state": "nc"
   },
   {
    "side": "L",
    "connector": "D25",
    "group": "Unused",
    "label": "7",
-   "func": "NO CONNECT"
+   "func": "NO CONNECT",
+   "state": "nc"
   },
   {
    "side": "L",
    "connector": "D25",
    "group": "Unused",
    "label": "8",
-   "func": "NO CONNECT"
+   "func": "NO CONNECT",
+   "state": "nc"
   },
   {
    "side": "L",
    "connector": "D25",
    "group": "Unused",
    "label": "9",
-   "func": "NO CONNECT"
+   "func": "NO CONNECT",
+   "state": "nc"
   },
   {
    "side": "L",
    "connector": "D25",
    "group": "Unused",
    "label": "14",
-   "func": "NO CONNECT"
+   "func": "NO CONNECT",
+   "state": "nc"
   },
   {
    "side": "L",
    "connector": "D25",
    "group": "Unused",
    "label": "15",
-   "func": "NO CONNECT"
+   "func": "NO CONNECT",
+   "state": "nc"
   },
   {
    "side": "L",
    "connector": "D25",
    "group": "Unused",
    "label": "16",
-   "func": "NO CONNECT"
+   "func": "NO CONNECT",
+   "state": "nc"
   },
   {
    "side": "L",
    "connector": "D25",
    "group": "Unused",
    "label": "17",
-   "func": "NO CONNECT"
+   "func": "NO CONNECT",
+   "state": "nc"
   },
   {
    "side": "L",
    "connector": "D25",
    "group": "Unused",
    "label": "18",
-   "func": "NO CONNECT"
+   "func": "NO CONNECT",
+   "state": "nc"
   },
   {
    "side": "L",
    "connector": "D25",
    "group": "Unused",
    "label": "19",
-   "func": "NO CONNECT"
+   "func": "NO CONNECT",
+   "state": "nc"
   },
   {
    "side": "L",
    "connector": "D25",
    "group": "Unused",
    "label": "21",
-   "func": "NO CONNECT"
+   "func": "NO CONNECT",
+   "state": "nc"
   }
  ]
 }

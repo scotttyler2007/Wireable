@@ -1,6 +1,6 @@
 {
  "wireable": "template",
- "format": 2,
+ "format": 3,
  "id": "garmin-g5",
  "name": "G5",
  "maker": "Garmin",
@@ -20,7 +20,14 @@
  "notes": "Source: Garmin G5 Electronic Flight Instrument Part 23 AML STC Installation Manual, 190-01112-10 Rev. 29 (December 2021), Appendix A Connector Information, A.1.1 J51.\n\nPin notes:\n- Pin 8 AIRCRAFT POWER 2 is not used under the STC.\n- UNIT ID (pin 3): open = G5 #1, grounded = G5 #2.",
  "connectors": [
   {
-   "name": "J51"
+   "name": "J51",
+   "type": "DE-9",
+   "gender": "pins",
+   "contacts": 9,
+   "plug": "330-00625-09",
+   "crimp": "336-00022-02",
+   "backshell": "011-01855-20",
+   "notes": "Connector kit 011-03002-20 (with LPM), in install kit 011-03892-01. Contact also M39029/63-368. Backshell 011-01855-20 (backshell 125-00171-00, clamp 115-01078-00, cover 115-01079-00). Gender derived. G5 IM 190-01112-10 Rev 29, Tables 3-1, 3-4, 4-4."
   }
  ],
  "groups": [
@@ -43,7 +50,8 @@
    "connector": "J51",
    "group": "Power",
    "label": "6",
-   "func": "SIGNAL GROUND"
+   "func": "SIGNAL GROUND",
+   "sig": "ground"
   },
   {
    "side": "L",
@@ -51,7 +59,8 @@
    "group": "Power",
    "label": "7",
    "func": "AIRCRAFT POWER 1",
-   "dir": "in"
+   "dir": "in",
+   "sig": "power"
   },
   {
    "side": "L",
@@ -59,14 +68,16 @@
    "group": "Power",
    "label": "8",
    "func": "AIRCRAFT POWER 2",
-   "dir": "in"
+   "dir": "in",
+   "sig": "power"
   },
   {
    "side": "L",
    "connector": "J51",
    "group": "Power",
    "label": "9",
-   "func": "POWER GROUND"
+   "func": "POWER GROUND",
+   "sig": "ground"
   },
   {
    "side": "R",
@@ -74,7 +85,8 @@
    "group": "RS-232",
    "label": "5",
    "func": "RS-232 TX 1",
-   "dir": "out"
+   "dir": "out",
+   "sig": "rs232"
   },
   {
    "side": "L",
@@ -82,21 +94,24 @@
    "group": "RS-232",
    "label": "4",
    "func": "RS-232 RX 1",
-   "dir": "in"
+   "dir": "in",
+   "sig": "rs232"
   },
   {
    "side": "L",
    "connector": "J51",
    "group": "CAN bus",
    "label": "1",
-   "func": "CAN-H"
+   "func": "CAN-H",
+   "sig": "can"
   },
   {
    "side": "L",
    "connector": "J51",
    "group": "CAN bus",
    "label": "2",
-   "func": "CAN-L"
+   "func": "CAN-L",
+   "sig": "can"
   },
   {
    "side": "L",

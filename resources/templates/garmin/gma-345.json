@@ -1,6 +1,6 @@
 {
  "wireable": "template",
- "format": 2,
+ "format": 3,
  "id": "garmin-gma-345",
  "name": "GMA 345",
  "maker": "Garmin",
@@ -21,10 +21,24 @@
  "notes": "Source: Garmin GMA 342/345 Installation Manual, 190-01878-02 Revision 6 (July 2023), Section 4.2, Table 4-1 (J3401) and Table 4-2 (J3402).\n\nPin names:\n- Pin names are for the standard GMA 342/345.\n- The alternate name in parentheses applies to the GMA 345 3-COM unit only.\n- '*' = active low.\n\nI/O as in the manual (pin 6 direction left blank: RESERVED on the standard unit).",
  "connectors": [
   {
-   "name": "J3401"
+   "name": "J3401",
+   "type": "DB-44HD",
+   "gender": "sockets",
+   "contacts": 44,
+   "plug": "330-00185-44",
+   "crimp": "336-00021-00",
+   "backshell": "011-00950-02",
+   "notes": "Connector kit 011-02302-00. Contact M39029/58-360 for 22-28 AWG; 336-00044-00 for 18-20 AWG power and ground (not in the kit). Ground adapter 011-01169-00. Gender derived. GMA 342/345 IM 190-01878-02 Rev 6, Tables 2-5, 3-1, Figure 4-2."
   },
   {
-   "name": "J3402"
+   "name": "J3402",
+   "type": "DB-44HD",
+   "gender": "sockets",
+   "contacts": 44,
+   "plug": "330-00185-44",
+   "crimp": "336-00021-00",
+   "backshell": "011-00950-02",
+   "notes": "As J3401. GMA 342/345 IM 190-01878-02 Rev 6."
   }
  ],
  "groups": [
@@ -82,7 +96,8 @@
    "group": "Power",
    "label": "8",
    "func": "AIRCRAFT POWER",
-   "dir": "in"
+   "dir": "in",
+   "sig": "power"
   },
   {
    "side": "R",
@@ -90,35 +105,40 @@
    "group": "Power",
    "label": "9",
    "func": "AIRCRAFT POWER",
-   "dir": "in"
+   "dir": "in",
+   "sig": "power"
   },
   {
    "side": "R",
    "connector": "J3402",
    "group": "Power",
    "label": "10",
-   "func": "POWER GROUND"
+   "func": "POWER GROUND",
+   "sig": "ground"
   },
   {
    "side": "R",
    "connector": "J3402",
    "group": "Power",
    "label": "11",
-   "func": "POWER GROUND"
+   "func": "POWER GROUND",
+   "sig": "ground"
   },
   {
    "side": "R",
    "connector": "J3402",
    "group": "Power",
    "label": "21",
-   "func": "GROUND"
+   "func": "GROUND",
+   "sig": "ground"
   },
   {
    "side": "R",
    "connector": "J3402",
    "group": "Lighting",
    "label": "5",
-   "func": "LIGHTING BUS 14V LO/28V LO"
+   "func": "LIGHTING BUS 14V LO/28V LO",
+   "sig": "lighting"
   },
   {
    "side": "R",
@@ -126,7 +146,8 @@
    "group": "Lighting",
    "label": "6",
    "func": "LIGHTING BUS 14V HI/28V LO",
-   "dir": "in"
+   "dir": "in",
+   "sig": "lighting"
   },
   {
    "side": "R",
@@ -134,7 +155,8 @@
    "group": "Lighting",
    "label": "7",
    "func": "LIGHTING BUS 14V HI/28V HI",
-   "dir": "in"
+   "dir": "in",
+   "sig": "lighting"
   },
   {
    "side": "L",
@@ -142,14 +164,16 @@
    "group": "COM 1",
    "label": "9",
    "func": "COM 1 AUDIO IN HI",
-   "dir": "in"
+   "dir": "in",
+   "sig": "audio"
   },
   {
    "side": "L",
    "connector": "J3401",
    "group": "COM 1",
    "label": "10",
-   "func": "COM 1 AUDIO LO"
+   "func": "COM 1 AUDIO LO",
+   "sig": "audio"
   },
   {
    "side": "L",
@@ -157,7 +181,8 @@
    "group": "COM 1",
    "label": "11",
    "func": "COM 1 MIC AUDIO OUT HI",
-   "dir": "out"
+   "dir": "out",
+   "sig": "audio"
   },
   {
    "side": "L",
@@ -165,7 +190,8 @@
    "group": "COM 1",
    "label": "12",
    "func": "COM 1 MIC KEY* OUT",
-   "dir": "out"
+   "dir": "out",
+   "sig": "discrete-out"
   },
   {
    "side": "L",
@@ -173,14 +199,16 @@
    "group": "COM 2",
    "label": "13",
    "func": "COM 2 AUDIO IN HI",
-   "dir": "in"
+   "dir": "in",
+   "sig": "audio"
   },
   {
    "side": "L",
    "connector": "J3401",
    "group": "COM 2",
    "label": "14",
-   "func": "COM 2 AUDIO LO"
+   "func": "COM 2 AUDIO LO",
+   "sig": "audio"
   },
   {
    "side": "L",
@@ -188,7 +216,8 @@
    "group": "COM 2",
    "label": "15",
    "func": "COM 2 MIC AUDIO OUT HI",
-   "dir": "out"
+   "dir": "out",
+   "sig": "audio"
   },
   {
    "side": "L",
@@ -196,7 +225,8 @@
    "group": "COM 2",
    "label": "30",
    "func": "COM 2 MIC KEY* OUT",
-   "dir": "out"
+   "dir": "out",
+   "sig": "discrete-out"
   },
   {
    "side": "L",
@@ -204,14 +234,16 @@
    "group": "COM 3 / telephone",
    "label": "3",
    "func": "WIRED TEL AUDIO IN (COM 3 AUDIO IN ON 3-COM UNIT)",
-   "dir": "in"
+   "dir": "in",
+   "sig": "audio"
   },
   {
    "side": "L",
    "connector": "J3401",
    "group": "COM 3 / telephone",
    "label": "4",
-   "func": "WIRED TEL AUDIO LO (COM 3 AUDIO LO ON 3-COM UNIT)"
+   "func": "WIRED TEL AUDIO LO (COM 3 AUDIO LO ON 3-COM UNIT)",
+   "sig": "audio"
   },
   {
    "side": "L",
@@ -219,7 +251,8 @@
    "group": "COM 3 / telephone",
    "label": "5",
    "func": "WIRED TEL MIC OUT (COM 3 MIC OUT ON 3-COM UNIT)",
-   "dir": "out"
+   "dir": "out",
+   "sig": "audio"
   },
   {
    "side": "L",
@@ -227,14 +260,16 @@
    "group": "Receivers",
    "label": "7",
    "func": "RCVR 4 AUDIO IN HI (AUX 2)",
-   "dir": "in"
+   "dir": "in",
+   "sig": "audio"
   },
   {
    "side": "L",
    "connector": "J3401",
    "group": "Receivers",
    "label": "8",
-   "func": "RCVR 4 AUDIO IN LO (AUX 2)"
+   "func": "RCVR 4 AUDIO IN LO (AUX 2)",
+   "sig": "audio"
   },
   {
    "side": "L",
@@ -242,14 +277,16 @@
    "group": "Receivers",
    "label": "17",
    "func": "NAV 1 AUDIO IN HI",
-   "dir": "in"
+   "dir": "in",
+   "sig": "audio"
   },
   {
    "side": "L",
    "connector": "J3401",
    "group": "Receivers",
    "label": "18",
-   "func": "NAV 1 AUDIO IN LO"
+   "func": "NAV 1 AUDIO IN LO",
+   "sig": "audio"
   },
   {
    "side": "L",
@@ -257,14 +294,16 @@
    "group": "Receivers",
    "label": "19",
    "func": "NAV 2 AUDIO IN HI",
-   "dir": "in"
+   "dir": "in",
+   "sig": "audio"
   },
   {
    "side": "L",
    "connector": "J3401",
    "group": "Receivers",
    "label": "20",
-   "func": "NAV 2 AUDIO IN LO"
+   "func": "NAV 2 AUDIO IN LO",
+   "sig": "audio"
   },
   {
    "side": "L",
@@ -272,14 +311,16 @@
    "group": "Receivers",
    "label": "21",
    "func": "RCVR 3 AUDIO IN HI (AUX 1)",
-   "dir": "in"
+   "dir": "in",
+   "sig": "audio"
   },
   {
    "side": "L",
    "connector": "J3401",
    "group": "Receivers",
    "label": "22",
-   "func": "RCVR 3 AUDIO IN LO (AUX 1)"
+   "func": "RCVR 3 AUDIO IN LO (AUX 1)",
+   "sig": "audio"
   },
   {
    "side": "L",
@@ -287,7 +328,8 @@
    "group": "Receivers",
    "label": "23",
    "func": "RCVR 5 AUDIO IN HI (AUX 3)",
-   "dir": "in"
+   "dir": "in",
+   "sig": "audio"
   },
   {
    "side": "L",
@@ -295,7 +337,8 @@
    "group": "Receivers",
    "label": "29",
    "func": "ALERT 3 AUDIO IN HI",
-   "dir": "in"
+   "dir": "in",
+   "sig": "audio"
   },
   {
    "side": "L",
@@ -303,21 +346,24 @@
    "group": "Receivers",
    "label": "31",
    "func": "ALERT 1 AUDIO IN HI",
-   "dir": "in"
+   "dir": "in",
+   "sig": "audio"
   },
   {
    "side": "L",
    "connector": "J3401",
    "group": "Receivers",
    "label": "32",
-   "func": "ALERT 1 AUDIO IN LO"
+   "func": "ALERT 1 AUDIO IN LO",
+   "sig": "audio"
   },
   {
    "side": "L",
    "connector": "J3401",
    "group": "Receivers",
    "label": "43",
-   "func": "ALERT 3, 4, AUX 3 AUDIO IN LO"
+   "func": "ALERT 3, 4, AUX 3 AUDIO IN LO",
+   "sig": "audio"
   },
   {
    "side": "L",
@@ -325,14 +371,16 @@
    "group": "Receivers",
    "label": "44",
    "func": "ALERT 4 AUDIO IN HI",
-   "dir": "in"
+   "dir": "in",
+   "sig": "audio"
   },
   {
    "side": "R",
    "connector": "J3402",
    "group": "Receivers",
    "label": "14",
-   "func": "ALERT 2 LO, FAILSAFE AUDIO IN LO"
+   "func": "ALERT 2 LO, FAILSAFE AUDIO IN LO",
+   "sig": "audio"
   },
   {
    "side": "R",
@@ -340,7 +388,8 @@
    "group": "Receivers",
    "label": "15",
    "func": "ALERT 2 AUDIO IN HI",
-   "dir": "in"
+   "dir": "in",
+   "sig": "audio"
   },
   {
    "side": "R",
@@ -348,7 +397,8 @@
    "group": "Receivers",
    "label": "29",
    "func": "FAILSAFE WARN AUDIO IN HI",
-   "dir": "in"
+   "dir": "in",
+   "sig": "audio"
   },
   {
    "side": "L",
@@ -356,14 +406,16 @@
    "group": "Marker beacon",
    "label": "1",
    "func": "MARKER ANTENNA HI",
-   "dir": "in"
+   "dir": "in",
+   "sig": "rf"
   },
   {
    "side": "L",
    "connector": "J3401",
    "group": "Marker beacon",
    "label": "2",
-   "func": "MARKER ANTENNA LO"
+   "func": "MARKER ANTENNA LO",
+   "sig": "rf"
   },
   {
    "side": "L",
@@ -371,7 +423,8 @@
    "group": "Marker beacon",
    "label": "36",
    "func": "INNER MARKER LAMP OUT",
-   "dir": "out"
+   "dir": "out",
+   "sig": "discrete-out"
   },
   {
    "side": "L",
@@ -379,7 +432,8 @@
    "group": "Marker beacon",
    "label": "37",
    "func": "OUTER MARKER LAMP OUT",
-   "dir": "out"
+   "dir": "out",
+   "sig": "discrete-out"
   },
   {
    "side": "L",
@@ -387,7 +441,8 @@
    "group": "Marker beacon",
    "label": "38",
    "func": "MIDDLE MARKER LAMP OUT",
-   "dir": "out"
+   "dir": "out",
+   "sig": "discrete-out"
   },
   {
    "side": "L",
@@ -395,7 +450,8 @@
    "group": "Marker beacon",
    "label": "39",
    "func": "MIDDLE MARKER SENSE OUT",
-   "dir": "out"
+   "dir": "out",
+   "sig": "discrete-out"
   },
   {
    "side": "L",
@@ -403,7 +459,8 @@
    "group": "Pilot",
    "label": "16",
    "func": "PILOT ICS KEY*",
-   "dir": "in"
+   "dir": "in",
+   "sig": "discrete-in"
   },
   {
    "side": "L",
@@ -411,7 +468,8 @@
    "group": "Pilot",
    "label": "33",
    "func": "PILOT MIC AUDIO IN HI",
-   "dir": "in"
+   "dir": "in",
+   "sig": "audio"
   },
   {
    "side": "L",
@@ -419,21 +477,24 @@
    "group": "Pilot",
    "label": "34",
    "func": "PILOT MIC KEY* IN",
-   "dir": "in"
+   "dir": "in",
+   "sig": "discrete-in"
   },
   {
    "side": "L",
    "connector": "J3401",
    "group": "Pilot",
    "label": "35",
-   "func": "PILOT MIC AUDIO IN LO"
+   "func": "PILOT MIC AUDIO IN LO",
+   "sig": "audio"
   },
   {
    "side": "R",
    "connector": "J3402",
    "group": "Pilot",
    "label": "1",
-   "func": "PILOT HEADSET AUDIO OUT LO"
+   "func": "PILOT HEADSET AUDIO OUT LO",
+   "sig": "audio"
   },
   {
    "side": "R",
@@ -441,7 +502,8 @@
    "group": "Pilot",
    "label": "16",
    "func": "PILOT HEADSET AUDIO OUT LEFT",
-   "dir": "out"
+   "dir": "out",
+   "sig": "audio"
   },
   {
    "side": "R",
@@ -449,14 +511,16 @@
    "group": "Pilot",
    "label": "31",
    "func": "PILOT HEADSET AUDIO OUT RIGHT",
-   "dir": "out"
+   "dir": "out",
+   "sig": "audio"
   },
   {
    "side": "R",
    "connector": "J3402",
    "group": "Copilot",
    "label": "2",
-   "func": "COPILOT HEADSET AUDIO OUT LO"
+   "func": "COPILOT HEADSET AUDIO OUT LO",
+   "sig": "audio"
   },
   {
    "side": "R",
@@ -464,7 +528,8 @@
    "group": "Copilot",
    "label": "3",
    "func": "COPILOT HEADSET AUDIO OUT LEFT",
-   "dir": "out"
+   "dir": "out",
+   "sig": "audio"
   },
   {
    "side": "R",
@@ -472,7 +537,8 @@
    "group": "Copilot",
    "label": "4",
    "func": "COPILOT HEADSET AUDIO OUT RIGHT",
-   "dir": "out"
+   "dir": "out",
+   "sig": "audio"
   },
   {
    "side": "R",
@@ -480,7 +546,8 @@
    "group": "Copilot",
    "label": "30",
    "func": "COPILOT ICS KEY*",
-   "dir": "in"
+   "dir": "in",
+   "sig": "discrete-in"
   },
   {
    "side": "R",
@@ -488,7 +555,8 @@
    "group": "Copilot",
    "label": "32",
    "func": "COPILOT MIC AUDIO IN HI",
-   "dir": "in"
+   "dir": "in",
+   "sig": "audio"
   },
   {
    "side": "R",
@@ -496,14 +564,16 @@
    "group": "Copilot",
    "label": "33",
    "func": "COPILOT MIC KEY* IN",
-   "dir": "in"
+   "dir": "in",
+   "sig": "discrete-in"
   },
   {
    "side": "R",
    "connector": "J3402",
    "group": "Copilot",
    "label": "34",
-   "func": "COPILOT MIC AUDIO IN LO"
+   "func": "COPILOT MIC AUDIO IN LO",
+   "sig": "audio"
   },
   {
    "side": "L",
@@ -511,7 +581,8 @@
    "group": "Passengers",
    "label": "40",
    "func": "PASS HEADSET AUDIO OUT LEFT",
-   "dir": "out"
+   "dir": "out",
+   "sig": "audio"
   },
   {
    "side": "L",
@@ -519,14 +590,16 @@
    "group": "Passengers",
    "label": "41",
    "func": "PASS HEADSET AUDIO OUT RIGHT",
-   "dir": "out"
+   "dir": "out",
+   "sig": "audio"
   },
   {
    "side": "L",
    "connector": "J3401",
    "group": "Passengers",
    "label": "42",
-   "func": "PASS HEADSET AUDIO OUT LO"
+   "func": "PASS HEADSET AUDIO OUT LO",
+   "sig": "audio"
   },
   {
    "side": "R",
@@ -534,7 +607,8 @@
    "group": "Passengers",
    "label": "13",
    "func": "PASSENGER ICS KEY*",
-   "dir": "in"
+   "dir": "in",
+   "sig": "discrete-in"
   },
   {
    "side": "R",
@@ -542,14 +616,16 @@
    "group": "Passengers",
    "label": "35",
    "func": "PASS 1 MIC AUDIO IN HI",
-   "dir": "in"
+   "dir": "in",
+   "sig": "audio"
   },
   {
    "side": "R",
    "connector": "J3402",
    "group": "Passengers",
    "label": "36",
-   "func": "PASS 1 MIC AUDIO IN LO"
+   "func": "PASS 1 MIC AUDIO IN LO",
+   "sig": "audio"
   },
   {
    "side": "R",
@@ -557,14 +633,16 @@
    "group": "Passengers",
    "label": "37",
    "func": "PASS 2 MIC AUDIO IN HI",
-   "dir": "in"
+   "dir": "in",
+   "sig": "audio"
   },
   {
    "side": "R",
    "connector": "J3402",
    "group": "Passengers",
    "label": "38",
-   "func": "PASS 2 MIC AUDIO IN LO"
+   "func": "PASS 2 MIC AUDIO IN LO",
+   "sig": "audio"
   },
   {
    "side": "R",
@@ -572,14 +650,16 @@
    "group": "Passengers",
    "label": "39",
    "func": "PASS 3 MIC AUDIO IN HI",
-   "dir": "in"
+   "dir": "in",
+   "sig": "audio"
   },
   {
    "side": "R",
    "connector": "J3402",
    "group": "Passengers",
    "label": "40",
-   "func": "PASS 3 MIC AUDIO IN LO"
+   "func": "PASS 3 MIC AUDIO IN LO",
+   "sig": "audio"
   },
   {
    "side": "R",
@@ -587,14 +667,16 @@
    "group": "Passengers",
    "label": "41",
    "func": "PASS 4 MIC AUDIO IN HI",
-   "dir": "in"
+   "dir": "in",
+   "sig": "audio"
   },
   {
    "side": "R",
    "connector": "J3402",
    "group": "Passengers",
    "label": "42",
-   "func": "PASS 4 MIC AUDIO IN LO"
+   "func": "PASS 4 MIC AUDIO IN LO",
+   "sig": "audio"
   },
   {
    "side": "R",
@@ -602,7 +684,8 @@
    "group": "Music",
    "label": "22",
    "func": "PLAY KEY*",
-   "dir": "in"
+   "dir": "in",
+   "sig": "discrete-in"
   },
   {
    "side": "R",
@@ -610,7 +693,8 @@
    "group": "Music",
    "label": "23",
    "func": "MUSIC 1 IN LEFT",
-   "dir": "in"
+   "dir": "in",
+   "sig": "audio"
   },
   {
    "side": "R",
@@ -618,14 +702,16 @@
    "group": "Music",
    "label": "24",
    "func": "MUSIC 1 IN RIGHT",
-   "dir": "in"
+   "dir": "in",
+   "sig": "audio"
   },
   {
    "side": "R",
    "connector": "J3402",
    "group": "Music",
    "label": "25",
-   "func": "MUSIC 1 IN LO"
+   "func": "MUSIC 1 IN LO",
+   "sig": "audio"
   },
   {
    "side": "R",
@@ -633,7 +719,8 @@
    "group": "Music",
    "label": "26",
    "func": "MUSIC 2 IN LEFT",
-   "dir": "in"
+   "dir": "in",
+   "sig": "audio"
   },
   {
    "side": "R",
@@ -641,21 +728,24 @@
    "group": "Music",
    "label": "27",
    "func": "MUSIC 2 IN RIGHT",
-   "dir": "in"
+   "dir": "in",
+   "sig": "audio"
   },
   {
    "side": "R",
    "connector": "J3402",
    "group": "Music",
    "label": "28",
-   "func": "MUSIC 2 IN LO"
+   "func": "MUSIC 2 IN LO",
+   "sig": "audio"
   },
   {
    "side": "R",
    "connector": "J3402",
    "group": "Speaker",
    "label": "43",
-   "func": "SPEAKER AUDIO OUT LO"
+   "func": "SPEAKER AUDIO OUT LO",
+   "sig": "audio"
   },
   {
    "side": "R",
@@ -663,7 +753,8 @@
    "group": "Speaker",
    "label": "44",
    "func": "SPEAKER AUDIO OUT HI",
-   "dir": "out"
+   "dir": "out",
+   "sig": "audio"
   },
   {
    "side": "L",
@@ -671,7 +762,8 @@
    "group": "Control",
    "label": "24",
    "func": "COM ACTIVE* OUT",
-   "dir": "out"
+   "dir": "out",
+   "sig": "discrete-out"
   },
   {
    "side": "R",
@@ -679,7 +771,8 @@
    "group": "Control",
    "label": "12",
    "func": "PA MUTE* OUT",
-   "dir": "out"
+   "dir": "out",
+   "sig": "discrete-out"
   },
   {
    "side": "R",
@@ -687,7 +780,8 @@
    "group": "Control",
    "label": "19",
    "func": "PA MODE SELECTED*",
-   "dir": "out"
+   "dir": "out",
+   "sig": "discrete-out"
   },
   {
    "side": "R",
@@ -695,7 +789,8 @@
    "group": "Control",
    "label": "20",
    "func": "COM SWAP*",
-   "dir": "in"
+   "dir": "in",
+   "sig": "discrete-in"
   },
   {
    "side": "R",
@@ -703,7 +798,8 @@
    "group": "Serial",
    "label": "18",
    "func": "RS-232 OUT",
-   "dir": "out"
+   "dir": "out",
+   "sig": "rs232"
   },
   {
    "side": "R",
@@ -711,42 +807,48 @@
    "group": "Serial",
    "label": "17",
    "func": "RS-232 IN",
-   "dir": "in"
+   "dir": "in",
+   "sig": "rs232"
   },
   {
    "side": "L",
    "connector": "J3401",
    "group": "Unused",
    "label": "6",
-   "func": "RESERVED (COM 3 MIC KEY* OUT ON 3-COM UNIT)"
+   "func": "RESERVED (COM 3 MIC KEY* OUT ON 3-COM UNIT)",
+   "state": "reserved"
   },
   {
    "side": "L",
    "connector": "J3401",
    "group": "Unused",
    "label": "25",
-   "func": "RESERVED (WIRED TEL AUDIO IN HI ON 3-COM UNIT)"
+   "func": "RESERVED (WIRED TEL AUDIO IN HI ON 3-COM UNIT)",
+   "state": "reserved"
   },
   {
    "side": "L",
    "connector": "J3401",
    "group": "Unused",
    "label": "26",
-   "func": "RESERVED (WIRED TEL AUDIO IN LO ON 3-COM UNIT)"
+   "func": "RESERVED (WIRED TEL AUDIO IN LO ON 3-COM UNIT)",
+   "state": "reserved"
   },
   {
    "side": "L",
    "connector": "J3401",
    "group": "Unused",
    "label": "27",
-   "func": "RESERVED (WIRED TEL MIC OUT HI ON 3-COM UNIT)"
+   "func": "RESERVED (WIRED TEL MIC OUT HI ON 3-COM UNIT)",
+   "state": "reserved"
   },
   {
    "side": "L",
    "connector": "J3401",
    "group": "Unused",
    "label": "28",
-   "func": "RESERVED (WIRED TEL MIC OUT LO ON 3-COM UNIT)"
+   "func": "RESERVED (WIRED TEL MIC OUT LO ON 3-COM UNIT)",
+   "state": "reserved"
   }
  ]
 }

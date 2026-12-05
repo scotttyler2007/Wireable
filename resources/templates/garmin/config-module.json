@@ -1,6 +1,6 @@
 {
  "wireable": "template",
- "format": 2,
+ "format": 3,
  "id": "garmin-config-module",
  "name": "Config Module",
  "maker": "Garmin",
@@ -34,28 +34,30 @@
    "group": "Config module",
    "label": "RED",
    "func": "CONFIG MODULE POWER (VCC)",
-   "color": "RED"
+   "sig": "power",
+   "lead": "RED"
   },
   {
    "side": "L",
    "group": "Config module",
    "label": "BLK",
    "func": "CONFIG MODULE GROUND",
-   "color": "BLK"
+   "sig": "ground",
+   "lead": "BLK"
   },
   {
    "side": "L",
    "group": "Config module",
    "label": "YEL",
    "func": "CONFIG MODULE DATA",
-   "color": "YEL"
+   "lead": "YEL"
   },
   {
    "side": "L",
    "group": "Config module",
    "label": "WHT",
    "func": "CONFIG MODULE CLOCK",
-   "color": "WHT"
+   "lead": "WHT"
   }
  ]
 }

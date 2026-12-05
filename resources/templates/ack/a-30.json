@@ -1,6 +1,6 @@
 {
  "wireable": "template",
- "format": 2,
+ "format": 3,
  "id": "ack-a-30",
  "name": "A-30",
  "maker": "ACK Technologies",
@@ -22,7 +22,12 @@
  "notes": "Source: ACK Technologies Model A-30 Altitude Digitizer Operation and Installation Manual, A30M Revision 06 (2/11/2015), Section 3 Pin Out, Figure 3 (DB-15 connector).\n\nPin notes:\n- Pins 1 (D4), 7 and 14 (RS232 OUT) are on Mod 8 and above only.\n- The manual says ground pin 6 (STROBE) unless the transponder maker says otherwise.\n- Apply power only to pin 8 (spec: 10-32 VDC; figure 3 label '+12-24 VDC').\n\nWire colors are on the pins.",
  "connectors": [
   {
-   "name": "J1 (DB-15)"
+   "name": "J1 (DB-15)",
+   "type": "DA-15",
+   "gender": "pins",
+   "contacts": 15,
+   "plug": "A30.11.01",
+   "notes": "Cable assembly A30.11.01, supplied with the unit and pre-wired; add-on wire kit A30.11.02 (Mod 8 and up) adds the wires for pins 1, 7 and 14. Gender derived from Figure 3 (the cable's connector is female). A30M Rev 06, Section 3, Figure 3."
   }
  ],
  "groups": [
@@ -44,7 +49,8 @@
    "label": "8",
    "func": "+12-24 VDC",
    "dir": "in",
-   "color": "RED"
+   "sig": "power",
+   "lead": "RED"
   },
   {
    "side": "L",
@@ -52,7 +58,8 @@
    "group": "Power",
    "label": "15",
    "func": "GROUND",
-   "color": "BLK"
+   "sig": "ground",
+   "lead": "BLK"
   },
   {
    "side": "R",
@@ -61,7 +68,8 @@
    "label": "2",
    "func": "A1",
    "dir": "out",
-   "color": "GRN"
+   "sig": "discrete-out",
+   "lead": "GRN"
   },
   {
    "side": "R",
@@ -70,7 +78,8 @@
    "label": "3",
    "func": "A2",
    "dir": "out",
-   "color": "WHT"
+   "sig": "discrete-out",
+   "lead": "WHT"
   },
   {
    "side": "R",
@@ -79,7 +88,8 @@
    "label": "4",
    "func": "A4",
    "dir": "out",
-   "color": "BLU"
+   "sig": "discrete-out",
+   "lead": "BLU"
   },
   {
    "side": "R",
@@ -88,7 +98,8 @@
    "label": "5",
    "func": "B1",
    "dir": "out",
-   "color": "LT BRN"
+   "sig": "discrete-out",
+   "lead": "LT BRN"
   },
   {
    "side": "R",
@@ -97,7 +108,8 @@
    "label": "9",
    "func": "B2",
    "dir": "out",
-   "color": "YEL"
+   "sig": "discrete-out",
+   "lead": "YEL"
   },
   {
    "side": "R",
@@ -106,7 +118,8 @@
    "label": "10",
    "func": "B4",
    "dir": "out",
-   "color": "ORN"
+   "sig": "discrete-out",
+   "lead": "ORN"
   },
   {
    "side": "R",
@@ -115,7 +128,8 @@
    "label": "11",
    "func": "C1",
    "dir": "out",
-   "color": "PNK"
+   "sig": "discrete-out",
+   "lead": "PNK"
   },
   {
    "side": "R",
@@ -124,7 +138,8 @@
    "label": "13",
    "func": "C2",
    "dir": "out",
-   "color": "VIO"
+   "sig": "discrete-out",
+   "lead": "VIO"
   },
   {
    "side": "R",
@@ -133,7 +148,8 @@
    "label": "12",
    "func": "C4",
    "dir": "out",
-   "color": "GRY"
+   "sig": "discrete-out",
+   "lead": "GRY"
   },
   {
    "side": "R",
@@ -141,7 +157,8 @@
    "group": "Altitude encoder",
    "label": "1",
    "func": "D4",
-   "dir": "out"
+   "dir": "out",
+   "sig": "discrete-out"
   },
   {
    "side": "L",
@@ -149,7 +166,7 @@
    "group": "Altitude encoder",
    "label": "6",
    "func": "STROBE",
-   "color": "BRN"
+   "lead": "BRN"
   },
   {
    "side": "R",
@@ -157,7 +174,8 @@
    "group": "RS-232",
    "label": "7",
    "func": "RS232 OUT",
-   "dir": "out"
+   "dir": "out",
+   "sig": "rs232"
   },
   {
    "side": "R",
@@ -165,7 +183,8 @@
    "group": "RS-232",
    "label": "14",
    "func": "RS232 OUT",
-   "dir": "out"
+   "dir": "out",
+   "sig": "rs232"
   }
  ]
 }

@@ -368,6 +368,16 @@ button.primary { background: var(--accent); color: #fff; border-color: var(--acc
 .insp-title .var-title { padding: 0 2px; }
 .field.inline { grid-template-columns: auto 1fr; align-items: center; gap: 8px; }
 .field.inline .val { font-size: 13px; }
+/* LRU pin, connector and group fields: two or three short fields side by side */
+.field-pair, .field-trio { display: grid; grid-template-columns: 1fr 1fr; gap: 0 8px; align-items: end; }
+.field-trio { grid-template-columns: 1fr 1fr 1fr; }
+.field-pair .field select, .field-trio .field input { width: 100%; }
+.field-check { margin-bottom: 16px; }
+.link-row { margin-bottom: 8px; font-size: 12.5px; }
+.link-row .insp-actions { margin-top: 4px; }
+.link-row .field.inline { margin: 4px 0 0; }
+details.pin-fields > summary { cursor: pointer; list-style-position: inside; margin-bottom: 8px; }
+details.pin-fields[open] > summary { margin-bottom: 10px; }
 
 /* a number field with up/down arrows */
 .step-field { display: flex; align-items: center; gap: 4px; height: 30px; border: 1px solid var(--border); border-radius: 7px; background: #fff; padding-left: 8px; }

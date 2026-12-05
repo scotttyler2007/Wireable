@@ -1,6 +1,6 @@
 {
  "wireable": "template",
- "format": 2,
+ "format": 3,
  "id": "dynon-sv-servo",
  "name": "SkyView Servo (SV32/SV42)",
  "maker": "Dynon",
@@ -21,7 +21,13 @@
  "notes": "Source: Dynon SkyView HDX System Installation Manual (STC SA02594SE), document 103261-000 Rev P (9/5/2023), Section 31.6.1 Table 71 SV-NET-SERVO Harness Pinout (servo D9M).\n\nThe manual names the SV32 and SV42 servos. If a different servo model is installed, check its pinout.\n\nWire colors are on the pins.",
  "connectors": [
   {
-   "name": "D9"
+   "name": "D9",
+   "type": "DE-9",
+   "gender": "pins",
+   "contacts": 9,
+   "plug": "SV-NET-SERVO",
+   "crimp": "M39029/64-369",
+   "notes": "The servo has seven unterminated flying leads; the installer fits the D9M supplied with the SV-NET-SERVO harness (contacts M39029/64-369). HDX IM Rev P, 31.5, 31.6.1 Table 71."
   }
  ],
  "groups": [
@@ -46,7 +52,8 @@
    "group": "Power",
    "label": "2",
    "func": "AIRCRAFT GROUND",
-   "color": "BLK"
+   "sig": "ground",
+   "lead": "BLK"
   },
   {
    "side": "L",
@@ -54,7 +61,8 @@
    "group": "Power",
    "label": "7",
    "func": "POWER (10 TO 30 VOLTS DC)",
-   "color": "RED"
+   "sig": "power",
+   "lead": "RED"
   },
   {
    "side": "L",
@@ -62,7 +70,7 @@
    "group": "SkyView network",
    "label": "1",
    "func": "SKYVIEW NETWORK DATA 1A",
-   "color": "GRN"
+   "lead": "GRN"
   },
   {
    "side": "L",
@@ -70,7 +78,7 @@
    "group": "SkyView network",
    "label": "4",
    "func": "SKYVIEW NETWORK DATA 2B",
-   "color": "WHT/BLU"
+   "lead": "WHT/BLU"
   },
   {
    "side": "L",
@@ -78,7 +86,7 @@
    "group": "SkyView network",
    "label": "6",
    "func": "SKYVIEW NETWORK DATA 1B",
-   "color": "BLU"
+   "lead": "BLU"
   },
   {
    "side": "L",
@@ -86,7 +94,7 @@
    "group": "SkyView network",
    "label": "8",
    "func": "SKYVIEW NETWORK DATA 2A",
-   "color": "WHT/GRN"
+   "lead": "WHT/GRN"
   },
   {
    "side": "L",
@@ -94,21 +102,23 @@
    "group": "Discretes",
    "label": "3",
    "func": "AP DISENGAGE/CONTROL WHEEL STEERING (CWS) BUTTON",
-   "color": "YEL"
+   "lead": "YEL"
   },
   {
    "side": "L",
    "connector": "D9",
    "group": "Unused",
    "label": "5",
-   "func": "NO CONNECTION"
+   "func": "NO CONNECTION",
+   "state": "nc"
   },
   {
    "side": "L",
    "connector": "D9",
    "group": "Unused",
    "label": "9",
-   "func": "NO CONNECTION"
+   "func": "NO CONNECTION",
+   "state": "nc"
   }
  ]
 }

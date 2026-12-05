@@ -1,6 +1,6 @@
 {
  "wireable": "template",
- "format": 2,
+ "format": 3,
  "id": "garmin-gmu-11",
  "name": "GMU 11",
  "maker": "Garmin",
@@ -17,7 +17,14 @@
  "notes": "Source: Garmin G5 Electronic Flight Instrument Part 23 AML STC Installation Manual, 190-01112-10 Rev. 29 (December 2021), Appendix A Connector Information, A.2.1 J111.\n\nRS-232 and AIRCRAFT POWER 2 are not used under the G5 STC.\n\nLeave UNIT ID (pin 3) open.",
  "connectors": [
   {
-   "name": "J111"
+   "name": "J111",
+   "type": "DE-9",
+   "gender": "pins",
+   "contacts": 9,
+   "plug": "330-00625-09",
+   "crimp": "336-00022-02",
+   "backshell": "011-01855-00",
+   "notes": "Connector kit 011-03002-00 (in GMU 11 install kit 011-04349-90). Contact also M39029/63-368. Gender derived. G5 IM 190-01112-10 Rev 29, Tables 3-2, 3-3, 4-4."
   }
  ],
  "groups": [
@@ -40,7 +47,8 @@
    "connector": "J111",
    "group": "Power",
    "label": "6",
-   "func": "SIGNAL GROUND"
+   "func": "SIGNAL GROUND",
+   "sig": "ground"
   },
   {
    "side": "L",
@@ -48,7 +56,8 @@
    "group": "Power",
    "label": "7",
    "func": "AIRCRAFT POWER 1",
-   "dir": "in"
+   "dir": "in",
+   "sig": "power"
   },
   {
    "side": "L",
@@ -56,14 +65,16 @@
    "group": "Power",
    "label": "8",
    "func": "AIRCRAFT POWER 2",
-   "dir": "in"
+   "dir": "in",
+   "sig": "power"
   },
   {
    "side": "L",
    "connector": "J111",
    "group": "Power",
    "label": "9",
-   "func": "POWER GROUND"
+   "func": "POWER GROUND",
+   "sig": "ground"
   },
   {
    "side": "R",
@@ -71,7 +82,8 @@
    "group": "RS-232",
    "label": "5",
    "func": "RS-232 TX 1",
-   "dir": "out"
+   "dir": "out",
+   "sig": "rs232"
   },
   {
    "side": "L",
@@ -79,21 +91,24 @@
    "group": "RS-232",
    "label": "4",
    "func": "RS-232 RX 1",
-   "dir": "in"
+   "dir": "in",
+   "sig": "rs232"
   },
   {
    "side": "L",
    "connector": "J111",
    "group": "CAN bus",
    "label": "1",
-   "func": "CAN-H"
+   "func": "CAN-H",
+   "sig": "can"
   },
   {
    "side": "L",
    "connector": "J111",
    "group": "CAN bus",
    "label": "2",
-   "func": "CAN-L"
+   "func": "CAN-L",
+   "sig": "can"
   },
   {
    "side": "L",

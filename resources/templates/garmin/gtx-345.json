@@ -1,6 +1,6 @@
 {
  "wireable": "template",
- "format": 2,
+ "format": 3,
  "id": "garmin-gtx-345",
  "name": "GTX 345",
  "maker": "Garmin",
@@ -23,10 +23,24 @@
  "notes": "Source: Garmin GTX 3X5 Transponder TSO Installation Manual, 190-01499-02 Rev. 25 (October 2024), Section 5.2 Table 5-1 (J3251) and Section 5.3 Table 5-2 (J3252).\n\nPin names and I/O as in the manual. '*' = active low.\n\nPin notes:\n- [1] GPS KEEP ALIVE only on units with internal GPS.\n- [2] TIME MARK is an output on units with internal GPS and an input on diversity units.\n- Pin 20/35 direction left blank (table shows I, power table shows --).\n\nConnector shown as P3251/P3252 (harness side of J3251/J3252).\n\nCovers GTX 345/345R (and w/GPS variants). P3252 is the GTX 345 ADS-B board connector.",
  "connectors": [
   {
-   "name": "P3251"
+   "name": "P3251",
+   "type": "DC-62HD",
+   "gender": "sockets",
+   "contacts": 62,
+   "plug": "330-00185-62",
+   "crimp": "336-00021-00",
+   "backshell": "125-00084-00",
+   "notes": "Connector kit 011-02977-01; backshell kit 011-00950-03. Gender derived. GTX 3X5 IM 190-01499-02 Rev 25, Table 4-1, 5.2."
   },
   {
-   "name": "P3252"
+   "name": "P3252",
+   "type": "DE-15HD",
+   "gender": "sockets",
+   "contacts": 15,
+   "plug": "330-00185-15",
+   "crimp": "336-00021-00",
+   "backshell": "125-00081-00",
+   "notes": "Backshell kit 011-00950-00 (strain relief 115-00499-00, cover 115-00500-00); shield block 117-00147-00 in ground adapter kit 011-01169-00. GTX 3X5 IM Rev 25, Table 4-1, 5.3."
   }
  ],
  "groups": [
@@ -43,16 +57,55 @@
    "name": "Altitude encoder"
   },
   {
-   "name": "ARINC 429"
+   "name": "ARINC 429",
+   "subs": [
+    {
+     "name": "Out"
+    },
+    {
+     "name": "In 1"
+    },
+    {
+     "name": "In 2"
+    }
+   ]
   },
   {
-   "name": "RS-232"
+   "name": "RS-232",
+   "subs": [
+    {
+     "name": "Port 1"
+    },
+    {
+     "name": "Port 2"
+    },
+    {
+     "name": "Port 3"
+    },
+    {
+     "name": "Port 4"
+    }
+   ]
   },
   {
    "name": "RS-422"
   },
   {
-   "name": "Ethernet"
+   "name": "Ethernet",
+   "subs": [
+    {
+     "name": "Out 1"
+    },
+    {
+     "name": "Out 2"
+    },
+    {
+     "name": "In 1"
+    },
+    {
+     "name": "In 2"
+    }
+   ]
   },
   {
    "name": "USB"
@@ -80,7 +133,8 @@
    "connector": "P3251",
    "group": "Power",
    "label": "20",
-   "func": "AIRCRAFT GROUND"
+   "func": "AIRCRAFT GROUND",
+   "sig": "ground"
   },
   {
    "side": "L",
@@ -88,7 +142,8 @@
    "group": "Power",
    "label": "21",
    "func": "AIRCRAFT POWER 1",
-   "dir": "in"
+   "dir": "in",
+   "sig": "power"
   },
   {
    "side": "L",
@@ -96,7 +151,8 @@
    "group": "Power",
    "label": "38",
    "func": "POWER CONTROL",
-   "dir": "in"
+   "dir": "in",
+   "sig": "discrete-in"
   },
   {
    "side": "L",
@@ -104,14 +160,16 @@
    "group": "Power",
    "label": "39",
    "func": "SWITCHED POWER OUT",
-   "dir": "out"
+   "dir": "out",
+   "sig": "power"
   },
   {
    "side": "L",
    "connector": "P3251",
    "group": "Power",
    "label": "41",
-   "func": "AIRCRAFT GROUND"
+   "func": "AIRCRAFT GROUND",
+   "sig": "ground"
   },
   {
    "side": "L",
@@ -119,7 +177,8 @@
    "group": "Power",
    "label": "42",
    "func": "AIRCRAFT POWER 1",
-   "dir": "in"
+   "dir": "in",
+   "sig": "power"
   },
   {
    "side": "L",
@@ -127,7 +186,8 @@
    "group": "Power",
    "label": "59",
    "func": "POWER CONFIG",
-   "dir": "in"
+   "dir": "in",
+   "sig": "discrete-in"
   },
   {
    "side": "L",
@@ -135,7 +195,8 @@
    "group": "Power",
    "label": "60",
    "func": "GPS KEEP ALIVE [1]",
-   "dir": "in"
+   "dir": "in",
+   "sig": "power"
   },
   {
    "side": "L",
@@ -143,7 +204,8 @@
    "group": "Power",
    "label": "61",
    "func": "AIRCRAFT POWER 2",
-   "dir": "in"
+   "dir": "in",
+   "sig": "power"
   },
   {
    "side": "L",
@@ -151,7 +213,8 @@
    "group": "Power",
    "label": "62",
    "func": "AIRCRAFT POWER 2",
-   "dir": "in"
+   "dir": "in",
+   "sig": "power"
   },
   {
    "side": "L",
@@ -159,7 +222,8 @@
    "group": "Lighting",
    "label": "19",
    "func": "LIGHTING BUS HI",
-   "dir": "in"
+   "dir": "in",
+   "sig": "lighting"
   },
   {
    "side": "L",
@@ -167,7 +231,8 @@
    "group": "Lighting",
    "label": "40",
    "func": "LIGHTING BUS LO",
-   "dir": "in"
+   "dir": "in",
+   "sig": "lighting"
   },
   {
    "side": "L",
@@ -175,7 +240,8 @@
    "group": "Audio",
    "label": "46",
    "func": "AUDIO OUT HI",
-   "dir": "out"
+   "dir": "out",
+   "sig": "audio"
   },
   {
    "side": "L",
@@ -183,7 +249,8 @@
    "group": "Audio",
    "label": "47",
    "func": "AUDIO OUT LO",
-   "dir": "out"
+   "dir": "out",
+   "sig": "audio"
   },
   {
    "side": "L",
@@ -191,7 +258,9 @@
    "group": "Altitude encoder",
    "label": "10",
    "func": "ALTITUDE A1* OR CONFIGURABLE*",
-   "dir": "in"
+   "dir": "in",
+   "sig": "discrete-in",
+   "state": "config"
   },
   {
    "side": "L",
@@ -199,7 +268,9 @@
    "group": "Altitude encoder",
    "label": "32",
    "func": "ALTITUDE A2* OR CONFIGURABLE*",
-   "dir": "in"
+   "dir": "in",
+   "sig": "discrete-in",
+   "state": "config"
   },
   {
    "side": "L",
@@ -207,7 +278,9 @@
    "group": "Altitude encoder",
    "label": "53",
    "func": "ALTITUDE A4* OR CONFIGURABLE*",
-   "dir": "in"
+   "dir": "in",
+   "sig": "discrete-in",
+   "state": "config"
   },
   {
    "side": "L",
@@ -215,7 +288,9 @@
    "group": "Altitude encoder",
    "label": "11",
    "func": "ALTITUDE B1* OR CONFIGURABLE*",
-   "dir": "in"
+   "dir": "in",
+   "sig": "discrete-in",
+   "state": "config"
   },
   {
    "side": "L",
@@ -223,7 +298,9 @@
    "group": "Altitude encoder",
    "label": "33",
    "func": "ALTITUDE B2* OR CONFIGURABLE*",
-   "dir": "in"
+   "dir": "in",
+   "sig": "discrete-in",
+   "state": "config"
   },
   {
    "side": "L",
@@ -231,7 +308,9 @@
    "group": "Altitude encoder",
    "label": "54",
    "func": "ALTITUDE B4* OR CONFIGURABLE*",
-   "dir": "in"
+   "dir": "in",
+   "sig": "discrete-in",
+   "state": "config"
   },
   {
    "side": "L",
@@ -239,7 +318,9 @@
    "group": "Altitude encoder",
    "label": "12",
    "func": "ALTITUDE C1* OR CONFIGURABLE*",
-   "dir": "in"
+   "dir": "in",
+   "sig": "discrete-in",
+   "state": "config"
   },
   {
    "side": "L",
@@ -247,7 +328,9 @@
    "group": "Altitude encoder",
    "label": "34",
    "func": "ALTITUDE C2* OR CONFIGURABLE*",
-   "dir": "in"
+   "dir": "in",
+   "sig": "discrete-in",
+   "state": "config"
   },
   {
    "side": "L",
@@ -255,7 +338,9 @@
    "group": "Altitude encoder",
    "label": "55",
    "func": "ALTITUDE C4* OR CONFIGURABLE*",
-   "dir": "in"
+   "dir": "in",
+   "sig": "discrete-in",
+   "state": "config"
   },
   {
    "side": "L",
@@ -263,154 +348,193 @@
    "group": "Altitude encoder",
    "label": "13",
    "func": "ALTITUDE D4* OR CONFIGURABLE*",
-   "dir": "in"
+   "dir": "in",
+   "sig": "discrete-in",
+   "state": "config"
   },
   {
    "side": "L",
    "connector": "P3251",
    "group": "Altitude encoder",
    "label": "56",
-   "func": "ALTITUDE GROUND"
+   "func": "ALTITUDE GROUND",
+   "sig": "ground"
   },
   {
    "side": "L",
    "connector": "P3251",
    "group": "ARINC 429",
+   "sub": "Out",
    "label": "5",
    "func": "ARINC 429 OUT A",
-   "dir": "out"
+   "dir": "out",
+   "sig": "arinc429-a"
   },
   {
    "side": "L",
    "connector": "P3251",
    "group": "ARINC 429",
+   "sub": "Out",
    "label": "6",
    "func": "ARINC 429 OUT B",
-   "dir": "out"
+   "dir": "out",
+   "sig": "arinc429-b"
   },
   {
    "side": "L",
    "connector": "P3251",
    "group": "ARINC 429",
+   "sub": "In 1",
    "label": "27",
    "func": "ARINC 429 IN 1A",
-   "dir": "in"
+   "dir": "in",
+   "sig": "arinc429-a"
   },
   {
    "side": "L",
    "connector": "P3251",
    "group": "ARINC 429",
+   "sub": "In 1",
    "label": "28",
    "func": "ARINC 429 IN 1B",
-   "dir": "in"
+   "dir": "in",
+   "sig": "arinc429-b"
   },
   {
    "side": "L",
    "connector": "P3251",
    "group": "ARINC 429",
+   "sub": "In 2",
    "label": "48",
    "func": "ARINC 429 IN 2A",
-   "dir": "in"
+   "dir": "in",
+   "sig": "arinc429-a"
   },
   {
    "side": "L",
    "connector": "P3251",
    "group": "ARINC 429",
+   "sub": "In 2",
    "label": "49",
    "func": "ARINC 429 IN 2B",
-   "dir": "in"
+   "dir": "in",
+   "sig": "arinc429-b"
   },
   {
    "side": "L",
    "connector": "P3251",
    "group": "RS-232",
+   "sub": "Port 1",
    "label": "9",
    "func": "RS-232 OUT 1",
-   "dir": "out"
+   "dir": "out",
+   "sig": "rs232"
   },
   {
    "side": "L",
    "connector": "P3251",
    "group": "RS-232",
+   "sub": "Port 1",
    "label": "31",
    "func": "RS-232 IN 1",
-   "dir": "in"
+   "dir": "in",
+   "sig": "rs232"
   },
   {
    "side": "L",
    "connector": "P3251",
    "group": "RS-232",
+   "sub": "Port 1",
    "label": "52",
-   "func": "RS-232 GND 1"
+   "func": "RS-232 GND 1",
+   "sig": "rs232"
   },
   {
    "side": "L",
    "connector": "P3251",
    "group": "RS-232",
+   "sub": "Port 2",
    "label": "8",
    "func": "RS-232 OUT 2",
-   "dir": "out"
+   "dir": "out",
+   "sig": "rs232"
   },
   {
    "side": "L",
    "connector": "P3251",
    "group": "RS-232",
+   "sub": "Port 2",
    "label": "30",
    "func": "RS-232 IN 2",
-   "dir": "in"
+   "dir": "in",
+   "sig": "rs232"
   },
   {
    "side": "L",
    "connector": "P3251",
    "group": "RS-232",
+   "sub": "Port 2",
    "label": "51",
-   "func": "RS-232 GND 2"
+   "func": "RS-232 GND 2",
+   "sig": "rs232"
   },
   {
    "side": "L",
    "connector": "P3251",
    "group": "RS-232",
+   "sub": "Port 3",
    "label": "7",
    "func": "RS-232 OUT 3",
-   "dir": "out"
+   "dir": "out",
+   "sig": "rs232"
   },
   {
    "side": "L",
    "connector": "P3251",
    "group": "RS-232",
+   "sub": "Port 3",
    "label": "29",
    "func": "RS-232 IN 3",
-   "dir": "in"
+   "dir": "in",
+   "sig": "rs232"
   },
   {
    "side": "L",
    "connector": "P3251",
    "group": "RS-232",
+   "sub": "Port 3",
    "label": "50",
-   "func": "RS-232 GND 3"
+   "func": "RS-232 GND 3",
+   "sig": "rs232"
   },
   {
    "side": "R",
    "connector": "P3252",
    "group": "RS-232",
+   "sub": "Port 4",
    "label": "5",
    "func": "RS-232 OUT 4",
-   "dir": "out"
+   "dir": "out",
+   "sig": "rs232"
   },
   {
    "side": "R",
    "connector": "P3252",
    "group": "RS-232",
+   "sub": "Port 4",
    "label": "10",
    "func": "RS-232 IN 4",
-   "dir": "in"
+   "dir": "in",
+   "sig": "rs232"
   },
   {
    "side": "R",
    "connector": "P3252",
    "group": "RS-232",
+   "sub": "Port 4",
    "label": "15",
-   "func": "RS-232 GND 4"
+   "func": "RS-232 GND 4",
+   "sig": "rs232"
   },
   {
    "side": "R",
@@ -418,7 +542,8 @@
    "group": "RS-422",
    "label": "11",
    "func": "RS-422 A",
-   "dir": "out"
+   "dir": "out",
+   "sig": "rs422"
   },
   {
    "side": "R",
@@ -426,85 +551,104 @@
    "group": "RS-422",
    "label": "12",
    "func": "RS-422 B",
-   "dir": "out"
+   "dir": "out",
+   "sig": "rs422"
   },
   {
    "side": "R",
    "connector": "P3252",
    "group": "Ethernet",
+   "sub": "Out 1",
    "label": "6",
    "func": "ETHERNET OUT 1A",
-   "dir": "out"
+   "dir": "out",
+   "sig": "ethernet"
   },
   {
    "side": "R",
    "connector": "P3252",
    "group": "Ethernet",
+   "sub": "Out 1",
    "label": "1",
    "func": "ETHERNET OUT 1B",
-   "dir": "out"
+   "dir": "out",
+   "sig": "ethernet"
   },
   {
    "side": "R",
    "connector": "P3252",
    "group": "Ethernet",
+   "sub": "Out 2",
    "label": "8",
    "func": "ETHERNET OUT 2A",
-   "dir": "out"
+   "dir": "out",
+   "sig": "ethernet"
   },
   {
    "side": "R",
    "connector": "P3252",
    "group": "Ethernet",
+   "sub": "Out 2",
    "label": "3",
    "func": "ETHERNET OUT 2B",
-   "dir": "out"
+   "dir": "out",
+   "sig": "ethernet"
   },
   {
    "side": "R",
    "connector": "P3252",
    "group": "Ethernet",
+   "sub": "In 1",
    "label": "7",
    "func": "ETHERNET IN 1A",
-   "dir": "in"
+   "dir": "in",
+   "sig": "ethernet"
   },
   {
    "side": "R",
    "connector": "P3252",
    "group": "Ethernet",
+   "sub": "In 1",
    "label": "2",
    "func": "ETHERNET IN 1B",
-   "dir": "in"
+   "dir": "in",
+   "sig": "ethernet"
   },
   {
    "side": "R",
    "connector": "P3252",
    "group": "Ethernet",
+   "sub": "In 2",
    "label": "9",
    "func": "ETHERNET IN 2A",
-   "dir": "in"
+   "dir": "in",
+   "sig": "ethernet"
   },
   {
    "side": "R",
    "connector": "P3252",
    "group": "Ethernet",
+   "sub": "In 2",
    "label": "4",
    "func": "ETHERNET IN 2B",
-   "dir": "in"
+   "dir": "in",
+   "sig": "ethernet"
   },
   {
    "side": "L",
    "connector": "P3251",
    "group": "USB",
    "label": "2",
-   "func": "USB DATA HI"
+   "func": "USB DATA HI",
+   "sig": "usb"
   },
   {
    "side": "L",
    "connector": "P3251",
    "group": "USB",
    "label": "24",
-   "func": "USB DATA LO"
+   "func": "USB DATA LO",
+   "sig": "usb"
   },
   {
    "side": "L",
@@ -512,14 +656,16 @@
    "group": "USB",
    "label": "44",
    "func": "USB VBUS POWER",
-   "dir": "in"
+   "dir": "in",
+   "sig": "usb"
   },
   {
    "side": "L",
    "connector": "P3251",
    "group": "USB",
    "label": "45",
-   "func": "USB GND"
+   "func": "USB GND",
+   "sig": "usb"
   },
   {
    "side": "L",
@@ -527,7 +673,8 @@
    "group": "Temperature probe",
    "label": "3",
    "func": "TEMP PROBE IN",
-   "dir": "in"
+   "dir": "in",
+   "sig": "analog"
   },
   {
    "side": "L",
@@ -535,7 +682,8 @@
    "group": "Temperature probe",
    "label": "25",
    "func": "TEMP PROBE OUT",
-   "dir": "out"
+   "dir": "out",
+   "sig": "analog"
   },
   {
    "side": "L",
@@ -570,7 +718,8 @@
    "connector": "P3251",
    "group": "Config module",
    "label": "23",
-   "func": "ALT ENCODER/CONFIG MODULE GND"
+   "func": "ALT ENCODER/CONFIG MODULE GND",
+   "sig": "ground"
   },
   {
    "side": "L",
@@ -578,7 +727,8 @@
    "group": "Config module",
    "label": "43",
    "func": "ALT ENCODER/CONFIG MODULE POWER",
-   "dir": "out"
+   "dir": "out",
+   "sig": "power"
   },
   {
    "side": "L",
@@ -586,21 +736,25 @@
    "group": "Discretes",
    "label": "14",
    "func": "EXTERNAL STANDBY SELECT* OR CONFIGURABLE*",
-   "dir": "in"
+   "dir": "in",
+   "sig": "discrete-in",
+   "state": "config"
   },
   {
    "side": "L",
    "connector": "P3251",
    "group": "Discretes",
    "label": "15",
-   "func": "CONFIGURABLE DISCRETE 1*"
+   "func": "CONFIGURABLE DISCRETE 1*",
+   "state": "config"
   },
   {
    "side": "L",
    "connector": "P3251",
    "group": "Discretes",
    "label": "16",
-   "func": "CONFIGURABLE DISCRETE 2*"
+   "func": "CONFIGURABLE DISCRETE 2*",
+   "state": "config"
   },
   {
    "side": "L",
@@ -608,7 +762,9 @@
    "group": "Discretes",
    "label": "17",
    "func": "XPDR FAIL 1* OR CONFIGURABLE*",
-   "dir": "out"
+   "dir": "out",
+   "sig": "discrete-out",
+   "state": "config"
   },
   {
    "side": "L",
@@ -623,7 +779,9 @@
    "group": "Discretes",
    "label": "36",
    "func": "EXTERNAL IDENT SELECT* OR CONFIGURABLE*",
-   "dir": "in"
+   "dir": "in",
+   "sig": "discrete-in",
+   "state": "config"
   },
   {
    "side": "L",
@@ -631,7 +789,9 @@
    "group": "Discretes",
    "label": "37",
    "func": "AUDIO INHIBIT 2* OR CONFIGURABLE*",
-   "dir": "in"
+   "dir": "in",
+   "sig": "discrete-in",
+   "state": "config"
   },
   {
    "side": "L",
@@ -639,7 +799,9 @@
    "group": "Discretes",
    "label": "57",
    "func": "SQUAT SWITCH* OR CONFIGURABLE*",
-   "dir": "in"
+   "dir": "in",
+   "sig": "discrete-in",
+   "state": "config"
   },
   {
    "side": "L",
@@ -647,28 +809,33 @@
    "group": "Discretes",
    "label": "58",
    "func": "AIR DATA SELECT* OR CONFIGURABLE*",
-   "dir": "in"
+   "dir": "in",
+   "sig": "discrete-in",
+   "state": "config"
   },
   {
    "side": "R",
    "connector": "P3252",
    "group": "Discretes",
    "label": "13",
-   "func": "CONFIGURABLE DISCRETE 11*"
+   "func": "CONFIGURABLE DISCRETE 11*",
+   "state": "config"
   },
   {
    "side": "R",
    "connector": "P3252",
    "group": "Discretes",
    "label": "14",
-   "func": "CONFIGURABLE DISCRETE 12*"
+   "func": "CONFIGURABLE DISCRETE 12*",
+   "state": "config"
   },
   {
    "side": "L",
    "connector": "P3251",
    "group": "Unused",
    "label": "35",
-   "func": "RESERVED"
+   "func": "RESERVED",
+   "state": "reserved"
   }
  ]
 }

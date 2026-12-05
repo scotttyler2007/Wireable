@@ -1,6 +1,6 @@
 {
  "wireable": "template",
- "format": 2,
+ "format": 3,
  "id": "garmin-gad-29",
  "name": "GAD 29/29B/29D",
  "maker": "Garmin",
@@ -20,10 +20,24 @@
  "notes": "Source: Garmin G5 Electronic Flight Instrument Part 23 AML STC Installation Manual, 190-01112-10 Rev. 29 (December 2021), Appendix A Connector Information, A.3.1 J291 and A.3.2 J292.\n\nPin names and I/O as printed (e.g. HEADING/COURSE ERROR LO are listed as In).\n\nAIRCRAFT POWER 2 is not used under the STC.",
  "connectors": [
   {
-   "name": "J291"
+   "name": "J291",
+   "type": "DE-9",
+   "gender": "pins",
+   "contacts": 9,
+   "plug": "330-00625-09",
+   "crimp": "336-00022-02",
+   "backshell": "011-01855-00",
+   "notes": "Connector kit 011-03271-00. Contact also M39029/63-368. Gender derived. G5 IM 190-01112-10 Rev 29, Tables 3-5, 4-5."
   },
   {
-   "name": "J292"
+   "name": "J292",
+   "type": "DB-25",
+   "gender": "sockets",
+   "contacts": 25,
+   "plug": "330-00624-25",
+   "crimp": "336-00024-00",
+   "backshell": "011-01855-02",
+   "notes": "Contact also M39029/64-369. Backshell 011-01855-02 (125-00173-00, clamp 115-01078-02, cover 115-01079-02). Table 4-6 calls the plug \"MIL Crimp Socket\", which looks like a copy error. Gender derived. G5 IM 190-01112-10 Rev 29, Tables 3-5, 4-6."
   }
  ],
  "groups": [
@@ -31,7 +45,27 @@
    "name": "Power"
   },
   {
-   "name": "ARINC 429"
+   "name": "ARINC 429",
+   "subs": [
+    {
+     "name": "TX 1"
+    },
+    {
+     "name": "TX 2"
+    },
+    {
+     "name": "RX 1"
+    },
+    {
+     "name": "RX 2"
+    },
+    {
+     "name": "RX 3"
+    },
+    {
+     "name": "RX 4"
+    }
+   ]
   },
   {
    "name": "CAN bus"
@@ -50,7 +84,8 @@
    "connector": "J291",
    "group": "Power",
    "label": "6",
-   "func": "GROUND"
+   "func": "GROUND",
+   "sig": "ground"
   },
   {
    "side": "L",
@@ -58,7 +93,8 @@
    "group": "Power",
    "label": "7",
    "func": "AIRCRAFT POWER 1",
-   "dir": "in"
+   "dir": "in",
+   "sig": "power"
   },
   {
    "side": "L",
@@ -66,170 +102,208 @@
    "group": "Power",
    "label": "8",
    "func": "AIRCRAFT POWER 2",
-   "dir": "in"
+   "dir": "in",
+   "sig": "power"
   },
   {
    "side": "L",
    "connector": "J291",
    "group": "Power",
    "label": "9",
-   "func": "GROUND"
+   "func": "GROUND",
+   "sig": "ground"
   },
   {
    "side": "R",
    "connector": "J292",
    "group": "ARINC 429",
+   "sub": "TX 1",
    "label": "24",
    "func": "ARINC 429 TX 1A",
-   "dir": "out"
+   "dir": "out",
+   "sig": "arinc429-a"
   },
   {
    "side": "R",
    "connector": "J292",
    "group": "ARINC 429",
+   "sub": "TX 1",
    "label": "25",
    "func": "ARINC 429 TX 1A",
-   "dir": "out"
+   "dir": "out",
+   "sig": "arinc429-a"
   },
   {
    "side": "R",
    "connector": "J292",
    "group": "ARINC 429",
+   "sub": "TX 1",
    "label": "12",
    "func": "ARINC 429 TX 1B",
-   "dir": "out"
+   "dir": "out",
+   "sig": "arinc429-b"
   },
   {
    "side": "R",
    "connector": "J292",
    "group": "ARINC 429",
+   "sub": "TX 1",
    "label": "13",
    "func": "ARINC 429 TX 1B",
-   "dir": "out"
+   "dir": "out",
+   "sig": "arinc429-b"
   },
   {
    "side": "R",
    "connector": "J292",
    "group": "ARINC 429",
+   "sub": "TX 2",
    "label": "18",
    "func": "ARINC 429 TX 2A",
-   "dir": "out"
+   "dir": "out",
+   "sig": "arinc429-a"
   },
   {
    "side": "R",
    "connector": "J292",
    "group": "ARINC 429",
+   "sub": "TX 2",
    "label": "19",
    "func": "ARINC 429 TX 2A",
-   "dir": "out"
+   "dir": "out",
+   "sig": "arinc429-a"
   },
   {
    "side": "R",
    "connector": "J292",
    "group": "ARINC 429",
+   "sub": "TX 2",
    "label": "6",
    "func": "ARINC 429 TX 2B",
-   "dir": "out"
+   "dir": "out",
+   "sig": "arinc429-b"
   },
   {
    "side": "R",
    "connector": "J292",
    "group": "ARINC 429",
+   "sub": "TX 2",
    "label": "7",
    "func": "ARINC 429 TX 2B",
-   "dir": "out"
+   "dir": "out",
+   "sig": "arinc429-b"
   },
   {
    "side": "R",
    "connector": "J292",
    "group": "ARINC 429",
+   "sub": "RX 1",
    "label": "23",
    "func": "ARINC 429 RX 1A",
-   "dir": "in"
+   "dir": "in",
+   "sig": "arinc429-a"
   },
   {
    "side": "R",
    "connector": "J292",
    "group": "ARINC 429",
+   "sub": "RX 1",
    "label": "11",
    "func": "ARINC 429 RX 1B",
-   "dir": "in"
+   "dir": "in",
+   "sig": "arinc429-b"
   },
   {
    "side": "R",
    "connector": "J292",
    "group": "ARINC 429",
+   "sub": "RX 2",
    "label": "22",
    "func": "ARINC 429 RX 2A",
-   "dir": "in"
+   "dir": "in",
+   "sig": "arinc429-a"
   },
   {
    "side": "R",
    "connector": "J292",
    "group": "ARINC 429",
+   "sub": "RX 2",
    "label": "10",
    "func": "ARINC 429 RX 2B",
-   "dir": "in"
+   "dir": "in",
+   "sig": "arinc429-b"
   },
   {
    "side": "R",
    "connector": "J292",
    "group": "ARINC 429",
+   "sub": "RX 3",
    "label": "17",
    "func": "ARINC 429 RX 3A",
-   "dir": "in"
+   "dir": "in",
+   "sig": "arinc429-a"
   },
   {
    "side": "R",
    "connector": "J292",
    "group": "ARINC 429",
+   "sub": "RX 3",
    "label": "5",
    "func": "ARINC 429 RX 3B",
-   "dir": "in"
+   "dir": "in",
+   "sig": "arinc429-b"
   },
   {
    "side": "R",
    "connector": "J292",
    "group": "ARINC 429",
+   "sub": "RX 4",
    "label": "16",
    "func": "ARINC 429 RX 4A",
-   "dir": "in"
+   "dir": "in",
+   "sig": "arinc429-a"
   },
   {
    "side": "R",
    "connector": "J292",
    "group": "ARINC 429",
+   "sub": "RX 4",
    "label": "4",
    "func": "ARINC 429 RX 4B",
-   "dir": "in"
+   "dir": "in",
+   "sig": "arinc429-b"
   },
   {
    "side": "L",
    "connector": "J291",
    "group": "CAN bus",
    "label": "1",
-   "func": "CAN-H"
+   "func": "CAN-H",
+   "sig": "can"
   },
   {
    "side": "L",
    "connector": "J291",
    "group": "CAN bus",
    "label": "2",
-   "func": "CAN-L"
+   "func": "CAN-L",
+   "sig": "can"
   },
   {
    "side": "R",
    "connector": "J292",
    "group": "CAN bus",
    "label": "9",
-   "func": "CAN TERM 1"
+   "func": "CAN TERM 1",
+   "sig": "can"
   },
   {
    "side": "R",
    "connector": "J292",
    "group": "CAN bus",
    "label": "21",
-   "func": "CAN TERM 2"
+   "func": "CAN TERM 2",
+   "sig": "can"
   },
   {
    "side": "R",
@@ -237,7 +311,8 @@
    "group": "Heading / course (29B, 29D)",
    "label": "1",
    "func": "AC REFERENCE HI (GAD 29B/29D ONLY)",
-   "dir": "in"
+   "dir": "in",
+   "sig": "analog"
   },
   {
    "side": "R",
@@ -245,7 +320,8 @@
    "group": "Heading / course (29B, 29D)",
    "label": "2",
    "func": "AC REFERENCE LO (GAD 29B/29D ONLY)",
-   "dir": "in"
+   "dir": "in",
+   "sig": "analog"
   },
   {
    "side": "R",
@@ -253,7 +329,8 @@
    "group": "Heading / course (29B, 29D)",
    "label": "3",
    "func": "HDG/CRS VALID (GAD 29B/29D ONLY)",
-   "dir": "out"
+   "dir": "out",
+   "sig": "discrete-out"
   },
   {
    "side": "R",
@@ -261,7 +338,8 @@
    "group": "Heading / course (29B, 29D)",
    "label": "8",
    "func": "HEADING ERROR HI (GAD 29B/29D ONLY)",
-   "dir": "out"
+   "dir": "out",
+   "sig": "analog"
   },
   {
    "side": "R",
@@ -269,7 +347,8 @@
    "group": "Heading / course (29B, 29D)",
    "label": "14",
    "func": "HEADING ERROR LO (GAD 29B/29D ONLY)",
-   "dir": "in"
+   "dir": "in",
+   "sig": "analog"
   },
   {
    "side": "R",
@@ -277,7 +356,8 @@
    "group": "Heading / course (29B, 29D)",
    "label": "15",
    "func": "COURSE ERROR HI (GAD 29B/29D ONLY)",
-   "dir": "out"
+   "dir": "out",
+   "sig": "analog"
   },
   {
    "side": "R",
@@ -285,28 +365,32 @@
    "group": "Heading / course (29B, 29D)",
    "label": "20",
    "func": "COURSE ERROR LO (GAD 29B/29D ONLY)",
-   "dir": "in"
+   "dir": "in",
+   "sig": "analog"
   },
   {
    "side": "L",
    "connector": "J291",
    "group": "Unused",
    "label": "3",
-   "func": "RESERVED"
+   "func": "RESERVED",
+   "state": "reserved"
   },
   {
    "side": "L",
    "connector": "J291",
    "group": "Unused",
    "label": "4",
-   "func": "RESERVED"
+   "func": "RESERVED",
+   "state": "reserved"
   },
   {
    "side": "L",
    "connector": "J291",
    "group": "Unused",
    "label": "5",
-   "func": "RESERVED"
+   "func": "RESERVED",
+   "state": "reserved"
   }
  ]
 }

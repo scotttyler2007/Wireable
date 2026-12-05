@@ -6,12 +6,44 @@
 // A templated box is a black box created from a template: its pins are copied into the drawing,
 // and it remembers which template (and version) it came from. A plain box never becomes one.
 
-const TEMPLATE_FORMAT = 2;
+const TEMPLATE_FORMAT = 3;
 const TPL_DIR = 'resources/templates/';
 const MY_TPL_KEY = 'wireable.templates.v1';
 const slug = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 
 const tplState = { repo: [], repoStatus: 'loading', mine: [], cache: new Map() };
+
+// ---------- pin, connector and group fields (format 3) ----------
+// The same fields are kept on a template's pins and connectors and on a box's: these copy the ones
+// that are set, cleaned, from `src` onto `out`. Empty values are left out.
+const str = (v) => (v == null ? '' : String(v).trim());
+const PIN_DIR_KEYS = PIN_DIRS.map((d) => d[0]);
+const PIN_STATE_KEYS = PIN_STATES.map((d) => d[0]);
+const PIN_TEXT_FIELDS = ['sig', 'notes', 'volt', 'amp', 'gauge', 'lead'];
+function copyPinFields(src, out, { cfg = false } = {}) {
+  if (PIN_DIR_KEYS.includes(src.dir)) out.dir = src.dir;
+  if (PIN_STATE_KEYS.includes(src.state) && src.state !== 'used') out.state = src.state;
+  for (const k of PIN_TEXT_FIELDS) { const v = str(src[k]); if (v) out[k] = v; }
+  if (src.req) out.req = true;
+  const opts = Array.isArray(src.opts) ? src.opts.map(str).filter(Boolean) : [];
+  if (opts.length) out.opts = opts;
+  if (cfg && str(src.cfg)) out.cfg = str(src.cfg); // a configured function is job data: never in a template
+  return out;
+}
+const CONN_TEXT_FIELDS = ['type', 'plug', 'crimp', 'backshell', 'notes'];
+const CONN_GENDER_KEYS = CONN_GENDERS.map((g) => g[0]);
+function copyConnFields(src, out) {
+  for (const k of CONN_TEXT_FIELDS) { const v = str(src[k]); if (v) out[k] = v; }
+  if (CONN_GENDER_KEYS.includes(src.gender)) out.gender = src.gender;
+  const n = Math.round(Number(src.contacts));
+  if (n > 0 && n <= 400) out.contacts = n;
+  const names = Array.isArray(src.contactNames) ? src.contactNames.map(str).filter(Boolean) : [];
+  if (names.length) out.contactNames = names;
+  if (Number(src.rot) === 180) out.rot = 180;
+  if (src.hidden) out.hidden = true;
+  return out;
+}
+const groupColorKey = (v) => (GROUP_COLORS.some((g) => g[0] === v) ? v : '');
 
 // Check a template object and return a clean copy, or throw an Error saying what's wrong.
 function checkTemplate(t) {
@@ -20,14 +52,23 @@ function checkTemplate(t) {
   const name = String(t.name || '').trim();
   if (!name) throw new Error('the template has no name');
   if (!Array.isArray(t.pins)) throw new Error('the template has no "pins" list');
+  // Format 3 adds connector types and harness parts, group colors and sub-groups, the pin fields
+  // (direction, signal type, state, notes, limits, configurable options, lead color) and links.
   // Format 2: "connectors" (the plugs) and "groups" (what the pins are for), each a list of names in
   // the order they're drawn; a pin names its "connector" and its "group". A group can be "hidden"
   // (an "Unused" group of spare and reserved pins, say): its pins are kept but not drawn.
   // Format 1 had only connectors, called "groups", each with its own "hideUnused".
-  const v1 = (t.format || 1) < 2;
-  const named = (list, more) => (Array.isArray(list) ? list : []).map((g) => ({ name: String(g?.name ?? g ?? '').trim(), ...more(g) })).filter((g) => g.name);
-  const connectors = named(v1 ? t.groups : t.connectors, () => ({}));
-  const groups = v1 ? [] : named(t.groups, (g) => (g?.hidden ? { hidden: true } : {}));
+  const fmt = t.format || 1, v1 = fmt < 2;
+  const named = (list, more) => (Array.isArray(list) ? list : []).map((g) => ({ name: String(g?.name ?? g ?? '').trim(), ...more(g || {}) })).filter((g) => g.name);
+  const connectors = named(v1 ? t.groups : t.connectors, (g) => copyConnFields(g, {}));
+  const groups = v1 ? [] : named(t.groups, (g) => {
+    const out = {};
+    if (g.hidden) out.hidden = true;
+    if (groupColorKey(g.color)) out.color = g.color;
+    const subs = named(g.subs, (s) => (s.hidden ? { hidden: true } : {}));
+    if (subs.length) out.subs = subs;
+    return out;
+  });
   const hideUnused = v1 ? (Array.isArray(t.groups) && t.groups.some((g) => g?.hideUnused)) : !!t.hideUnused;
   const nameIn = (list, v) => {
     const n = v == null ? '' : String(v).trim();
@@ -37,17 +78,42 @@ function checkTemplate(t) {
   const pins = t.pins.map((p, i) => {
     if (p?.side !== 'L' && p?.side !== 'R') throw new Error(`pin ${i + 1} needs "side": "L" or "R"`);
     const out = { side: p.side, label: String(p.label ?? ''), func: String(p.func ?? '') };
-    if (p.dir === 'in' || p.dir === 'out') out.dir = p.dir; // input or output; absent when not set
-    const color = String(p.color ?? '').trim(); // the wire color on this pin in the harness, e.g. WHT/BLU
-    if (color) out.color = color;
+    // before format 3 only "in" and "out" were kept, and the lead color was called "color"
+    copyPinFields(fmt < 3 ? { dir: p.dir === 'in' || p.dir === 'out' ? p.dir : '', lead: p.color } : p, out);
     const cname = nameIn(connectors, v1 ? p.group : p.connector);
     if (cname) out.connector = cname;
     const gname = v1 ? '' : nameIn(groups, p.group);
     if (gname) out.group = gname;
+    const sname = str(p.sub);
+    if (gname && sname) {
+      const g = groups.find((x) => x.name === gname);
+      if (!(g.subs || []).some((s) => s.name === sname)) g.subs = [...(g.subs || []), { name: sname }];
+      out.sub = sname;
+    }
     return out;
   });
+  // links name their pins by connector and number: ["J1", "12"], or just "12" for a pin in no connector
+  const pinRef = (r) => {
+    const [cn, lb] = Array.isArray(r) ? [str(r[0]), str(r[1])] : ['', str(r)];
+    return pins.some((p) => (p.connector || '') === cn && p.label === lb) ? (cn ? [cn, lb] : lb) : null;
+  };
+  const links = (Array.isArray(t.links) ? t.links : []).flatMap((l) => {
+    const k = LINK_KINDS[l?.kind];
+    if (!k) return [];
+    const ps = (Array.isArray(l.pins) ? l.pins : []).map(pinRef).filter(Boolean);
+    const out = { kind: l.kind, pins: ps };
+    if (l.kind === 'shield') {
+      out.shield = pinRef(l.shield);
+      if (SHIELD_ENDS.some((e) => e[0] === l.end && e[0])) out.end = l.end;
+      if (!out.shield || !ps.length) return [];
+    } else if (ps.length < k.min || ps.length > k.max) return [];
+    return [out];
+  });
+  const src = t.source && typeof t.source === 'object' ? t.source : {};
+  const source = {};
+  for (const k of ['title', 'document', 'revision', 'ref']) if (str(src[k])) source[k] = str(src[k]);
   const maker = String(t.maker || '').trim();
-  return {
+  const out = {
     wireable: 'template', format: TEMPLATE_FORMAT,
     id: slug(t.id) || slug(`${maker} ${name}`),
     name, maker,
@@ -57,11 +123,11 @@ function checkTemplate(t) {
     keywords: Array.isArray(t.keywords) ? t.keywords.map(String) : [],
     label: String(t.label || name),
     notes: String(t.notes || ''),
-    hideUnused,
-    connectors,
-    groups,
-    pins,
   };
+  if (Object.keys(source).length) out.source = source;
+  Object.assign(out, { hideUnused, connectors, groups, pins });
+  if (links.length) out.links = links;
+  return out;
 }
 
 // ---------- My templates (browser storage) ----------
@@ -144,35 +210,59 @@ async function getTemplate(entry) {
 }
 
 // ---------- boxes from templates, templates from boxes ----------
-// The template's connectors, groups and pins as a box's. The template only says which connector and
-// group each pin is in: on each side the pins are laid out connector by connector (in the
-// template's connector order, pins in no connector last), and inside each connector group by group
-// (in its group order, ungrouped pins last), keeping the template's pin order within a group.
+// The template's connectors, groups, pins and links as a box's. The template only says which
+// connector, group and sub-group each pin is in: on each side the pins are laid out connector by
+// connector (in the template's connector order, pins in no connector last), and inside each
+// connector group by group (in its group order, ungrouped pins last), sub-group by sub-group,
+// keeping the template's pin order within a group. Every contact of a connector with a contact
+// count exists: any the template leaves out is added, unused (LRU-11).
 function templateBox(t) {
-  const conns = (t.connectors || []).map((g, i) => ({ id: `tk${i + 1}`, name: g.name }));
-  const groups = (t.groups || []).map((g, i) => ({ id: `tg${i + 1}`, name: g.name, hidden: !!g.hidden }));
+  const conns = (t.connectors || []).map((g, i) => copyConnFields(g, { id: `tk${i + 1}`, name: g.name }));
+  let sn = 0;
+  const groups = (t.groups || []).map((g, i) => {
+    const out = { id: `tg${i + 1}`, name: g.name, hidden: !!g.hidden };
+    if (g.color) out.color = g.color;
+    if (g.subs?.length) out.subs = g.subs.map((s) => ({ id: `ts${++sn}`, name: s.name, hidden: !!s.hidden }));
+    return out;
+  });
   const cid = new Map(conns.map((g) => [g.name, g.id])), gid = new Map(groups.map((g) => [g.name, g.id]));
   const at = (ids, id) => (id ? [...ids.values()].indexOf(id) : Infinity);
   const pins = t.pins.map((p, i) => {
-    const pin = { id: `t${i + 1}`, side: p.side, label: p.label, func: p.func };
-    if (p.dir) pin.dir = p.dir;
-    if (p.color) pin.color = p.color;
+    const pin = copyPinFields(p, { id: `t${i + 1}`, side: p.side, label: p.label, func: p.func });
     if (p.connector && cid.has(p.connector)) pin.conn = cid.get(p.connector);
     if (p.group && gid.has(p.group)) pin.group = gid.get(p.group);
-    return { pin, key: [at(cid, pin.conn), at(gid, pin.group), i] };
+    const g = groups.find((x) => x.id === pin.group);
+    const s = p.sub && g?.subs?.find((x) => x.name === p.sub);
+    if (s) pin.sub = s.id;
+    return { pin, key: [at(cid, pin.conn), at(gid, pin.group), s ? g.subs.indexOf(s) : Infinity, i] };
   });
-  const cmp = (a, b) => a.key[0] - b.key[0] || a.key[1] - b.key[1] || a.key[2] - b.key[2];
+  const cmp = (a, b) => a.key[0] - b.key[0] || a.key[1] - b.key[1] || a.key[2] - b.key[2] || a.key[3] - b.key[3];
   for (const side of ['L', 'R']) pins.filter((q) => q.pin.side === side).sort(cmp).forEach((q, r) => { q.pin.row = r; });
   const box = { pins: pins.map((q) => q.pin), conns, groups, hideUnused: !!t.hideUnused };
+  // links: each pin reference (connector and number) as the pin's id
+  const find = (r) => {
+    const [cn, lb] = Array.isArray(r) ? r : ['', r];
+    return box.pins.find((p) => (cn ? p.conn === cid.get(cn) : !p.conn) && p.label === lb)?.id;
+  };
+  const links = (t.links || []).map((l, i) => {
+    const out = { id: `tl${i + 1}`, kind: l.kind, pins: l.pins.map(find).filter(Boolean) };
+    if (l.kind === 'shield') { out.shield = find(l.shield); out.end = l.end || ''; }
+    return out;
+  });
+  if (links.length) box.links = links;
   packBox(box);
+  let n = 0;
+  for (const g of conns) ensureContacts(box, g.id, (k) => `t${k}x${++n}`);
   return box;
 }
+// What a box carries over from its template, for placing it.
+const boxParts = (b) => ({ pins: b.pins, conns: b.conns, groups: b.groups, hideUnused: b.hideUnused, ...(b.links ? { links: b.links } : {}) });
 function boxFromTemplate(t, source, x, y) {
-  const { pins, conns, groups, hideUnused } = templateBox(t);
+  const box = boxParts(t.box || templateBox(t));
   return addComp('B', x, y, {
     label: t.label,
-    pins, conns, groups, hideUnused,
-    template: { id: t.id, name: t.name, maker: t.maker, version: t.version, source, notes: t.notes || '' },
+    ...JSON.parse(JSON.stringify(box)),
+    template: { id: t.id, name: t.name, maker: t.maker, version: t.version, source, notes: t.notes || '', ...(t.source ? { ref: t.source } : {}) },
   });
 }
 // One order for things seen in several runs (each run in its own order): every thing comes after
@@ -206,17 +296,33 @@ function templateFromBox(c, meta) {
   };
   const firstSeen = (list, key) => mergeOrders(runs(key, key === 'conn' ? (p) => p.side : (p) => `${p.side}|${p.conn || ''}`))
     .map((id) => list.find((g) => g.id === id)).filter(Boolean);
+  const ref = (id) => {
+    const p = c.pins.find((q) => q.id === id), cn = boxConn(c, p?.conn)?.name;
+    return p ? (cn ? [cn, p.label || ''] : p.label || '') : null;
+  };
   const pins = ordered.map((p) => {
-    const out = { side: p.side, label: p.label || '', func: p.func || '' };
-    if (p.dir) out.dir = p.dir;
-    if (p.color) out.color = p.color;
+    const out = copyPinFields(p, { side: p.side, label: p.label || '', func: p.func || '' });
     if (boxConn(c, p.conn)) out.connector = boxConn(c, p.conn).name;
     if (boxGroup(c, p.group)) out.group = boxGroup(c, p.group).name;
+    const s = pinSub(c, p);
+    if (s) out.sub = s.name;
     return out;
   });
-  const connectors = firstSeen(c.conns || [], 'conn').map((g) => ({ name: g.name }));
-  const groups = firstSeen(c.groups || [], 'group').map((g) => (g.hidden ? { name: g.name, hidden: true } : { name: g.name }));
-  return checkTemplate({ wireable: 'template', format: TEMPLATE_FORMAT, ...meta, label: c.label || meta.name, hideUnused: !!c.hideUnused, connectors, groups, pins });
+  const connectors = firstSeen(c.conns || [], 'conn').map((g) => copyConnFields(g, { name: g.name }));
+  const groups = firstSeen(c.groups || [], 'group').map((g) => {
+    const out = { name: g.name };
+    if (g.hidden) out.hidden = true;
+    if (g.color) out.color = g.color;
+    if (g.subs?.length) out.subs = g.subs.map((s) => (s.hidden ? { name: s.name, hidden: true } : { name: s.name }));
+    return out;
+  });
+  const links = (c.links || []).map((l) => {
+    const out = { kind: l.kind, pins: l.pins.map(ref).filter(Boolean) };
+    if (l.kind === 'shield') { out.shield = ref(l.shield); if (l.end) out.end = l.end; }
+    return out;
+  });
+  const source = c.template?.ref;
+  return checkTemplate({ wireable: 'template', format: TEMPLATE_FORMAT, ...(source ? { source } : {}), ...meta, label: c.label || meta.name, hideUnused: !!c.hideUnused, connectors, groups, pins, links });
 }
 
 // A placed box's template notes (its source manual and so on). Boxes placed before notes were kept
@@ -235,8 +341,8 @@ async function startTemplatePlace(entry) {
   try { t = await getTemplate(entry); } catch (err) { alert(`Could not load the template: ${err.message}`); return; }
   if (!t) return;
   closeEditor();
-  const { pins, conns, groups, hideUnused } = templateBox(t);
-  enterPlace('B', { ...t, source: entry.source, boxPins: pins, boxConns: conns, boxGroups: groups, boxHideUnused: hideUnused });
+  const box = templateBox(t);
+  enterPlace('B', { ...t, from: entry.source, box, boxPins: box.pins, boxConns: box.conns, boxGroups: box.groups, boxHideUnused: box.hideUnused, boxLinks: box.links });
 }
 
 function initTemplates() {
