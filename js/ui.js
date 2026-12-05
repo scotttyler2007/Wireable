@@ -39,7 +39,7 @@ function toolButton({ id, title, key, icon, onClick }) {
   b.title = key ? `${title}  (${key})` : title;
   if (typeof icon === 'string') b.innerHTML = icon; else b.appendChild(icon);
   if (key) { const k = document.createElement('span'); k.className = 'k'; k.textContent = key; b.appendChild(k); }
-  b.addEventListener('click', () => { onClick(); state.canvas.focus(); });
+  b.addEventListener('click', () => { onClick(); focusCanvas(); });
   return b;
 }
 function buildToolbar() {
@@ -136,14 +136,15 @@ function shieldChip(on, attr) {
 function hudSpec() {
   if (state.tool === 'place' && state.place.template) {
     const t = state.place.template;
-    return { keys: ['/'], name: t.name, after: `<span class="ver">v${esc(t.version)}</span>`, status: 'templated box · click to place',
-      hints: [['/', 'another template']], esc: 'cancel' };
+    return { keys: ['B'], name: t.name, after: `<span class="ver">v${esc(t.version)}</span>`, status: 'templated LRU · click to place',
+      hints: [['B', 'another template']], esc: 'cancel' };
   }
   if (state.tool === 'place') {
     const seq = state.place.seq, r = resolveSeq(seq), done = state.place.committed;
     const chips = [...countChip(seq), ...(done ? [] : optionChips(seq))];
-    if (r?.kind === 'box' && !done) chips.push(`<button data-templates="1">${kbd('/')}From a template</button>`);
-    return { keys: [...seq], name: r?.name, status: done ? 'placed · click to place another, or type a new key' : '',
+    if (r?.kind === 'box' && !done) chips.push(`<button data-templates="1">${kbd('B')}From a template</button>`);
+    // a plain black box is picked up with B B (a single B opens the template search)
+    return { keys: r?.kind === 'box' ? ['B', 'B'] : [...seq], name: r?.name, status: done ? 'placed · click to place another, or type a new key' : '',
       chips, hints: r?.kind === 'box' ? [] : [['Tab', 'rotate'], [['Shift', 'Tab'], 'mirror']], esc: 'done' };
   }
   if (state.tool === 'wire') {
@@ -200,8 +201,10 @@ function refreshHUD() {
   } else {
     // Each key carries its family name as a small caption underneath, like a keycap legend.
     const cap = (key, name, attr = `data-key="${key}"`) => `<button class="cap" ${attr}>${kbd(key)}<span>${esc(name)}</span></button>`;
-    const groups = FAMILY_GROUPS.map((g) => g.map((f) => cap(f.key, f.name)).join(''));
-    groups.push(cap('/', 'Templates', 'data-templates="1"') + cap('W', 'Wire', 'data-tool="wire"') + cap('?', 'All keys', 'data-help="1"'));
+    // B searches the templates for an LRU; B B (a second B straight away) is a plain black box
+    const plain = `<button class="cap" data-plainbox="1" title="A plain black box, to build an LRU from scratch"><span class="cap-keys">${kbd('B')}${kbd('B')}</span><span>Black box</span></button>`;
+    const groups = FAMILY_GROUPS.map((g) => g.map((f) => cap(f.key, f.name) + (f.key === 'B' ? plain : '')).join(''));
+    groups.push(cap('W', 'Wire', 'data-tool="wire"') + cap('?', 'All keys', 'data-help="1"'));
     html += `<div class="hud-row idle">${groups.map((g) => `<span class="cap-group">${g}</span>`).join('<span class="sep"></span>')}</div>`;
   }
   hud.innerHTML = html;
@@ -221,6 +224,7 @@ function bindHUD() {
     else if (b.dataset.tool) setTool(b.dataset.tool);
     else if (b.dataset.help) { actions.help(); return; }
     else if (b.dataset.templates) { actions.templates(); return; }
+    else if (b.dataset.plainbox) enterPlace('B');
     else if (b.dataset.key) pressSeqKey(b.dataset.key);
     else if ('wcolor' in b.dataset) { state.wireColor = b.dataset.wcolor || null; emit(); }
     else if ('wtracer' in b.dataset) { state.wireTracer = b.dataset.wtracer || null; emit(); }
@@ -233,9 +237,12 @@ function bindHUD() {
       if (/[0-9]$/.test(p.seq) && d >= 0 && d <= 9 && resolveSeq(alt)) { p.seq = alt; p.committed = false; emit(); invalidate(); }
     }
     else if (b.dataset.cshield) { state.cableShield = !state.cableShield; emit(); }
-    state.canvas.focus();
+    focusCanvas();
   });
 }
+// Back to the canvas after a button, unless the button opened the template search (B): its search
+// field keeps the focus.
+function focusCanvas() { if ($('#tpl-panel')?.hidden !== false) state.canvas.focus(); }
 
 // ---------- inspector ----------
 let inspSig = '';
@@ -250,7 +257,7 @@ function selectionSig() {
     return (cb ? `${cb.id}${cb.shield ? 's' : ''}${cableMembers(cb).length}:${cb.pts.length}${cl}g${cb.gauge || ''}` : '') + wl + pd;
   }).join(',');
   const sole = soleSel(), box = sole?.t === 'comp' ? getComp(sole.id) : null;
-  const grp = box?.pins ? JSON.stringify([boxPicks()?.pins, box.hideUnused, (box.conns || []).map((g) => g.id), (box.groups || []).map((g) => [g.id, g.hidden]), box.pins.map((p) => [p.dir || '', p.conn || '', p.group || '']), [...boxLayout(box).hidden]]) : '';
+  const grp = box?.pins ? JSON.stringify([boxPicks()?.pins, box.hideUnused, (box.conns || []).map((g) => g.id), (box.groups || []).map((g) => [g.id, g.hidden]), box.pins.map((p) => [p.id, p.dir || '', p.conn || '', p.group || '']), [...boxLayout(box).hidden], [...boxWiredPins(box)]]) : '';
   const joints = (box && !isPointish(box) ? jointsOf(box).size : 0) + (box ? labelSide(box) : '');
   return [...state.sel.keys()].join(',') + '|' + state.tool + '|' + extra + '|' + tplForm + '|' + tplSavedFor + '|' + grp + '|' + joints;
 }
@@ -341,40 +348,84 @@ function pinDirField(pins) {
 // The selected box's pins: what's picked and what to do with it, "hide unused pins", then its
 // connectors and its groups, each with its options.
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+// The LRU's own panel, with no pins picked: hide unused pins, and how to pick. Connectors and
+// groups aren't listed: picking a connector's or a group's pins (click its header on the box)
+// shows its own panel.
 function boxPinsHtml(c) {
-  const pk = boxPicks();
-  const picked = pk && pk.comp === c ? pk.pins : [];
   const lay = boxLayout(c);
-  const anyGrouped = c.pins.some((p) => picked.includes(p.id) && p.group);
-  const pinsTip = infoTip('Click a pin\'s leader or function to pick it (<kbd>Shift</kbd> adds, or picks a run), or drag a selection box over the leaders. Picked pins drag together; <kbd>↑</kbd><kbd>↓</kbd> step them through the pins and in and out of connectors, <kbd>←</kbd><kbd>→</kbd> take them to the other side. A pin in a connector stays in it, so moving some of a connector\'s pins across splits the connector, with an outline on each side.');
-  const pickRow = picked.length
-    ? `<p class="insp-note"><b>${plural(picked.length, 'pin')} picked.</b> <kbd>Esc</kbd> clears.</p>
-       ${pinDirField(c.pins.filter((p) => picked.includes(p.id)))}
-       <div class="insp-actions wrap"><button data-act="p-group" title="Make the picked pins a group (Ctrl+G)">Group <kbd>Ctrl</kbd><kbd>G</kbd></button><button data-act="p-conn" title="Make the picked pins a connector (Ctrl+J)">Connector <kbd>Ctrl</kbd><kbd>J</kbd></button>${anyGrouped ? '<button data-act="p-ungroup" title="Take the picked pins out of their groups (Ctrl+Shift+G)">Ungroup</button>' : ''}<button data-act="p-side" title="Move the picked pins to the other side of the box (← →). Pins in a connector stay in it, splitting it across the box.">Other side <kbd>←</kbd><kbd>→</kbd></button><button data-act="pins-delete" class="danger" title="Delete the picked pins (Del)">Delete</button></div>`
-    : '';
+  const pinsTip = infoTip('Inside an LRU only pins are picked. Click a pin\'s leader, number or function to pick it; <kbd>Ctrl</kbd>-click adds or removes one, <kbd>Shift</kbd>-click picks the run from the last picked pin. Click a connector\'s name or a group\'s name on the box to pick all its pins (hidden ones too), or drag a selection box over the leaders.<br><br>What you pick decides what this panel shows: exactly a connector\'s pins show the connector, exactly a group\'s pins the group, and anything else the pins themselves.<br><br>Hover either side of the box and click <b>+</b> (or press <kbd>+</kbd>) to add one pin; the red <b>−</b> beside a pin removes it.');
+  const nc = (c.conns || []).length, ng = (c.groups || []).length;
+  const counts = `${plural(c.pins.length, 'pin')}${nc ? ` · ${plural(nc, 'connector')}` : ''}${ng ? ` · ${plural(ng, 'group')}` : ''}`;
   const hideAll = `<label class="check"><input type="checkbox" data-hideunused ${c.hideUnused ? 'checked' : ''}> Hide unused pins${c.hideUnused && lay.hiddenCount ? ` <span class="muted">(${lay.hiddenCount} hidden)</span>` : ''}</label>`;
-  const count = (key, id) => c.pins.filter((p) => p[key] === id).length;
-  // a connector or group whose pins are exactly the picked ones: its row is lit
-  const isPicked = (key, id) => picked.length > 0 && picked.length === count(key, id) && c.pins.every((p) => (p[key] === id) === picked.includes(p.id));
-  const connRows = (c.conns || []).map((g) => `<div class="grp-row${isPicked('conn', g.id) ? ' on' : ''}">
-      <input data-cname="${g.id}" value="${esc(g.name)}" placeholder="connector" aria-label="Connector name">
-      <button class="link" data-cpick="${g.id}" title="Pick its pins">${plural(count('conn', g.id), 'pin')}</button>
-      <button class="icon" data-cremove="${g.id}" title="Remove the connector (its pins stay)">×</button>
-    </div>`).join('');
-  const groupRows = (c.groups || []).map((g) => {
-    const hid = lay.hidden.get(g.id) || 0;
-    return `<div class="grp-row g${isPicked('group', g.id) ? ' on' : ''}">
-      <input data-gname="${g.id}" value="${esc(g.name)}" placeholder="group" aria-label="Group name">
-      <button class="link" data-gpick="${g.id}" title="Pick its pins">${plural(count('group', g.id), 'pin')}</button>
-      <label class="check" title="Don't draw this group's pins (pins with a wire still show)${g.hidden && hid ? `: ${hid} hidden` : ''}"><input type="checkbox" data-ghide="${g.id}" ${g.hidden ? 'checked' : ''}> Hide</label>
-      <button class="icon" data-gremove="${g.id}" title="Remove the group (its pins stay)">×</button>
-    </div>`;
-  }).join('');
-  const connTip = infoTip('A connector is a plug on the unit. Its pins sit together on each side of the box, inside an outline with its name. Pick pins and press <kbd>Ctrl</kbd><kbd>J</kbd> to make one.<br><br>Drop a pin inside a connector\'s outline to add it. Drag the connector\'s name to move it, including to the other side, and double-click the name to rename it.<br><br>To split a connector across the box, drag some of its pins to the other side, or pick them and press <kbd>←</kbd> or <kbd>→</kbd> (or <b>Other side</b>): they stay in the connector, which then has an outline on each side. Drop one half onto the other half\'s outline to join them again.');
-  const groupTip = infoTip('A group gathers pins by what they do (power, RS-232, ARINC 429, indicator...), the way a manual\'s interconnect drawings do. Inside each connector, a group\'s pins sit together, with a blank row before the next group. A group can span several connectors.<br><br>While the box is selected, each group\'s name shows small above its pins: drag it to move the group (in that connector), or click it to pick all the group\'s pins (its row here lights up).<br><br>Pick pins and press <kbd>Ctrl</kbd><kbd>G</kbd> to make one; <kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>G</kbd> takes picked pins out. <b>Hide</b> stops drawing a group\'s pins, though a pin with a wire always shows. A template\'s <i>Unused</i> group (spare and reserved pins) starts hidden.');
-  return `<div class="insp-section"><div class="insp-sub">Pins${pinsTip}</div>${pickRow}${hideAll}</div>
-    <div class="insp-section"><div class="insp-sub">Connectors${connTip}</div>${connRows || '<p class="insp-note muted">None. Pick pins, then <kbd>Ctrl</kbd><kbd>J</kbd>.</p>'}</div>
-    <div class="insp-section"><div class="insp-sub">Groups${groupTip}</div>${groupRows || '<p class="insp-note muted">None. Pick pins, then <kbd>Ctrl</kbd><kbd>G</kbd>.</p>'}</div>`;
+  return `<div class="insp-section"><div class="insp-sub">Pins${pinsTip}</div><p class="insp-note">${counts}. Click a pin, a connector's name or a group's name to pick pins.</p>${hideAll}</div>`;
+}
+// Are the picked pins exactly this connector's (key 'conn') or group's (key 'group') pins?
+function pickIsExactly(c, picked, key, id) {
+  const ids = memberPins(c, key, id);
+  return ids.length === picked.length && ids.every((x) => picked.includes(x));
+}
+// The panel for picked pins. It works out what the pick is: exactly one connector's pins show
+// that connector, exactly one group's pins that group (both, if both match); one pin shows the pin;
+// any other pick shows the pins with their closest common connector or group, and the fields they
+// share. A partial pick never shows its parent's own fields.
+function boxPickHtml(c, picked) {
+  const pins = ['L', 'R'].flatMap((s) => sidePins(c, s)).filter((p) => picked.includes(p.id));
+  const conn = (c.conns || []).find((g) => pickIsExactly(c, picked, 'conn', g.id));
+  const group = (c.groups || []).find((g) => pickIsExactly(c, picked, 'group', g.id));
+  const lay = boxLayout(c), wired = boxWiredPins(c);
+  const name = c.label || c.template?.name || 'Black box';
+  const back = `<p class="insp-note">On <button class="link" data-act="pick-none" title="Back to the LRU (Esc)">${esc(name)}</button>. <kbd>Esc</kbd> clears the pick.</p>`;
+  let html = '';
+  if (conn) {
+    const n = picked.length, used = pins.filter((p) => wired.has(p.id)).length;
+    const tip = infoTip('A connector is a plug on the unit. Its pins sit together on each side of the box, inside an outline with its name. Drag its name to move it, including to the other side; double-click the name to rename it. Moving some of its pins to the other side splits it, with an outline on each side.<br><br>A connector is deleted only here, and its pins stay on the box. A templated LRU\'s connectors can\'t be deleted.');
+    html += `<div class="insp-title">Connector${tip}</div>${back}
+      <label class="field"><span>Name</span><input data-cname="${conn.id}" value="${esc(conn.name)}" placeholder="connector" aria-label="Connector name"></label>
+      <div class="field inline"><span>Pins</span><span class="val">${n}, ${used} used</span></div>
+      ${c.template ? '' : `<div class="insp-actions"><button class="danger" data-cremove="${conn.id}" title="Delete the connector; its pins stay on the box">Delete connector</button></div>`}`;
+  }
+  if (group) {
+    const hid = lay.hidden.get(group.id) || 0;
+    const tip = infoTip('A group gathers pins by what they do (power, RS-232, ARINC 429...), the way a manual\'s interconnect drawings do. Inside each connector a group\'s pins sit together, with a blank row before the next group, and a group can span connectors. Drag its name on the box to move it.<br><br><b>Hide</b> stops drawing its pins, though a pin with a wire always shows. A template\'s <i>Unused</i> group starts hidden. Removing a group keeps its pins.');
+    html += `${conn ? '<div class="insp-section">' : ''}<div class="${conn ? 'insp-sub' : 'insp-title'}">Group${tip}</div>${conn ? '' : back}
+      <label class="field"><span>Name</span><input data-gname="${group.id}" value="${esc(group.name)}" placeholder="group" aria-label="Group name"></label>
+      <div class="field inline"><span>Pins</span><span class="val">${picked.length}${hid ? `, ${hid} hidden` : ''}</span></div>
+      <label class="check" title="Don't draw this group's pins (pins with a wire still show)"><input type="checkbox" data-ghide="${group.id}" ${group.hidden ? 'checked' : ''}> Hide</label>
+      <div class="insp-actions"><button data-gremove="${group.id}" title="Remove the group; its pins stay, ungrouped">Remove group</button></div>${conn ? '</div>' : ''}`;
+  }
+  const actions = (exact) => {
+    const grouped = pins.some((p) => p.group);
+    return `<div class="insp-actions wrap">${group ? '' : '<button data-act="p-group" title="Make the picked pins a group">Group <kbd>Ctrl</kbd><kbd>G</kbd></button>'}${conn ? '' : '<button data-act="p-conn" title="Make the picked pins a connector">Connector <kbd>Ctrl</kbd><kbd>J</kbd></button>'}${grouped && !exact ? '<button data-act="p-ungroup" title="Take the picked pins out of their groups">Ungroup <kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>G</kbd></button>' : ''}<button data-act="p-side" title="Move the picked pins to the other side of the box. Pins in a connector stay in it, splitting it across the box.">Other side <kbd>←</kbd><kbd>→</kbd></button></div>`;
+  };
+  const exact = !!(conn || group);
+  if (pins.length === 1 && !exact) {
+    const p = pins[0];
+    const tip = infoTip('<kbd>↑</kbd><kbd>↓</kbd> move the pin up and down the box, in and out of connectors; <kbd>←</kbd><kbd>→</kbd> take it to the other side. <kbd>Enter</kbd> types its number and function on the box (<kbd>Tab</kbd> switches between them). The red <b>−</b> beside it on the box removes it: a templated LRU\'s pin is marked unused instead. <b>Wire color</b> is the harness color: a wire drawn from this pin takes it.');
+    html += `<div class="insp-title">Pin${tip}</div>${back}
+      <label class="field"><span>Number</span><input data-bind="pinlabel" value="${esc(p.label)}" placeholder="e.g. J1-12"></label>
+      <label class="field"><span>Function</span><input data-bind="pinfunc" value="${esc(p.func)}" placeholder="e.g. 28V PWR"></label>
+      ${pinDirField([p])}
+      <label class="field"><span>Wire color</span><input data-bind="pincolor" value="${esc(p.color || '')}" placeholder="e.g. WHT/BLU"></label>
+      ${actions(false)}`;
+    return html;
+  }
+  // several pins (or a whole connector or group): their shared fields, shown once
+  const colors = new Set(pins.map((p) => p.color || ''));
+  const shared = `${pinDirField(pins)}
+    <label class="field"><span>Wire color</span><input data-bind="pincolor" value="${colors.size === 1 ? esc(pins[0].color || '') : ''}" placeholder="${colors.size === 1 ? 'e.g. WHT/BLU' : 'mixed'}"></label>`;
+  if (exact) {
+    html += `<div class="insp-section"><div class="insp-sub">Its ${plural(pins.length, 'pin')}${infoTip('Setting a field here sets it on every one of these pins.')}</div>${shared}${actions(true)}</div>`;
+    return html;
+  }
+  // the closest common parents: the group and the connector every picked pin shares
+  const g = pins.every((p) => p.group && p.group === pins[0].group) ? boxGroup(c, pins[0].group) : null;
+  const k = pins.every((p) => p.conn && p.conn === pins[0].conn) ? boxConn(c, pins[0].conn) : null;
+  const link = (key, o) => `<button class="link" data-${key}pick="${o.id}" title="Pick all its pins">${esc(o.name)}</button>`;
+  const parents = [k && link('c', k), g && link('g', g)].filter(Boolean);
+  const where = parents.length ? parents.join(' › ') : `<button class="link" data-act="pick-all" title="Pick all its pins">${esc(name)}</button>`;
+  const tip = infoTip('The fields these pins share show once, and <i>mixed</i> where their values differ. Setting one sets it on every picked pin. Click the connector\'s or group\'s name above to pick all of its pins.<br><br><kbd>↑</kbd><kbd>↓</kbd> step the picked pins through the box, <kbd>←</kbd><kbd>→</kbd> take them to the other side, and dragging any of them moves them all. <kbd>Del</kbd> removes them, as their − buttons do.');
+  html += `<div class="insp-title">${plural(pins.length, 'pin')} in ${where}${tip}</div>${parents.length ? back : '<p class="insp-note"><kbd>Esc</kbd> clears the pick.</p>'}${shared}${actions(false)}`;
+  return html;
 }
 
 // The label-side button: an arrow pointing to the side the label is on; a click moves it round
@@ -407,7 +458,7 @@ function wireLabelButtons(w, p = 'wl', noun = 'wire') {
 function jointsHtml(c) {
   const n = isPointish(c) ? 0 : jointsOf(c).size;
   if (!n) return '';
-  return `<div class="insp-section"><p class="insp-note">Attached pin to pin to ${n} part${n > 1 ? 's' : ''}.${infoTip('Attached parts move together. <kbd>Ctrl</kbd>-drag moves just this one, and <b>Detach</b> pulls it off.')}</p>
+  return `<div class="insp-section"><p class="insp-note">Attached pin to pin to ${n} part${n > 1 ? 's' : ''}.${infoTip('Attached parts move together. <kbd>Ctrl</kbd>-drag (or <kbd>Ctrl</kbd> and the arrows) moves just this one, off everything, its wires\' ends left loose behind; <kbd>Shift</kbd>-drag moves just this one and leaves a wire on each pin that had none. <b>Detach</b> pulls it off.')}</p>
     <div class="insp-actions"><button data-act="detach">Detach</button></div></div>`;
 }
 
@@ -541,7 +592,7 @@ function boxTemplateHtml(c) {
   if (tplForm === c.id) {
     const t = c.template || {};
     return `<div class="insp-section tpl-form">
-      <div class="insp-sub">Save as template${infoTip('Saved to My templates in this browser. Find it with <kbd>/</kbd>.')}</div>
+      <div class="insp-sub">Save as template${infoTip('Saved to My templates in this browser. Find it with <kbd>B</kbd>, the template search.')}</div>
       <label class="field"><span>Name</span><input data-tf="name" value="${esc(t.name || c.label || '')}" placeholder="e.g. GNS 430W"></label>
       <label class="field"><span>Maker</span><input data-tf="maker" value="${esc(t.maker || '')}" placeholder="e.g. Garmin"></label>
       <label class="field"><span>Version</span><input data-tf="version" value="${esc(t.version || '1.0')}"></label>
@@ -584,14 +635,16 @@ function refreshInspector() {
       const r = resolveSeq(c.seq);
       const rot = symbolFor(c).rotatable;
       const tp = c.template;
+      const pk = r.kind === 'box' ? boxPicks() : null;
       // the part's name is its {part} variable: drag it into the label
       // a templated box's title says what kind of part it is; the template's name goes below it
       const title = tp ? `<span>Templated black box (LRU)</span>${TIP_SLOT}`
-        : `${varTitle('part', r.name)}${TIP_SLOT}<span class="seq">${[...c.seq].map(kbd).join('')}</span>`;
+        : `${varTitle('part', r.name)}${TIP_SLOT}<span class="seq">${(r.kind === 'box' ? ['B', 'B'] : [...c.seq]).map(kbd).join('')}</span>`;
       const params = partParams(c).map((p) => (p.type === 'select' ? selectField(p, c[p.key])
         : stepField(p.title, p.key, `param:${p.key}`, c[p.key] ?? '', `e.g. ${p.from}`, p.unit))).join('');
-      const tip = r.kind === 'box' ? infoTip('Hover either side of the box and click <b>+</b> to add a pin; hover a pin and click <b>−</b> to remove it. Type the pin name, <kbd>Enter</kbd> for its function, <kbd>Enter</kbd> again for the next pin. A pin left with no name and no function is a space. <kbd>Esc</kbd> stops.<br><br>Drag a pin\'s leader to move it, in or out of connectors. With pins picked, the arrow keys move the pins instead of the box.') : '';
-      html = `<div class="insp-title">${title.replace(TIP_SLOT, tip)}</div>${tp ? templateKindHtml(c) : ''}
+      const tip = r.kind === 'box' ? infoTip('Hover either side of the box and click <b>+</b> (or press <kbd>+</kbd>) to add one pin: it\'s picked, and its number opens for typing. <kbd>Tab</kbd> switches between its number and function, <kbd>Enter</kbd> keeps it, <kbd>Ctrl</kbd><kbd>Enter</kbd> keeps it and adds the next one below, and <kbd>Esc</kbd> stops (a pin left with no number and no function goes). A pin with no number and no function is a space.<br><br>Hover a pin and click its red <b>−</b> to remove it: a templated LRU\'s pin is marked unused instead (it moves to the <i>Unused</i> group). Drag a pin\'s leader to move it, in or out of connectors. With pins picked, the arrow keys move the pins instead of the box.') : '';
+      if (pk && pk.comp === c) html = boxPickHtml(c, pk.pins);
+      else html = `<div class="insp-title">${title.replace(TIP_SLOT, tip)}</div>${tp ? templateKindHtml(c) : ''}
         ${labelField('label', 'Label', c.label, 'comp', c, `e.g. ${r.kind === 'box' ? 'GTN 750' : 'SW1'}`, labelPosButton(c))}
         ${params}
         ${jointsHtml(c)}
@@ -622,8 +675,7 @@ function refreshInspector() {
         <label class="field"><span>Pin</span><input data-bind="pinlabel" value="${esc(p.label)}" placeholder="e.g. J1-12"></label>
         <label class="field"><span>Function</span><input data-bind="pinfunc" value="${esc(p.func)}" placeholder="e.g. 28V PWR"></label>
         <label class="field"><span>Wire color</span><input data-bind="pincolor" value="${esc(p.color || '')}" placeholder="e.g. WHT/BLU"></label>
-        ${pinDirField([p])}
-        <div class="insp-actions"><button data-act="delete" class="danger">Delete pin</button></div>`;
+        ${pinDirField([p])}`;
     }
   }
   // Rebuilding replaces every field, so a field being typed in or stepped keeps its focus and caret
@@ -662,13 +714,19 @@ function bound(input) {
     const c = getComp(it.id), key = b.slice(6);
     return c && { get: () => (c[key] != null ? String(c[key]) : ''), set: (v) => { const n = parseFloat(v); if (n > 0) c[key] = n; else if (!v.trim()) delete c[key]; } };
   }
-  const c = getComp(it.id);
-  const p = c?.pins?.find((p) => p.id === it.pin);
-  if (!p) return null;
-  // a pin's text fields: its name, its function, and the harness wire color that lands on it
+  // a box pin's text fields: its number, its function, and the harness wire color that lands on it.
+  // They edit the one selected pin, or the picked pins: number and function only for a single pin;
+  // the wire color for all of them (it shows empty when they differ)
   const key = { pinlabel: 'label', pinfunc: 'func', pincolor: 'color' }[b];
   if (!key) return null;
-  return { get: () => p[key] || '', set: (v) => { if (key === 'color' && !v.trim()) delete p.color; else p[key] = v; } };
+  const c = getComp(it.id), pk = boxPicks();
+  const ids = it.t === 'bpin' ? [it.pin] : pk && pk.comp === c ? pk.pins : [];
+  const pins = c?.pins?.filter((p) => ids.includes(p.id)) || [];
+  if (!pins.length || (key !== 'color' && pins.length > 1)) return null;
+  return {
+    get: () => (pins.every((p) => (p[key] || '') === (pins[0][key] || '')) ? pins[0][key] || '' : ''),
+    set: (v) => { for (const p of pins) { if (key === 'color' && !v.trim()) delete p.color; else p[key] = v; } },
+  };
 }
 function syncInspectorValues() {
   document.querySelectorAll('#inspector [data-bind]').forEach((inp) => {
@@ -677,6 +735,13 @@ function syncInspectorValues() {
     if (!b) return;
     if (inp.classList.contains('tok-field')) renderTokField(inp, b.get());
     else inp.value = b.get() || '';
+  });
+  // a connector's or group's name, renamed on the canvas
+  const box = getComp(selItems()[0]?.id);
+  document.querySelectorAll('#inspector [data-cname], #inspector [data-gname]').forEach((inp) => {
+    if (inp === document.activeElement || !box) return;
+    const g = inp.dataset.cname ? boxConn(box, inp.dataset.cname) : boxGroup(box, inp.dataset.gname);
+    if (g) inp.value = g.name;
   });
   const items = selItems(), it = items[0];
   if (it?.t === 'wire') {
@@ -781,7 +846,9 @@ const INSPECTOR_ACTIONS = {
     if (a || b) { pushUndo(snap); touch(); } else flash();
     state.canvas.focus();
   },
-  'pins-delete'() { deletePickedPins(); },
+  // back to the LRU's own panel, or every one of its pins
+  'pick-none'() { state.pick = null; emit(); invalidate(); state.canvas.focus(); },
+  'pick-all'({ it }) { const c = getComp(it.id); if (c) pickPins(c, ['L', 'R'].flatMap((s) => sidePins(c, s)).map((p) => p.id)); state.canvas.focus(); },
   'tpl-open'({ it }) { tplForm = it.id; tplSavedFor = null; refreshInspector(); tplField('name')?.select(); },
   'tpl-cancel'() { tplForm = null; refreshInspector(); state.canvas.focus(); },
   'tpl-import'() { $('#tpl-input').click(); },
@@ -820,15 +887,17 @@ function inspectorValueButton({ items, it }, b) {
     return;
   }
   if (d.cremove || d.gremove) {
+    // a connector (only on an LRU built from scratch) or a group goes; its pins stay
     const c = getComp(it.id);
-    if (c) change(() => { if (d.cremove) removeConn(c, d.cremove); else removeGroup(c, d.gremove); });
+    if (c && !(d.cremove && c.template)) change(() => { if (d.cremove) removeConn(c, d.cremove); else removeGroup(c, d.gremove); });
+    state.canvas.focus();
     return;
   }
   if (d.cpick || d.gpick) {
-    // pick the connector's (or group's) pins, to move or regroup them
-    const c = getComp(it.id), key = d.cpick ? 'conn' : 'group', id = d.cpick || d.gpick;
-    const pins = c ? sidePins(c, 'L').concat(sidePins(c, 'R')).filter((p) => p[key] === id).map((p) => p.id) : [];
-    if (pins.length) { state.pick = { comp: c.id, pins, anchor: pins[0] }; emit(); invalidate(); state.canvas.focus(); }
+    // pick the whole connector's (or group's) pins, hidden ones included
+    const c = getComp(it.id);
+    if (c) pickPins(c, memberPins(c, d.cpick ? 'conn' : 'group', d.cpick || d.gpick));
+    state.canvas.focus();
     return;
   }
   if ('ccolor' in d) { const cb = selectedCable(items); if (cb) change(() => { cb.color = d.ccolor; }); return; }
@@ -1111,13 +1180,17 @@ function buildHelp() {
       <div class="help-row"><span class="seq">drag a cable</span><span>Pull out a route point</span></div>
       <div class="help-row"><span class="seq">drag a selected wire's end</span><span>Reconnect that end</span></div>
       <div class="help-row"><span class="seq">pin on pin</span><span>Attach parts with no wire; they move together</span></div>
-      <div class="help-row"><span class="seq">${kbd('Ctrl')}+drag · ${kbd('Ctrl')}+arrows</span><span>Move just the selected part (separate attached parts)</span></div>
-      <div class="help-row"><span class="seq">${kbd('Shift')}+drag</span><span>Move just the selected part, wiring each joint it leaves</span></div>
+      <div class="help-row"><span class="seq">${kbd('Ctrl')}+drag · ${kbd('Ctrl')}+arrows</span><span>Move just the selection, off everything: attached parts stay, wire and cable ends stay behind, loose</span></div>
+      <div class="help-row"><span class="seq">${kbd('Shift')}+drag · ${kbd('Shift')}+arrows</span><span>Move just the selection, leaving a new wire on each visible pin with none (its far end loose where the pin was)</span></div>
       <div class="help-row"><span class="seq">select a wire, ${kbd('W')}</span><span>New wires copy its color</span></div>
       <div class="help-row"><span class="seq">wire onto a wire</span><span>Splice: joins it there (drag the splice to move that point)</span></div>
-      <div class="help-row"><span class="seq">${kbd('/')}</span><span>Templated black box: search repo and My templates</span></div>
-      <div class="help-row"><span class="seq">box selected</span><span>${kbd('+')} adds a pin, ${kbd('−')} removes one, drag a leader to reorder</span></div>
-      <div class="help-row"><span class="seq">click / box-select leaders</span><span>Pick a box's pins (${kbd('Shift')} adds)</span></div>
+      <div class="help-row"><span class="seq">${kbd('B')}</span><span>LRU from a template: search repo and My templates</span></div>
+      <div class="help-row"><span class="seq">${kbd('B')}${kbd('B')}</span><span>Plain black box, to build an LRU from scratch (press B twice quickly)</span></div>
+      <div class="help-row"><span class="seq">box selected</span><span>Click a side's <b>+</b> or press ${kbd('+')} to add one pin; drag a leader to reorder</span></div>
+      <div class="help-row"><span class="seq">red − on a pin · ${kbd('Del')}</span><span>Remove the pin (or the picked pins); on a templated LRU it is marked unused instead</span></div>
+      <div class="help-row"><span class="seq">typing a new pin</span><span>${kbd('Tab')} number / function · ${kbd('Enter')} keep · ${kbd('Ctrl')}${kbd('Enter')} keep and add the next · ${kbd('Esc')} stop</span></div>
+      <div class="help-row"><span class="seq">click / box-select leaders</span><span>Pick a box's pins: ${kbd('Ctrl')}-click toggles one, ${kbd('Shift')}-click picks the run from the last picked pin</span></div>
+      <div class="help-row"><span class="seq">click a connector's or group's name</span><span>Pick all its pins, on both sides, hidden ones too</span></div>
       <div class="help-row"><span class="seq">${kbd('Ctrl')}${kbd('G')}</span><span>Make the picked pins a group (${kbd('Shift')} takes them out)</span></div>
       <div class="help-row"><span class="seq">${kbd('Ctrl')}${kbd('J')}</span><span>Make the picked pins a connector</span></div>
       <div class="help-row"><span class="seq">drag a group's name</span><span>Move the group (box selected)</span></div>
@@ -1125,11 +1198,13 @@ function buildHelp() {
       <div class="help-row"><span class="seq">drag ↓</span><span>Select what's fully inside, plus bend points</span></div>
       <div class="help-row"><span class="seq">drag ↑</span><span>Select anything the box touches (dashed)</span></div>
       <div class="help-row"><span class="seq">double-click</span><span>Edit a label, or remove a bend point</span></div>
-      <div class="help-row"><span class="seq">${kbd('Enter')}</span><span>Edit label of selection</span></div>
+      <div class="help-row"><span class="seq">${kbd('Ctrl')}-click · ${kbd('Shift')}-click</span><span>Toggle one item in the selection · add it to the selection</span></div>
+      <div class="help-row"><span class="seq">right-click</span><span>Cancel or finish what you are doing; with nothing going on, clear the selection</span></div>
+      <div class="help-row"><span class="seq">${kbd('Enter')}</span><span>Edit label of selection (picked pins: their text; ${kbd('Ctrl')}${kbd('Enter')} goes to the next)</span></div>
       <div class="help-row"><span class="seq">${kbd('Tab')} ${kbd('Shift')}${kbd('Tab')}</span><span>Rotate / mirror</span></div>
       <div class="help-row"><span class="seq">${kbd('←')}${kbd('→')}${kbd('↑')}${kbd('↓')}</span><span>Nudge selection (box pins picked: move the pins)</span></div>
-      <div class="help-row"><span class="seq">${kbd('Del')}</span><span>Delete selection</span></div>
-      <div class="help-row"><span class="seq">${kbd('Esc')}</span><span>Cancel / back to select</span></div>
+      <div class="help-row"><span class="seq">${kbd('Del')}</span><span>Delete selection (picked pins first)</span></div>
+      <div class="help-row"><span class="seq">${kbd('Esc')}</span><span>Cancel / back to select (picked pins: clear them first)</span></div>
       <div class="help-row"><span class="seq">wheel</span><span>Zoom at cursor</span></div>
       <div class="help-row"><span class="seq">middle-drag · ${kbd('Space')}+drag</span><span>Pan</span></div>
       <div class="help-row"><span class="seq">${kbd('Home')}</span><span>Fit diagram to view</span></div>
@@ -1139,11 +1214,15 @@ function buildHelp() {
     </div></section>`;
 }
 
-// ---------- template search panel ("/") ----------
-const tplUI = { q: '', i: 0, results: [] };
+// ---------- template search panel (B) ----------
+// `opened`: when the panel last opened, for B B (a second B straight away picks up a plain box).
+const tplUI = { q: '', i: 0, results: [], opened: 0, fresh: false };
+const BB_MS = 600;
 function openTemplatePanel() {
   closeEditor();
   const p = $('#tpl-panel');
+  tplUI.opened = performance.now();
+  tplUI.fresh = true;
   p.hidden = false;
   const input = $('#tpl-q');
   input.value = tplUI.q;
@@ -1186,16 +1265,21 @@ function pickTemplate(i) {
 function bindTemplatePanel() {
   const stage = $('#stage');
   stage.insertAdjacentHTML('beforeend', `<div id="tpl-panel" hidden>
-    <div class="tpl-head"><span class="keys"><kbd>/</kbd></span><input id="tpl-q" spellcheck="false" autocomplete="off" placeholder="Search templates: name, maker, model…"></div>
+    <div class="tpl-head"><span class="keys"><kbd>B</kbd></span><input id="tpl-q" spellcheck="false" autocomplete="off" placeholder="Search templates: name, maker, model…"></div>
     <div class="tpl-cols"><span>Template</span><span>Maker</span><span>Version</span><span>Source</span><span></span></div>
     <div id="tpl-list"></div>
-    <div class="tpl-foot"><span id="tpl-status" class="muted"></span><span class="spacer"></span><button data-act="import">Import template…</button></div>
+    <div class="tpl-foot"><span id="tpl-status" class="muted"></span><span class="spacer"></span><button data-act="plain" title="Build an LRU from scratch (press B twice)"><kbd>B</kbd><kbd>B</kbd> Plain black box</button><button data-act="import">Import template…</button></div>
   </div>`);
   document.body.insertAdjacentHTML('beforeend', '<input id="tpl-input" type="file" accept=".json,application/json" multiple hidden>');
   const p = $('#tpl-panel'), input = $('#tpl-q');
-  input.addEventListener('input', () => { tplUI.q = input.value; tplUI.i = 0; renderTemplateList(); });
+  input.addEventListener('input', () => { tplUI.fresh = false; tplUI.q = input.value; tplUI.i = 0; renderTemplateList(); });
+  const plainBox = () => { closeTemplatePanel(); enterPlace('B'); };
   input.addEventListener('keydown', (e) => {
     e.stopPropagation();
+    // B B: a second B straight after the one that opened the panel, before anything is typed
+    if ((e.key === 'b' || e.key === 'B') && !e.ctrlKey && !e.metaKey && !e.altKey && !e.repeat && tplUI.fresh && performance.now() - tplUI.opened < BB_MS) {
+      e.preventDefault(); plainBox(); return;
+    }
     if (e.key === 'Escape') { e.preventDefault(); closeTemplatePanel(); }
     else if (e.key === 'ArrowDown') { e.preventDefault(); tplUI.i++; renderTemplateList(); }
     else if (e.key === 'ArrowUp') { e.preventDefault(); tplUI.i = Math.max(0, tplUI.i - 1); renderTemplateList(); }
@@ -1206,6 +1290,7 @@ function bindTemplatePanel() {
     if (dl) { const en = tplUI.results[Number(dl.dataset.dl)]; const t = en && findMine(en.id); if (t) downloadTemplate(t); return; }
     if (rm) { const en = tplUI.results[Number(rm.dataset.rm)]; if (en) deleteMine(en.id); input.focus(); return; }
     if (e.target.closest('[data-act="import"]')) { $('#tpl-input').click(); return; }
+    if (e.target.closest('[data-act="plain"]')) { plainBox(); return; }
     const row = e.target.closest('.tpl-row');
     if (row) pickTemplate(Number(row.dataset.i));
   });

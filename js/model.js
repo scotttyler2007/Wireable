@@ -1089,7 +1089,7 @@ function loosenRefs(match) {
   for (const w of state.doc.wires) {
     for (const end of ['a', 'b']) {
       const r = w[end];
-      if (!match(r)) continue;
+      if (!match(r, w)) continue;
       const p = pinWorld(r);
       if (!p) continue;
       const P = { x: Math.round(p.x), y: Math.round(p.y) }, k = `${P.x},${P.y}`;

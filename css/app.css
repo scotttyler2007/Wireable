@@ -110,6 +110,7 @@ kbd {
   border: 0; border-radius: 6px; background: transparent; cursor: pointer;
 }
 .cap span { font-size: 9.5px; line-height: 1.1; color: var(--muted); letter-spacing: 0.1px; }
+.cap .cap-keys { display: flex; gap: 2px; font-size: inherit; line-height: normal; }
 .cap:hover { background: var(--accent-soft); }
 .cap:hover kbd { border-color: var(--accent); color: var(--accent); }
 .cap:hover span { color: var(--accent); }
@@ -286,6 +287,7 @@ button.primary { background: var(--accent); color: #fff; border-color: var(--acc
 .tpl-foot .spacer { flex: 1; }
 .tpl-foot button { height: 28px; padding: 0 12px; border: 1px solid var(--border); border-radius: 7px; background: #fff; cursor: pointer; font: 12px var(--font); }
 .tpl-foot button:hover { border-color: var(--accent); color: var(--accent); }
+.tpl-foot button kbd { min-width: 16px; height: 16px; font-size: 9.5px; padding: 0 3px; margin-right: 1px; }
 .insp-actions button.primary:hover { background: #1d4fd8; border-color: #1d4fd8; }
 .tpl-row .src { justify-self: start; }
 /* stacked full-width actions, for labels too long to share a row */
