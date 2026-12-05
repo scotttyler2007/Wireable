@@ -1,0 +1,106 @@
+{
+ "wireable": "template",
+ "format": 3,
+ "id": "s-tec-pitch-servo",
+ "name": "Pitch servo",
+ "maker": "S-TEC",
+ "model": "S-TEC pitch servo",
+ "partNumber": "0107-( ), 0108-( )",
+ "version": "1.0",
+ "keywords": [
+  "s-tec",
+  "stec",
+  "meggitt",
+  "genesys",
+  "autopilot",
+  "a/p",
+  "rate based",
+  "servo",
+  "pitch servo",
+  "trim sensor",
+  "0107",
+  "0108"
+ ],
+ "label": "Pitch servo",
+ "notes": "Source: S-TEC (Meggitt Avionics) Flight Line Service Manual for Rate Based Autopilots, P/N 87102 (1st Ed. 11 May 2001, 1st Rev. 15 May 2003), Section 7, drawings 10113 Rev G, 10115 Rev D, 1013 Rev L, 1093 Rev G, 1002 Rev N, 1016 Rev F and 9913-1 Rev G (P/N 0107-( ) or 0108-( ) from dwg 9913-1).\n\nPartial: only the pins drawn are included. Wire colors are the autopilot cable's; some installations have BRN in place of BLK and VIO in place of WHT in the 7-conductor cable.\n\nPin notes:\n- The drawings number the motor wires differently (Sys 20/30: MOTOR 1 YEL on pin 4; Sys 60-2/65: MOTOR 1 GRN on pin 3), so the motor pins are named by wire color only.\n- Pins 6, 7, 8 are the trim sensing switches: 6 UP SW / TRIM SW B (BLU), 7 common (WHT), 8 DN SW / TRIM SW A (ORN).\n- Pin 9 takes the cable shield. Drawing 1013 (Sys 40/50) also lists a pin 5 at the servo with no wire identified; it is not included.",
+ "connectors": [
+  {
+   "name": "P1"
+  }
+ ],
+ "groups": [
+  {
+   "name": "Servo"
+  },
+  {
+   "name": "Trim sensor"
+  }
+ ],
+ "pins": [
+  {
+   "side": "R",
+   "connector": "P1",
+   "group": "Servo",
+   "label": "1",
+   "func": "SOLENOID",
+   "lead": "RED"
+  },
+  {
+   "side": "R",
+   "connector": "P1",
+   "group": "Servo",
+   "label": "2",
+   "func": "SOLENOID GROUND",
+   "sig": "ground",
+   "lead": "BLK"
+  },
+  {
+   "side": "R",
+   "connector": "P1",
+   "group": "Servo",
+   "label": "3",
+   "func": "MOTOR",
+   "lead": "GRN"
+  },
+  {
+   "side": "R",
+   "connector": "P1",
+   "group": "Servo",
+   "label": "4",
+   "func": "MOTOR",
+   "lead": "YEL"
+  },
+  {
+   "side": "R",
+   "connector": "P1",
+   "group": "Servo",
+   "label": "9",
+   "func": "SHIELD",
+   "sig": "shield"
+  },
+  {
+   "side": "R",
+   "connector": "P1",
+   "group": "Trim sensor",
+   "label": "6",
+   "func": "TRIM SW UP (B)",
+   "lead": "BLU"
+  },
+  {
+   "side": "R",
+   "connector": "P1",
+   "group": "Trim sensor",
+   "label": "7",
+   "func": "TRIM SW COMMON",
+   "lead": "WHT"
+  },
+  {
+   "side": "R",
+   "connector": "P1",
+   "group": "Trim sensor",
+   "label": "8",
+   "func": "TRIM SW DN (A)",
+   "lead": "ORN"
+  }
+ ]
+}

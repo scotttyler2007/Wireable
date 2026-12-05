@@ -1071,8 +1071,11 @@ function refreshInspector() {
       ${cableFields(cbSel)}
       <div class="insp-actions"><button data-act="add-cond">Add conductor</button><button data-act="delete" class="danger">Delete cable</button></div>`;
   } else if (items.length > 1) {
-    html = `<div class="insp-title">${items.length} items selected${infoTip('Drag any of them to move them all; the arrow keys step them. <kbd>Ctrl</kbd>-click adds or removes one, <kbd>Shift</kbd>-click adds one. <kbd>Ctrl</kbd>-drag moves them alone, off everything they are connected to; <kbd>Shift</kbd>-drag leaves a wire on each unwired pin. <kbd>Del</kbd> deletes them all; <kbd>Esc</kbd> clears the selection.')}</div>
-      <div class="insp-actions"><button data-act="rotate">Rotate</button><button data-act="mirror">Mirror</button><button data-act="delete" class="danger">Delete</button></div>`;
+    const wires = items.every((it) => it.t === 'wire') ? items.map((it) => getWire(it.id)) : null;
+    const bundle = wires && canBundle(wires);
+    const tip = infoTip(`Drag any of them to move them all; the arrow keys step them. <kbd>Ctrl</kbd>-click adds or removes one, <kbd>Shift</kbd>-click adds one. <kbd>Ctrl</kbd>-drag moves them alone, off everything they are connected to; <kbd>Shift</kbd>-drag leaves a wire on each unwired pin. <kbd>Del</kbd> deletes them all; <kbd>Esc</kbd> clears the selection.${bundle ? '<br><br><b>Make cable</b> bundles the selected wires into one multi-conductor cable. Each wire keeps its ends, color, tracer, gauge and label; its bend points give way to the route of the cable.' : ''}`);
+    html = `<div class="insp-title">${wires ? `${items.length} wires selected` : `${items.length} items selected`}${tip}</div>
+      <div class="insp-actions">${bundle ? '<button data-act="make-cable">Make cable</button>' : ''}<button data-act="rotate">Rotate</button><button data-act="mirror">Mirror</button><button data-act="delete" class="danger">Delete</button></div>`;
   } else {
     const it = items[0];
     if (it.t === 'comp') {
@@ -1288,6 +1291,15 @@ const INSPECTOR_ACTIONS = {
       if (cb) setShield(cb, !cb.shield); else wireToCable(w);
       cleanupNodes();
     });
+    state.canvas.focus();
+  },
+  'make-cable'({ items }) {
+    const ws = items.filter((it) => it.t === 'wire').map((it) => getWire(it.id));
+    if (!canBundle(ws)) { flash(); return; }
+    let cb = null;
+    change(() => { cb = wiresToCable(ws); cleanupNodes(); });
+    if (cb) selectCable(cb);
+    emit(); invalidate();
     state.canvas.focus();
   },
   'add-cond'({ items }) { const cb = selectedCable(items); if (cb) startAddConductor(cb); },

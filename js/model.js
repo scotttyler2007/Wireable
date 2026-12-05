@@ -519,6 +519,47 @@ function cableToWire(cb) {
   delete w.cable; delete w.ci; delete w.mid;
   state.doc.cables = state.doc.cables.filter((c) => c !== cb);
 }
+// Plain wires (two or more, none already in a cable) can be bundled into one cable.
+const canBundle = (ws) => ws.length > 1 && ws.every((w) => w && w.cable == null && pinWorld(w.a) && pinWorld(w.b));
+// Bundle plain wires into one multi-conductor cable. Each wire keeps its endpoints, color, tracer,
+// gauge, label and label style; only its bend points give way to the cable's route. Wires are
+// turned to run the same way (A ends together) and numbered across the cable so leads don't cross.
+function wiresToCable(ws) {
+  if (!canBundle(ws)) return null;
+  const P = (ref) => pinWorld(ref);
+  const ref = ws[0], ra = P(ref.a), rb = P(ref.b);
+  const d2 = (p, q) => (p.x - q.x) ** 2 + (p.y - q.y) ** 2;
+  for (const w of ws.slice(1)) {
+    const a = P(w.a), b = P(w.b);
+    if (d2(a, rb) + d2(b, ra) < d2(a, ra) + d2(b, rb)) {
+      // turn it round: its path reverses, so its label's segment and position mirror
+      const segs = w.pts.length; // segments 0..segs
+      [w.a, w.b] = [w.b, w.a];
+      w.pts = [...w.pts].reverse();
+      w.labelSeg = Math.max(0, segs - Math.min(segs, w.labelSeg || 0));
+      w.labelT = 1 - (w.labelT ?? 0.5);
+    }
+  }
+  const mean = (ps) => ({ x: ps.reduce((s, p) => s + p.x, 0) / ps.length, y: ps.reduce((s, p) => s + p.y, 0) / ps.length });
+  const ca = mean(ws.map((w) => P(w.a))), cbp = mean(ws.map((w) => P(w.b)));
+  // the route: the bends of the most-bent wire, if it has two or more, else two points between the ends
+  const most = ws.reduce((m, w) => (w.pts.length > m.pts.length ? w : m), ws[0]);
+  let pts = most.pts.length >= MIN_ROUTE_PTS ? most.pts.map((p) => ({ ...p })) : twoRoutePts(
+    { x: Math.round(ca.x), y: Math.round(ca.y) }, { x: Math.round(cbp.x), y: Math.round(cbp.y) });
+  pts = uniquePts(pts);
+  if (pts.length < MIN_ROUTE_PTS) pts = twoRoutePts({ x: Math.round(ca.x), y: Math.round(ca.y) }, { x: Math.round(cbp.x), y: Math.round(cbp.y) });
+  // conductor order: across the run, so the leads fan out without crossing
+  const dx = cbp.x - ca.x, dy = cbp.y - ca.y;
+  const across = (w) => { const a = P(w.a), b = P(w.b); return dx * ((a.y + b.y) / 2 - ca.y) - dy * ((a.x + b.x) / 2 - ca.x); };
+  const order = [...ws].sort((p, q) => across(p) - across(q));
+  const cb = newCable(pts);
+  order.forEach((w, i) => {
+    const last = w.pts.length; // the old path's last segment: a label there stays on the B lead
+    const seg = w.labelSeg || 0;
+    Object.assign(w, { cable: cb.id, ci: i, pts: [], mid: 0, labelSeg: seg >= last && last > 0 ? 2 : 0 });
+  });
+  return cb;
+}
 // Drop the wires connected to the cable's shield ends.
 function removeShieldWires(cb) {
   const onShield = (ref) => ref.c === cb.id && isShieldPin(ref);

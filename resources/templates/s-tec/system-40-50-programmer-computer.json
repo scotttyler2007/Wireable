@@ -1,0 +1,412 @@
+{
+ "wireable": "template",
+ "format": 3,
+ "id": "s-tec-system-40-50-programmer-computer",
+ "name": "System 40/50 programmer/computer",
+ "maker": "S-TEC",
+ "model": "System 40 / System 50 programmer/computer",
+ "partNumber": "0129-( ), 0130-( ) (Sys 40); 0131-( ), 0132-( ) (Sys 50)",
+ "version": "1.1",
+ "keywords": [
+  "s-tec",
+  "stec",
+  "meggitt",
+  "genesys",
+  "autopilot",
+  "a/p",
+  "rate based",
+  "system 40",
+  "system 50",
+  "programmer",
+  "computer",
+  "0129",
+  "0130",
+  "0131",
+  "0132",
+  "sys 40",
+  "sys 50"
+ ],
+ "label": "System 40/50 programmer/computer",
+ "notes": "Source: S-TEC (Meggitt Avionics) Flight Line Service Manual for Rate Based Autopilots, P/N 87102 (1st Ed. 11 May 2001, 1st Rev. 15 May 2003), Section 7, drawing 1013 Rev L 'Schematic, External Wiring, System 40/50' (sheet 1 of 2), and Section 6, drawing 1014 Rev P 'Schematic, Heading System Interconnect Detail Sys. 40/50' (sheet 1).\n\nPartial: only the pins drawn on the interconnect drawings are included (50-pin connector, Fig. 1-2). Wire colors are the autopilot cable's. Some installations have BRN in place of BLK and VIO in place of WHT in the 7-conductor cable (note 7). The drawings give no I/O directions.\n\nPin notes:\n- System 40 is roll only. The pitch section (System 50) adds pins 20, 16, 4, the altitude transducer (19, 40, 38, 45) and the pitch servo (1, 34, 18, 35, 36, 21, 22, 43).\n- Remove the jumper across pins 23 and 39 when a D.G. or heading system is installed (note 3). Pin 39 is then EXC GND for DC heading systems (dwg 1014).\n- Pin 26 switched to ground enables GPS track gain on Sys 40 0129/0130 effective code C and above, and Sys 50 0131/0132 effective code E and above (note 9).\n- Pin 37 (14/28 VOLTS) and pin 6 (TEST) go to the A/P master switch; the switch is fed from the AP circuit breaker (20 GA).\n- The optional altitude engage/disengage switch (N.O.) is powered from pin 20, or from pin 4 (+10 V) for SATLOC navigation installations (note 8).\n- Heading pins per dwg 1014: synchro HSIs use 10 EXCITATION, 15 EXCITATION REF, 8 HDG SIGNAL, 25 SIGNAL REF; DC heading systems use 4 EXC +10 VDC, 39 EXC GND and 31 or 29 (DC HDG SIG); King KCS-55/55A and Bendix HSD 880 use 31 D.C. HDG SIGNAL and 29 HDG/CRS RETURN. Pin 46 is the heading cable shield.",
+ "connectors": [
+  {
+   "name": "P1 (50-pin)"
+  }
+ ],
+ "groups": [
+  {
+   "name": "Power",
+   "color": "red"
+  },
+  {
+   "name": "Panel"
+  },
+  {
+   "name": "Lighting",
+   "color": "yellow"
+  },
+  {
+   "name": "Nav receiver"
+  },
+  {
+   "name": "Heading system"
+  },
+  {
+   "name": "Directional gyro"
+  },
+  {
+   "name": "Jumpers"
+  },
+  {
+   "name": "Turn coordinator"
+  },
+  {
+   "name": "Altitude transducer"
+  },
+  {
+   "name": "Roll servo"
+  },
+  {
+   "name": "Pitch servo"
+  }
+ ],
+ "pins": [
+  {
+   "side": "L",
+   "connector": "P1 (50-pin)",
+   "group": "Power",
+   "label": "37",
+   "func": "14/28 VOLTS",
+   "sig": "power",
+   "lead": "RED"
+  },
+  {
+   "side": "L",
+   "connector": "P1 (50-pin)",
+   "group": "Power",
+   "label": "42",
+   "func": "AIRCRAFT GROUND",
+   "sig": "ground",
+   "lead": "BLK"
+  },
+  {
+   "side": "L",
+   "connector": "P1 (50-pin)",
+   "group": "Panel",
+   "label": "6",
+   "func": "TEST SWITCH",
+   "lead": "ORN"
+  },
+  {
+   "side": "L",
+   "connector": "P1 (50-pin)",
+   "group": "Panel",
+   "label": "24",
+   "func": "DISCONNECT SWITCH",
+   "lead": "GRN"
+  },
+  {
+   "side": "L",
+   "connector": "P1 (50-pin)",
+   "group": "Panel",
+   "label": "20",
+   "func": "14/28 V DISC. SW/ALT SW",
+   "lead": "WHT"
+  },
+  {
+   "side": "L",
+   "connector": "P1 (50-pin)",
+   "group": "Panel",
+   "label": "16",
+   "func": "ALTITUDE SWITCH",
+   "lead": "BLU"
+  },
+  {
+   "side": "L",
+   "connector": "P1 (50-pin)",
+   "group": "Panel",
+   "label": "4",
+   "func": "+10 VOLTS"
+  },
+  {
+   "side": "L",
+   "connector": "P1 (50-pin)",
+   "group": "Panel",
+   "label": "26",
+   "func": "GPS GAIN SELECT"
+  },
+  {
+   "side": "L",
+   "connector": "P1 (50-pin)",
+   "group": "Lighting",
+   "label": "7",
+   "func": "INSTRUMENT LIGHTS",
+   "sig": "lighting",
+   "lead": "YEL"
+  },
+  {
+   "side": "L",
+   "connector": "P1 (50-pin)",
+   "group": "Nav receiver",
+   "label": "13",
+   "func": "+ RIGHT",
+   "lead": "WHT"
+  },
+  {
+   "side": "L",
+   "connector": "P1 (50-pin)",
+   "group": "Nav receiver",
+   "label": "14",
+   "func": "+ LEFT",
+   "lead": "WHT"
+  },
+  {
+   "side": "L",
+   "connector": "P1 (50-pin)",
+   "group": "Nav receiver",
+   "label": "28",
+   "func": "GROUND (SHIELD)",
+   "sig": "shield"
+  },
+  {
+   "side": "L",
+   "connector": "P1 (50-pin)",
+   "group": "Heading system",
+   "label": "29",
+   "func": "HEADING SIGNAL (DC)"
+  },
+  {
+   "side": "L",
+   "connector": "P1 (50-pin)",
+   "group": "Heading system",
+   "label": "31",
+   "func": "HEADING SIGNAL (DC)"
+  },
+  {
+   "side": "L",
+   "connector": "P1 (50-pin)",
+   "group": "Heading system",
+   "label": "10",
+   "func": "EXCITATION (HSI)"
+  },
+  {
+   "side": "L",
+   "connector": "P1 (50-pin)",
+   "group": "Directional gyro",
+   "label": "8",
+   "func": "HEADING SIGNAL (DG) (D.G. A)",
+   "lead": "ORN"
+  },
+  {
+   "side": "L",
+   "connector": "P1 (50-pin)",
+   "group": "Directional gyro",
+   "label": "25",
+   "func": "SIGNAL REFERENCE (D.G. E, D)",
+   "lead": "GRN"
+  },
+  {
+   "side": "L",
+   "connector": "P1 (50-pin)",
+   "group": "Directional gyro",
+   "label": "15",
+   "func": "EXCITATION REFERENCE (D.G. B)",
+   "lead": "WHT"
+  },
+  {
+   "side": "L",
+   "connector": "P1 (50-pin)",
+   "group": "Directional gyro",
+   "label": "46",
+   "func": "GROUND (SHIELD)",
+   "sig": "shield"
+  },
+  {
+   "side": "L",
+   "connector": "P1 (50-pin)",
+   "group": "Jumpers",
+   "label": "23",
+   "func": "NO-DG JUMPER (TO 39)"
+  },
+  {
+   "side": "L",
+   "connector": "P1 (50-pin)",
+   "group": "Jumpers",
+   "label": "39",
+   "func": "NO-DG JUMPER (TO 23) / EXC GND",
+   "sig": "ground"
+  },
+  {
+   "side": "L",
+   "connector": "P1 (50-pin)",
+   "group": "Turn coordinator",
+   "label": "11",
+   "func": "RATE GYRO SIGNAL (T/C C)",
+   "lead": "BLK"
+  },
+  {
+   "side": "L",
+   "connector": "P1 (50-pin)",
+   "group": "Turn coordinator",
+   "label": "12",
+   "func": "RATE GYRO REFERENCE (T/C D)",
+   "lead": "WHT"
+  },
+  {
+   "side": "L",
+   "connector": "P1 (50-pin)",
+   "group": "Turn coordinator",
+   "label": "5",
+   "func": "GYRO TACH (T/C E)",
+   "lead": "GRN"
+  },
+  {
+   "side": "L",
+   "connector": "P1 (50-pin)",
+   "group": "Turn coordinator",
+   "label": "27",
+   "func": "GROUND (SHIELD)",
+   "sig": "shield"
+  },
+  {
+   "side": "L",
+   "connector": "P1 (50-pin)",
+   "group": "Altitude transducer",
+   "label": "19",
+   "func": "ALTITUDE SIGNAL (XDCR 1)",
+   "lead": "GRN"
+  },
+  {
+   "side": "L",
+   "connector": "P1 (50-pin)",
+   "group": "Altitude transducer",
+   "label": "40",
+   "func": "GROUND (XDCR 2)",
+   "sig": "ground",
+   "lead": "BLK"
+  },
+  {
+   "side": "L",
+   "connector": "P1 (50-pin)",
+   "group": "Altitude transducer",
+   "label": "38",
+   "func": "+10 VOLTS (XDCR 3)",
+   "lead": "RED"
+  },
+  {
+   "side": "L",
+   "connector": "P1 (50-pin)",
+   "group": "Altitude transducer",
+   "label": "45",
+   "func": "GROUND (SHIELD)",
+   "sig": "shield"
+  },
+  {
+   "side": "R",
+   "connector": "P1 (50-pin)",
+   "group": "Roll servo",
+   "label": "17",
+   "func": "ROLL SOLENOID (SERVO 1)",
+   "lead": "RED"
+  },
+  {
+   "side": "R",
+   "connector": "P1 (50-pin)",
+   "group": "Roll servo",
+   "label": "49",
+   "func": "SOLENOID GROUND (SERVO 2)",
+   "sig": "ground",
+   "lead": "BLK"
+  },
+  {
+   "side": "R",
+   "connector": "P1 (50-pin)",
+   "group": "Roll servo",
+   "label": "50",
+   "func": "ROLL MOTOR 1 (SERVO 3)",
+   "lead": "GRN"
+  },
+  {
+   "side": "R",
+   "connector": "P1 (50-pin)",
+   "group": "Roll servo",
+   "label": "33",
+   "func": "ROLL MOTOR 2 (SERVO 4)",
+   "lead": "WHT"
+  },
+  {
+   "side": "R",
+   "connector": "P1 (50-pin)",
+   "group": "Roll servo",
+   "label": "48",
+   "func": "SHIELD (SERVO 9)",
+   "sig": "shield"
+  },
+  {
+   "side": "R",
+   "connector": "P1 (50-pin)",
+   "group": "Pitch servo",
+   "label": "18",
+   "func": "PITCH SOLENOID (SERVO 1)",
+   "lead": "RED"
+  },
+  {
+   "side": "R",
+   "connector": "P1 (50-pin)",
+   "group": "Pitch servo",
+   "label": "35",
+   "func": "PITCH SOLENOID GROUND (SERVO 2)",
+   "sig": "ground",
+   "lead": "BLK"
+  },
+  {
+   "side": "R",
+   "connector": "P1 (50-pin)",
+   "group": "Pitch servo",
+   "label": "1",
+   "func": "PITCH MOTOR 1 (SERVO 4)",
+   "lead": "YEL"
+  },
+  {
+   "side": "R",
+   "connector": "P1 (50-pin)",
+   "group": "Pitch servo",
+   "label": "34",
+   "func": "PITCH MOTOR 2 (SERVO 3)",
+   "lead": "GRN"
+  },
+  {
+   "side": "R",
+   "connector": "P1 (50-pin)",
+   "group": "Pitch servo",
+   "label": "21",
+   "func": "UP TRIM SWITCH (SERVO 6)",
+   "lead": "BLU"
+  },
+  {
+   "side": "R",
+   "connector": "P1 (50-pin)",
+   "group": "Pitch servo",
+   "label": "43",
+   "func": "GROUND TRIM SWITCH (SERVO 7)",
+   "sig": "ground",
+   "lead": "WHT"
+  },
+  {
+   "side": "R",
+   "connector": "P1 (50-pin)",
+   "group": "Pitch servo",
+   "label": "22",
+   "func": "DOWN TRIM SWITCH (SERVO 8)",
+   "lead": "ORN"
+  },
+  {
+   "side": "R",
+   "connector": "P1 (50-pin)",
+   "group": "Pitch servo",
+   "label": "36",
+   "func": "GROUND (SHIELD)",
+   "sig": "shield"
+  }
+ ]
+}

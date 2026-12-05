@@ -1,0 +1,340 @@
+{
+ "wireable": "template",
+ "format": 3,
+ "id": "s-tec-system-20-30-turn-coordinator",
+ "name": "System 20/30 TC/roll computer",
+ "maker": "S-TEC",
+ "model": "System 20/30 turn coordinator/roll computer",
+ "partNumber": "01260-( )",
+ "version": "1.1",
+ "keywords": [
+  "s-tec",
+  "stec",
+  "meggitt",
+  "genesys",
+  "autopilot",
+  "a/p",
+  "rate based",
+  "system 20",
+  "system 30",
+  "turn coordinator",
+  "roll computer",
+  "programmer",
+  "01260",
+  "sys 20",
+  "sys 30"
+ ],
+ "label": "System 20/30 TC/roll computer",
+ "notes": "Source: S-TEC (Meggitt Avionics) Flight Line Service Manual for Rate Based Autopilots, P/N 87102 (1st Ed. 11 May 2001, 1st Rev. 15 May 2003), Section 7, drawing 10113 Rev G 'Schematic, External Wiring Interconnect - Sys. 20/30' (01260-( ) turn coordinator/roll computer, 39188-( ) cable assy.), and Section 6, drawing 10114 Rev B (heading system interconnect detail, Sys. 20/30).\n\nPartial: only the pins drawn on the interconnect drawing are included; the connector's other contacts (Fig. 1-2 shows a 44-pin breakout) are not listed in the manual. Wire colors are the 39188 cable's, where the drawing gives them. The drawing gives no I/O directions.\n\nPin notes:\n- Pins 14 (A/P A+) and 26 (T&B A+) are separate supplies: 14 through the A/P CB (5 A) and A/P master switch, 26 through its own breaker (5 A max).\n- Jumper 20-21 is for no D.G.; remove it when a D.G. or heading system is installed (note 3).\n- Pin 42 switched to pin 19 (ground) selects GPS track gain (note 8).\n- Pins 30, 13, 22, 23, 24 run to the System 30 pitch computer (01261) and are only used on System 30.\n- Heading system options (DC HDG HI/LO, 10 VDC, SIG REF, EXC) are wired per dwg 10114 and the heading system maker's manual.",
+ "connectors": [
+  {
+   "name": "P1 (39188)"
+  }
+ ],
+ "groups": [
+  {
+   "name": "Power",
+   "color": "red"
+  },
+  {
+   "name": "Panel"
+  },
+  {
+   "name": "Lighting",
+   "color": "yellow"
+  },
+  {
+   "name": "Nav receiver"
+  },
+  {
+   "name": "Heading system"
+  },
+  {
+   "name": "Directional gyro"
+  },
+  {
+   "name": "Jumpers"
+  },
+  {
+   "name": "Pitch computer"
+  },
+  {
+   "name": "Roll servo"
+  }
+ ],
+ "pins": [
+  {
+   "side": "L",
+   "connector": "P1 (39188)",
+   "group": "Power",
+   "label": "14",
+   "func": "AP A+",
+   "lead": "RED"
+  },
+  {
+   "side": "L",
+   "connector": "P1 (39188)",
+   "group": "Power",
+   "label": "26",
+   "func": "T&B A+",
+   "lead": "RED"
+  },
+  {
+   "side": "L",
+   "connector": "P1 (39188)",
+   "group": "Power",
+   "label": "34",
+   "func": "AIRFRAME GND",
+   "sig": "ground"
+  },
+  {
+   "side": "L",
+   "connector": "P1 (39188)",
+   "group": "Panel",
+   "label": "17",
+   "func": "10VDC (REMOTE MODE SWITCH)"
+  },
+  {
+   "side": "L",
+   "connector": "P1 (39188)",
+   "group": "Panel",
+   "label": "41",
+   "func": "MODE SW IN"
+  },
+  {
+   "side": "L",
+   "connector": "P1 (39188)",
+   "group": "Panel",
+   "label": "25",
+   "func": "DISC (A/P DISCONNECT SWITCH)",
+   "lead": "WHT"
+  },
+  {
+   "side": "L",
+   "connector": "P1 (39188)",
+   "group": "Panel",
+   "label": "40",
+   "func": "GND (A/P DISCONNECT SWITCH)",
+   "sig": "ground",
+   "lead": "WHT"
+  },
+  {
+   "side": "L",
+   "connector": "P1 (39188)",
+   "group": "Panel",
+   "label": "42",
+   "func": "GPS GAIN SELECT"
+  },
+  {
+   "side": "L",
+   "connector": "P1 (39188)",
+   "group": "Panel",
+   "label": "19",
+   "func": "GND (GPS GAIN SWITCH)",
+   "sig": "ground"
+  },
+  {
+   "side": "L",
+   "connector": "P1 (39188)",
+   "group": "Lighting",
+   "label": "11",
+   "func": "RHEOSTAT (INSTR. PANEL DIMMER)",
+   "sig": "lighting",
+   "lead": "WHT"
+  },
+  {
+   "side": "L",
+   "connector": "P1 (39188)",
+   "group": "Nav receiver",
+   "label": "10",
+   "func": "L-R +RT",
+   "lead": "WHT"
+  },
+  {
+   "side": "L",
+   "connector": "P1 (39188)",
+   "group": "Nav receiver",
+   "label": "9",
+   "func": "L-R +LT",
+   "lead": "WHT"
+  },
+  {
+   "side": "L",
+   "connector": "P1 (39188)",
+   "group": "Heading system",
+   "label": "8",
+   "func": "DC HDG HI"
+  },
+  {
+   "side": "L",
+   "connector": "P1 (39188)",
+   "group": "Heading system",
+   "label": "7",
+   "func": "DC HDG LO"
+  },
+  {
+   "side": "L",
+   "connector": "P1 (39188)",
+   "group": "Heading system",
+   "label": "36",
+   "func": "GND",
+   "sig": "ground"
+  },
+  {
+   "side": "L",
+   "connector": "P1 (39188)",
+   "group": "Heading system",
+   "label": "16",
+   "func": "10VDC"
+  },
+  {
+   "side": "L",
+   "connector": "P1 (39188)",
+   "group": "Heading system",
+   "label": "2",
+   "func": "SIG REF"
+  },
+  {
+   "side": "L",
+   "connector": "P1 (39188)",
+   "group": "Heading system",
+   "label": "4",
+   "func": "EXC"
+  },
+  {
+   "side": "L",
+   "connector": "P1 (39188)",
+   "group": "Heading system",
+   "label": "37",
+   "func": "SHIELD",
+   "sig": "shield"
+  },
+  {
+   "side": "L",
+   "connector": "P1 (39188)",
+   "group": "Directional gyro",
+   "label": "6",
+   "func": "AC HDG (D.G. A)",
+   "lead": "ORN"
+  },
+  {
+   "side": "L",
+   "connector": "P1 (39188)",
+   "group": "Directional gyro",
+   "label": "5",
+   "func": "EXC REF (D.G. B)",
+   "lead": "WHT"
+  },
+  {
+   "side": "L",
+   "connector": "P1 (39188)",
+   "group": "Directional gyro",
+   "label": "3",
+   "func": "SIG REF (D.G. D, E)",
+   "lead": "GRN"
+  },
+  {
+   "side": "L",
+   "connector": "P1 (39188)",
+   "group": "Directional gyro",
+   "label": "35",
+   "func": "SHIELD",
+   "sig": "shield"
+  },
+  {
+   "side": "L",
+   "connector": "P1 (39188)",
+   "group": "Jumpers",
+   "label": "20",
+   "func": "JPR FOR NO DG (TO 21)"
+  },
+  {
+   "side": "L",
+   "connector": "P1 (39188)",
+   "group": "Jumpers",
+   "label": "21",
+   "func": "NO DG (JUMPER TO 20)"
+  },
+  {
+   "side": "R",
+   "connector": "P1 (39188)",
+   "group": "Pitch computer",
+   "label": "30",
+   "func": "ROLL SOL LOGIC",
+   "lead": "BLU"
+  },
+  {
+   "side": "R",
+   "connector": "P1 (39188)",
+   "group": "Pitch computer",
+   "label": "13",
+   "func": "PITCH FAIL",
+   "lead": "GRN"
+  },
+  {
+   "side": "R",
+   "connector": "P1 (39188)",
+   "group": "Pitch computer",
+   "label": "22",
+   "func": "ALT LED",
+   "lead": "WHT"
+  },
+  {
+   "side": "R",
+   "connector": "P1 (39188)",
+   "group": "Pitch computer",
+   "label": "23",
+   "func": "UP LED",
+   "lead": "YEL"
+  },
+  {
+   "side": "R",
+   "connector": "P1 (39188)",
+   "group": "Pitch computer",
+   "label": "24",
+   "func": "DN LED",
+   "lead": "ORN"
+  },
+  {
+   "side": "R",
+   "connector": "P1 (39188)",
+   "group": "Roll servo",
+   "label": "44",
+   "func": "SOL (SERVO 1)",
+   "lead": "RED"
+  },
+  {
+   "side": "R",
+   "connector": "P1 (39188)",
+   "group": "Roll servo",
+   "label": "43",
+   "func": "SOL GND (SERVO 2)",
+   "sig": "ground",
+   "lead": "BLK"
+  },
+  {
+   "side": "R",
+   "connector": "P1 (39188)",
+   "group": "Roll servo",
+   "label": "31",
+   "func": "MOTOR 1 (SERVO 3)",
+   "lead": "GRN"
+  },
+  {
+   "side": "R",
+   "connector": "P1 (39188)",
+   "group": "Roll servo",
+   "label": "15",
+   "func": "MOTOR 2 (SERVO 4)",
+   "lead": "WHT"
+  },
+  {
+   "side": "R",
+   "connector": "P1 (39188)",
+   "group": "Roll servo",
+   "label": "38",
+   "func": "SHIELD (SERVO 9)",
+   "sig": "shield"
+  }
+ ]
+}

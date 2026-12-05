@@ -1,0 +1,185 @@
+{
+ "wireable": "template",
+ "format": 3,
+ "id": "s-tec-system-60-1-programmer",
+ "name": "System 60-1 programmer",
+ "maker": "S-TEC",
+ "model": "System 60-1 programmer/annunciator",
+ "partNumber": "",
+ "version": "1.1",
+ "keywords": [
+  "s-tec",
+  "stec",
+  "meggitt",
+  "genesys",
+  "autopilot",
+  "a/p",
+  "rate based",
+  "system 60-1",
+  "system 60",
+  "programmer",
+  "annunciator"
+ ],
+ "label": "System 60-1 programmer",
+ "notes": "Source: S-TEC (Meggitt Avionics) Flight Line Service Manual for Rate Based Autopilots, P/N 87102 (1st Ed. 11 May 2001, 1st Rev. 15 May 2003), Section 7, drawing 1001 Rev K 'Schematic, Wiring Interconnect System 60-1' (programmer annunciator).\n\nPartial: only the pins drawn on the interconnect drawing are included. (RFGC n) and (PFGC n) give the roll or pitch flight guidance computer pin each wire lands on; the colors are that cable's. The drawings give no I/O directions.\n\nPart number not given on the drawing; Fig. 1-2 lists S-TEC programmers 0101/0102, 0103/0104, 0116/0117 and 0141/0142 without saying which system each is for.\n\nPin notes:\n- Pin 1 (A/P A+) and pin 37 (TEST) go to the A/P master switch; pin 3 goes through the A/P disconnect switch (N.C.).",
+ "connectors": [
+  {
+   "name": "P1"
+  }
+ ],
+ "groups": [
+  {
+   "name": "Power",
+   "color": "red"
+  },
+  {
+   "name": "Panel"
+  },
+  {
+   "name": "Roll computer"
+  }
+ ],
+ "pins": [
+  {
+   "side": "L",
+   "connector": "P1",
+   "group": "Power",
+   "label": "1",
+   "func": "A/P A+"
+  },
+  {
+   "side": "L",
+   "connector": "P1",
+   "group": "Power",
+   "label": "50",
+   "func": "GND (AIRFRAME GROUND)",
+   "sig": "ground"
+  },
+  {
+   "side": "L",
+   "connector": "P1",
+   "group": "Panel",
+   "label": "37",
+   "func": "TEST"
+  },
+  {
+   "side": "L",
+   "connector": "P1",
+   "group": "Panel",
+   "label": "3",
+   "func": "A/P DISCONNECT"
+  },
+  {
+   "side": "R",
+   "connector": "P1",
+   "group": "Roll computer",
+   "label": "35",
+   "func": "ROLL LOGIC RESET (RFGC 1)",
+   "lead": "BRN"
+  },
+  {
+   "side": "R",
+   "connector": "P1",
+   "group": "Roll computer",
+   "label": "10",
+   "func": "NAV FAIL (RFGC 2)",
+   "lead": "BLK"
+  },
+  {
+   "side": "R",
+   "connector": "P1",
+   "group": "Roll computer",
+   "label": "11",
+   "func": "REG +10 VDC (RFGC 5)",
+   "lead": "WHT"
+  },
+  {
+   "side": "R",
+   "connector": "P1",
+   "group": "Roll computer",
+   "label": "2",
+   "func": "LOC SWITCH (RFGC 17)",
+   "lead": "WHT/RED"
+  },
+  {
+   "side": "R",
+   "connector": "P1",
+   "group": "Roll computer",
+   "label": "13",
+   "func": "SOFT LIGHT LOGIC (RFGC 11)",
+   "lead": "RED"
+  },
+  {
+   "side": "R",
+   "connector": "P1",
+   "group": "Roll computer",
+   "label": "14",
+   "func": "NAV MODE (RFGC 14)",
+   "lead": "ORN"
+  },
+  {
+   "side": "R",
+   "connector": "P1",
+   "group": "Roll computer",
+   "label": "34",
+   "func": "ROLL CENTER (RFGC 15)",
+   "lead": "YEL"
+  },
+  {
+   "side": "R",
+   "connector": "P1",
+   "group": "Roll computer",
+   "label": "9",
+   "func": "APPROACH LOGIC (RFGC 28)",
+   "lead": "GRN"
+  },
+  {
+   "side": "R",
+   "connector": "P1",
+   "group": "Roll computer",
+   "label": "4",
+   "func": "ROLL SOL. LOGIC (RFGC 29)",
+   "lead": "BLU"
+  },
+  {
+   "side": "R",
+   "connector": "P1",
+   "group": "Roll computer",
+   "label": "8",
+   "func": "HDG. MODE (RFGC 30)",
+   "lead": "VIO"
+  },
+  {
+   "side": "R",
+   "connector": "P1",
+   "group": "Roll computer",
+   "label": "12",
+   "func": "CAP LIGHT LOGIC (RFGC 31)",
+   "lead": "GRY"
+  },
+  {
+   "side": "R",
+   "connector": "P1",
+   "group": "Roll computer",
+   "label": "17",
+   "func": "REV. MODE (RFGC 32)",
+   "lead": "WHT"
+  },
+  {
+   "side": "R",
+   "connector": "P1",
+   "group": "Roll computer",
+   "label": "6",
+   "func": "50% RADIO WINDOW (RFGC 35)",
+   "lead": "WHT/BLK"
+  },
+  {
+   "side": "R",
+   "connector": "P1",
+   "group": "Roll computer",
+   "label": "7",
+   "func": "GYRO TACH (RFGC 25)",
+   "lead": "WHT/BRN"
+  }
+ ]
+}

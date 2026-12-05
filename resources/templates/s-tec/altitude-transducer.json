@@ -1,0 +1,62 @@
+{
+ "wireable": "template",
+ "format": 3,
+ "id": "s-tec-altitude-transducer",
+ "name": "Altitude transducer",
+ "maker": "S-TEC",
+ "model": "S-TEC absolute pressure (altitude) transducer",
+ "partNumber": "0111-( )",
+ "version": "1.0",
+ "keywords": [
+  "s-tec",
+  "stec",
+  "meggitt",
+  "genesys",
+  "autopilot",
+  "a/p",
+  "rate based",
+  "altitude transducer",
+  "pressure transducer",
+  "altitude hold",
+  "0111"
+ ],
+ "label": "Altitude transducer",
+ "notes": "Source: S-TEC (Meggitt Avionics) Flight Line Service Manual for Rate Based Autopilots, P/N 87102 (1st Ed. 11 May 2001, 1st Rev. 15 May 2003), Section 7, drawings 10113 Rev G, 10115 Rev D, 1013 Rev L, 1093 Rev G, 1002 Rev N, 1016 Rev F and 9913-1 Rev G (P/N 0111 from dwg 9913-1), all of which agree. Specifications, Section 8: 10 VDC supplied by the programmer/computer, 0-15 PSI absolute.\n\nWire colors are the autopilot cable's.",
+ "connectors": [
+  {
+   "name": "P1"
+  }
+ ],
+ "groups": [
+  {
+   "name": "Transducer"
+  }
+ ],
+ "pins": [
+  {
+   "side": "R",
+   "connector": "P1",
+   "group": "Transducer",
+   "label": "1",
+   "func": "TRANSDUCER SIGNAL",
+   "lead": "GRN"
+  },
+  {
+   "side": "R",
+   "connector": "P1",
+   "group": "Transducer",
+   "label": "2",
+   "func": "GROUND",
+   "sig": "ground",
+   "lead": "BLK"
+  },
+  {
+   "side": "R",
+   "connector": "P1",
+   "group": "Transducer",
+   "label": "3",
+   "func": "+10 VDC",
+   "lead": "RED"
+  }
+ ]
+}

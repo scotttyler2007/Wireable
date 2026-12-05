@@ -1,0 +1,77 @@
+{
+ "wireable": "template",
+ "format": 3,
+ "id": "s-tec-directional-gyro-6406",
+ "name": "D.G. 6406",
+ "maker": "S-TEC",
+ "model": "S-TEC directional gyro 6401 / 6406-( )",
+ "partNumber": "6401, 6406-( )",
+ "version": "1.0",
+ "keywords": [
+  "s-tec",
+  "stec",
+  "meggitt",
+  "genesys",
+  "autopilot",
+  "a/p",
+  "rate based",
+  "directional gyro",
+  "dg",
+  "d.g.",
+  "heading",
+  "6401",
+  "6406"
+ ],
+ "label": "D.G. 6406",
+ "notes": "Source: S-TEC (Meggitt Avionics) Flight Line Service Manual for Rate Based Autopilots, P/N 87102 (1st Ed. 11 May 2001, 1st Rev. 15 May 2003), Section 7, drawings 10113 Rev G (Sys 20/30), 1013 Rev L (Sys 40/50), 1093 Rev G (Sys 55/55X), 1001 Rev K, 1002 Rev N (Sys 60-1/60-2) and 1016 Rev F (Sys 65). The part numbers are from dwg 1093 note 9.\n\nPartial: only the autopilot heading pins are drawn. Wire colors are the autopilot cable's.\n\nPin notes:\n- A takes the AC heading signal; where the autopilot has an AC course line (Sys 55/55X, 60, 65) it is joined to A as well.\n- D is jumpered to E (signal reference) in the harness.\n- H is N/C.",
+ "connectors": [
+  {
+   "name": "P1"
+  }
+ ],
+ "groups": [
+  {
+   "name": "Heading"
+  }
+ ],
+ "pins": [
+  {
+   "side": "R",
+   "connector": "P1",
+   "group": "Heading",
+   "label": "A",
+   "func": "AC HDG SIGNAL",
+   "lead": "ORN"
+  },
+  {
+   "side": "R",
+   "connector": "P1",
+   "group": "Heading",
+   "label": "B",
+   "func": "EXCITATION REF",
+   "lead": "WHT"
+  },
+  {
+   "side": "R",
+   "connector": "P1",
+   "group": "Heading",
+   "label": "D",
+   "func": "SIGNAL REF (JUMPER TO E)"
+  },
+  {
+   "side": "R",
+   "connector": "P1",
+   "group": "Heading",
+   "label": "E",
+   "func": "SIGNAL REF",
+   "lead": "GRN"
+  },
+  {
+   "side": "R",
+   "connector": "P1",
+   "group": "Heading",
+   "label": "H",
+   "func": "N/C"
+  }
+ ]
+}

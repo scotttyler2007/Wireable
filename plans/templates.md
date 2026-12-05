@@ -44,6 +44,24 @@ Confidence: **full** means every pin of the included connectors was transcribed 
 | Garmin | Configuration module (011-00979-03 / -00) | `garmin/config-module.json` | GTN 6XX/7XX Part 23 AML STC Maintenance Manual 190-01007-A1 Rev 5, 6.6, Tables 6-2, 6-3 | Full (4 wires). Color-to-signal pairing read from the table's column order in a text copy: check against the drawing |
 | Garmin | GMA 345 / 342 | `garmin/gma-345.json` | GMA 342/345 Installation Manual 190-01878-02 Rev 6 (July 2023), Tables 4-1, 4-2 | Full |
 | PS Engineering | PMA8000BT | `ps-engineering/pma8000bt.json` | PMA8000BT Installation and Operator's Manual 200-890-1702, New (April 2011), Section 2.9 | Full |
+| S-TEC | System 20/30 turn coordinator/roll computer (01260) | `s-tec/system-20-30-turn-coordinator.json` | S-TEC Flight Line Service Manual for Rate Based Autopilots 87102 (1st Ed. May 2001, 1st Rev. May 2003), dwg 10113 Rev G, 10114 Rev B | Partial: pins drawn on the interconnect only |
+| S-TEC | System 30 / 30 ALT pitch computer (01261) | `s-tec/system-30-pitch-computer.json` | Same manual, dwg 10113 Rev G, 10115 Rev D | Partial: pins drawn only |
+| S-TEC | System 40/50 programmer/computer (0129–0132) | `s-tec/system-40-50-programmer-computer.json` | Same manual, dwg 1013 Rev L (sheet 1), 1014 Rev P | Partial: pins drawn only |
+| S-TEC | System 55 programmer/computer (01192) | `s-tec/system-55-programmer-computer.json` | Same manual, dwg 1093 Rev F | Partial: pins drawn only |
+| S-TEC | System 55X programmer/computer (01192) | `s-tec/system-55x-programmer-computer.json` | Same manual, dwg 1093 Rev G | Partial: pins drawn only |
+| S-TEC | System 60/65 roll flight guidance computer (0109) | `s-tec/system-60-roll-computer.json` | Same manual, dwg 1001 Rev K, 1002 Rev N, 1016 Rev F, 1003 Rev W | Partial: pins drawn only |
+| S-TEC | System 60-2/65/PSS pitch flight guidance computer (0110) | `s-tec/system-60-pitch-computer.json` | Same manual, dwg 1002 Rev N, 1016 Rev F, 9913-1 Rev G | Partial: pins drawn only |
+| S-TEC | System 60-1 programmer | `s-tec/system-60-1-programmer.json` | Same manual, dwg 1001 Rev K | Partial: pins drawn only; part number not on the drawing |
+| S-TEC | System 60-2 programmer/annunciator | `s-tec/system-60-2-programmer-annunciator.json` | Same manual, dwg 1002 Rev N (pitch pins traced; they match dwg 1016) | Partial: pins drawn only; part number not on the drawing |
+| S-TEC | System 65 programmer | `s-tec/system-65-programmer.json` | Same manual, dwg 1016 Rev F | Partial: pins drawn only |
+| S-TEC | System 65 remote annunciator (37 + 50 pin) | `s-tec/system-65-annunciator.json` | Same manual, dwg 1016 Rev F | Partial: pins drawn only |
+| S-TEC | Pitch stab. pitch programmer/annunciator (0116/0117) | `s-tec/pitch-stab-programmer-annunciator.json` | Same manual, dwg 9913-1 Rev G | Partial: pins drawn only |
+| S-TEC | Turn coordinator (rate gyro connector) | `s-tec/turn-coordinator.json` | Same manual, dwg 1013, 1093, 1001, 1002, 1016 | Full for the autopilot connector (A–E) |
+| S-TEC | D.G. 6401 / 6406 | `s-tec/directional-gyro-6406.json` | Same manual, dwg 10113, 1013, 1093, 1001, 1002, 1016 | Partial: autopilot heading pins only |
+| S-TEC | Altitude transducer (0111) | `s-tec/altitude-transducer.json` | Same manual, dwg 10113, 1013, 1093, 1002, 1016, 9913-1 | Full (3 pins) |
+| S-TEC | Roll/trim servo | `s-tec/roll-trim-servo.json` | Same manual, all system drawings | Partial: pins drawn only (1–4, 9) |
+| S-TEC | Pitch servo (0107/0108) | `s-tec/pitch-servo.json` | Same manual, all system drawings | Partial: pins drawn only; dwg 1013 shows a pin 5 with no wire identified |
+| S-TEC | HSI 6443 indicator (CN-1) | `s-tec/hsi-6443.json` | Same manual, dwg 1094 Rev K, 10114 Rev B | Partial: autopilot synchro pins only |
 | Trig Avionics | TT21 / TT22 | `trig/tt22.json` | TT21/TT22 Installation Manual 00560-00 Issue AI (5 March 2010), 5.5.1 | Full for Issue AI (later issues may use reserved pins) |
 | Trig Avionics | TC20 controller | `trig/tc20.json` | Same manual, 5.7.1 | Full |
 
@@ -76,13 +94,12 @@ None of these could be added because no readable pinout was found. Each needs it
 
 ### S-TEC (Genesys Aerosystems)
 
-No legacy S-TEC installation manual or pinout could be found online in a readable form. Needed for each:
+The S-TEC templates above come from the interconnect drawings in the Flight Line Service Manual (87102). Those drawings show only the pins the installation wires, so every S-TEC computer and programmer template is partial. Still needed:
 
-- **System 20 / System 30**: installation manual (programmer/computer and turn coordinator connector pin lists) and servo connector pinouts.
-- **System 40 / System 50**: installation manual with the computer and servo connector pin assignments.
-- **System 55 / System 55X**: installation manual (Genesys/S-TEC document 87109 or the aircraft-specific STC installation data), computer connector pin list, servo pinouts.
-- **System 60-1 / 60-2 / 60 PSS / 65**: installation manuals with pin lists.
-- **S-TEC servos** (pitch, roll, trim, e.g. 0105-series roll servo, 0107-series pitch servo): servo connector pinouts.
+- **Installation manuals with full connector pin lists** for all systems (System 55/55X: Genesys/S-TEC document 87109 or the aircraft-specific STC installation data), to fill in the pins the interconnect drawings leave out and to confirm part numbers for the System 60/65 programmers.
+- **System 30 ALT altitude hold switch (03905)**: dwg 10115 draws its 12 rear pins, but the wiring to the pitch computer can't be traced reliably in the scan.
+- **System 55X remote annunciator**: dwg 1093 Rev G shows its pins (computer link, flight director and dual annunciator outputs), but not what unit it is or its part number.
+- **System 550**, **System 60 PSS** (the pitch stab. drawing covers the pitch side only) and the **dual annunciator**: no drawing in the manual.
 - **ST-180 / ST-360 / ST-361** (if used): installation manual.
 
 ### Bendix/King (Honeywell)
