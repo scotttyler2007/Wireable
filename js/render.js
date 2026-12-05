@@ -47,6 +47,10 @@ function compLabels(comp) {
     const a = add('pin', { pin: p.id }, p.la.x, p.la.y, text, FONTS.pin, 'center', 10, LINE_H.pin);
     if (text) top = Math.min(top, a.y - 0.35);
   }
+  // a box's count of hidden pins, inside its bottom edge (LRU-76): drawn, fitted and printed like
+  // any label, but not a target (a press there is on the box's move handle)
+  const hn = sym.box?.hiddenNote;
+  if (hn) add('hidden', {}, hn.x, hn.y, hn.text, FONTS.ver, 'center', 0, LINE_H.pin);
   for (const t of sym.connLabels || []) add('cnlabel', { conn: t.conn, side: t.side }, t.x, t.y, t.text, FONTS.conn, 'center', 24, LINE_H.pin);
   for (const t of sym.texts || []) {
     add('func', { pin: t.pin }, t.x, t.y, t.text, FONTS.func, t.align, 10, LINE_H.func);
@@ -579,7 +583,8 @@ function drawScene(ctx, opts = {}) {
       const w = xf(c, sym, p.x, p.y);
       const on = !!conn.get(`${c.id}:${p.id}`);
       if (!on && exp) continue;
-      connectionMark(ctx, w, on, { r: on ? PIN_DOT : PIN_RING, fill: COLORS.ink, ring: compColor(c), ringW: PIN_RING_W });
+      // always ink: a blue ring means a handle, never connection status (selection shows otherwise)
+      connectionMark(ctx, w, on, { r: on ? PIN_DOT : PIN_RING, fill: COLORS.ink, ring: COLORS.ink, ringW: PIN_RING_W });
     }
   }
 
@@ -597,7 +602,7 @@ function drawScene(ctx, opts = {}) {
     const selected = isSelComp(c);
     for (const it of compLabels(c)) {
       if (!it.text) continue;
-      const color = it.type === 'comp' ? (selected ? COLORS.accent : COLORS.ink) : it.type === 'pin' ? COLORS.pinText : it.type === 'ver' || it.type === 'cfg' ? COLORS.version : COLORS.ink;
+      const color = it.type === 'comp' ? (selected ? COLORS.accent : COLORS.ink) : it.type === 'pin' ? COLORS.pinText : it.type === 'ver' || it.type === 'cfg' || it.type === 'hidden' ? COLORS.version : COLORS.ink;
       haloText(ctx, it.text, it.x, it.y, it.font, it.align, color);
     }
   }
@@ -683,7 +688,7 @@ function drawOverlays(ctx) {
       ctx.fillStyle = s ? COLORS.accent : '#fff';
       ctx.strokeStyle = COLORS.accent; ctx.lineWidth = 1.5;
       const r = hot ? 4.5 : 3.5;
-      ctx.beginPath(); ctx.rect(p.x * G - r, p.y * G - r, r * 2, r * 2); ctx.fill(); ctx.stroke();
+      traceCircle(ctx, p, r); ctx.fill(); ctx.stroke(); // round, like a cable's route points
     });
   }
 
@@ -897,10 +902,11 @@ function drawOverlays(ctx) {
     const w = Math.abs(d.x1 - d.x0) * G, h = Math.abs(d.y1 - d.y0) * G;
     const z = state.view.zoom;
     ctx.save();
-    ctx.fillStyle = COLORS.accentFaint; ctx.fillRect(x0, y0, w, h);
-    ctx.strokeStyle = COLORS.accent; ctx.lineWidth = 1.2 / z;
+    roundRect(ctx, x0, y0, w, h, Math.min(4 / z, w / 2, h / 2));
+    ctx.fillStyle = COLORS.accentFaint; ctx.fill();
+    ctx.strokeStyle = COLORS.accent; ctx.lineWidth = 1.2 / z; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     if (marqueeCrossing(d)) ctx.setLineDash([5 / z, 4 / z]);
-    ctx.strokeRect(x0, y0, w, h);
+    ctx.stroke();
     ctx.restore();
   }
 
@@ -917,7 +923,10 @@ function drawOverlays(ctx) {
       symCache.delete(ghost); // a template ghost's pins change while the seq stays 'B'
       drawComp(ctx, ghost, COLORS.accent, 0.7);
       const sym = symbolFor(ghost);
-      for (const p of sym.pins) fillCircle(ctx, xf(ghost, sym, p.x, p.y), 2.5, COLORS.accent);
+      // a part not yet placed has nothing connected: its pins show as empty circles
+      ctx.save(); ctx.globalAlpha = 0.7;
+      for (const p of sym.pins) if (!p.blank) connectionMark(ctx, xf(ghost, sym, p.x, p.y), false, { r: PIN_RING, fill: COLORS.ink, ring: COLORS.ink, ringW: PIN_RING_W });
+      ctx.restore();
     }
   }
 }

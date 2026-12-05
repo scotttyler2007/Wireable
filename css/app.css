@@ -450,3 +450,11 @@ details.pin-fields[open] > summary { margin-bottom: 10px; }
   .brand span { display: none; }
   .file-info { padding-left: 8px; margin-left: 2px; }
 }
+/* a connection mark's tooltip (LRU-107) */
+#pin-tip {
+  position: absolute; z-index: 30; max-width: 280px; padding: 6px 9px; pointer-events: none;
+  background: #fff; color: var(--ink); border: 1px solid var(--border); border-radius: 8px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12); font-size: 12px; line-height: 1.35;
+}
+#pin-tip .pt-conn { margin-top: 3px; }
+.far-end .val { display: inline; }
