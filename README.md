@@ -14,7 +14,7 @@ Your work autosaves in the browser. **Save** downloads a `.wireable.json` file, 
 
 ## Projects
 
-A quick diagram doesn't need a project: **New** always opens a blank one-off drawing, which keeps **Open**, **Save** and the browser autosave above. A project is for a job: one aircraft in one configuration. It holds a master drawing plus project notes, and later its saved views and overrides.
+A quick diagram doesn't need a project: **New** always opens a blank one-off drawing, which keeps **Open**, **Save** and the browser autosave above. A project is for a job: one aircraft in one configuration. It holds a master drawing plus project notes and its saved views (see **Views**), and later overrides.
 
 - **Projects** in the top bar opens the project panel: **New project**, **Open from file**, and for each project **Rename**, **Duplicate** (a variant is a copy of the project), **Save to file** and **Delete**.
 - Projects are kept in this browser (IndexedDB), and every change to the open project is saved as you work. Undo and redo work within the project's master.
@@ -45,7 +45,7 @@ A quick diagram doesn't need a project: **New** always opens a blank one-off dra
 | `T` | Terminal: a labelled end point for a wire leaving the drawing (a bus, stud or external reference) | `2`–`9` terminal strip with that many poles (one connection point each) · `B` terminal block, then `2`–`9` poles (two connection points each) |
 | `W` | Wire tool (always opens on a plain wire) | `2`–`9` multi-conductor cable (press another digit to change the count) |
 
-`E` opens the tables (see **Tables**), and `Ctrl` `P` prints (see **Printing and export**). Press `?` in the app for the full list and the mouse controls.
+`E` opens the tables (see **Tables**), `V` makes a new view of the selection (see **Views**), and `Ctrl` `P` prints (see **Printing and export**). Press `?` in the app for the full list and the mouse controls.
 
 **The hotkey bar.** While you're placing a part or drawing, the bar at the bottom shows what you're making, the keys that refine it, and what `Esc` does. Its back button (top left, or `⌫`) steps back one level: one key of a part's sequence, or the last point of a wire. Each key shown in the bar is a button too: click one to jump back to that step.
 
@@ -138,9 +138,24 @@ Wireable warns about likely wiring mistakes as you draw, and never stops you dra
 
 Click a warning to select what it's about (on an LRU its pins are picked) and bring it into view. **Acknowledge…** keeps a note with the warning, saved in the drawing (`acks` in the file); acknowledged warnings move to a collapsed list, dimmed, and **Reopen** brings one back. Undo covers acknowledging too. On the canvas, a small amber dot sits just above each pin with an open warning; connection marks are unchanged. A selected LRU's inspector lists its own open warnings.
 
+## Views
+
+A view is a picture of part of a project's master, saved in the project as a tab beside it. The **Master** is always the first tab; each view is a tab after it. A view keeps only what it shows (its subject: LRUs, connectors or wires, by their ids in the master) and its own arrangement; what it draws always comes live from the master. Views need a project: in a one-off drawing, **New view** offers to make the drawing a project first.
+
+- **New view** (`V`, the **+ New view** button on the tab bar, or **New view** in the inspector) makes a view of the selection. The type follows the selection, and a small dialog lets you pick another that fits:
+  - **Interconnect diagram:** two or more LRUs (one LRU brings every LRU it's wired to), or some wires. It shows only the connections between them (the pins involved, the wires, and any splices on the way), laid out like a manual's interconnect drawing: the units in a row facing each other, lined up so wires run straight across where they can.
+  - **Connector face:** pick a connector's pins (click its name). Each connector is drawn as its face, front (mating side) and rear (wire side), from its type's layout (sockets mirrored, the mounting rotation applied), with pin numbers. A contact is filled in its group's color when it's connected, an empty circle when not, and grey when nothing uses it. Click a contact to pick its pin. The LRU beside it lists the connector's pins.
+  - **Power and ground map:** with nothing selected, every LRU; or the selected LRUs. Each LRU's power and ground pins (by direction or signal type, or because they go to a breaker, fuse, source or ground) with the breakers, buses and ground points they go to, and their ratings.
+- In a view, **New view from this** makes a view of what's selected there. **Add to view…** adds the selection to another view; **Remove from view** takes it out of this one. **Turn round** shows a unit's pins on its other side, in this view only.
+- **A view's layout is its own:** moving units, bending and routing wires and sliding labels change only the view. Text and data you change in a view (labels, a pin's function and fields, connector and group fields, wire color and gauge) change the master at once: a view keeps no data of its own, so it can never drift. Parts, wires, pins and connections are added, deleted and connected only on the **Master** tab; in a view those edits are put back with a hint. Undo in a view steps through the view's edits; back on the master, one undo takes back what the view changed there.
+- **Selection is shared:** what's selected in a view is selected in the master, and the other way round; it carries over when you switch tabs.
+- **Tabs:** click to show, double-click (or `F2`) to rename, drag to reorder, and **×** closes a view, which deletes it (after asking). Each tab keeps its own pan and zoom.
+- The tables, **Print or PDF** and **Export PNG** work on the tab that's shown: in a view they list and print the view (its name is in the print's title block). The checks are always the master's.
+- Views are saved with the project, in IndexedDB and in project files (`views` in the file). Projects from before views open with none.
+
 ## Tables
 
-The **Tables** button in the top bar (or `E`) opens a panel under the canvas with two tables of what the current view shows (today that's the master: every LRU and wire). Drag the panel's top edge to resize it; `E` or × closes it.
+The **Tables** button in the top bar (or `E`) opens a panel under the canvas with two tables of what the current tab shows: on the master every LRU and wire, in a view only the view's LRUs and wires (with their far ends and connection status as the master has them). Drag the panel's top edge to resize it; `E` or × closes it.
 
 - **Pins:** a full-width header row per LRU, then one per connector (its type, gender, contact count, mating plug and backshell, and how many pins are used), with sub-headings per group and sub-group (name and pin count). Each header's arrow collapses or expands its section; **Expand all** and **Collapse all** do every one. Each pin row shows its number, function (with the reference function beside it when the as-built one differs, such as a configured pin), direction, signal type, state, notes, its wire and its far end.
 - **Interconnect:** one row per wire, read left to right as the instructions for making it: from LRU, connector, pin and function, then the wire (number, gauge, color, and its cable, shield or twisted pair), then to LRU, connector, pin and function. A wire ending at a splice says what else the splice joins, so each leg reads on its own.
@@ -206,6 +221,7 @@ The scripts are plain classic scripts with no modules and no bundler. `index.htm
 10. `js/checks.js`: the checks (warnings), their panel, canvas marks and the LRU inspector's warnings. Loaded after `main.js`; it starts itself.
 11. `js/panels.js`: the tables panel: pin and interconnect tables, page markers, row selection. Starts itself.
 12. `js/output.js`: printing (drawing and tables on Letter), PDF through the browser, CSV export. Starts itself.
+13. `js/views.js`: views: the tab bar, building a view's drawing from the master, its default arrangements (interconnect, connector face, power and ground map), settling a view's edits (layout to the view, data to the master, connections blocked), New view, Add to view and Remove from view. Starts itself.
 
 `resources/demos/` holds the demo drawings (listed in its `index.json`); `resources/templates/` holds the repo's templates; `tools/index-templates.mjs` rebuilds their index (`node tools/index-templates.mjs`).
 

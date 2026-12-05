@@ -6,7 +6,7 @@
 //  - the interconnect table (LRU-165): one row per wire, read left to right as the instructions
 //    for making it.
 // Clicking a row selects that pin or wire on the canvas (LRU-166), and the canvas selection
-// highlights the matching rows.
+// highlights the matching rows. In a view the tables list what the view shows (panelSubject).
 //
 // The data functions (pinTableData, wireTableData) and the HTML builders (pinTableHtml,
 // wireTableHtml) are shared with printing and CSV export (js/output.js). Connectivity comes from
@@ -26,12 +26,13 @@ const tp = {
 
 // ---------- subject (LRU-160) ----------
 // What the panel lists: the parts and wires the current view shows.
-// VIEWS HOOK: views don't exist yet, so this is always the master (every part and wire). When views
-// land, return the open view's subject here, e.g. { kind: 'view', name: view.name, comps: [the
-// view's LRUs and parts], wires: [the wires between them] }. Everything in the panel, printing and
-// CSV goes through this one function. printBounds() in js/output.js is its twin for the drawing.
+// In a view (js/views.js) that's the view's LRUs, parts and wires, taken from the master; the data
+// (far ends, connection status) is always worked out on the whole master. Everything in the panel,
+// printing and CSV goes through this one function. printBounds() in js/output.js is its twin for the
+// drawing.
 function panelSubject() {
-  return { kind: 'master', name: 'Master', comps: state.doc.comps, wires: state.doc.wires };
+  const v = typeof viewSubject === 'function' ? viewSubject() : null;
+  return v || { kind: 'master', name: 'Master', comps: state.doc.comps, wires: state.doc.wires };
 }
 
 // ---------- names ----------
@@ -114,7 +115,8 @@ function tpFarEnds(doc, nets, ref, skip = []) {
 // The pin table: [{ c, key, name, model, pins, used, conns: [{ g, key, name, pins, used, loose:
 // [pin rows], groups: [{ g, key, own: [rows], subs: [{ s, key, rows }] }] }] }]. Pins keep the
 // box's drawn order (left side top to bottom, then the right) inside each section.
-function pinTableData(subject = panelSubject()) {
+function pinTableData(subject = panelSubject()) { return withMaster(() => pinTableRows(subject)); }
+function pinTableRows(subject) {
   const doc = state.doc, nets = buildNets(doc), status = connectionStatus(), byPin = tpWiresByPin(doc.wires);
   const lrus = subject.comps.filter(tpIsBox).sort((a, b) => tpNat(tpBoxName(a), tpBoxName(b)));
   const drawn = (a, b) => (a.side === b.side ? a.row - b.row : a.side === 'L' ? -1 : 1);
@@ -178,7 +180,8 @@ function tpEndInfo(doc, nets, ref, other) {
   return { lru: chkCompName(c), conn: '', pin: (symbolFor(c)?.pins?.length || 0) > 1 ? ref.p : '', fn: '', box: false, ref, sort: `zx${chkCompName(c)}\u0001${ref.p}` };
 }
 // The interconnect table: one row per wire, its LRU end first ({ w, from, to, wire }).
-function wireTableData(subject = panelSubject()) {
+function wireTableData(subject = panelSubject()) { return withMaster(() => wireTableRows(subject)); }
+function wireTableRows(subject) {
   const doc = state.doc, nets = buildNets(doc);
   const rows = subject.wires.map((w) => {
     let from = tpEndInfo(doc, nets, w.a, w.b), to = tpEndInfo(doc, nets, w.b, w.a);

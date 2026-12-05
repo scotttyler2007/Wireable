@@ -292,7 +292,8 @@ function selectionSig() {
   const joints = (box && !isPointish(box) ? jointsOf(box).size : 0) + (box ? labelSide(box) : '');
   // a linked LRU: its template, whether it's being edited, and what's moved from the template's order
   const lru = box?.pins ? JSON.stringify([box.template?.id, box.template?.version, box.template?.name, !!box.edit, box.edit?.meta.name, movedPins(box).size, box.labelPos || '']) : '';
-  return [...state.sel.keys()].join(',') + '|' + state.tool + '|' + extra + '|' + tplForm + '|' + grp + '|' + joints + '|' + lru;
+  const views = typeof viewInspectorSig === 'function' ? viewInspectorSig() : '';
+  return [...state.sel.keys()].join(',') + '|' + state.tool + '|' + extra + '|' + tplForm + '|' + grp + '|' + joints + '|' + lru + '|' + views;
 }
 // The cable the selection belongs to, if every selected item is part of one cable.
 function selectedCable(items) {
@@ -1006,7 +1007,8 @@ function refreshInspector() {
   // (otherwise the next arrow key would go to the canvas and move the selection).
   const a = document.activeElement;
   const keep = el.contains(a) && a.matches('input[data-bind]') ? { bind: a.dataset.bind, s: a.selectionStart, e: a.selectionEnd } : null;
-  el.innerHTML = html;
+  // views.js: New view, Add to view, Remove from view (LRU-62 to 64)
+  el.innerHTML = html + (typeof viewInspectorHtml === 'function' ? viewInspectorHtml(items) : '');
   if (tipFor && !tipFor.isConnected) hideTip();
   // a Required box over pins that differ shows as neither ticked nor clear
   el.querySelectorAll('input[data-mixed]').forEach((x) => { x.indeterminate = true; });

@@ -8,14 +8,17 @@
 //  - A project file is plain, readable JSON (PRJ-10):
 //      { wireable: 'project', format: 1, id, name, created, modified,
 //        master: <drawing doc>, views: [], overrides: {}, notes: '', templates: [] }
-//    `views` and `overrides` are kept for later phases (views, LRU-61 to 68; overrides, 12.5) and
-//    carried through untouched. `templates` holds the My templates the master's boxes came from, so a
+//    `views` holds the project's saved views (js/views.js, LRU-60 to 68): each is
+//    { id, name, type, subject, layout }; a project from before views has none. `overrides` is kept
+//    for a later phase (12.5) and carried through untouched. `templates` holds the My templates the master's boxes came from, so a
 //    shared project file brings them along (PRJ-8).
 // Hooks into the rest of the app (kept to a few lines there):
 //  - model.js autosave(): projectAutosave() saves an open project instead of the one-off autosave.
 //  - model.js loadDoc(): projectBeforeLoad() closes the open project when a drawing is loaded from
 //    outside it (New, Open, a demo), after saving it.
 //  - main.js: initProjects().
+//  - views.js: while a view's tab is shown, state.doc is the view's drawing; everything here saves
+//    the master (masterSnapshot) and the views (prj.current.views).
 
 const PROJECT_FORMAT = 1;
 const PRJ_DB = 'wireable';
@@ -93,7 +96,7 @@ function checkProject(p) {
     created: String(p.created || t),
     modified: String(p.modified || t),
     master: m,
-    views: Array.isArray(p.views) ? p.views : [],
+    views: Array.isArray(p.views) ? (typeof checkViews === 'function' ? checkViews(p.views) : p.views) : [],
     overrides: p.overrides && typeof p.overrides === 'object' ? p.overrides : {},
     notes: String(p.notes || ''),
     templates: Array.isArray(p.templates) ? p.templates : [],
@@ -125,7 +128,7 @@ function adoptProjectTemplates(p) {
   return added;
 }
 // The open project as a full record, with the master as it is now.
-function currentRecord(json = snapshot()) {
+function currentRecord(json = masterSnapshot()) {
   const c = prj.current;
   const master = JSON.parse(json);
   return {
@@ -140,7 +143,7 @@ const projectText = (p) => JSON.stringify(p, null, 1);
 function prjSaveNow() {
   const c = prj.current;
   if (!c) return Promise.resolve();
-  const json = snapshot();
+  const json = masterSnapshot();
   if (state.fileName && state.fileName !== c.name) { c.name = state.fileName; prj.metaDirty = true; }
   state.dirty = false;
   prj.pending = false;
@@ -495,7 +498,7 @@ function currentSectionHtml() {
   if (!c) {
     return `<section class="prj-current one-off">
       <div class="prj-cur-head"><span class="prj-badge plain">One-off drawing</span><b>${esc(state.fileName)}</b></div>
-      <p class="muted">A one-off drawing keeps the top bar's New, Open, Save and the browser's autosave. Make it a project to keep it in this browser's project store, with notes and (later) views.</p>
+      <p class="muted">A one-off drawing keeps the top bar's New, Open, Save and the browser's autosave. Make it a project to keep it in this browser's project store, with notes and views (pictures of parts of the master, each a tab beside it).</p>
       <div class="prj-btns"><button data-pa="make" class="primary">Make a project</button></div>
     </section>`;
   }
@@ -650,7 +653,7 @@ function initProjects() {
   // are also kept in localStorage (which writes at once) and stored in IndexedDB on the next visit.
   const keepPending = () => {
     if (!prj.current) return;
-    const json = snapshot();
+    const json = masterSnapshot();
     if (json === prj.lastJson && !prj.metaDirty && state.fileName === prj.current.name) return;
     const rec = currentRecord(json);
     rec.modified = prjNow();
