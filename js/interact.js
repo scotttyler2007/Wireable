@@ -934,7 +934,18 @@ function freeCable(cb) {
 // pin stay put; a selected wire or cable takes its own ends off what they're on and moves whole.
 // Returns the move.
 function detachSelection() {
-  const ids = new Set(selectedComps().filter((c) => !c.auto && !c.host).map((c) => c.id));
+  // a selected splice comes off the wire it sits on (LRU-103 for every kind of object): that wire
+  // keeps its route, and the splice takes its own branch wires along as a free junction
+  for (const s of selectedComps().filter((c) => c.host != null)) {
+    const w = getWire(s.host), i = w ? w.pts.findIndex((p) => p.splice === s.id) : -1;
+    if (i >= 0) {
+      delete w.pts[i].splice;
+      const path = wirePath(w), j = ptPathIndex(w, i), [a, p, b] = [path[j - 1], path[j], path[j + 1]];
+      if (a && b && (b.x - a.x) * (p.y - a.y) === (b.y - a.y) * (p.x - a.x)) removeCp(w, i);
+    }
+    delete s.host;
+  }
+  const ids =new Set(selectedComps().filter((c) => !c.auto && !c.host).map((c) => c.id));
   if (ids.size) loosenRefs((r) => ids.has(r.c));
   const extra = [], cabs = new Set();
   for (const w of selectedWires()) {
@@ -1479,6 +1490,10 @@ function onPointerDown(e) {
   // wire's body or a cable's band moves it whole (Ctrl-drag), its ends coming off what they're on.
   // A Ctrl-click on any of them, without a drag, toggles the wire or cable in the selection.
   if (down.ctrl) {
+    // a splice comes off its wire whole, with its branches (LRU-103), rather than one branch's end
+    const sp = h?.t === 'pin' && h.comp?.host != null ? h.comp : null;
+    const sw = sp && getWire(sp.host), si = sw ? sw.pts.findIndex((p) => p.splice === sp.id) : -1;
+    if (si >= 0) { state.drag = { kind: 'pendingNode', hit: { t: 'cp', wire: sw, i: si } }; return; }
     const we = hitAnyWireEnd(w);
     if (we) { state.drag = { kind: 'pendingEnd', wire: we.wire, end: we.end, mod: { t: 'wire', id: we.wire.id } }; return; }
     if (h?.t === 'wire' && h.wire.cable == null) { state.drag = { kind: 'pendingMove', mod: { t: 'wire', id: h.wire.id } }; return; }
@@ -1580,7 +1595,11 @@ function onPointerMove(e) {
     } else if (d.kind === 'pendingNode') {
       const h = d.hit, arr = h.t === 'cp' ? h.wire.pts : h.cable.pts, p = arr[h.i];
       const s = p.splice && getComp(p.splice); // a splice on the node goes with it
-      state.drag = { kind: 'move', start: snapP(down.w), moved: false,
+      if (s && down.ctrl) {
+        // Ctrl-drag on a splice takes it off its wire, with its branch wires (detachSelection)
+        selectOnly({ t: 'comp', id: s.id });
+        state.drag = { kind: 'move', start: snapP(down.w), m: null, moved: false, leave: false, detach: true };
+      } else state.drag = { kind: 'move', start: snapP(down.w), moved: false,
         m: { comps: s ? [{ c: s, x: s.x, y: s.y }] : [], pts: [{ arr, i: h.i, x: p.x, y: p.y }] } };
     } else if (d.kind === 'pendingPin') {
       // the wire tool (and its bar) comes up as soon as the drag starts; finishing the wire goes

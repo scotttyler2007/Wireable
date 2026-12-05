@@ -1512,8 +1512,14 @@ function bindInspector() {
 
 // ---------- top bar ----------
 const safeName = () => (state.fileName || 'Untitled').replace(/[\\/:*?"<>|]+/g, '_');
-// Unsaved work is only thrown away once the user agrees.
-const okToDiscard = (question) => !(state.doc.comps.length && state.dirty) || confirm(question);
+// Before New, a demo or an opened file replaces the drawing: an open project is saved and closed
+// (PRJ-1: they always give a one-off drawing), and unsaved one-off work is only thrown away once
+// the user agrees, in the in-app dialog (projects.js leaveCurrent).
+async function okToDiscard() {
+  if (!(await leaveCurrent())) return false;
+  if (prj.current) forgetCurrent();
+  return true;
+}
 // Show a document (new, opened or a demo) in place of the current one.
 function openDocument(doc, name) {
   closeEditor();
@@ -1521,8 +1527,8 @@ function openDocument(doc, name) {
   fitView();
 }
 const actions = {
-  new() {
-    if (okToDiscard('Discard the current diagram and start a new one?')) openDocument(newDoc(), 'Untitled');
+  async new() {
+    if (await okToDiscard()) openDocument(newDoc(), 'Untitled');
   },
   open() { $('#file-input').click(); },
   save() {
@@ -1545,7 +1551,7 @@ async function loadDemoList() {
   return demoList;
 }
 async function openDemo(d) {
-  if (!okToDiscard(`Open the "${d.title}" demo? Unsaved changes to the current drawing will be lost.`)) return;
+  if (!(await okToDiscard())) return;
   try {
     openDocument(await fetchJson(DEMO_DIR + d.file), d.title);
   } catch (err) {
@@ -1602,6 +1608,7 @@ function bindTopbar() {
     const f = e.target.files[0];
     e.target.value = '';
     if (!f) return;
+    if (!(await okToDiscard())) return;
     try {
       openDocument(JSON.parse(await f.text()), f.name.replace(/\.wireable\.json$|\.json$/i, ''));
     } catch (err) {
