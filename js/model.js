@@ -1,6 +1,6 @@
 // Document model, geometry, history and persistence.
 
-const DOC_VERSION = 4;
+const DOC_VERSION = 5;
 function newDoc() {
   return { app: 'wireable', version: DOC_VERSION, comps: [], wires: [], cables: [], nextId: 1 };
 }
@@ -25,7 +25,7 @@ function normalizeDoc(doc) {
     if (ms.length === 1 && cb.label) { if (!ms[0].label) ms[0].label = cb.label; cb.label = ''; }
   }
   doc.comps = doc.comps.filter((c) => known.has(c.id));
-  for (const c of doc.comps) if (Array.isArray(c.pins)) { if (v < 4) migrateBox(c); packBox(c); }
+  for (const c of doc.comps) if (Array.isArray(c.pins)) { if (v < 4) migrateBox(c); if (v < 5) migrateBox5(c); packBox(c); }
   doc.wires = doc.wires.filter((w) => known.has(w.a?.c) && known.has(w.b?.c));
   doc.version = DOC_VERSION;
   return doc;
@@ -438,7 +438,7 @@ function addCable(starts, ends, pts, extra = {}) {
   return cb;
 }
 
-// A box pin's harness wire color (pin.color, e.g. "WHT/BLU" or "white/blue") as a wire style
+// A box pin's lead color (pin.lead, e.g. "WHT/BLU" or "white/blue") as a wire style
 // { color, tracer } in the app's codes, or null if the pin has none or its base color isn't one the
 // app knows. A tracer it doesn't know is left off.
 const COLOR_NAMES = { BLACK: 'BLK', BROWN: 'BRN', ORANGE: 'ORN', YELLOW: 'YEL', GREEN: 'GRN', BLUE: 'BLU', VIOLET: 'VIO', PURPLE: 'VIO', GRAY: 'GRY', GREY: 'GRY', WHITE: 'WHT', PINK: 'PNK' };
@@ -455,7 +455,7 @@ function parseWireColor(s) {
 function pinWireStyle(ref) {
   const c = ref && getComp(ref.c);
   const pin = c?.pins?.find((p) => p.id === ref.p);
-  return pin?.color ? parseWireColor(pin.color) : null;
+  return pin?.lead ? parseWireColor(pin.lead) : null;
 }
 
 // Shield a plain wire: it becomes a one-conductor cable whose route is the wire's bends,
@@ -525,6 +525,117 @@ function contentBounds() {
   return { x0, y0, x1, y1 };
 }
 
+// ---------- LRU data: connector types, pin fields, group colors, links ----------
+// Standard connector types: contact count and the face's rows (contacts per row, the wide row
+// first), from MIL-DTL-24308 (plans/research/connector-data.md, part 8). "other" and "flying" have
+// no fixed count: a connector of either type says its own.
+const CONN_TYPES = [
+  { key: 'DE-9', name: 'D-sub DE-9', contacts: 9, rows: [5, 4] },
+  { key: 'DA-15', name: 'D-sub DA-15', contacts: 15, rows: [8, 7] },
+  { key: 'DB-25', name: 'D-sub DB-25', contacts: 25, rows: [13, 12] },
+  { key: 'DC-37', name: 'D-sub DC-37', contacts: 37, rows: [19, 18] },
+  { key: 'DD-50', name: 'D-sub DD-50', contacts: 50, rows: [17, 16, 17] },
+  { key: 'DE-15HD', name: 'D-sub DE-15 high density', contacts: 15, rows: [5, 5, 5] },
+  { key: 'DA-26HD', name: 'D-sub DA-26 high density', contacts: 26, rows: [9, 9, 8] },
+  { key: 'DB-44HD', name: 'D-sub DB-44 high density', contacts: 44, rows: [15, 15, 14] },
+  { key: 'DC-62HD', name: 'D-sub DC-62 high density', contacts: 62, rows: [21, 21, 20] },
+  { key: 'DD-78HD', name: 'D-sub DD-78 high density', contacts: 78, rows: [20, 19, 20, 19] },
+  { key: 'other', name: 'Other' },
+  { key: 'flying', name: 'Flying leads' },
+];
+const connType = (key) => CONN_TYPES.find((t) => t.key === key) || null;
+// The contact type on the unit's own connector.
+const CONN_GENDERS = [['pins', 'Pins (male)'], ['sockets', 'Sockets (female)'], ['edge', 'Card edge'], ['none', 'None (flying leads)']];
+// Pin direction (LRU-22). Today's in and out are kept as they were.
+const PIN_DIRS = [['in', 'In'], ['out', 'Out'], ['bidir', 'Bidirectional'], ['pwrin', 'Power in'], ['pwrout', 'Power out'], ['gnd', 'Ground'], ['passive', 'Passive']];
+// Signal type (LRU-23): data only, never a color on the drawing. Extend by adding to the list; a
+// value the list doesn't know is kept as written.
+const SIGNAL_TYPES = [
+  ['power', 'Power'], ['ground', 'Ground'], ['lighting', 'Lighting'], ['discrete-in', 'Discrete in'], ['discrete-out', 'Discrete out'],
+  ['analog', 'Analog'], ['audio', 'Audio'], ['arinc429-a', 'ARINC 429 A'], ['arinc429-b', 'ARINC 429 B'], ['rs232', 'RS-232'],
+  ['rs422', 'RS-422/485'], ['can', 'CAN'], ['ethernet', 'Ethernet'], ['usb', 'USB'], ['rf', 'RF/coax'], ['synchro', 'Synchro'],
+  ['shield', 'Shield/drain'], ['other', 'Other'],
+];
+// Pin state (LRU-24). No state means used.
+const PIN_STATES = [['used', 'Used'], ['unused', 'Unused'], ['reserved', 'Reserved'], ['nc', 'No connect'], ['config', 'Configurable']];
+// Links between pins (LRU-40 to 42): c.links = [{ id, kind, pins: [ids in order], shield?, end? }].
+// A shield link ties its signal pins (pins) to a shield or drain pin (shield), terminated at `end`.
+const LINK_KINDS = {
+  pair: { name: 'Twisted pair', roles: ['A', 'B'], min: 2, max: 2 },
+  triple: { name: 'Twisted triple', roles: ['A', 'B', 'C'], min: 3, max: 3 },
+  shield: { name: 'Shield', roles: [], min: 1, max: 99 },
+  txrx: { name: 'TX/RX', roles: ['TX', 'RX'], min: 2, max: 2 },
+};
+const SHIELD_ENDS = [['', 'Not stated'], ['unit', 'At this unit'], ['far', 'At the far end'], ['both', 'Both ends']];
+// Group colors: the only color a box uses (LRU-35, Q7). Stored by name.
+const GROUP_COLORS = [
+  ['red', 'Red', '#d64541'], ['orange', 'Orange', '#e8822a'], ['yellow', 'Yellow', '#d9b21c'], ['green', 'Green', '#3a9b4f'],
+  ['teal', 'Teal', '#1f9a96'], ['blue', 'Blue', '#2f6fdb'], ['violet', 'Violet', '#8250c8'], ['pink', 'Pink', '#d4569a'],
+  ['brown', 'Brown', '#8a5a36'], ['gray', 'Gray', '#7d8288'],
+];
+const groupColorHex = (v) => GROUP_COLORS.find((g) => g[0] === v)?.[2] || null;
+const optName = (list, v) => list.find((o) => o[0] === v)?.[1] || v || '';
+
+// A connector's contact names, in order: its own list (a card edge's 1–25 and A–Z), else 1 to its
+// count. Empty when the count isn't known.
+function contactNames(g) {
+  if (Array.isArray(g?.contactNames) && g.contactNames.length) return g.contactNames.map(String);
+  const n = Number(g?.contacts) || 0;
+  return n > 0 && n <= 400 ? Array.from({ length: n }, (_, i) => String(i + 1)) : [];
+}
+// The connector's face, looking at the unit's mating face, as rows of contact names (the wide row
+// first). Pins number left to right; sockets are the mirror image; a connector mounted at 180°
+// (Garmin's DD-78HD) is turned over. Null for a type with no standard face.
+function connFace(g) {
+  const t = connType(g?.type);
+  if (!t?.rows) return null;
+  let n = 0;
+  let rows = t.rows.map((k) => Array.from({ length: k }, () => String(++n)));
+  if (g.gender === 'sockets') rows = rows.map((r) => [...r].reverse());
+  if (Number(g.rot) === 180) rows = rows.reverse().map((r) => [...r].reverse());
+  return rows;
+}
+// The group and sub-group a pin is in (objects), or null.
+const pinSub = (c, p) => (p.sub ? boxGroup(c, p.group)?.subs?.find((s) => s.id === p.sub) || null : null);
+function boxSub(c, sid) {
+  for (const g of c.groups || []) { const s = (g.subs || []).find((x) => x.id === sid); if (s) return { sub: s, group: g }; }
+  return null;
+}
+// A box's "Unused" group (spare and reserved pins), made hidden if it has none and `make` is given
+// (an id maker: prefix -> id).
+const unusedGroup = (c) => (c.groups || []).find((g) => /^unused$/i.test((g.name || '').trim()));
+function ensureUnusedGroup(c, mk = (k) => `${k}${uid()}`) {
+  let g = unusedGroup(c);
+  if (!g) { g = { id: mk('g'), name: 'Unused', hidden: true }; c.groups = [...(c.groups || []), g]; }
+  return g;
+}
+// Every contact exists (LRU-11): each contact of connector `cid` with no pin gets one, unused, in the
+// Unused group, after the connector's other pins on its side. Returns how many were made.
+function ensureContacts(c, cid, mk = (k) => `${k}${uid()}`) {
+  const g = boxConn(c, cid), names = contactNames(g);
+  if (!names.length) return 0;
+  const have = new Set(c.pins.filter((p) => p.conn === cid).map((p) => String(p.label || '').trim()));
+  const missing = names.filter((n) => !have.has(n));
+  if (!missing.length) return 0;
+  const side = c.pins.find((p) => p.conn === cid)?.side || 'L';
+  const ug = ensureUnusedGroup(c, mk);
+  const list = sidePins(c, side);
+  let at = list.length;
+  list.forEach((p, i) => { if (p.conn === cid) at = i + 1; });
+  const made = missing.map((label) => ({ id: mk('p'), side, label, func: '', conn: cid, group: ug.id, state: 'unused' }));
+  c.pins.push(...made);
+  list.splice(at, 0, ...made);
+  list.forEach((p, i) => { p.row = i; });
+  packBox(c);
+  return made.length;
+}
+// Picked pins and every pin of the sub-groups they're in: a sub-group moves as one (LRU-36).
+function withSubs(c, ids) {
+  const subs = new Set(c.pins.filter((p) => ids.includes(p.id) && p.sub).map((p) => p.sub));
+  if (!subs.size) return ids;
+  return [...ids, ...c.pins.filter((p) => subs.has(p.sub) && !ids.includes(p.id)).map((p) => p.id)];
+}
+
 // ---------- black boxes ----------
 // A box's pins are kept in an order on each side (pin.row = position in that side's list, 0..n-1).
 // Pins are sorted two ways:
@@ -552,7 +663,15 @@ function packBox(c) {
   for (const p of c.pins) {
     if (p.conn && !conns.has(p.conn)) delete p.conn;
     if (p.group && !groups.has(p.group)) delete p.group;
+    if (p.sub && !pinSub(c, p)) delete p.sub;
   }
+  // Inside a group, each sub-group's pins sit together (where its first pin is), and the pins in
+  // no sub-group come after the sub-groups (LRU-36, LRU-38).
+  const subOrder = (pins) => {
+    if (!pins.some((p) => p.sub)) return pins;
+    const keys = [...new Set(pins.filter((p) => p.sub).map((p) => p.sub))];
+    return [...keys.flatMap((k) => pins.filter((p) => p.sub === k)), ...pins.filter((p) => !p.sub)];
+  };
   for (const side of ['L', 'R']) {
     // connector blocks, each where its first pin is
     const blocks = [], placed = new Set(), pins = sidePins(c, side);
@@ -568,13 +687,30 @@ function packBox(c) {
     const order = [];
     for (const unit of blocks) {
       const keys = [...new Set(unit.map((p) => p.group || ''))];
-      for (const k of keys) order.push(...unit.filter((p) => (p.group || '') === k));
+      for (const k of keys) order.push(...subOrder(unit.filter((p) => (p.group || '') === k)));
     }
     order.forEach((p, i) => { p.row = i; });
   }
   const usedC = new Set(c.pins.map((p) => p.conn).filter(Boolean)), usedG = new Set(c.pins.map((p) => p.group).filter(Boolean));
   c.conns = c.conns.filter((g) => usedC.has(g.id));
   c.groups = c.groups.filter((g) => usedG.has(g.id));
+  const usedS = new Set(c.pins.map((p) => p.sub).filter(Boolean));
+  for (const g of c.groups) {
+    if (!g.subs) continue;
+    g.subs = g.subs.filter((s) => usedS.has(s.id));
+    if (!g.subs.length) delete g.subs;
+  }
+  // links keep only pins that still exist, and go when too few are left
+  if (c.links) {
+    const ids = new Set(c.pins.map((p) => p.id));
+    c.links = c.links.filter((l) => {
+      l.pins = (l.pins || []).filter((id) => ids.has(id));
+      if (l.shield && !ids.has(l.shield)) delete l.shield;
+      const k = LINK_KINDS[l.kind];
+      return k && (l.kind === 'shield' ? l.shield && l.pins.length >= 1 : l.pins.length >= k.min);
+    });
+    if (!c.links.length) delete c.links;
+  }
 }
 
 // Pins with a wire on them (they're always drawn, whatever hides the others).
@@ -583,11 +719,14 @@ function boxWiredPins(c) {
   for (const w of state.doc.wires) for (const r of [w.a, w.b]) if (r.c === c.id) used.add(r.p);
   return used;
 }
-// Is this pin hidden? (By the box's "hide unused pins", or its group's "hide"; never if wired.)
+// Is this pin hidden? (By the box's "hide unused pins", or its connector's, group's or sub-group's
+// "hide"; never if wired.)
 function pinHidden(c, p, wired) {
-  if (!c.hideUnused && !boxGroup(c, p.group)?.hidden) return false;
+  if (!c.hideUnused && !boxGroup(c, p.group)?.hidden && !pinSub(c, p)?.hidden && !boxConn(c, p.conn)?.hidden) return false;
   return !wired.has(p.id);
 }
+// Does anything on the box hide pins? (Then the wired pins are needed to tell which show.)
+const boxHides = (c) => c.hideUnused || (c.groups || []).some((g) => g.hidden || (g.subs || []).some((s) => s.hidden)) || (c.conns || []).some((g) => g.hidden);
 // Where everything goes on the drawn box. Returns:
 //   rows: pin id -> display row (hidden pins are absent)
 //   heads: [{ conn, side, row, last }] - each connector block's header row and its last row (= row
@@ -598,11 +737,18 @@ function pinHidden(c, p, wired) {
 //   hidden: group id ('' for no group) -> number of hidden pins; hiddenCount: all of them
 function boxLayout(c) {
   const rows = new Map(), heads = [], end = {}, used = {}, lastIsConn = {}, hidden = new Map();
-  const wired = c.hideUnused || (c.groups || []).some((g) => g.hidden) ? boxWiredPins(c) : null;
+  const wired = boxHides(c) ? boxWiredPins(c) : null;
   let hiddenCount = 0;
   for (const side of ['L', 'R']) {
     let r = 0, prev = undefined, any = false, head = null, lastG = undefined;
+    // a hidden connector with nothing showing on this side draws nothing there, not even its header
+    const shows = new Set(wired ? sidePins(c, side).filter((p) => p.conn && !pinHidden(c, p, wired)).map((p) => p.conn) : []);
     for (const p of sidePins(c, side)) {
+      if (wired && boxConn(c, p.conn)?.hidden && !shows.has(p.conn)) {
+        const g = p.group && boxGroup(c, p.group) ? p.group : '';
+        hidden.set(g, (hidden.get(g) || 0) + 1); hiddenCount++;
+        continue;
+      }
       const cn = p.conn && boxConn(c, p.conn) ? p.conn : null;
       if (cn !== prev) {
         if (any && (cn || prev)) r++; // a blank row on either side of a connector
@@ -877,19 +1023,93 @@ function groupPins(c, pinIds) {
   if (!picked.length) return null;
   const g = { id: `g${uid()}`, name: suggestGroupName(picked), hidden: false };
   c.groups = [...(c.groups || []), g];
-  for (const p of picked) p.group = g.id;
+  for (const p of picked) { p.group = g.id; delete p.sub; }
   packBox(c);
   return g;
 }
+// The group the given pins all share, or null.
+function sharedGroup(c, pinIds) {
+  const picked = c.pins.filter((p) => pinIds.includes(p.id));
+  return picked.length && picked.every((p) => p.group && p.group === picked[0].group) ? boxGroup(c, picked[0].group) : null;
+}
+// Make pins that share a group a sub-group inside it (one level deep: they leave any sub-group
+// they were in). Returns the new sub-group.
+function subgroupPins(c, pinIds) {
+  const g = sharedGroup(c, pinIds);
+  if (!g) return null;
+  const picked = pinBlock(c, pinIds);
+  const words = suggestGroupName(picked);
+  const num = [...new Set(picked.map((p) => (p.func || '').match(/(\d+)\s*[A-Z]?$/i)?.[1]).filter(Boolean))];
+  const name = num.length === 1 ? `${words === 'GROUP' ? 'Port' : words} ${num[0]}` : words === 'GROUP' ? `${g.name} ${(g.subs || []).length + 1}` : words;
+  const s = { id: `s${uid()}`, name, hidden: false };
+  g.subs = [...(g.subs || []), s];
+  for (const p of picked) p.sub = s.id;
+  packBox(c);
+  return s;
+}
+// Ctrl+G by context (LRU-139): pins that already share one group become a sub-group in it (unless
+// they are exactly one sub-group already); anything else becomes a new group. Returns
+// { group } or { sub }, or null if nothing changed.
+function groupByContext(c, pinIds) {
+  const g = sharedGroup(c, pinIds);
+  if (g) {
+    const picked = c.pins.filter((p) => pinIds.includes(p.id));
+    const s = picked[0].sub;
+    if (s && picked.every((p) => p.sub === s) && c.pins.filter((p) => p.sub === s).length === picked.length) return null;
+    const sub = subgroupPins(c, pinIds);
+    return sub ? { sub, group: g } : null;
+  }
+  const group = groupPins(c, pinIds);
+  return group ? { group } : null;
+}
 // Take pins out of their groups (a group left with no pins goes).
 function ungroupPins(c, pinIds) {
-  for (const p of c.pins) if (pinIds.includes(p.id)) delete p.group;
+  for (const p of c.pins) if (pinIds.includes(p.id)) { delete p.group; delete p.sub; }
   packBox(c);
+}
+// Ctrl+Shift+G: one level out. Pins in a sub-group leave it (staying in the group); otherwise they
+// leave their group. Returns true if anything changed.
+function ungroupOneLevel(c, pinIds) {
+  const picked = c.pins.filter((p) => pinIds.includes(p.id));
+  if (picked.some((p) => p.sub)) { for (const p of picked) delete p.sub; packBox(c); return true; }
+  if (!picked.some((p) => p.group)) return false;
+  ungroupPins(c, pinIds);
+  return true;
 }
 // Delete a group: its pins stay, ungrouped.
 function removeGroup(c, gid) {
-  for (const p of c.pins) if (p.group === gid) delete p.group;
+  for (const p of c.pins) if (p.group === gid) { delete p.group; delete p.sub; }
   packBox(c);
+}
+// Delete a sub-group: its pins stay in the group.
+function removeSub(c, sid) {
+  for (const p of c.pins) if (p.sub === sid) delete p.sub;
+  packBox(c);
+}
+// Link the pins (in drawn order) as `kind`. A shield's drain is the picked pin whose signal type is
+// shield, or whose function says SHIELD, SHLD or DRAIN, else the last one. Returns the link or null.
+function linkPins(c, kind, pinIds) {
+  const k = LINK_KINDS[kind], picked = pinBlock(c, pinIds);
+  if (!k) return null;
+  let pins = picked.map((p) => p.id), shield;
+  if (kind === 'shield') {
+    const d = picked.find((p) => p.sig === 'shield') || picked.find((p) => /SHIELD|SHLD|DRAIN/i.test(p.func || '')) || picked.at(-1);
+    shield = d?.id;
+    pins = pins.filter((id) => id !== shield);
+  }
+  if (pins.length < k.min || pins.length > k.max || (kind === 'shield' && !shield)) return null;
+  // a pin is in at most one link of each kind
+  c.links = (c.links || []).map((l) => (l.kind === kind ? { ...l, pins: l.pins.filter((id) => !pinIds.includes(id)) } : l));
+  const l = { id: `l${uid()}`, kind, pins };
+  if (kind === 'shield') { l.shield = shield; l.end = ''; }
+  c.links.push(l);
+  packBox(c);
+  return l;
+}
+const pinLinks = (c, pid) => (c.links || []).filter((l) => l.pins.includes(pid) || l.shield === pid);
+// Format 2 boxes (document version 4): a pin's "color" is the color of its flying lead: "lead".
+function migrateBox5(c) {
+  for (const p of c.pins || []) if (p.color != null) { if (p.color) p.lead = p.color; delete p.color; }
 }
 // Older documents had only connectors, kept as c.groups / pin.group with a per-connector
 // "hide unused": they become c.conns / pin.conn, and any "hide unused" the box-wide one.

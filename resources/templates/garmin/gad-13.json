@@ -1,6 +1,6 @@
 {
  "wireable": "template",
- "format": 2,
+ "format": 3,
  "id": "garmin-gad-13",
  "name": "GAD 13",
  "maker": "Garmin",
@@ -18,7 +18,14 @@
  "notes": "Source: Garmin G5 Electronic Flight Instrument Part 23 AML STC Installation Manual, 190-01112-10 Rev. 29 (December 2021), Appendix A Connector Information, A.4.1 J131.",
  "connectors": [
   {
-   "name": "J131"
+   "name": "J131",
+   "type": "DE-9",
+   "gender": "pins",
+   "contacts": 9,
+   "plug": "330-00625-09",
+   "crimp": "336-00022-02",
+   "backshell": "011-01855-00",
+   "notes": "Connector kit 011-03002-10 (ordered separately). Contact also M39029/63-368. Gender derived. G5 IM 190-01112-10 Rev 29, Tables 3-3, 4-4."
   }
  ],
  "groups": [
@@ -39,28 +46,32 @@
    "group": "Power",
    "label": "7",
    "func": "AIRCRAFT POWER",
-   "dir": "in"
+   "dir": "in",
+   "sig": "power"
   },
   {
    "side": "L",
    "connector": "J131",
    "group": "Power",
    "label": "9",
-   "func": "GROUND"
+   "func": "GROUND",
+   "sig": "ground"
   },
   {
    "side": "L",
    "connector": "J131",
    "group": "CAN bus",
    "label": "1",
-   "func": "CAN-H"
+   "func": "CAN-H",
+   "sig": "can"
   },
   {
    "side": "L",
    "connector": "J131",
    "group": "CAN bus",
    "label": "2",
-   "func": "CAN-L"
+   "func": "CAN-L",
+   "sig": "can"
   },
   {
    "side": "L",
@@ -68,7 +79,8 @@
    "group": "Temperature probe",
    "label": "3",
    "func": "TEMP PROBE IN HI",
-   "dir": "in"
+   "dir": "in",
+   "sig": "analog"
   },
   {
    "side": "L",
@@ -76,7 +88,8 @@
    "group": "Temperature probe",
    "label": "4",
    "func": "ACTIVE TEMP PROBE IN",
-   "dir": "in"
+   "dir": "in",
+   "sig": "analog"
   },
   {
    "side": "L",
@@ -84,7 +97,8 @@
    "group": "Temperature probe",
    "label": "6",
    "func": "TEMP PROBE IN LO",
-   "dir": "in"
+   "dir": "in",
+   "sig": "analog"
   },
   {
    "side": "R",
@@ -92,7 +106,8 @@
    "group": "Temperature probe",
    "label": "5",
    "func": "ACTIVE TEMP PROBE POWER OUT",
-   "dir": "out"
+   "dir": "out",
+   "sig": "power"
   },
   {
    "side": "R",
@@ -100,7 +115,8 @@
    "group": "Temperature probe",
    "label": "8",
    "func": "TEMP PROBE POWER OUT",
-   "dir": "out"
+   "dir": "out",
+   "sig": "power"
   }
  ]
 }

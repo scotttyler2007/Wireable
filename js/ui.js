@@ -253,11 +253,18 @@ function selectionSig() {
     const cb = w?.cable != null ? getCable(w.cable) : it.t === 'tp' ? getCable(it.id) : null;
     const wl = w ? `${w.labelFlip ? 'f' : ''}${w.labelSide ?? ''}` : '';
     const cl = cb ? `${cb.labelFlip ? 'f' : ''}${cb.labelSide ?? ''}` : '';
-    const pd = it.t === 'bpin' ? getComp(it.id)?.pins?.find((p) => p.id === it.pin)?.dir || '-' : '';
+    const bp = it.t === 'bpin' ? getComp(it.id)?.pins?.find((p) => p.id === it.pin) : null;
+    const pd = bp ? JSON.stringify([bp.dir, bp.sig, bp.state, bp.req, bp.opts, !!bp.cfg, pinLinks(getComp(it.id), bp.id)]) : '';
     return (cb ? `${cb.id}${cb.shield ? 's' : ''}${cableMembers(cb).length}:${cb.pts.length}${cl}g${cb.gauge || ''}` : '') + wl + pd;
   }).join(',');
   const sole = soleSel(), box = sole?.t === 'comp' ? getComp(sole.id) : null;
-  const grp = box?.pins ? JSON.stringify([boxPicks()?.pins, box.hideUnused, (box.conns || []).map((g) => g.id), (box.groups || []).map((g) => [g.id, g.hidden]), box.pins.map((p) => [p.id, p.dir || '', p.conn || '', p.group || '']), [...boxLayout(box).hidden], [...boxWiredPins(box)]]) : '';
+  // (text fields stay out: typing in one mustn't rebuild the panel; syncInspectorValues keeps them
+  // in step)
+  const grp = box?.pins ? JSON.stringify([boxPicks()?.pins, box.hideUnused,
+    (box.conns || []).map((g) => [g.id, g.type, g.gender, g.contacts, g.rot, g.hidden]),
+    (box.groups || []).map((g) => [g.id, g.hidden, g.color, (g.subs || []).map((s) => [s.id, s.hidden])]),
+    box.pins.map((p) => [p.id, p.dir || '', p.conn || '', p.group || '', p.sub || '', p.sig || '', p.state || '', !!p.req, p.opts || '', !!p.cfg]),
+    box.links || [], [...boxLayout(box).hidden], [...boxWiredPins(box)]]) : '';
   const joints = (box && !isPointish(box) ? jointsOf(box).size : 0) + (box ? labelSide(box) : '');
   return [...state.sel.keys()].join(',') + '|' + state.tool + '|' + extra + '|' + tplForm + '|' + tplSavedFor + '|' + grp + '|' + joints;
 }
@@ -338,13 +345,71 @@ function cableFields(cb) {
     <div class="field"><span>Cable color</span><div class="sw-grid">${swatches(cb.color || 'WHT', 'ccolor', false)}</div></div>
     ${shieldField(cb.shield)}`;
 }
-// A box pin's direction: input, output or not set. Mixed picks show no chip as on.
-const PIN_DIRS = [['in', 'Input'], ['out', 'Output'], ['', 'Not set']];
-function pinDirField(pins) {
-  const cur = pins.every((p) => (p.dir || '') === (pins[0].dir || '')) ? pins[0].dir || '' : null;
-  return `<div class="field"><span>Direction</span><div class="chip-row">${PIN_DIRS.map(([v, name]) =>
-    `<button class="toggle${cur === v ? ' on' : ''}" data-pdir="${v}" aria-pressed="${cur === v}">${name}</button>`).join('')}</div></div>`;
+// ---- LRU pin, connector and group fields ----
+// Whether a connector's or group's panel shows its pins' fields (it stays as the user left it).
+let pinFieldsOpen = false;
+// One value the given objects share under `key`, or MIXED when they differ.
+const MIXED = Symbol('mixed');
+const sharedVal = (objs, key, dflt = '') => {
+  const v = (o) => (o[key] == null ? dflt : o[key]);
+  return objs.every((o) => v(o) === v(objs[0])) ? v(objs[0]) : MIXED;
+};
+// A dropdown of [value, name] options. A value the list doesn't know is kept, as written; several
+// things with different values show "mixed".
+function optSelect(attr, list, cur, blank = '—') {
+  const known = cur === MIXED || cur === '' || list.some((o) => o[0] === cur);
+  const opts = [
+    ...(cur === MIXED ? ['<option value="" selected disabled>mixed</option>'] : []),
+    ...(blank != null ? [`<option value=""${cur === '' ? ' selected' : ''}>${esc(blank)}</option>`] : []),
+    ...list.filter((o) => o[0]).map(([v, n]) => `<option value="${esc(v)}"${cur === v ? ' selected' : ''}>${esc(n)}</option>`),
+    ...(known ? [] : [`<option value="${esc(cur)}" selected>${esc(cur)}</option>`]),
+  ];
+  return `<select ${attr}>${opts.join('')}</select>`;
 }
+const selField = (title, attr, list, cur, blank) => `<label class="field"><span>${esc(title)}</span>${optSelect(attr, list, cur, blank)}</label>`;
+// A text field bound to the selection (see bound()); shows "mixed" when the values differ.
+const textField = (title, bind, cur, ph, extra = '') => `<label class="field"><span>${esc(title)}</span><input data-bind="${bind}" ${extra} value="${cur === MIXED ? '' : esc(cur)}" placeholder="${cur === MIXED ? 'mixed' : esc(ph)}" autocomplete="off" spellcheck="false"></label>`;
+// The fields every picked pin has (LRU-20 to 28): shown once, "mixed" where they differ, and set on
+// every picked pin (Q17).
+function pinFieldsHtml(pins) {
+  const req = sharedVal(pins, 'req', false);
+  return `<div class="field-pair">${selField('Direction', 'data-pfsel="dir"', PIN_DIRS, sharedVal(pins, 'dir'), 'Not set')}
+      ${selField('Signal type', 'data-pfsel="sig"', SIGNAL_TYPES, sharedVal(pins, 'sig'), 'Not set')}</div>
+    <div class="field-pair">${selField('State', 'data-pfsel="state"', PIN_STATES.filter((s) => s[0] !== 'used'), sharedVal(pins, 'state'), 'Used')}
+      <label class="check field-check" title="The unit needs this pin to work"><input type="checkbox" data-pfreq ${req === true ? 'checked' : ''} ${req === MIXED ? 'data-mixed="1"' : ''}> Required</label></div>
+    <div class="field-trio">${textField('Voltage', 'pf:volt', sharedVal(pins, 'volt'), 'e.g. 28 V')}${textField('Current', 'pf:amp', sharedVal(pins, 'amp'), 'e.g. 3 A')}${textField('Gauge', 'pf:gauge', sharedVal(pins, 'gauge'), 'e.g. 22')}</div>
+    ${textField('Lead color', 'pf:lead', sharedVal(pins, 'lead'), 'flying lead, e.g. WHT/BLU', 'title="The color of the unit\'s flying lead on this pin. A wire drawn from the pin takes it."')}
+    ${textField('Notes', 'pf:notes', sharedVal(pins, 'notes'), 'e.g. active low')}`;
+}
+// A pin as text, for naming it in a link: its connector and number, or its function.
+const pinRefText = (c, id) => {
+  const p = c.pins.find((q) => q.id === id);
+  return p ? (p.label || p.func || '?') : '?';
+};
+// The links a pin is in, each with its role, the other pins, and what can be changed.
+function pinLinksHtml(c, p) {
+  const ls = pinLinks(c, p.id);
+  if (!ls.length) return '';
+  const rows = ls.map((l) => {
+    const k = LINK_KINDS[l.kind];
+    const role = l.shield === p.id ? 'shield' : k.roles[l.pins.indexOf(p.id)] || '';
+    const others = [...l.pins, ...(l.shield ? [l.shield] : [])].filter((id) => id !== p.id).map((id) => esc(pinRefText(c, id))).join(', ');
+    const end = l.kind === 'shield' ? `<label class="field inline"><span>Terminated</span>${optSelect(`data-lend="${l.id}"`, SHIELD_ENDS, l.end || '', null)}</label>` : '';
+    const swap = l.kind === 'pair' || l.kind === 'txrx' ? `<button data-lswap="${l.id}" title="Swap the order (${k.roles.join('/')})">Swap</button>` : '';
+    return `<div class="link-row"><div><b>${esc(k.name)}</b>${role ? ` <span class="muted">(${esc(role)})</span>` : ''} with ${others}</div>${end}
+      <div class="insp-actions">${swap}<button data-lremove="${l.id}" title="Remove the link; the pins stay">Unlink</button></div></div>`;
+  }).join('');
+  return `<div class="insp-section"><div class="insp-sub">Links${infoTip('Twisted pairs and triples, a shield and its drain, and TX/RX complements, tying this pin to others. A small capsule on the box\'s leaders marks each one: solid for a twist, dashed for a shield, dotted for TX/RX. Make one by picking the pins and choosing it under <b>Link</b>.')}</div>${rows}</div>`;
+}
+// Link buttons for several picked pins.
+function linkActionsHtml(n) {
+  const b = (kind, ok, title) => (ok ? `<button data-link="${kind}" title="${esc(title)}">${esc(LINK_KINDS[kind].name)}</button>` : '');
+  const btns = b('pair', n === 2, 'Make the two picked pins a twisted pair, A then B in drawn order') + b('triple', n === 3, 'Make the three picked pins a twisted triple')
+    + b('shield', n >= 2, 'Tie the picked signal pins to a shield: the pin whose signal type is shield, or whose function says SHIELD or DRAIN, else the last one, is the drain')
+    + b('txrx', n === 2, 'Mark the two picked pins as TX and RX complements, in drawn order');
+  return btns ? `<div class="field"><span>Link</span><div class="insp-actions wrap">${btns}</div></div>` : '';
+}
+
 // The selected box's pins: what's picked and what to do with it, "hide unused pins", then its
 // connectors and its groups, each with its options.
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
@@ -353,78 +418,131 @@ const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 // shows its own panel.
 function boxPinsHtml(c) {
   const lay = boxLayout(c);
-  const pinsTip = infoTip('Inside an LRU only pins are picked. Click a pin\'s leader, number or function to pick it; <kbd>Ctrl</kbd>-click adds or removes one, <kbd>Shift</kbd>-click picks the run from the last picked pin. Click a connector\'s name or a group\'s name on the box to pick all its pins (hidden ones too), or drag a selection box over the leaders.<br><br>What you pick decides what this panel shows: exactly a connector\'s pins show the connector, exactly a group\'s pins the group, and anything else the pins themselves.<br><br>Hover either side of the box and click <b>+</b> (or press <kbd>+</kbd>) to add one pin; the red <b>−</b> beside a pin removes it.');
+  const pinsTip = infoTip('Inside an LRU only pins are picked. Click a pin\'s leader, number or function to pick it; <kbd>Ctrl</kbd>-click adds or removes one, <kbd>Shift</kbd>-click picks the run from the last picked pin. Click a connector\'s name, or a group\'s or sub-group\'s name on the box, to pick all its pins (hidden ones too), or drag a selection box over the leaders.<br><br>What you pick decides what this panel shows: exactly a connector\'s pins show the connector, exactly a group\'s or sub-group\'s pins that group, and anything else the pins themselves.<br><br>Hover either side of the box and click <b>+</b> (or press <kbd>+</kbd>) to add one pin; the red <b>−</b> beside a pin removes it.');
   const nc = (c.conns || []).length, ng = (c.groups || []).length;
   const counts = `${plural(c.pins.length, 'pin')}${nc ? ` · ${plural(nc, 'connector')}` : ''}${ng ? ` · ${plural(ng, 'group')}` : ''}`;
   const hideAll = `<label class="check"><input type="checkbox" data-hideunused ${c.hideUnused ? 'checked' : ''}> Hide unused pins${c.hideUnused && lay.hiddenCount ? ` <span class="muted">(${lay.hiddenCount} hidden)</span>` : ''}</label>`;
-  return `<div class="insp-section"><div class="insp-sub">Pins${pinsTip}</div><p class="insp-note">${counts}. Click a pin, a connector's name or a group's name to pick pins.</p>${hideAll}</div>`;
+  const ref = c.template?.ref, src = ref ? [ref.title, ref.document, ref.revision, ref.ref].filter(Boolean).join(', ') : '';
+  return `<div class="insp-section"><div class="insp-sub">Pins${pinsTip}</div>${src ? `<p class="insp-note">Source: ${esc(src)}</p>` : ''}<p class="insp-note">${counts}. Click a pin, a connector's name or a group's name to pick pins.</p>${hideAll}</div>`;
 }
-// Are the picked pins exactly this connector's (key 'conn') or group's (key 'group') pins?
+// Are the picked pins exactly this connector's (key 'conn'), group's ('group') or sub-group's
+// ('sub') pins?
 function pickIsExactly(c, picked, key, id) {
   const ids = memberPins(c, key, id);
   return ids.length === picked.length && ids.every((x) => picked.includes(x));
 }
+// A connector's own panel (LRU-151): its name, type, gender, contacts and harness parts.
+function connPanelHtml(c, conn, pins, back) {
+  const wired = boxWiredPins(c);
+  const n = pins.length, used = pins.filter((p) => wired.has(p.id) || (p.state || 'used') === 'used').length;
+  const t = connType(conn.type), face = connFace(conn);
+  const tip = infoTip('A connector is a plug on the unit. Its pins sit together on each side of the box, inside an outline with its name. Drag its name to move it, including to the other side; double-click the name to rename it. Moving some of its pins to the other side splits it, with an outline on each side.<br><br><b>Type</b> sets the contact count and the face layout; every contact then exists as a pin, the ones nothing uses in the hidden <i>Unused</i> group. <b>Mounted</b> turns the face over for a connector fitted upside down. The mating plug, crimp contact and backshell are the harness side.<br><br><b>Hide</b> stops drawing its pins (a pin with a wire still shows). A connector is deleted only here, and its pins stay on the box. A templated LRU\'s connectors can\'t be deleted.');
+  return `<div class="insp-title">Connector${tip}</div>${back}
+    <label class="field"><span>Name</span><input data-cname="${conn.id}" value="${esc(conn.name)}" placeholder="connector" aria-label="Connector name"></label>
+    <div class="field-pair">${selField('Type', `data-cfsel="type" data-conn="${conn.id}"`, CONN_TYPES.map((x) => [x.key, x.name]), conn.type || '', 'Not set')}
+      ${selField('Gender', `data-cfsel="gender" data-conn="${conn.id}"`, CONN_GENDERS, conn.gender || '', 'Not set')}</div>
+    <div class="field-pair"><label class="field"><span>Contacts</span><input data-cfcount="${conn.id}" value="${esc(conn.contacts || '')}" placeholder="${t?.contacts || 'count'}" inputmode="numeric" ${t?.contacts ? 'disabled title="Set by the type"' : ''}></label>
+      ${selField('Mounted', `data-cfsel="rot" data-conn="${conn.id}"`, [['180', 'Turned 180°']], conn.rot ? String(conn.rot) : '', 'Upright')}</div>
+    ${face ? `<p class="insp-note">Face, mating side: ${face.map((r) => r.length).join(' / ')} contacts per row, ${esc(face[0][0])} at the wide row's left.</p>` : ''}
+    <div class="field inline"><span>Pins</span><span class="val">${n}, ${used} used</span></div>
+    ${textField('Mating plug P/N', 'cf:plug', conn.plug || '', 'e.g. 330-00185-62', `data-conn="${conn.id}"`)}
+    ${textField('Crimp contact P/N', 'cf:crimp', conn.crimp || '', 'e.g. 336-00021-00', `data-conn="${conn.id}"`)}
+    ${textField('Backshell P/N', 'cf:backshell', conn.backshell || '', 'e.g. 125-00084-00', `data-conn="${conn.id}"`)}
+    ${conn.notes || !c.template ? textField('Notes', 'cf:notes', conn.notes || '', 'kit, source', `data-conn="${conn.id}"`) : ''}
+    <label class="check" title="Don't draw this connector's pins (pins with a wire still show)"><input type="checkbox" data-chide="${conn.id}" ${conn.hidden ? 'checked' : ''}> Hide</label>
+    ${c.template ? '' : `<div class="insp-actions"><button class="danger" data-cremove="${conn.id}" title="Delete the connector; its pins stay on the box">Delete connector</button></div>`}`;
+}
+// Color swatches for a group: none, then the group colors.
+function groupColorsHtml(g) {
+  const sw = (v, name, hex) => `<button class="sw${(g.color || '') === v ? ' on' : ''}" data-gcolor="${esc(v)}" data-gid="${g.id}" title="${esc(name)}" style="background:${hex || '#fff'}">${v ? '' : '<span class="none"></span>'}</button>`;
+  return `<div class="field"><span>Color</span><div class="sw-grid">${sw('', 'None', null)}${GROUP_COLORS.map(([v, n, h]) => sw(v, n, h)).join('')}</div></div>`;
+}
+// A group's own panel (LRU-152): name, color, pin count, hidden, and its sub-groups.
+function groupPanelHtml(c, group, n, sub) {
+  const lay = boxLayout(c), hid = lay.hidden.get(group.id) || 0;
+  const tip = infoTip('A group gathers pins by what they do (power, RS-232, ARINC 429...), the way a manual\'s interconnect drawings do. Inside each connector a group\'s pins sit together, with a blank row before the next group, and a group can span connectors. Drag its name on the box to move it.<br><br>Its <b>color</b> is the only color an LRU uses: it colors its sub-groups\' bars. A <b>sub-group</b> (an RS-232 port, say) is pins inside the group that always stay together, tied by a bar; pick some of the group\'s pins and press <kbd>Ctrl</kbd><kbd>G</kbd> to make one.<br><br><b>Hide</b> stops drawing its pins, though a pin with a wire always shows. A template\'s <i>Unused</i> group starts hidden. Removing a group keeps its pins.');
+  const subs = (group.subs || []).map((s) => `<button class="link" data-spick="${s.id}" title="Pick its pins">${esc(s.name)}</button> <span class="muted">${memberPins(c, 'sub', s.id).length}</span>`).join(' · ');
+  return `${sub}<div class="${sub ? 'insp-sub' : 'insp-title'}">Group${tip}</div>
+    <label class="field"><span>Name</span><input data-gname="${group.id}" value="${esc(group.name)}" placeholder="group" aria-label="Group name"></label>
+    ${groupColorsHtml(group)}
+    <div class="field inline"><span>Pins</span><span class="val">${n}${hid ? `, ${hid} hidden` : ''}</span></div>
+    ${subs ? `<div class="field"><span>Sub-groups</span><div>${subs}</div></div>` : ''}
+    <label class="check" title="Don't draw this group's pins (pins with a wire still show)"><input type="checkbox" data-ghide="${group.id}" ${group.hidden ? 'checked' : ''}> Hide</label>
+    <div class="insp-actions"><button data-gremove="${group.id}" title="Remove the group; its pins stay, ungrouped">Remove group</button></div>${sub ? '</div>' : ''}`;
+}
+// A sub-group's own panel: name, its group, pin count, hidden.
+function subPanelHtml(c, s, g, n, sub) {
+  const tip = infoTip('A sub-group is pins inside a group that always stay together (LRU-36): they move as one, by drag, arrow keys or Other side, and a thin bar in the group\'s color ties them on the box. Its name follows the group\'s on the box while the LRU is selected; click it to pick its pins. <kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>G</kbd> takes picked pins out of it. A pin shared by several sub-groups belongs to the group itself, drawn after them.');
+  return `${sub}<div class="${sub ? 'insp-sub' : 'insp-title'}">Sub-group${tip}</div>
+    <p class="insp-note">In <button class="link" data-gpick="${g.id}" title="Pick all the group's pins">${esc(g.name)}</button></p>
+    <label class="field"><span>Name</span><input data-sname="${s.id}" value="${esc(s.name)}" placeholder="sub-group" aria-label="Sub-group name"></label>
+    <div class="field inline"><span>Pins</span><span class="val">${n}</span></div>
+    <label class="check" title="Don't draw its pins (pins with a wire still show)"><input type="checkbox" data-shide="${s.id}" ${s.hidden ? 'checked' : ''}> Hide</label>
+    <div class="insp-actions"><button data-sremove="${s.id}" title="Remove the sub-group; its pins stay in the group">Remove sub-group</button></div>${sub ? '</div>' : ''}`;
+}
+// One pin's own fields (LRU-153): number, function, its configured function, then the shared ones.
+function onePinHtml(c, p) {
+  const opts = p.opts || [];
+  const cfgTip = infoTip('A configurable pin (LRU-28) lists the functions the manual allows. Until one is chosen the box shows the generic function; once chosen, or written in, the box shows it with a <i>cfg</i> mark. Each LRU is set on its own.');
+  const listId = `cfg-opts-${c.id}`;
+  return `<label class="field"><span>Number</span><input data-bind="pinlabel" value="${esc(p.label)}" placeholder="e.g. 12"></label>
+    <label class="field"><span>Function</span><input data-bind="pinfunc" value="${esc(p.func)}" placeholder="e.g. 28V PWR"></label>
+    ${opts.length || p.cfg || p.state === 'config' ? `<label class="field"><span class="field-title">Configured as${cfgTip}</span><input data-bind="pincfg" list="${listId}" value="${esc(p.cfg || '')}" placeholder="not set: shows ${esc(p.func || 'the function')}" autocomplete="off"><datalist id="${listId}">${opts.map((o) => `<option value="${esc(o)}">`).join('')}</datalist></label>
+    ${textField('Possible functions', 'pinopts', opts.join('; '), 'from the manual, separated by ;')}` : ''}
+    ${pinFieldsHtml([p])}`;
+}
 // The panel for picked pins. It works out what the pick is: exactly one connector's pins show
-// that connector, exactly one group's pins that group (both, if both match); one pin shows the pin;
-// any other pick shows the pins with their closest common connector or group, and the fields they
-// share. A partial pick never shows its parent's own fields.
+// that connector, exactly one group's or sub-group's pins that group (both, if both match); one
+// pin shows the pin; any other pick shows the pins with their closest common connector, group or
+// sub-group, and the fields they share. A partial pick never shows its parent's own fields.
 function boxPickHtml(c, picked) {
   const pins = ['L', 'R'].flatMap((s) => sidePins(c, s)).filter((p) => picked.includes(p.id));
   const conn = (c.conns || []).find((g) => pickIsExactly(c, picked, 'conn', g.id));
   const group = (c.groups || []).find((g) => pickIsExactly(c, picked, 'group', g.id));
-  const lay = boxLayout(c), wired = boxWiredPins(c);
+  const subHit = !group && (c.groups || []).flatMap((g) => (g.subs || []).map((s) => ({ s, g }))).find(({ s }) => pickIsExactly(c, picked, 'sub', s.id));
   const name = c.label || c.template?.name || 'Black box';
   const back = `<p class="insp-note">On <button class="link" data-act="pick-none" title="Back to the LRU (Esc)">${esc(name)}</button>. <kbd>Esc</kbd> clears the pick.</p>`;
   let html = '';
-  if (conn) {
-    const n = picked.length, used = pins.filter((p) => wired.has(p.id)).length;
-    const tip = infoTip('A connector is a plug on the unit. Its pins sit together on each side of the box, inside an outline with its name. Drag its name to move it, including to the other side; double-click the name to rename it. Moving some of its pins to the other side splits it, with an outline on each side.<br><br>A connector is deleted only here, and its pins stay on the box. A templated LRU\'s connectors can\'t be deleted.');
-    html += `<div class="insp-title">Connector${tip}</div>${back}
-      <label class="field"><span>Name</span><input data-cname="${conn.id}" value="${esc(conn.name)}" placeholder="connector" aria-label="Connector name"></label>
-      <div class="field inline"><span>Pins</span><span class="val">${n}, ${used} used</span></div>
-      ${c.template ? '' : `<div class="insp-actions"><button class="danger" data-cremove="${conn.id}" title="Delete the connector; its pins stay on the box">Delete connector</button></div>`}`;
-  }
-  if (group) {
-    const hid = lay.hidden.get(group.id) || 0;
-    const tip = infoTip('A group gathers pins by what they do (power, RS-232, ARINC 429...), the way a manual\'s interconnect drawings do. Inside each connector a group\'s pins sit together, with a blank row before the next group, and a group can span connectors. Drag its name on the box to move it.<br><br><b>Hide</b> stops drawing its pins, though a pin with a wire always shows. A template\'s <i>Unused</i> group starts hidden. Removing a group keeps its pins.');
-    html += `${conn ? '<div class="insp-section">' : ''}<div class="${conn ? 'insp-sub' : 'insp-title'}">Group${tip}</div>${conn ? '' : back}
-      <label class="field"><span>Name</span><input data-gname="${group.id}" value="${esc(group.name)}" placeholder="group" aria-label="Group name"></label>
-      <div class="field inline"><span>Pins</span><span class="val">${picked.length}${hid ? `, ${hid} hidden` : ''}</span></div>
-      <label class="check" title="Don't draw this group's pins (pins with a wire still show)"><input type="checkbox" data-ghide="${group.id}" ${group.hidden ? 'checked' : ''}> Hide</label>
-      <div class="insp-actions"><button data-gremove="${group.id}" title="Remove the group; its pins stay, ungrouped">Remove group</button></div>${conn ? '</div>' : ''}`;
-  }
-  const actions = (exact) => {
+  if (conn) html += connPanelHtml(c, conn, pins, back);
+  const open = conn ? '<div class="insp-section">' : '';
+  if (group) html += groupPanelHtml(c, group, picked.length, open);
+  if (subHit) html += subPanelHtml(c, subHit.s, subHit.g, picked.length, open);
+  if (!conn && (group || subHit)) html = html.replace(/(<div class="insp-title">[\s\S]*?<\/div>)/, `$1${back}`);
+  const exact = !!(conn || group || subHit);
+  const actions = () => {
     const grouped = pins.some((p) => p.group);
-    return `<div class="insp-actions wrap">${group ? '' : '<button data-act="p-group" title="Make the picked pins a group">Group <kbd>Ctrl</kbd><kbd>G</kbd></button>'}${conn ? '' : '<button data-act="p-conn" title="Make the picked pins a connector">Connector <kbd>Ctrl</kbd><kbd>J</kbd></button>'}${grouped && !exact ? '<button data-act="p-ungroup" title="Take the picked pins out of their groups">Ungroup <kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>G</kbd></button>' : ''}<button data-act="p-side" title="Move the picked pins to the other side of the box. Pins in a connector stay in it, splitting it across the box.">Other side <kbd>←</kbd><kbd>→</kbd></button></div>`;
+    // Ctrl+G by context: pins sharing a group become a sub-group in it, others a new group
+    const g = sharedGroup(c, picked);
+    const grp = subHit ? "" : `<button data-act="p-group" title="${g ? "Make the picked pins a sub-group inside their group" : "Make the picked pins a group"}">${g ? "Sub-group" : "Group"} <kbd>Ctrl</kbd><kbd>G</kbd></button>`;
+    const ungrp = grouped && !exact ? "<button data-act=\"p-ungroup\" title=\"Take the picked pins out one level: out of their sub-group, else out of their group\">Ungroup <kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>G</kbd></button>" : "";
+    return `<div class="insp-actions wrap">${grp}${conn ? "" : "<button data-act=\"p-conn\" title=\"Make the picked pins a connector\">Connector <kbd>Ctrl</kbd><kbd>J</kbd></button>"}${ungrp}<button data-act="p-side" title="Move the picked pins to the other side of the box. Pins in a connector stay in it, splitting it across the box. A sub-group moves whole.">Other side <kbd>←</kbd><kbd>→</kbd></button></div>`;
   };
-  const exact = !!(conn || group);
   if (pins.length === 1 && !exact) {
     const p = pins[0];
-    const tip = infoTip('<kbd>↑</kbd><kbd>↓</kbd> move the pin up and down the box, in and out of connectors; <kbd>←</kbd><kbd>→</kbd> take it to the other side. <kbd>Enter</kbd> types its number and function on the box (<kbd>Tab</kbd> switches between them). The red <b>−</b> beside it on the box removes it: a templated LRU\'s pin is marked unused instead. <b>Wire color</b> is the harness color: a wire drawn from this pin takes it.');
-    html += `<div class="insp-title">Pin${tip}</div>${back}
-      <label class="field"><span>Number</span><input data-bind="pinlabel" value="${esc(p.label)}" placeholder="e.g. J1-12"></label>
-      <label class="field"><span>Function</span><input data-bind="pinfunc" value="${esc(p.func)}" placeholder="e.g. 28V PWR"></label>
-      ${pinDirField([p])}
-      <label class="field"><span>Wire color</span><input data-bind="pincolor" value="${esc(p.color || '')}" placeholder="e.g. WHT/BLU"></label>
-      ${actions(false)}`;
+    const s = pinSub(c, p), g = boxGroup(c, p.group), k = boxConn(c, p.conn);
+    const where = [k && esc(k.name), g && esc(g.name), s && esc(s.name)].filter(Boolean).join(' › ');
+    const tip = infoTip('<kbd>↑</kbd><kbd>↓</kbd> move the pin up and down the box, in and out of connectors; <kbd>←</kbd><kbd>→</kbd> take it to the other side (a pin in a sub-group takes its sub-group along). <kbd>Enter</kbd> types its number and function on the box (<kbd>Tab</kbd> switches between them). The red <b>−</b> beside it on the box removes it: a templated LRU\'s pin is marked unused instead.<br><br><b>Signal type</b> is data for checks and tables: it never colors the drawing.');
+    html += `<div class="insp-title">Pin${where ? ` <span class="muted">in ${where}</span>` : ''}${tip}</div>${back}
+      ${onePinHtml(c, p)}
+      ${pinLinksHtml(c, p)}
+      ${actions()}`;
     return html;
   }
   // several pins (or a whole connector or group): their shared fields, shown once
-  const colors = new Set(pins.map((p) => p.color || ''));
-  const shared = `${pinDirField(pins)}
-    <label class="field"><span>Wire color</span><input data-bind="pincolor" value="${colors.size === 1 ? esc(pins[0].color || '') : ''}" placeholder="${colors.size === 1 ? 'e.g. WHT/BLU' : 'mixed'}"></label>`;
+  const shared = pinFieldsHtml(pins);
   if (exact) {
-    html += `<div class="insp-section"><div class="insp-sub">Its ${plural(pins.length, 'pin')}${infoTip('Setting a field here sets it on every one of these pins.')}</div>${shared}${actions(true)}</div>`;
+    html += `<details class="insp-section pin-fields"${pinFieldsOpen ? ' open' : ''}><summary class="insp-sub">Its ${plural(pins.length, 'pin')}${infoTip('Setting a field here sets it on every one of these pins; <i>mixed</i> means their values differ.')}</summary>${shared}${linkActionsHtml(pins.length)}</details>${actions()}`;
     return html;
   }
-  // the closest common parents: the group and the connector every picked pin shares
-  const g = pins.every((p) => p.group && p.group === pins[0].group) ? boxGroup(c, pins[0].group) : null;
+  // the closest common parents: the connector, group and sub-group every picked pin shares
+  const g = sharedGroup(c, picked);
+  const s = g && pins.every((p) => p.sub && p.sub === pins[0].sub) ? pinSub(c, pins[0]) : null;
   const k = pins.every((p) => p.conn && p.conn === pins[0].conn) ? boxConn(c, pins[0].conn) : null;
   const link = (key, o) => `<button class="link" data-${key}pick="${o.id}" title="Pick all its pins">${esc(o.name)}</button>`;
-  const parents = [k && link('c', k), g && link('g', g)].filter(Boolean);
+  const parents = [k && link('c', k), g && link('g', g), s && link('s', s)].filter(Boolean);
   const where = parents.length ? parents.join(' › ') : `<button class="link" data-act="pick-all" title="Pick all its pins">${esc(name)}</button>`;
-  const tip = infoTip('The fields these pins share show once, and <i>mixed</i> where their values differ. Setting one sets it on every picked pin. Click the connector\'s or group\'s name above to pick all of its pins.<br><br><kbd>↑</kbd><kbd>↓</kbd> step the picked pins through the box, <kbd>←</kbd><kbd>→</kbd> take them to the other side, and dragging any of them moves them all. <kbd>Del</kbd> removes them, as their − buttons do.');
-  html += `<div class="insp-title">${plural(pins.length, 'pin')} in ${where}${tip}</div>${parents.length ? back : '<p class="insp-note"><kbd>Esc</kbd> clears the pick.</p>'}${shared}${actions(false)}`;
+  const tip = infoTip('The fields these pins share show once, and <i>mixed</i> where their values differ. Setting one sets it on every picked pin. Click a name above to pick all of its pins.<br><br><kbd>↑</kbd><kbd>↓</kbd> step the picked pins through the box, <kbd>←</kbd><kbd>→</kbd> take them to the other side, and dragging any of them moves them all; a sub-group always moves whole. <kbd>Del</kbd> removes them, as their − buttons do.');
+  html += `<div class="insp-title">${plural(pins.length, 'pin')} in ${where}${tip}</div>${parents.length ? back : '<p class="insp-note"><kbd>Esc</kbd> clears the pick.</p>'}${shared}${linkActionsHtml(pins.length)}${actions()}`;
   return html;
 }
 
@@ -671,11 +789,8 @@ function refreshInspector() {
       const c = getComp(it.id);
       const p = c?.pins.find((p) => p.id === it.pin);
       if (!p) { el.hidden = true; return; }
-      html = `<div class="insp-title">Connection point${infoTip('<kbd>↑</kbd><kbd>↓</kbd> move the pin up and down the box, in and out of connectors; <kbd>←</kbd><kbd>→</kbd> take it to that side. <b>Wire color</b> is the harness color: a wire drawn from this pin takes it.')}</div>
-        <label class="field"><span>Pin</span><input data-bind="pinlabel" value="${esc(p.label)}" placeholder="e.g. J1-12"></label>
-        <label class="field"><span>Function</span><input data-bind="pinfunc" value="${esc(p.func)}" placeholder="e.g. 28V PWR"></label>
-        <label class="field"><span>Wire color</span><input data-bind="pincolor" value="${esc(p.color || '')}" placeholder="e.g. WHT/BLU"></label>
-        ${pinDirField([p])}`;
+      html = `<div class="insp-title">Connection point${infoTip('<kbd>↑</kbd><kbd>↓</kbd> move the pin up and down the box, in and out of connectors; <kbd>←</kbd><kbd>→</kbd> take it to that side.')}</div>
+        ${onePinHtml(c, p)}${pinLinksHtml(c, p)}`;
     }
   }
   // Rebuilding replaces every field, so a field being typed in or stepped keeps its focus and caret
@@ -684,9 +799,11 @@ function refreshInspector() {
   const keep = el.contains(a) && a.matches('input[data-bind]') ? { bind: a.dataset.bind, s: a.selectionStart, e: a.selectionEnd } : null;
   el.innerHTML = html;
   if (tipFor && !tipFor.isConnected) hideTip();
+  // a Required box over pins that differ shows as neither ticked nor clear
+  el.querySelectorAll('input[data-mixed]').forEach((x) => { x.indeterminate = true; });
   // a group just made with Ctrl+G: its name is ready to type
   if (state.focusGroup) {
-    const f = el.querySelector(`input[data-gname="${CSS.escape(state.focusGroup)}"]`);
+    const id = CSS.escape(state.focusGroup), f = el.querySelector(`input[data-gname="${id}"], input[data-sname="${id}"]`);
     state.focusGroup = null;
     if (f) { f.focus(); f.select(); }
   }
@@ -714,19 +831,33 @@ function bound(input) {
     const c = getComp(it.id), key = b.slice(6);
     return c && { get: () => (c[key] != null ? String(c[key]) : ''), set: (v) => { const n = parseFloat(v); if (n > 0) c[key] = n; else if (!v.trim()) delete c[key]; } };
   }
-  // a box pin's text fields: its number, its function, and the harness wire color that lands on it.
-  // They edit the one selected pin, or the picked pins: number and function only for a single pin;
-  // the wire color for all of them (it shows empty when they differ)
-  const key = { pinlabel: 'label', pinfunc: 'func', pincolor: 'color' }[b];
-  if (!key) return null;
-  const c = getComp(it.id), pk = boxPicks();
-  const ids = it.t === 'bpin' ? [it.pin] : pk && pk.comp === c ? pk.pins : [];
-  const pins = c?.pins?.filter((p) => ids.includes(p.id)) || [];
-  if (!pins.length || (key !== 'color' && pins.length > 1)) return null;
+  // a connector's harness parts and notes (the connector named by the field)
+  if (b.startsWith('cf:')) {
+    const c = getComp(it.id), g = c && boxConn(c, input.dataset.conn), key = b.slice(3);
+    return g && { get: () => g[key] || '', set: (v) => { if (v.trim()) g[key] = v; else delete g[key]; } };
+  }
+  // A box pin's text fields. They edit the one selected pin, or the picked pins: number, function,
+  // configured function and options only for a single pin; the rest (pf:...) for all of them, and
+  // they show empty when they differ.
+  const pins = pickedPinsOf(it);
+  if (!pins.length) return null;
+  if (b === 'pinopts') {
+    const p = pins[0];
+    return pins.length === 1 && { get: () => (p.opts || []).join('; '), set: (v) => { const o = v.split(';').map((x) => x.trim()).filter(Boolean); if (o.length) p.opts = o; else delete p.opts; } };
+  }
+  const key = b.startsWith('pf:') ? b.slice(3) : { pinlabel: 'label', pinfunc: 'func', pincfg: 'cfg' }[b];
+  if (!key || (!b.startsWith('pf:') && pins.length > 1)) return null;
+  const optional = key !== 'label' && key !== 'func';
   return {
     get: () => (pins.every((p) => (p[key] || '') === (pins[0][key] || '')) ? pins[0][key] || '' : ''),
-    set: (v) => { for (const p of pins) { if (key === 'color' && !v.trim()) delete p.color; else p[key] = v; } },
+    set: (v) => { for (const p of pins) { if (optional && !v.trim()) delete p[key]; else p[key] = v; } },
   };
+}
+// The box pins an inspector field edits: the one selected pin, or the picked pins.
+function pickedPinsOf(it) {
+  const c = it && getComp(it.id), pk = boxPicks();
+  const ids = it?.t === 'bpin' ? [it.pin] : pk && pk.comp === c ? pk.pins : [];
+  return c?.pins?.filter((p) => ids.includes(p.id)) || [];
 }
 function syncInspectorValues() {
   document.querySelectorAll('#inspector [data-bind]').forEach((inp) => {
@@ -738,9 +869,9 @@ function syncInspectorValues() {
   });
   // a connector's or group's name, renamed on the canvas
   const box = getComp(selItems()[0]?.id);
-  document.querySelectorAll('#inspector [data-cname], #inspector [data-gname]').forEach((inp) => {
+  document.querySelectorAll('#inspector [data-cname], #inspector [data-gname], #inspector [data-sname]').forEach((inp) => {
     if (inp === document.activeElement || !box) return;
-    const g = inp.dataset.cname ? boxConn(box, inp.dataset.cname) : boxGroup(box, inp.dataset.gname);
+    const g = inp.dataset.cname ? boxConn(box, inp.dataset.cname) : inp.dataset.sname ? boxSub(box, inp.dataset.sname)?.sub : boxGroup(box, inp.dataset.gname);
     if (g) inp.value = g.name;
   });
   const items = selItems(), it = items[0];
@@ -839,7 +970,8 @@ const INSPECTOR_ACTIONS = {
     const pk = boxPicks();
     if (!pk) return;
     const snap = snapshot();
-    const on = (side) => pk.comp.pins.filter((p) => pk.pins.includes(p.id) && p.side === side).map((p) => p.id);
+    const ids = withSubs(pk.comp, pk.pins); // a sub-group moves whole
+    const on = (side) => pk.comp.pins.filter((p) => ids.includes(p.id) && p.side === side).map((p) => p.id);
     const left = on('L'), right = on('R');
     const a = left.length ? sidePinsTo(pk.comp, left, 'R') : false;
     const b = right.length ? sidePinsTo(pk.comp, right, 'L') : false;
@@ -876,26 +1008,35 @@ function cycleLabelSide(o) { if (o) change(() => { o.labelSide = o.labelSide ===
 function inspectorValueButton({ items, it }, b) {
   const d = b.dataset;
   if (d.stepBind) { stepBound(d.stepBind, Number(d.dir)); return; }
-  if ('pdir' in d) {
-    // the picked pins, or the one selected pin
-    const c = getComp(it.id), pk = boxPicks();
-    const ids = it.t === 'bpin' ? [it.pin] : pk && pk.comp === c ? pk.pins : [];
-    const pins = c?.pins?.filter((p) => ids.includes(p.id)) || [];
-    if (!pins.length) return;
-    change(() => { for (const p of pins) { if (d.pdir) p.dir = d.pdir; else delete p.dir; } });
-    state.canvas.focus();
+  const c = getComp(it.id);
+  if (d.link) {
+    // link the picked pins: a twisted pair or triple, a shield, TX/RX
+    const pk = boxPicks();
+    if (!c || !pk) return;
+    const snap = snapshot();
+    if (linkPins(c, d.link, pk.pins)) { pushUndo(snap); touch(); } else flash();
     return;
   }
+  if (d.lremove || d.lswap) {
+    const l = c?.links?.find((x) => x.id === (d.lremove || d.lswap));
+    if (l) change(() => { if (d.lremove) { c.links = c.links.filter((x) => x !== l); packBox(c); } else l.pins.reverse(); });
+    return;
+  }
+  if ('gcolor' in d) {
+    const g = c && boxGroup(c, d.gid);
+    if (g) change(() => { if (d.gcolor) g.color = d.gcolor; else delete g.color; });
+    return;
+  }
+  if (d.sremove) { if (c) change(() => removeSub(c, d.sremove)); state.canvas.focus(); return; }
+  if (d.spick) { if (c) pickPins(c, memberPins(c, 'sub', d.spick)); state.canvas.focus(); return; }
   if (d.cremove || d.gremove) {
     // a connector (only on an LRU built from scratch) or a group goes; its pins stay
-    const c = getComp(it.id);
     if (c && !(d.cremove && c.template)) change(() => { if (d.cremove) removeConn(c, d.cremove); else removeGroup(c, d.gremove); });
     state.canvas.focus();
     return;
   }
   if (d.cpick || d.gpick) {
     // pick the whole connector's (or group's) pins, hidden ones included
-    const c = getComp(it.id);
     if (c) pickPins(c, memberPins(c, d.cpick ? 'conn' : 'group', d.cpick || d.gpick));
     state.canvas.focus();
     return;
@@ -968,7 +1109,7 @@ function bindInspector() {
     document.execCommand('insertText', false, (e.clipboardData.getData('text/plain') || '').replace(/[\r\n]+/g, ' '));
   });
   // typing in a field is one undo step, from focus to blur
-  const named = (t) => t.dataset.bind || t.dataset.gname || t.dataset.cname;
+  const named = (t) => t.dataset.bind || t.dataset.gname || t.dataset.cname || t.dataset.sname;
   el.addEventListener('focusin', (e) => { if (named(e.target)) inspSnap = snapshot(); });
   el.addEventListener('focusout', (e) => {
     if (!named(e.target) || inspSnap == null) return;
@@ -976,9 +1117,9 @@ function bindInspector() {
     inspSnap = null;
   });
   el.addEventListener('input', (e) => {
-    if (e.target.dataset.gname || e.target.dataset.cname) {
+    if (e.target.dataset.gname || e.target.dataset.cname || e.target.dataset.sname) {
       const c = getComp(selItems()[0]?.id), d = e.target.dataset;
-      const g = c && (d.gname ? boxGroup(c, d.gname) : boxConn(c, d.cname));
+      const g = c && (d.gname ? boxGroup(c, d.gname) : d.sname ? boxSub(c, d.sname)?.sub : boxConn(c, d.cname));
       if (g) { g.name = e.target.value; touch(); }
       return;
     }
@@ -997,16 +1138,45 @@ function bindInspector() {
     } else b.set(e.target.value);
     touch();
   });
+  el.addEventListener('toggle', (e) => { if (e.target.matches?.('details.pin-fields')) pinFieldsOpen = e.target.open; }, true);
   el.addEventListener('change', (e) => {
     if (e.target.dataset.pselect) {
       const c = getComp(selItems()[0]?.id), key = e.target.dataset.pselect, v = e.target.value;
       if (c) change(() => { if (v) c[key] = v; else delete c[key]; });
       return;
     }
-    if (e.target.dataset.ghide) {
-      const c = getComp(selItems()[0]?.id), g = c && boxGroup(c, e.target.dataset.ghide);
+    const d = e.target.dataset, c = getComp(selItems()[0]?.id);
+    if (d.ghide || d.shide || d.chide) {
+      // hide a group, a sub-group or a connector
+      const g = c && (d.ghide ? boxGroup(c, d.ghide) : d.shide ? boxSub(c, d.shide)?.sub : boxConn(c, d.chide));
       if (g) change(() => { g.hidden = e.target.checked; });
       state.canvas.focus();
+      return;
+    }
+    if (d.pfsel || 'pfreq' in d) {
+      // a pin field from a dropdown or the Required box: set on every picked pin
+      const pins = pickedPinsOf(selItems()[0]), key = d.pfsel || 'req', v = d.pfsel ? e.target.value : e.target.checked;
+      if (pins.length) change(() => { for (const p of pins) { if (v) p[key] = v; else delete p[key]; } });
+      return;
+    }
+    if (d.cfsel || d.cfcount) {
+      // a connector's type, gender, mounting or contact count; every contact then exists (LRU-11)
+      const g = c && boxConn(c, d.conn || d.cfcount);
+      if (!g) return;
+      change(() => {
+        const v = e.target.value.trim();
+        if (d.cfcount) { const n = Math.round(Number(v)); if (n > 0 && n <= 400) g.contacts = n; else if (!v) delete g.contacts; }
+        else if (d.cfsel === 'rot') { if (v) g.rot = Number(v); else delete g.rot; }
+        else if (v) g[d.cfsel] = v; else delete g[d.cfsel];
+        // a standard type sets the count; a flying-leads connector has no contacts to fill in
+        if (d.cfsel === 'type') { const t = connType(v); if (t?.contacts) g.contacts = t.contacts; if (v === 'flying' && !g.gender) g.gender = 'none'; }
+        ensureContacts(c, g.id);
+      });
+      return;
+    }
+    if (d.lend) {
+      const l = c?.links?.find((x) => x.id === d.lend);
+      if (l) change(() => { l.end = e.target.value; });
       return;
     }
     if ('hideunused' in e.target.dataset) {
@@ -1191,9 +1361,10 @@ function buildHelp() {
       <div class="help-row"><span class="seq">typing a new pin</span><span>${kbd('Tab')} number / function · ${kbd('Enter')} keep · ${kbd('Ctrl')}${kbd('Enter')} keep and add the next · ${kbd('Esc')} stop</span></div>
       <div class="help-row"><span class="seq">click / box-select leaders</span><span>Pick a box's pins: ${kbd('Ctrl')}-click toggles one, ${kbd('Shift')}-click picks the run from the last picked pin</span></div>
       <div class="help-row"><span class="seq">click a connector's or group's name</span><span>Pick all its pins, on both sides, hidden ones too</span></div>
-      <div class="help-row"><span class="seq">${kbd('Ctrl')}${kbd('G')}</span><span>Make the picked pins a group (${kbd('Shift')} takes them out)</span></div>
+      <div class="help-row"><span class="seq">${kbd('Ctrl')}${kbd('G')}</span><span>Group the picked pins: a sub-group if they share a group, else a new group</span></div>
+      <div class="help-row"><span class="seq">${kbd('Ctrl')}${kbd('Shift')}${kbd('G')}</span><span>Take the picked pins out one level: out of their sub-group, else their group</span></div>
       <div class="help-row"><span class="seq">${kbd('Ctrl')}${kbd('J')}</span><span>Make the picked pins a connector</span></div>
-      <div class="help-row"><span class="seq">drag a group's name</span><span>Move the group (box selected)</span></div>
+      <div class="help-row"><span class="seq">drag a group's name</span><span>Move the group, or a sub-group by its name (box selected)</span></div>
       <div class="help-row"><span class="seq">${kbd('←')}${kbd('→')} on picked pins</span><span>Other side, keeping the connector (splits it)</span></div>
       <div class="help-row"><span class="seq">drag ↓</span><span>Select what's fully inside, plus bend points</span></div>
       <div class="help-row"><span class="seq">drag ↑</span><span>Select anything the box touches (dashed)</span></div>

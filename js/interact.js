@@ -211,7 +211,10 @@ function hitBoxLead(w) {
   // a group's handle: its name, inside the box above the group's run of pins
   for (const r of sym.box.runs) {
     const hd = r.handle;
-    if (l.x >= hd.x0 - 0.15 && l.x <= hd.x1 + 0.15 && l.y >= hd.y0 && l.y <= hd.y1) return { t: 'grun', comp: c, run: r };
+    if (l.y < hd.y0 || l.y > hd.y1) continue;
+    // its sub-groups' names follow the group's name in the same row
+    for (const s of hd.subs) if (l.x >= s.x0 - 0.1 && l.x <= s.x1 + 0.1) return { t: 'grun', comp: c, run: r, sub: s.id };
+    if (l.x >= hd.x0 - 0.15 && l.x <= hd.x1 + 0.15) return { t: 'grun', comp: c, run: r };
   }
   for (const it of labels) {
     if (it.type === 'cnlabel' && inRect(mx, my, it.rect, 2)) return { t: 'chead', comp: c, conn: it.conn, side: it.side };
@@ -494,7 +497,7 @@ function placeAt(w) {
   const tpl = state.place.template;
   if (tpl) {
     // a templated box: its pins come from the template, so there's nothing to type
-    const c = boxFromTemplate(tpl, tpl.source, Math.round(w.x), Math.round(w.y));
+    const c = boxFromTemplate(tpl, tpl.from, Math.round(w.x), Math.round(w.y));
     setTool('select');
     selectOnly({ t: 'comp', id: c.id });
     touch();
@@ -1104,25 +1107,32 @@ function arrowPins(k) {
   const sp = selectedBoxPins();
   if (!sp) return false;
   const snap = snapshot();
-  const moved = k === 'ArrowUp' || k === 'ArrowDown' ? stepPins(sp.comp, sp.pins, k === 'ArrowUp' ? -1 : 1)
-    : sidePinsTo(sp.comp, sp.pins, k === 'ArrowLeft' ? 'L' : 'R');
+  const ids = withSubs(sp.comp, sp.pins); // a sub-group moves as one
+  const moved = k === 'ArrowUp' || k === 'ArrowDown' ? stepPins(sp.comp, ids, k === 'ArrowUp' ? -1 : 1)
+    : sidePinsTo(sp.comp, ids, k === 'ArrowLeft' ? 'L' : 'R');
   if (moved) { pushUndo(snap); touch(); } else flash();
   return true;
 }
-// Ctrl+G: the picked pins become a functional group (named in the panel, which focuses its name).
+// Ctrl+G, by context: picked pins that already share one group become a sub-group inside it,
+// anything else a new group. Either way the panel shows it with its name ready to type.
 function groupPicked() {
   const pk = boxPicks();
   if (!pk) { flash(); return; }
-  change(() => {
-    const g = groupPins(pk.comp, pk.pins);
-    if (g) state.focusGroup = g.id; // set before the change redraws the panel
-  });
+  const snap = snapshot();
+  const r = groupByContext(pk.comp, pk.pins);
+  if (!r) { flash(); return; }
+  state.focusGroup = (r.sub || r.group).id; // set before the change redraws the panel
+  pushUndo(snap);
+  touch();
 }
-// Ctrl+Shift+G: the picked pins leave their groups.
+// Ctrl+Shift+G: the picked pins come out one level: out of their sub-group, else out of their group.
 function ungroupPicked() {
   const pk = boxPicks();
-  if (!pk || !pk.comp.pins.some((p) => pk.pins.includes(p.id) && p.group)) { flash(); return; }
-  change(() => ungroupPins(pk.comp, pk.pins));
+  if (!pk) { flash(); return; }
+  const snap = snapshot();
+  if (!ungroupOneLevel(pk.comp, pk.pins)) { flash(); return; }
+  pushUndo(snap);
+  touch();
 }
 // Ctrl+J: the picked pins become a connector, named on the canvas.
 function connectPicked() {
@@ -1138,9 +1148,10 @@ function connectPicked() {
 
 // Remove a box pin; the wires attached to it stay, with their ends loose.
 // A group's run (from the box symbol's runs) as pin ids: the group's pins on that side in that
-// connector (or in none), hidden ones included, so they move with it.
-function runPins(c, run) {
-  return sidePins(c, run.side).filter((p) => p.group === run.group && (p.conn || null) === run.conn).map((p) => p.id);
+// connector (or in none), hidden ones included, so they move with it. Given a sub-group, just its
+// pins in that run.
+function runPins(c, run, sub = null) {
+  return sidePins(c, run.side).filter((p) => p.group === run.group && (p.conn || null) === run.conn && (!sub || p.sub === sub)).map((p) => p.id);
 }
 function removeBoxPin(c, pinId) {
   loosenRefs((r) => r.c === c.id && r.p === pinId);
@@ -1148,8 +1159,6 @@ function removeBoxPin(c, pinId) {
   packBox(c);
   cleanupNodes();
 }
-// A box's "Unused" group (spare and reserved pins), if it has one.
-const unusedGroup = (c) => (c.groups || []).find((g) => /^unused$/i.test((g.name || '').trim()));
 // Remove pins the way their − button does. A templated box never loses a pin (every contact of
 // its connectors exists): the pin is marked unused instead, by moving it into the box's "Unused"
 // group (made, hidden, if the box has none), and it hides unless a wire is on it. On a box built
@@ -1157,9 +1166,8 @@ const unusedGroup = (c) => (c.groups || []).find((g) => /^unused$/i.test((g.name
 // the pick.
 function removePins(c, ids) {
   if (c.template) {
-    let g = unusedGroup(c);
-    if (!g) { g = { id: `g${uid()}`, name: 'Unused', hidden: true }; c.groups = [...(c.groups || []), g]; }
-    for (const p of c.pins) if (ids.includes(p.id)) p.group = g.id;
+    const g = ensureUnusedGroup(c);
+    for (const p of c.pins) if (ids.includes(p.id)) { p.group = g.id; delete p.sub; p.state = 'unused'; }
     packBox(c);
   } else {
     for (const id of ids) removeBoxPin(c, id);
@@ -1190,7 +1198,10 @@ function insertBoxPin(comp, side, conn, below = null) {
   for (const p of list) if (p.row >= at) p.row++;
   const pin = { id: `p${uid()}`, side, row: at, label: incLabel(above?.label), func: '' };
   if (conn) pin.conn = conn;
-  if (above?.group && (above.conn || null) === (conn || null) && !boxGroup(comp, above.group)?.hidden) pin.group = above.group;
+  if (above?.group && (above.conn || null) === (conn || null) && !boxGroup(comp, above.group)?.hidden) {
+    pin.group = above.group;
+    if (above.sub && !pinSub(comp, above)?.hidden) pin.sub = above.sub; // it stays inside the sub-group too
+  }
   comp.pins.push(pin);
   packBox(comp);
   return pin;
@@ -1478,7 +1489,11 @@ function onPointerDown(e) {
   if (h.t === 'chead') { state.drag = { kind: 'pendingConn', comp: h.comp, cid: h.conn, side: h.side, mode }; return; }
   if (h.t === 'boxdel') { removePinsUndoable(h.comp, [h.pin]); return; }
   if (h.t === 'blead') { state.drag = { kind: 'pendingReorder', comp: h.comp, pin: h.pin, mode }; return; }
-  if (h.t === 'grun') { state.drag = { kind: 'pendingReorder', comp: h.comp, pin: h.run.pin, run: runPins(h.comp, h.run), group: h.run.group, mode }; return; }
+  if (h.t === 'grun') {
+    const run = runPins(h.comp, h.run, h.sub);
+    state.drag = { kind: 'pendingReorder', comp: h.comp, pin: run[0] || h.run.pin, run, group: h.run.group, sub: h.sub, mode };
+    return;
+  }
   if (h.t === 'wend') { state.drag = { kind: 'pendingEnd', wire: h.wire, end: h.end }; return; }
   if (h.t === 'pin' || h.t === 'spin') { state.drag = { kind: 'pendingPin', hit: h }; return; }
   if (h.t === 'cblabel') {
@@ -1566,8 +1581,8 @@ function onPointerMove(e) {
       // where the pin started, so it can go back into its connector even if leaving emptied it
       // a picked pin drags all the picked pins with it; a group's handle drags that run of the group
       const pk = boxPicks();
-      const pins = d.run || (pk && pk.comp === d.comp && pk.pins.includes(d.pin) ? pk.pins : [d.pin]);
-      state.drag = { kind: 'reorder', comp: d.comp, pin: d.pin, pins, origin: blockOrigin(d.comp, pins), snap: snapshot() };
+      const pins = d.run || withSubs(d.comp, pk && pk.comp === d.comp && pk.pins.includes(d.pin) ? pk.pins : [d.pin]);
+      state.drag = { kind: 'reorder', comp: d.comp, pin: d.pin, pins, sub: d.sub || null, origin: blockOrigin(d.comp, pins), snap: snapshot() };
     } else if (d.kind === 'pendingConn') {
       state.drag = { kind: 'cmove', comp: d.comp, cid: d.cid, side: d.side, snap: snapshot() };
     } else if (d.kind === 'pendingEnd') {
@@ -1669,7 +1684,7 @@ function onPointerUp(e) {
     else if (d.kind === 'reorder' || d.kind === 'cmove') pushUndoIfChanged(d.snap);
     // a click on a group's name picks the whole group, in every connector, hidden pins included;
     // a click on a connector's header picks all its pins, on both sides, hidden ones included
-    else if (d.kind === 'pendingReorder' && d.run) pickPins(d.comp, memberPins(d.comp, 'group', d.group), d.mode);
+    else if (d.kind === 'pendingReorder' && d.run) pickPins(d.comp, d.sub ? memberPins(d.comp, 'sub', d.sub) : memberPins(d.comp, 'group', d.group), d.mode);
     else if (d.kind === 'pendingConn') pickPins(d.comp, memberPins(d.comp, 'conn', d.cid), d.mode);
     else if (d.kind === 'pendingReorder') pickPin(d.comp, d.pin, d.mode);
     else if (d.kind === 'wiredrag') {

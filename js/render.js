@@ -48,7 +48,14 @@ function compLabels(comp) {
     if (text) top = Math.min(top, a.y - 0.35);
   }
   for (const t of sym.connLabels || []) add('cnlabel', { conn: t.conn, side: t.side }, t.x, t.y, t.text, FONTS.conn, 'center', 24, LINE_H.pin);
-  for (const t of sym.texts || []) add('func', { pin: t.pin }, t.x, t.y, t.text, FONTS.func, t.align, 10, LINE_H.func);
+  for (const t of sym.texts || []) {
+    add('func', { pin: t.pin }, t.x, t.y, t.text, FONTS.func, t.align, 10, LINE_H.func);
+    if (!t.cfg) continue;
+    // a configured pin's mark: small and subdued, after its function text (before it on the right)
+    const f = out[out.length - 1], mw = measure(CFG_MARK, FONTS.ver);
+    const mx = t.align === 'left' ? f.rect.x1 + 5 : f.rect.x0 - 5 - mw;
+    out.push({ type: 'cfg', pin: t.pin, text: CFG_MARK, font: FONTS.ver, align: 'left', x: mx, y: f.y + 1, w: mw, rect: rectFor(mx, f.y + 1, mw, 11, 'left') });
+  }
   // The part's own label: on the side chosen in the inspector (labelPos N/E/S/W), or by default
   // above it, or beside it for a vertical part (its wires leave from the top).
   const text = compText(comp);
@@ -570,7 +577,7 @@ function drawScene(ctx, opts = {}) {
     const selected = isSelComp(c);
     for (const it of compLabels(c)) {
       if (!it.text) continue;
-      const color = it.type === 'comp' ? (selected ? COLORS.accent : COLORS.ink) : it.type === 'pin' ? COLORS.pinText : it.type === 'ver' ? COLORS.version : COLORS.ink;
+      const color = it.type === 'comp' ? (selected ? COLORS.accent : COLORS.ink) : it.type === 'pin' ? COLORS.pinText : it.type === 'ver' || it.type === 'cfg' ? COLORS.version : COLORS.ink;
       haloText(ctx, it.text, it.x, it.y, it.font, it.align, color);
     }
   }
@@ -763,14 +770,21 @@ function drawOverlays(ctx) {
     // dragged, on a soft pill)
     ctx.save(); ctx.font = fontCss(FONTS.grip); ctx.textBaseline = 'middle';
     const dragged = state.drag?.kind === 'reorder' && state.drag.comp === c ? state.drag.pins : null;
+    const draggedSub = state.drag?.kind === 'reorder' && state.drag.comp === c && state.drag.sub;
     for (const r of sym.box.runs) {
       const hd = r.handle;
-      const on = (hov && hov.t === 'grun' && hov.comp === c && hov.run.pin === r.pin) || (dragged && dragged.includes(r.pin));
-      const a = xf(c, sym, hd.x0, hd.y0), b = xf(c, sym, hd.x1, hd.y1);
-      if (on) { ctx.globalAlpha = 1; ctx.fillStyle = COLORS.accentSoft; roundRect(ctx, a.x * G - 4, a.y * G, (b.x - a.x) * G + 8, (b.y - a.y) * G, 5); ctx.fill(); }
-      ctx.globalAlpha = on ? 1 : 0.6; ctx.fillStyle = COLORS.accent;
-      ctx.textAlign = 'left';
-      ctx.fillText(hd.name, a.x * G, xf(c, sym, hd.x0, hd.y).y * G);
+      // the group's name, then each of its sub-groups' names (a sub-group's is in italics)
+      const items = [{ x0: hd.x0, x1: hd.x1, name: hd.name, sub: null }, ...hd.subs.map((s) => ({ ...s, sub: s.id }))];
+      for (const t of items) {
+        const hot = hov && hov.t === 'grun' && hov.comp === c && hov.run.pin === r.pin && (hov.sub || null) === t.sub;
+        const on = hot || (dragged && (t.sub ? draggedSub === t.sub : !draggedSub && dragged.includes(r.pin)));
+        const a = xf(c, sym, t.x0, hd.y0), b = xf(c, sym, t.x1, hd.y1);
+        if (on) { ctx.globalAlpha = 1; ctx.fillStyle = COLORS.accentSoft; roundRect(ctx, a.x * G - 4, a.y * G, (b.x - a.x) * G + 8, (b.y - a.y) * G, 5); ctx.fill(); }
+        ctx.globalAlpha = on ? 1 : 0.6; ctx.fillStyle = COLORS.accent;
+        ctx.textAlign = 'left';
+        ctx.font = fontCss(t.sub ? { ...FONTS.grip, weight: 500 } : FONTS.grip);
+        ctx.fillText(t.name, a.x * G, xf(c, sym, t.x0, hd.y).y * G);
+      }
     }
     ctx.restore();
   }
@@ -792,7 +806,7 @@ function drawOverlays(ctx) {
   if (rd) for (const id of rd.pins) leadGlow(rd.comp, id, COLORS.accentSoft);
   else if (hov && hov.t === 'blead') leadGlow(hov.comp, hov.pin, COLORS.accentFaint);
   // a group's handle picks the whole group (every connector, both sides): all of it glows
-  else if (hov && hov.t === 'grun') for (const p of hov.comp.pins) if (p.group === hov.run.group) leadGlow(hov.comp, p.id, COLORS.accentFaint);
+  else if (hov && hov.t === 'grun') for (const p of hov.comp.pins) if (hov.sub ? p.sub === hov.sub : p.group === hov.run.group) leadGlow(hov.comp, p.id, COLORS.accentFaint);
   if (gd) outlineGlow(gd.comp, gd.cid, gd.side, COLORS.accentSoft);
   else if (hov && hov.t === 'chead') {
     // a connector's header acts on all its pins, on both sides: every block of it glows
@@ -873,7 +887,7 @@ function drawOverlays(ctx) {
       Object.assign(ghost, {
         ...snapP(state.mouse), seq: state.place.seq,
         rot: box ? 0 : state.place.rot, mir: box ? false : state.place.mir,
-        pins: tpl ? tpl.boxPins : [], conns: tpl ? tpl.boxConns : [], groups: tpl ? tpl.boxGroups : [], hideUnused: !!tpl?.boxHideUnused,
+        pins: tpl ? tpl.boxPins : [], conns: tpl ? tpl.boxConns : [], groups: tpl ? tpl.boxGroups : [], links: tpl?.boxLinks, hideUnused: !!tpl?.boxHideUnused,
       });
       symCache.delete(ghost); // a template ghost's pins change while the seq stays 'B'
       drawComp(ctx, ghost, COLORS.accent, 0.7);

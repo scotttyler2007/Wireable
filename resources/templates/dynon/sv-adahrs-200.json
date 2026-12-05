@@ -1,6 +1,6 @@
 {
  "wireable": "template",
- "format": 2,
+ "format": 3,
  "id": "dynon-sv-adahrs-200",
  "name": "SV-ADAHRS-200/201",
  "maker": "Dynon",
@@ -20,7 +20,13 @@
  "notes": "Source: Dynon SkyView HDX System Installation Manual (STC SA02594SE), document 103261-000 Rev P (9/5/2023), Section 31.6.4 and Section 9.2.\n\nThe ADAHRS connects to the SkyView Network through its D9 network connector. SkyView Network D9 pinout from Table 73 (wire colors are on the pins).\n\nPitot/static/AOA ports and the OAT probe are not shown.",
  "connectors": [
   {
-   "name": "NETWORK D9"
+   "name": "NETWORK D9",
+   "type": "DE-9",
+   "gender": "pins",
+   "contacts": 9,
+   "plug": "SV-NET-xxCC / xxCP",
+   "crimp": "M39029/63-368",
+   "notes": "SkyView Network cables (D9F). HDX IM Rev P, 31.5, 31.6.4 Table 73."
   }
  ],
  "groups": [
@@ -38,7 +44,7 @@
    "group": "Power",
    "label": "5",
    "func": "SKYVIEW EMS AUXILIARY VOLTAGE",
-   "color": "ORN"
+   "lead": "ORN"
   },
   {
    "side": "L",
@@ -46,7 +52,7 @@
    "group": "SkyView network",
    "label": "1",
    "func": "SKYVIEW NETWORK DATA 1 A",
-   "color": "GRN"
+   "lead": "GRN"
   },
   {
    "side": "L",
@@ -54,7 +60,8 @@
    "group": "SkyView network",
    "label": "2",
    "func": "SKYVIEW NETWORK GROUND 1",
-   "color": "BLK"
+   "sig": "ground",
+   "lead": "BLK"
   },
   {
    "side": "L",
@@ -62,7 +69,8 @@
    "group": "SkyView network",
    "label": "3",
    "func": "SKYVIEW NETWORK GROUND 2",
-   "color": "WHT/BLK"
+   "sig": "ground",
+   "lead": "WHT/BLK"
   },
   {
    "side": "L",
@@ -70,7 +78,7 @@
    "group": "SkyView network",
    "label": "4",
    "func": "SKYVIEW NETWORK DATA 2 B",
-   "color": "WHT/BLU"
+   "lead": "WHT/BLU"
   },
   {
    "side": "L",
@@ -78,7 +86,7 @@
    "group": "SkyView network",
    "label": "6",
    "func": "SKYVIEW NETWORK DATA 1 B",
-   "color": "BLU"
+   "lead": "BLU"
   },
   {
    "side": "L",
@@ -86,7 +94,8 @@
    "group": "SkyView network",
    "label": "7",
    "func": "SKYVIEW NETWORK POWER 1",
-   "color": "RED"
+   "sig": "power",
+   "lead": "RED"
   },
   {
    "side": "L",
@@ -94,7 +103,7 @@
    "group": "SkyView network",
    "label": "8",
    "func": "SKYVIEW NETWORK DATA 2 A",
-   "color": "WHT/GRN"
+   "lead": "WHT/GRN"
   },
   {
    "side": "L",
@@ -102,7 +111,8 @@
    "group": "SkyView network",
    "label": "9",
    "func": "SKYVIEW NETWORK POWER 2",
-   "color": "WHT/RED"
+   "sig": "power",
+   "lead": "WHT/RED"
   }
  ]
 }

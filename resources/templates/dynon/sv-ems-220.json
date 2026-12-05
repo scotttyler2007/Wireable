@@ -1,6 +1,6 @@
 {
  "wireable": "template",
- "format": 2,
+ "format": 3,
  "id": "dynon-sv-ems-220",
  "name": "SV-EMS-220",
  "maker": "Dynon",
@@ -21,10 +21,22 @@
  "notes": "Source: Dynon SkyView HDX System Installation Manual (STC SA02594SE), document 103261-000 Rev P (9/5/2023), Section 31.6.5 Table 74 (D37M) and Table 75 (D25F thermocouple, 6-cylinder harness).\n\nNot included: the EMS module also has a SkyView Network D9 connector.\n\nDirection not given in the manual, so not set.",
  "connectors": [
   {
-   "name": "D37"
+   "name": "D37",
+   "type": "DC-37",
+   "gender": "pins",
+   "contacts": 37,
+   "plug": "503424-000",
+   "crimp": "M39029/63-368",
+   "notes": "503424-000: EMS D37F main sensor harness. HDX IM Rev P, Table 17, 31.6.5 Table 74."
   },
   {
-   "name": "D25 TC"
+   "name": "D25 TC",
+   "type": "DB-25",
+   "gender": "sockets",
+   "contacts": 25,
+   "plug": "503528-000",
+   "crimp": "M39029/64-369",
+   "notes": "503528-000: EMS D25M EGT/CHT thermocouple harness, 4-cylinder (the 6-cylinder harness P/N wasn't captured). HDX IM Rev P, Table 17, 31.6.5 Table 75."
   }
  ],
  "groups": [
@@ -69,196 +81,224 @@
    "connector": "D25 TC",
    "group": "CHT / EGT",
    "label": "2",
-   "func": "CHT6 RED"
+   "func": "CHT6 RED",
+   "sig": "analog"
   },
   {
    "side": "R",
    "connector": "D25 TC",
    "group": "CHT / EGT",
    "label": "3",
-   "func": "EGT6 RED"
+   "func": "EGT6 RED",
+   "sig": "analog"
   },
   {
    "side": "R",
    "connector": "D25 TC",
    "group": "CHT / EGT",
    "label": "4",
-   "func": "CHT5 RED"
+   "func": "CHT5 RED",
+   "sig": "analog"
   },
   {
    "side": "R",
    "connector": "D25 TC",
    "group": "CHT / EGT",
    "label": "5",
-   "func": "EGT5 RED"
+   "func": "EGT5 RED",
+   "sig": "analog"
   },
   {
    "side": "R",
    "connector": "D25 TC",
    "group": "CHT / EGT",
    "label": "6",
-   "func": "CHT4 RED"
+   "func": "CHT4 RED",
+   "sig": "analog"
   },
   {
    "side": "R",
    "connector": "D25 TC",
    "group": "CHT / EGT",
    "label": "7",
-   "func": "EGT4 RED"
+   "func": "EGT4 RED",
+   "sig": "analog"
   },
   {
    "side": "R",
    "connector": "D25 TC",
    "group": "CHT / EGT",
    "label": "8",
-   "func": "CHT3 RED"
+   "func": "CHT3 RED",
+   "sig": "analog"
   },
   {
    "side": "R",
    "connector": "D25 TC",
    "group": "CHT / EGT",
    "label": "9",
-   "func": "EGT3 RED"
+   "func": "EGT3 RED",
+   "sig": "analog"
   },
   {
    "side": "R",
    "connector": "D25 TC",
    "group": "CHT / EGT",
    "label": "10",
-   "func": "CHT2 RED"
+   "func": "CHT2 RED",
+   "sig": "analog"
   },
   {
    "side": "R",
    "connector": "D25 TC",
    "group": "CHT / EGT",
    "label": "11",
-   "func": "EGT2 RED"
+   "func": "EGT2 RED",
+   "sig": "analog"
   },
   {
    "side": "R",
    "connector": "D25 TC",
    "group": "CHT / EGT",
    "label": "12",
-   "func": "CHT1 RED"
+   "func": "CHT1 RED",
+   "sig": "analog"
   },
   {
    "side": "R",
    "connector": "D25 TC",
    "group": "CHT / EGT",
    "label": "13",
-   "func": "EGT1 RED"
+   "func": "EGT1 RED",
+   "sig": "analog"
   },
   {
    "side": "R",
    "connector": "D25 TC",
    "group": "CHT / EGT",
    "label": "14",
-   "func": "CHT6 WHITE"
+   "func": "CHT6 WHITE",
+   "sig": "analog"
   },
   {
    "side": "R",
    "connector": "D25 TC",
    "group": "CHT / EGT",
    "label": "15",
-   "func": "EGT6 YELLOW"
+   "func": "EGT6 YELLOW",
+   "sig": "analog"
   },
   {
    "side": "R",
    "connector": "D25 TC",
    "group": "CHT / EGT",
    "label": "16",
-   "func": "CHT5 WHITE"
+   "func": "CHT5 WHITE",
+   "sig": "analog"
   },
   {
    "side": "R",
    "connector": "D25 TC",
    "group": "CHT / EGT",
    "label": "17",
-   "func": "EGT5 YELLOW"
+   "func": "EGT5 YELLOW",
+   "sig": "analog"
   },
   {
    "side": "R",
    "connector": "D25 TC",
    "group": "CHT / EGT",
    "label": "18",
-   "func": "CHT4 WHITE"
+   "func": "CHT4 WHITE",
+   "sig": "analog"
   },
   {
    "side": "R",
    "connector": "D25 TC",
    "group": "CHT / EGT",
    "label": "19",
-   "func": "EGT4 YELLOW"
+   "func": "EGT4 YELLOW",
+   "sig": "analog"
   },
   {
    "side": "R",
    "connector": "D25 TC",
    "group": "CHT / EGT",
    "label": "20",
-   "func": "CHT3 WHITE"
+   "func": "CHT3 WHITE",
+   "sig": "analog"
   },
   {
    "side": "R",
    "connector": "D25 TC",
    "group": "CHT / EGT",
    "label": "21",
-   "func": "EGT3 YELLOW"
+   "func": "EGT3 YELLOW",
+   "sig": "analog"
   },
   {
    "side": "R",
    "connector": "D25 TC",
    "group": "CHT / EGT",
    "label": "22",
-   "func": "CHT2 WHITE"
+   "func": "CHT2 WHITE",
+   "sig": "analog"
   },
   {
    "side": "R",
    "connector": "D25 TC",
    "group": "CHT / EGT",
    "label": "23",
-   "func": "EGT2 YELLOW"
+   "func": "EGT2 YELLOW",
+   "sig": "analog"
   },
   {
    "side": "R",
    "connector": "D25 TC",
    "group": "CHT / EGT",
    "label": "24",
-   "func": "CHT1 WHITE"
+   "func": "CHT1 WHITE",
+   "sig": "analog"
   },
   {
    "side": "R",
    "connector": "D25 TC",
    "group": "CHT / EGT",
    "label": "25",
-   "func": "EGT1 YELLOW"
+   "func": "EGT1 YELLOW",
+   "sig": "analog"
   },
   {
    "side": "L",
    "connector": "D37",
    "group": "Thermocouples",
    "label": "27",
-   "func": "GENERAL PURPOSE THERMOCOUPLE INPUT 1+"
+   "func": "GENERAL PURPOSE THERMOCOUPLE INPUT 1+",
+   "sig": "analog"
   },
   {
    "side": "L",
    "connector": "D37",
    "group": "Thermocouples",
    "label": "28",
-   "func": "GENERAL PURPOSE THERMOCOUPLE INPUT 1-"
+   "func": "GENERAL PURPOSE THERMOCOUPLE INPUT 1-",
+   "sig": "analog"
   },
   {
    "side": "L",
    "connector": "D37",
    "group": "Thermocouples",
    "label": "36",
-   "func": "GENERAL PURPOSE TC INPUT 2+"
+   "func": "GENERAL PURPOSE TC INPUT 2+",
+   "sig": "analog"
   },
   {
    "side": "L",
    "connector": "D37",
    "group": "Thermocouples",
    "label": "37",
-   "func": "GENERAL PURPOSE TC INPUT 2-"
+   "func": "GENERAL PURPOSE TC INPUT 2-",
+   "sig": "analog"
   },
   {
    "side": "L",
@@ -307,196 +347,224 @@
    "connector": "D37",
    "group": "Manifold pressure",
    "label": "26",
-   "func": "MANIFOLD PRESSURE INPUT"
+   "func": "MANIFOLD PRESSURE INPUT",
+   "sig": "analog"
   },
   {
    "side": "L",
    "connector": "D37",
    "group": "Current",
    "label": "24",
-   "func": "AMPS+ INPUT"
+   "func": "AMPS+ INPUT",
+   "sig": "analog"
   },
   {
    "side": "L",
    "connector": "D37",
    "group": "Current",
    "label": "25",
-   "func": "AMPS- INPUT"
+   "func": "AMPS- INPUT",
+   "sig": "analog"
   },
   {
    "side": "L",
    "connector": "D37",
    "group": "Voltmeters",
    "label": "1",
-   "func": "VOLTMETER 1 (0 TO 30 VOLTS DC)"
+   "func": "VOLTMETER 1 (0 TO 30 VOLTS DC)",
+   "sig": "analog"
   },
   {
    "side": "L",
    "connector": "D37",
    "group": "Voltmeters",
    "label": "2",
-   "func": "VOLTMETER 2 (0 TO 30 VOLTS DC)"
+   "func": "VOLTMETER 2 (0 TO 30 VOLTS DC)",
+   "sig": "analog"
   },
   {
    "side": "L",
    "connector": "D37",
    "group": "General purpose inputs",
    "label": "4",
-   "func": "GENERAL PURPOSE INPUT 1"
+   "func": "GENERAL PURPOSE INPUT 1",
+   "sig": "analog"
   },
   {
    "side": "L",
    "connector": "D37",
    "group": "General purpose inputs",
    "label": "6",
-   "func": "GENERAL PURPOSE INPUT 11"
+   "func": "GENERAL PURPOSE INPUT 11",
+   "sig": "analog"
   },
   {
    "side": "L",
    "connector": "D37",
    "group": "General purpose inputs",
    "label": "7",
-   "func": "GENERAL PURPOSE INPUT 12"
+   "func": "GENERAL PURPOSE INPUT 12",
+   "sig": "analog"
   },
   {
    "side": "L",
    "connector": "D37",
    "group": "General purpose inputs",
    "label": "8",
-   "func": "ENHANCED GENERAL PURPOSE INPUT 4"
+   "func": "ENHANCED GENERAL PURPOSE INPUT 4",
+   "sig": "analog"
   },
   {
    "side": "L",
    "connector": "D37",
    "group": "General purpose inputs",
    "label": "9",
-   "func": "GENERAL PURPOSE INPUT 5"
+   "func": "GENERAL PURPOSE INPUT 5",
+   "sig": "analog"
   },
   {
    "side": "L",
    "connector": "D37",
    "group": "General purpose inputs",
    "label": "10",
-   "func": "GENERAL PURPOSE INPUT 6"
+   "func": "GENERAL PURPOSE INPUT 6",
+   "sig": "analog"
   },
   {
    "side": "L",
    "connector": "D37",
    "group": "General purpose inputs",
    "label": "11",
-   "func": "GENERAL PURPOSE INPUT 7"
+   "func": "GENERAL PURPOSE INPUT 7",
+   "sig": "analog"
   },
   {
    "side": "L",
    "connector": "D37",
    "group": "General purpose inputs",
    "label": "12",
-   "func": "GENERAL PURPOSE INPUT 8"
+   "func": "GENERAL PURPOSE INPUT 8",
+   "sig": "analog"
   },
   {
    "side": "L",
    "connector": "D37",
    "group": "General purpose inputs",
    "label": "20",
-   "func": "GENERAL PURPOSE INPUT 9"
+   "func": "GENERAL PURPOSE INPUT 9",
+   "sig": "analog"
   },
   {
    "side": "L",
    "connector": "D37",
    "group": "General purpose inputs",
    "label": "21",
-   "func": "GENERAL PURPOSE INPUT 10"
+   "func": "GENERAL PURPOSE INPUT 10",
+   "sig": "analog"
   },
   {
    "side": "L",
    "connector": "D37",
    "group": "General purpose inputs",
    "label": "22",
-   "func": "ENHANCED GENERAL PURPOSE INPUT 2"
+   "func": "ENHANCED GENERAL PURPOSE INPUT 2",
+   "sig": "analog"
   },
   {
    "side": "L",
    "connector": "D37",
    "group": "General purpose inputs",
    "label": "23",
-   "func": "ENHANCED GENERAL PURPOSE INPUT 3"
+   "func": "ENHANCED GENERAL PURPOSE INPUT 3",
+   "sig": "analog"
   },
   {
    "side": "L",
    "connector": "D37",
    "group": "General purpose inputs",
    "label": "31",
-   "func": "ENHANCED GENERAL PURPOSE INPUT 13"
+   "func": "ENHANCED GENERAL PURPOSE INPUT 13",
+   "sig": "analog"
   },
   {
    "side": "L",
    "connector": "D37",
    "group": "Sensor power",
    "label": "15",
-   "func": "+12 VOLTS DC AUXILIARY POWER OUTPUT"
+   "func": "+12 VOLTS DC AUXILIARY POWER OUTPUT",
+   "sig": "power"
   },
   {
    "side": "L",
    "connector": "D37",
    "group": "Sensor power",
    "label": "18",
-   "func": "+5 VOLTS DC AUXILIARY POWER OUTPUT (300 MA)"
+   "func": "+5 VOLTS DC AUXILIARY POWER OUTPUT (300 MA)",
+   "sig": "power"
   },
   {
    "side": "L",
    "connector": "D37",
    "group": "Signal ground",
    "label": "3",
-   "func": "SIGNAL GROUND"
+   "func": "SIGNAL GROUND",
+   "sig": "ground"
   },
   {
    "side": "L",
    "connector": "D37",
    "group": "Signal ground",
    "label": "5",
-   "func": "SIGNAL GROUND"
+   "func": "SIGNAL GROUND",
+   "sig": "ground"
   },
   {
    "side": "L",
    "connector": "D37",
    "group": "Signal ground",
    "label": "13",
-   "func": "SIGNAL GROUND"
+   "func": "SIGNAL GROUND",
+   "sig": "ground"
   },
   {
    "side": "L",
    "connector": "D37",
    "group": "Signal ground",
    "label": "16",
-   "func": "SIGNAL GROUND"
+   "func": "SIGNAL GROUND",
+   "sig": "ground"
   },
   {
    "side": "L",
    "connector": "D37",
    "group": "Signal ground",
    "label": "17",
-   "func": "SIGNAL GROUND"
+   "func": "SIGNAL GROUND",
+   "sig": "ground"
   },
   {
    "side": "L",
    "connector": "D37",
    "group": "Signal ground",
    "label": "30",
-   "func": "SIGNAL GROUND"
+   "func": "SIGNAL GROUND",
+   "sig": "ground"
   },
   {
    "side": "L",
    "connector": "D37",
    "group": "Unused",
    "label": "29",
-   "func": "NO CONNECTION"
+   "func": "NO CONNECTION",
+   "state": "nc"
   },
   {
    "side": "R",
    "connector": "D25 TC",
    "group": "Unused",
    "label": "1",
-   "func": "DO NOT CONNECT"
+   "func": "DO NOT CONNECT",
+   "state": "nc"
   }
  ]
 }

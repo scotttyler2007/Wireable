@@ -476,10 +476,18 @@ function buildSymbol(kind, params = {}) {
 // Pin direction arrows (grid units): length and half-width of the head, and the gap an output's
 // point leaves for the pin's connection mark (its radius, in world px, over the grid).
 const ARROW_LEN = 0.42, ARROW_HALF = 0.19, PIN_TIP_GAP = 4 / G;
+// A configured pin's mark, after its chosen function (LRU-28).
+const CFG_MARK = 'cfg';
+// Sub-group bars sit just inside the box's edge (LRU-37); with any on the box, the function texts
+// move in to make room. Link marks sit on the leaders just outside the edge (LRU-43).
+const SUB_BAR_X = 0.2, TEXT_IN = 0.35, TEXT_IN_SUBS = 0.55, LINK_X = 0.6;
+// Which way a direction's arrow points: in (towards the box), out, or both.
+const DIR_ARROWS = { in: ['in'], pwrin: ['in'], out: ['out'], pwrout: ['out'], bidir: ['in', 'out'] };
 function buildBox(comp) {
   const pins = comp.pins || [];
   const conns = comp.conns || [];
-  const lay = boxLayout({ ...comp, pins, conns, groups: comp.groups || [] });
+  const groups = comp.groups || [];
+  const lay = boxLayout({ ...comp, pins, conns, groups });
   const shown = pins.filter((p) => lay.rows.has(p.id));
   const connName = (id) => conns.find((g) => g.id === id)?.name || '';
   const widest = (texts, font) => texts.reduce((m, t) => Math.max(m, measure(t || '', font)), 0);
@@ -491,8 +499,13 @@ function buildBox(comp) {
     return Math.max(1, Math.ceil((Math.max(names, conns) + 10) / G));
   };
   const LL = leadLen('L'), RL = leadLen('R');
-  const fl = widest(onSide('L').map((p) => p.func), FONTS.func), fr = widest(onSide('R').map((p) => p.func), FONTS.func);
-  const inner = Math.max(4, Math.ceil((fl + fr + (fl && fr ? 24 : 0) + 16) / G));
+  // a configured pin shows its chosen function, and a mark saying so
+  const funcText = (p) => p.cfg || p.func || '';
+  const funcW = (p) => measure(funcText(p), FONTS.func) + (p.cfg ? measure(CFG_MARK, FONTS.ver) + 5 : 0);
+  const subbed = shown.some((p) => p.sub);
+  const tin = subbed ? TEXT_IN_SUBS : TEXT_IN;
+  const fl = onSide('L').reduce((m, p) => Math.max(m, funcW(p)), 0), fr = onSide('R').reduce((m, p) => Math.max(m, funcW(p)), 0);
+  const inner = Math.max(4, Math.ceil((fl + fr + (fl && fr ? 24 : 0) + 16 + (subbed ? 2 * (tin - TEXT_IN) * G : 0)) / G));
   const maxRow = Math.max(-1, lay.used.L - 1, lay.used.R - 1);
   const H = Math.max(2, maxRow + 2);
   // A pin with no name and no function is a space: it holds its row but draws no leader and has no
@@ -500,34 +513,74 @@ function buildBox(comp) {
   const wired = comp.id != null ? boxWiredPins(comp) : new Set();
   const spins = shown.map((p) => {
     const y = lay.rows.get(p.id) + 1;
-    const blank = !p.label && !p.func && !wired.has(p.id);
-    const dir = p.dir === 'in' || p.dir === 'out' ? p.dir : null;
+    const blank = !p.label && !funcText(p) && !wired.has(p.id);
+    const dir = DIR_ARROWS[p.dir] ? p.dir : null;
     const [x, lax] = p.side === 'L' ? [-LL, -LL / 2] : [inner + RL, inner + RL / 2];
     return { id: p.id, x, y, label: p.label || '', la: { x: lax, y: y - 0.35 }, side: p.side, blank, dir };
   });
+  const spinOf = new Map(spins.map((p) => [p.id, p]));
+  const byRow = (side) => onSide(side).sort((a, b) => lay.rows.get(a.id) - lay.rows.get(b.id));
   // Each group's runs: its visible pins in one connector (or among the pins in none), in a row.
   // While the box is being edited, each run has a handle to drag it by: the group's name, small,
-  // inside the box in the free row above the run (a blank row, or the connector's name row).
+  // inside the box in the free row above the run (a blank row, or the connector's name row), then
+  // the names of the run's sub-groups, each a handle of its own.
   const runs = [];
   for (const side of ['L', 'R']) {
     let run = null;
-    for (const p of onSide(side).sort((a, b) => lay.rows.get(a.id) - lay.rows.get(b.id))) {
-      const g = p.group && (comp.groups || []).some((x) => x.id === p.group) ? p.group : null, r = lay.rows.get(p.id);
-      if (run && g === run.group && (p.conn || null) === run.conn && r === run.last + 1) { run.last = r; continue; }
-      run = g ? { group: g, side, conn: p.conn || null, first: r, last: r, pin: p.id } : null;
+    for (const p of byRow(side)) {
+      const g = p.group && groups.some((x) => x.id === p.group) ? p.group : null, r = lay.rows.get(p.id);
+      if (run && g === run.group && (p.conn || null) === run.conn && r === run.last + 1) {
+        run.last = r;
+        if (p.sub && !run.subs.includes(p.sub)) run.subs.push(p.sub);
+        continue;
+      }
+      run = g ? { group: g, side, conn: p.conn || null, first: r, last: r, pin: p.id, subs: p.sub ? [p.sub] : [] } : null;
       if (run) runs.push(run);
     }
   }
-  const GRIP_IN = 0.35;
+  const GRIP_IN = 0.35, GRIP_GAP = 0.45;
   for (const r of runs) {
-    const name = (comp.groups || []).find((g) => g.id === r.group)?.name || 'group';
-    const w = measure(name, FONTS.grip) / G, y = r.first + 0.42;
-    const [x0, x1] = r.side === 'L' ? [GRIP_IN, GRIP_IN + w] : [inner - GRIP_IN - w, inner - GRIP_IN];
-    r.handle = { name, x0, x1, y, y0: y - 0.28, y1: y + 0.28 };
+    const g = groups.find((x) => x.id === r.group);
+    const name = g?.name || 'group';
+    const y = r.first + 0.42;
+    // the names in a row: the group's, then its sub-groups'
+    const names = [name, ...r.subs.map((sid) => (g?.subs || []).find((s) => s.id === sid)?.name || 'sub-group')];
+    const ws = names.map((n) => measure(n, FONTS.grip) / G);
+    const total = ws.reduce((a, b) => a + b, 0) + GRIP_GAP * (names.length - 1);
+    let x = r.side === 'L' ? GRIP_IN : inner - GRIP_IN - total;
+    const spans = ws.map((w) => { const sp = { x0: x, x1: x + w }; x += w + GRIP_GAP; return sp; });
+    r.handle = {
+      name, x0: spans[0].x0, x1: spans[0].x1, y, y0: y - 0.28, y1: y + 0.28,
+      subs: r.subs.map((sid, i) => ({ id: sid, name: names[i + 1], x0: spans[i + 1].x0, x1: spans[i + 1].x1 })),
+    };
   }
   const texts = shown.map((p) => ({
-    pin: p.id, text: p.func || '', x: p.side === 'L' ? 0.35 : inner - 0.35, y: lay.rows.get(p.id) + 1, align: p.side === 'L' ? 'left' : 'right',
+    pin: p.id, text: funcText(p), cfg: !!p.cfg, x: p.side === 'L' ? tin : inner - tin, y: lay.rows.get(p.id) + 1, align: p.side === 'L' ? 'left' : 'right',
   }));
+  // Sub-group bars: one thin rounded bar per sub-group's run of drawn pins, in its group's color,
+  // between the box's outline and the function texts.
+  const bars = [];
+  for (const side of ['L', 'R']) {
+    let bar = null;
+    for (const p of byRow(side)) {
+      const r = lay.rows.get(p.id);
+      if (bar && p.sub === bar.sub && r === bar.last + 1) { bar.last = r; continue; }
+      bar = p.sub ? { sub: p.sub, side, first: r, last: r, color: groupColorHex(groups.find((g) => g.id === p.group)?.color) } : null;
+      if (bar) bars.push(bar);
+    }
+  }
+  // Link marks: a small capsule around the linked pins' leaders on one side of the box. A shield's
+  // is dashed, with a line on to its drain pin; a TX/RX's is dotted.
+  const links = [];
+  for (const l of comp.links || []) {
+    for (const side of ['L', 'R']) {
+      const sig = l.pins.map((id) => spinOf.get(id)).filter((p) => p && p.side === side && !p.blank).map((p) => p.y);
+      const d = l.shield ? spinOf.get(l.shield) : null;
+      const drain = d && d.side === side && !d.blank ? d.y : null;
+      if (l.kind === 'shield' ? !sig.length : sig.length < 2) continue;
+      links.push({ kind: l.kind, side, y0: Math.min(...sig), y1: Math.max(...sig), drain });
+    }
+  }
   // a connector: a solid outline from the box's edge out to the pin tips, its name on the top edge
   const outlines = lay.heads.map((h) => {
     const top = h.row + 1, bottom = h.last > h.row ? h.last + 1.5 : top + 0.5;
@@ -545,7 +598,7 @@ function buildBox(comp) {
     texts,
     connLabels,
     labelAt: { x: inner / 2, y: 0 },
-    box: { LL, RL, inner, H, maxRow, lay, outlines, runs },
+    box: { LL, RL, inner, H, maxRow, lay, outlines, runs, bars, links },
     draw: (c) => {
       fillWith(c, COLORS.boxFill, (c) => c.rect(0, 0, inner, H));
       thick(c, 1.3, (c) => c.rect(0, 0, inner, H));
@@ -553,15 +606,42 @@ function buildBox(comp) {
       thick(c, 0.55, (c) => { for (const o of outlines) c.rect(o.x0, o.top, o.x1 - o.x0, o.bottom - o.top); });
       S(c, (c) => { for (const p of spins) { if (p.blank) continue; if (p.side === 'L') L(c, p.x, p.y, 0, p.y); else L(c, inner, p.y, p.x, p.y); } });
       // Direction arrows on the leaders: an input points in, its point on the box's outline; an
-      // output points out, its point on the rim of the pin's connection mark.
+      // output points out, its point on the rim of the pin's connection mark; a bidirectional pin
+      // has both. Ground and passive pins have none.
       for (const p of spins) {
         if (p.blank || !p.dir) continue;
         const outward = p.side === 'L' ? -1 : 1, edge = p.side === 'L' ? 0 : inner;
-        const tipX = p.dir === 'in' ? edge : p.x - outward * PIN_TIP_GAP;
-        const aim = p.dir === 'in' ? -outward : outward, baseX = tipX - aim * ARROW_LEN;
-        c.save(); c.lineWidth *= 0.8;
-        const tri = (c) => { L(c, tipX, p.y, baseX, p.y - ARROW_HALF, baseX, p.y + ARROW_HALF); c.closePath(); };
-        F(c, tri); S(c, tri);
+        for (const way of DIR_ARROWS[p.dir]) {
+          const tipX = way === 'in' ? edge : p.x - outward * PIN_TIP_GAP;
+          const aim = way === 'in' ? -outward : outward, baseX = tipX - aim * ARROW_LEN;
+          c.save(); c.lineWidth *= 0.8;
+          const tri = (c) => { L(c, tipX, p.y, baseX, p.y - ARROW_HALF, baseX, p.y + ARROW_HALF); c.closePath(); };
+          F(c, tri); S(c, tri);
+          c.restore();
+        }
+      }
+      // sub-group bars, in the group's color (the box's own ink when the group has none)
+      for (const b of bars) {
+        c.save();
+        if (b.color) c.strokeStyle = b.color;
+        c.lineWidth = 3 / G; c.lineCap = 'round';
+        const x = b.side === 'L' ? SUB_BAR_X : inner - SUB_BAR_X;
+        c.beginPath(); c.moveTo(x, b.first + 1 - 0.32); c.lineTo(x, b.last + 1 + 0.32); c.stroke();
+        c.restore();
+      }
+      // link marks
+      for (const m of links) {
+        const x = m.side === 'L' ? -LINK_X : inner + LINK_X, w = 0.13, y0 = m.y0 - 0.3, h = m.y1 - m.y0 + 0.6;
+        c.save(); c.lineWidth = 1.1 / G; c.lineCap = 'round'; c.lineJoin = 'round';
+        if (m.kind === 'shield') c.setLineDash([2.5 / G, 2.5 / G]);
+        else if (m.kind === 'txrx') c.setLineDash([0.01, 3 / G]);
+        c.beginPath();
+        if (c.roundRect) c.roundRect(x - w, y0, 2 * w, h, w); else c.rect(x - w, y0, 2 * w, h);
+        c.stroke();
+        if (m.drain != null && (m.drain < y0 || m.drain > y0 + h)) {
+          // a shield's line runs on from its capsule to the drain pin's leader
+          c.beginPath(); c.moveTo(x, m.drain > m.y1 ? y0 + h : y0); c.lineTo(x, m.drain); c.stroke();
+        }
         c.restore();
       }
     },

@@ -4,7 +4,11 @@ Black-box templates for avionics LRUs common in general-aviation aircraft live i
 
 After adding or changing a template, run `node tools/index-templates.mjs` from the repo root.
 
-All templates are format 2: each pin has a connector and a functional group (power, lighting, main indicator, RS-232, ARINC 429...), and spare, reserved and no-connect pins sit in a hidden `Unused` group. The groups were assigned by rules on the function text (`tools/group-templates.py`), not read from the manuals' interconnect drawings. They're a starting layout: compare them with the manual's interconnect appendix when a template is next revised.
+All templates are format 3 (converted from format 2 by `tools/upgrade-templates-3.mjs`). Each connector has its type, gender and contact count, and the mating plug, crimp contact and backshell part numbers where `plans/research/connector-data.md` found them in the manual (none were guessed; the sample LRU and the config module have none). Every contact exists: the conversion adds any contact a template doesn't list as an unused pin in the hidden `Unused` group (all of today's templates already listed every contact, so none were added). A pin's harness color is now `lead`.
+
+**Rule-assigned, not from the manuals:** each pin's signal type (`sig`), its state (spare, reserved, no connect, configurable) and the sub-groups (RS-232 ports, ARINC 429 and Ethernet channels, SkyView serial ports) were assigned by rules on the function text and group name in `tools/upgrade-templates-3.mjs`. Only clear cases were assigned; the rest are left unset. Sub-groups were only made where the pins were already listed together, so no template's drawn pin order changed (the SkyView network pins on the ADAHRS and servo were left without sub-groups for that reason). Check these against the manual when a template is next revised.
+
+As in format 2, each pin has a connector and a functional group (power, lighting, main indicator, RS-232, ARINC 429...), and spare, reserved and no-connect pins sit in a hidden `Unused` group. The groups were assigned by rules on the function text (`tools/group-templates.py`), not read from the manuals' interconnect drawings. They're a starting layout: compare them with the manual's interconnect appendix when a template is next revised.
 
 ## Templates created
 

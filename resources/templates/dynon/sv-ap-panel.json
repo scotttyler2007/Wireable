@@ -1,6 +1,6 @@
 {
  "wireable": "template",
- "format": 2,
+ "format": 3,
  "id": "dynon-sv-ap-panel",
  "name": "SV-AP-PANEL",
  "maker": "Dynon",
@@ -20,7 +20,12 @@
  "notes": "Source: Dynon SkyView HDX System Installation Manual (STC SA02594SE), document 103261-000 Rev P (9/5/2023), Section 31.6.9 Table 79 SV-AP-PANEL D15M connector (trim control).\n\nPin notes:\n- Trim switch polarity: UP drives pin 7 + / pin 8 -, DOWN the reverse.\n- Pins 7, 8, 9, 2 go to SV-AP-TRIMAMP harness pins 4, 3, 9, 5.\n- Pins 10-15 are named but not connected in this installation.",
  "connectors": [
   {
-   "name": "D15"
+   "name": "D15",
+   "type": "DA-15",
+   "gender": "pins",
+   "contacts": 15,
+   "crimp": "M39029/63-368",
+   "notes": "Installer-built D15F harness; Dynon offers none. HDX IM Rev P, 31.6.9 Table 79."
   }
  ],
  "groups": [
@@ -44,14 +49,16 @@
    "connector": "D15",
    "group": "Power",
    "label": "2",
-   "func": "GROUND"
+   "func": "GROUND",
+   "sig": "ground"
   },
   {
    "side": "L",
    "connector": "D15",
    "group": "Power",
    "label": "9",
-   "func": "12 VOLTS @ 4A"
+   "func": "12 VOLTS @ 4A",
+   "sig": "power"
   },
   {
    "side": "L",
@@ -100,49 +107,56 @@
    "connector": "D15",
    "group": "Unused",
    "label": "1",
-   "func": "NO CONNECTION"
+   "func": "NO CONNECTION",
+   "state": "nc"
   },
   {
    "side": "L",
    "connector": "D15",
    "group": "Unused",
    "label": "10",
-   "func": "PILOT TRIM RIGHT (NO CONNECTION)"
+   "func": "PILOT TRIM RIGHT (NO CONNECTION)",
+   "state": "nc"
   },
   {
    "side": "L",
    "connector": "D15",
    "group": "Unused",
    "label": "11",
-   "func": "PILOT TRIM LEFT (NO CONNECTION)"
+   "func": "PILOT TRIM LEFT (NO CONNECTION)",
+   "state": "nc"
   },
   {
    "side": "L",
    "connector": "D15",
    "group": "Unused",
    "label": "12",
-   "func": "COPILOT TRIM RIGHT (NO CONNECTION)"
+   "func": "COPILOT TRIM RIGHT (NO CONNECTION)",
+   "state": "nc"
   },
   {
    "side": "L",
    "connector": "D15",
    "group": "Unused",
    "label": "13",
-   "func": "COPILOT TRIM LEFT (NO CONNECTION)"
+   "func": "COPILOT TRIM LEFT (NO CONNECTION)",
+   "state": "nc"
   },
   {
    "side": "L",
    "connector": "D15",
    "group": "Unused",
    "label": "14",
-   "func": "MOTOR 2 WIRE #1 (NO CONNECTION)"
+   "func": "MOTOR 2 WIRE #1 (NO CONNECTION)",
+   "state": "nc"
   },
   {
    "side": "L",
    "connector": "D15",
    "group": "Unused",
    "label": "15",
-   "func": "MOTOR 2 WIRE #2 (NO CONNECTION)"
+   "func": "MOTOR 2 WIRE #2 (NO CONNECTION)",
+   "state": "nc"
   }
  ]
 }

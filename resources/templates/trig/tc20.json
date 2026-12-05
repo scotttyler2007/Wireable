@@ -1,6 +1,6 @@
 {
  "wireable": "template",
- "format": 2,
+ "format": 3,
  "id": "trig-tc20",
  "name": "TC20",
  "maker": "Trig Avionics",
@@ -20,7 +20,14 @@
  "notes": "Source: Trig TT21/TT22 Mode S Transponder Installation Manual, 00560-00 Issue AI (5 March 2010), Section 5.7.1 TC20 Interface - Pinout (9-way D connector).\n\nPin notes:\n- Power comes from the TT21/TT22 Controller Power output.\n- Remote ON goes to the transponder Power ON input.\n- Altitude Out is RS-232, 9600 bps.",
  "connectors": [
   {
-   "name": "9-WAY D"
+   "name": "9-WAY D",
+   "type": "DE-9",
+   "gender": "pins",
+   "contacts": 9,
+   "plug": "00727-00",
+   "crimp": "00730-00",
+   "backshell": "00725-00",
+   "notes": "MIL-C-24308, crimp contacts. Kit 00668-00. Contact also MIL M39029/63-368. TT21/TT22 IM 00560-00 Issue AI, 4.4, 5.7, 5.9."
   }
  ],
  "groups": [
@@ -44,14 +51,16 @@
    "connector": "9-WAY D",
    "group": "Power",
    "label": "1",
-   "func": "GROUND"
+   "func": "GROUND",
+   "sig": "ground"
   },
   {
    "side": "L",
    "connector": "9-WAY D",
    "group": "Power",
    "label": "6",
-   "func": "GROUND"
+   "func": "GROUND",
+   "sig": "ground"
   },
   {
    "side": "L",
@@ -59,14 +68,16 @@
    "group": "Power",
    "label": "8",
    "func": "POWER",
-   "dir": "in"
+   "dir": "in",
+   "sig": "power"
   },
   {
    "side": "L",
    "connector": "9-WAY D",
    "group": "Power",
    "label": "9",
-   "func": "GROUND"
+   "func": "GROUND",
+   "sig": "ground"
   },
   {
    "side": "R",
@@ -74,7 +85,8 @@
    "group": "Power",
    "label": "7",
    "func": "REMOTE ON",
-   "dir": "out"
+   "dir": "out",
+   "sig": "discrete-out"
   },
   {
    "side": "L",
@@ -96,14 +108,16 @@
    "group": "Discretes",
    "label": "4",
    "func": "ALTITUDE OUT",
-   "dir": "out"
+   "dir": "out",
+   "sig": "discrete-out"
   },
   {
    "side": "L",
    "connector": "9-WAY D",
    "group": "Unused",
    "label": "5",
-   "func": "RESERVED"
+   "func": "RESERVED",
+   "state": "reserved"
   }
  ]
 }
