@@ -1,6 +1,6 @@
 {
  "wireable": "template",
- "format": 2,
+ "format": 3,
  "id": "s-tec-roll-trim-servo",
  "name": "Roll/trim servo",
  "maker": "S-TEC",
@@ -39,7 +39,7 @@
    "group": "Servo",
    "label": "1",
    "func": "SOLENOID",
-   "color": "RED"
+   "lead": "RED"
   },
   {
    "side": "R",
@@ -47,7 +47,8 @@
    "group": "Servo",
    "label": "2",
    "func": "SOLENOID GROUND",
-   "color": "BLK"
+   "sig": "ground",
+   "lead": "BLK"
   },
   {
    "side": "R",
@@ -55,7 +56,7 @@
    "group": "Servo",
    "label": "3",
    "func": "MOTOR (+UP AS TRIM SERVO)",
-   "color": "GRN"
+   "lead": "GRN"
   },
   {
    "side": "R",
@@ -63,14 +64,15 @@
    "group": "Servo",
    "label": "4",
    "func": "MOTOR (+DN AS TRIM SERVO)",
-   "color": "WHT"
+   "lead": "WHT"
   },
   {
    "side": "R",
    "connector": "P1",
    "group": "Servo",
    "label": "9",
-   "func": "SHIELD"
+   "func": "SHIELD",
+   "sig": "shield"
   }
  ]
 }

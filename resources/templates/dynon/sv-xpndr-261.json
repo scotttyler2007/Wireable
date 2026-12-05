@@ -1,12 +1,12 @@
 {
  "wireable": "template",
- "format": 2,
+ "format": 3,
  "id": "dynon-sv-xpndr-261",
  "name": "SV-XPNDR-261",
  "maker": "Dynon",
  "model": "SV-XPNDR-261",
  "partNumber": "",
- "version": "1.0",
+ "version": "1.1",
  "keywords": [
   "transponder",
   "mode s",
@@ -19,26 +19,43 @@
  ],
  "label": "SV-XPNDR-261",
  "notes": "Source: Dynon SkyView HDX System Installation Manual (STC SA02594SE), document 103261-000 Rev P (9/5/2023), Section 31.6.8 Table 78 SV-XPNDR-261 D25 pin (SV-HARNESS-XPNDR).\n\nPin notes:\n- Loopback pins 1-2 and 12-13 are jumpered to each other.\n- Serial RX (5) goes to a SkyView display serial TX (D37 pin 4/6/8/10).\n- Serial TX (7) goes to a serial RX (D37 pin 3/5/7/9).\n- GPS serial input is Aviation format only.\n- Pins 17-20 optional.",
+ "source": {
+  "title": "SkyView HDX System Installation Manual",
+  "document": "103261-000",
+  "revision": "P",
+  "ref": "Section 31.6.8, Table 78"
+ },
  "connectors": [
   {
-   "name": "D25"
+   "name": "D25",
+   "type": "DB-25",
+   "gender": "sockets",
+   "contacts": 25,
+   "plug": "SV-HARNESS-XPNDR",
+   "crimp": "M39029/64-369",
+   "notes": "SV-HARNESS-XPNDR: D25M, pre-wired, 15 ft, optional. HDX IM Rev P, 14.2.1, 31.6.8 Table 78."
   }
  ],
  "groups": [
   {
-   "name": "Power"
+   "name": "Power",
+   "color": "red"
   },
   {
-   "name": "RS-232"
+   "name": "RS-232",
+   "color": "violet"
   },
   {
-   "name": "Loopback"
+   "name": "Loopback",
+   "color": "orange"
   },
   {
-   "name": "Discretes"
+   "name": "Discretes",
+   "color": "orange"
   },
   {
    "name": "Unused",
+   "color": "gray",
    "hidden": true
   }
  ],
@@ -48,35 +65,40 @@
    "connector": "D25",
    "group": "Power",
    "label": "14",
-   "func": "GROUND"
+   "func": "GROUND",
+   "sig": "ground"
   },
   {
    "side": "L",
    "connector": "D25",
    "group": "Power",
    "label": "15",
-   "func": "11-33V DC"
+   "func": "11-33V DC",
+   "sig": "power"
   },
   {
    "side": "L",
    "connector": "D25",
    "group": "RS-232",
    "label": "3",
-   "func": "GPS SERIAL INPUT"
+   "func": "GPS SERIAL INPUT",
+   "sig": "rs232"
   },
   {
    "side": "R",
    "connector": "D25",
    "group": "RS-232",
    "label": "7",
-   "func": "SV-XPNDR-261 SERIAL TX"
+   "func": "SV-XPNDR-261 SERIAL TX",
+   "sig": "rs232"
   },
   {
    "side": "L",
    "connector": "D25",
    "group": "RS-232",
    "label": "5",
-   "func": "SV-XPNDR-261 SERIAL RX"
+   "func": "SV-XPNDR-261 SERIAL RX",
+   "sig": "rs232"
   },
   {
    "side": "L",
@@ -111,7 +133,8 @@
    "connector": "D25",
    "group": "Discretes",
    "label": "17",
-   "func": "EXTERNAL STANDBY IN"
+   "func": "EXTERNAL STANDBY IN",
+   "sig": "discrete-in"
   },
   {
    "side": "L",
@@ -125,98 +148,121 @@
    "connector": "D25",
    "group": "Discretes",
    "label": "19",
-   "func": "SQUAT SWITCH IN"
+   "func": "SQUAT SWITCH IN",
+   "sig": "discrete-in"
   },
   {
    "side": "L",
    "connector": "D25",
    "group": "Discretes",
    "label": "20",
-   "func": "IDENT SWITCH IN"
+   "func": "IDENT SWITCH IN",
+   "sig": "discrete-in"
   },
   {
    "side": "L",
    "connector": "D25",
    "group": "Unused",
    "label": "4",
-   "func": "NO CONNECT"
+   "func": "NO CONNECT",
+   "state": "nc"
   },
   {
    "side": "L",
    "connector": "D25",
    "group": "Unused",
    "label": "6",
-   "func": "NO CONNECT"
+   "func": "NO CONNECT",
+   "state": "nc"
   },
   {
    "side": "L",
    "connector": "D25",
    "group": "Unused",
    "label": "8",
-   "func": "NO CONNECT"
+   "func": "NO CONNECT",
+   "state": "nc"
   },
   {
    "side": "L",
    "connector": "D25",
    "group": "Unused",
    "label": "9",
-   "func": "NO CONNECT"
+   "func": "NO CONNECT",
+   "state": "nc"
   },
   {
    "side": "L",
    "connector": "D25",
    "group": "Unused",
    "label": "10",
-   "func": "NO CONNECT"
+   "func": "NO CONNECT",
+   "state": "nc"
   },
   {
    "side": "L",
    "connector": "D25",
    "group": "Unused",
    "label": "11",
-   "func": "NO CONNECT"
+   "func": "NO CONNECT",
+   "state": "nc"
   },
   {
    "side": "L",
    "connector": "D25",
    "group": "Unused",
    "label": "16",
-   "func": "NO CONNECT"
+   "func": "NO CONNECT",
+   "state": "nc"
   },
   {
    "side": "L",
    "connector": "D25",
    "group": "Unused",
    "label": "21",
-   "func": "NO CONNECT"
+   "func": "NO CONNECT",
+   "state": "nc"
   },
   {
    "side": "L",
    "connector": "D25",
    "group": "Unused",
    "label": "22",
-   "func": "NO CONNECT"
+   "func": "NO CONNECT",
+   "state": "nc"
   },
   {
    "side": "L",
    "connector": "D25",
    "group": "Unused",
    "label": "23",
-   "func": "NO CONNECT"
+   "func": "NO CONNECT",
+   "state": "nc"
   },
   {
    "side": "L",
    "connector": "D25",
    "group": "Unused",
    "label": "24",
-   "func": "NO CONNECT"
+   "func": "NO CONNECT",
+   "state": "nc"
   },
   {
    "side": "L",
    "connector": "D25",
    "group": "Unused",
    "label": "25",
-   "func": "NO CONNECT"
+   "func": "NO CONNECT",
+   "state": "nc"
+  }
+ ],
+ "links": [
+  {
+   "kind": "txrx",
+   "pins": [
+    ["D25", "7"],
+    ["D25", "5"]
+   ]
   }
  ]
 }

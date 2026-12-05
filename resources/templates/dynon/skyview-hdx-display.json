@@ -1,12 +1,12 @@
 {
  "wireable": "template",
- "format": 2,
+ "format": 3,
  "id": "dynon-skyview-hdx-display",
  "name": "SkyView HDX Display",
  "maker": "Dynon",
  "model": "SV-HDX800 / SV-HDX1100 (certified)",
  "partNumber": "",
- "version": "1.0",
+ "version": "1.1",
  "keywords": [
   "efis",
   "pfd",
@@ -19,32 +19,68 @@
  ],
  "label": "SKYVIEW HDX DISPLAY",
  "notes": "Source: Dynon SkyView HDX System Installation Manual (STC SA02594SE), document 103261-000 Rev P (9/5/2023), Section 31.6.2 Table 72 SkyView Display D37M Pinout (SV-HARNESS-D37).\n\nNot included: the display also has two identical SkyView Network D9M connectors (use the SV-NET network pinout), plus USB, RJ45, OAT and battery connectors.\n\nDirection not given in the manual, so not set.",
+ "source": {
+  "title": "SkyView HDX System Installation Manual",
+  "document": "103261-000",
+  "revision": "P",
+  "ref": "Section 31.6.2, Table 72"
+ },
  "connectors": [
   {
-   "name": "D37"
+   "name": "D37",
+   "type": "DC-37",
+   "gender": "pins",
+   "contacts": 37,
+   "plug": "SV-HARNESS-D37",
+   "crimp": "M39029/63-368",
+   "notes": "SV-HARNESS-D37: pre-wired D37F harness, normally bundled with the display. HDX IM 103261-000 Rev P, 31.5, 31.6.2 Table 72, 31.3 Table 64."
   }
  ],
  "groups": [
   {
-   "name": "Power"
+   "name": "Power",
+   "color": "red"
   },
   {
-   "name": "Lighting"
+   "name": "Lighting",
+   "color": "yellow"
   },
   {
-   "name": "Audio"
+   "name": "Audio",
+   "color": "green"
   },
   {
-   "name": "Serial ports"
+   "name": "Serial ports",
+   "color": "violet",
+   "subs": [
+    {
+     "name": "Port 1"
+    },
+    {
+     "name": "Port 2"
+    },
+    {
+     "name": "Port 3"
+    },
+    {
+     "name": "Port 4"
+    },
+    {
+     "name": "Port 5"
+    }
+   ]
   },
   {
-   "name": "USB"
+   "name": "USB",
+   "color": "teal"
   },
   {
-   "name": "Contact inputs"
+   "name": "Contact inputs",
+   "color": "orange"
   },
   {
    "name": "Unused",
+   "color": "gray",
    "hidden": true
   }
  ],
@@ -54,259 +90,358 @@
    "connector": "D37",
    "group": "Power",
    "label": "1",
-   "func": "POWER INPUT"
+   "func": "POWER INPUT",
+   "sig": "power"
   },
   {
    "side": "L",
    "connector": "D37",
    "group": "Power",
    "label": "2",
-   "func": "SV-BAT-320 +"
+   "func": "SV-BAT-320 +",
+   "sig": "power"
   },
   {
    "side": "L",
    "connector": "D37",
    "group": "Power",
    "label": "20",
-   "func": "POWER INPUT"
+   "func": "POWER INPUT",
+   "sig": "power"
   },
   {
    "side": "L",
    "connector": "D37",
    "group": "Power",
    "label": "21",
-   "func": "GROUND"
+   "func": "GROUND",
+   "sig": "ground"
   },
   {
    "side": "L",
    "connector": "D37",
    "group": "Power",
    "label": "22",
-   "func": "GROUND"
+   "func": "GROUND",
+   "sig": "ground"
   },
   {
    "side": "L",
    "connector": "D37",
    "group": "Power",
    "label": "23",
-   "func": "GROUND"
+   "func": "GROUND",
+   "sig": "ground"
   },
   {
    "side": "L",
    "connector": "D37",
    "group": "Power",
    "label": "24",
-   "func": "GROUND"
+   "func": "GROUND",
+   "sig": "ground"
   },
   {
    "side": "R",
    "connector": "D37",
    "group": "Power",
    "label": "29",
-   "func": "SV-GPS-2020 POWER OUTPUT"
+   "func": "SV-GPS-2020 POWER OUTPUT",
+   "sig": "power"
   },
   {
    "side": "L",
    "connector": "D37",
    "group": "Lighting",
    "label": "25",
-   "func": "DIM INPUT"
+   "func": "DIM INPUT",
+   "sig": "lighting"
   },
   {
    "side": "R",
    "connector": "D37",
    "group": "Lighting",
    "label": "26",
-   "func": "DIM OUTPUT"
+   "func": "DIM OUTPUT",
+   "sig": "lighting"
   },
   {
    "side": "L",
    "connector": "D37",
    "group": "Audio",
    "label": "30",
-   "func": "AUDIO GROUND"
+   "func": "AUDIO GROUND",
+   "sig": "ground"
   },
   {
    "side": "R",
    "connector": "D37",
    "group": "Audio",
    "label": "13",
-   "func": "AUDIO OUTPUT LEFT"
+   "func": "AUDIO OUTPUT LEFT",
+   "sig": "audio"
   },
   {
    "side": "R",
    "connector": "D37",
    "group": "Audio",
    "label": "31",
-   "func": "AUDIO OUTPUT RIGHT"
+   "func": "AUDIO OUTPUT RIGHT",
+   "sig": "audio"
   },
   {
    "side": "R",
    "connector": "D37",
    "group": "Serial ports",
+   "sub": "Port 1",
    "label": "4",
-   "func": "SERIAL PORT 1 TX"
+   "func": "SERIAL PORT 1 TX",
+   "sig": "rs232"
   },
   {
    "side": "L",
    "connector": "D37",
    "group": "Serial ports",
+   "sub": "Port 1",
    "label": "3",
-   "func": "SERIAL PORT 1 RX"
+   "func": "SERIAL PORT 1 RX",
+   "sig": "rs232"
   },
   {
    "side": "R",
    "connector": "D37",
    "group": "Serial ports",
+   "sub": "Port 2",
    "label": "6",
-   "func": "SERIAL PORT 2 TX"
+   "func": "SERIAL PORT 2 TX",
+   "sig": "rs232"
   },
   {
    "side": "L",
    "connector": "D37",
    "group": "Serial ports",
+   "sub": "Port 2",
    "label": "5",
-   "func": "SERIAL PORT 2 RX"
+   "func": "SERIAL PORT 2 RX",
+   "sig": "rs232"
   },
   {
    "side": "R",
    "connector": "D37",
    "group": "Serial ports",
+   "sub": "Port 3",
    "label": "8",
-   "func": "SERIAL PORT 3 TX"
+   "func": "SERIAL PORT 3 TX",
+   "sig": "rs232"
   },
   {
    "side": "L",
    "connector": "D37",
    "group": "Serial ports",
+   "sub": "Port 3",
    "label": "7",
-   "func": "SERIAL PORT 3 RX"
+   "func": "SERIAL PORT 3 RX",
+   "sig": "rs232"
   },
   {
    "side": "R",
    "connector": "D37",
    "group": "Serial ports",
+   "sub": "Port 4",
    "label": "10",
-   "func": "SERIAL PORT 4 TX"
+   "func": "SERIAL PORT 4 TX",
+   "sig": "rs232"
   },
   {
    "side": "L",
    "connector": "D37",
    "group": "Serial ports",
+   "sub": "Port 4",
    "label": "9",
-   "func": "SERIAL PORT 4 RX"
+   "func": "SERIAL PORT 4 RX",
+   "sig": "rs232"
   },
   {
    "side": "R",
    "connector": "D37",
    "group": "Serial ports",
+   "sub": "Port 5",
    "label": "12",
-   "func": "SERIAL PORT 5 TX"
+   "func": "SERIAL PORT 5 TX",
+   "sig": "rs232"
   },
   {
    "side": "L",
    "connector": "D37",
    "group": "Serial ports",
+   "sub": "Port 5",
    "label": "11",
-   "func": "SERIAL PORT 5 RX"
+   "func": "SERIAL PORT 5 RX",
+   "sig": "rs232"
   },
   {
    "side": "L",
    "connector": "D37",
    "group": "USB",
    "label": "16",
-   "func": "USB POWER"
+   "func": "USB POWER",
+   "sig": "usb"
   },
   {
    "side": "L",
    "connector": "D37",
    "group": "USB",
    "label": "17",
-   "func": "USB GROUND"
+   "func": "USB GROUND",
+   "sig": "usb"
   },
   {
    "side": "L",
    "connector": "D37",
    "group": "USB",
    "label": "18",
-   "func": "USB-"
+   "func": "USB-",
+   "sig": "usb"
   },
   {
    "side": "L",
    "connector": "D37",
    "group": "USB",
    "label": "19",
-   "func": "USB+"
+   "func": "USB+",
+   "sig": "usb"
   },
   {
    "side": "L",
    "connector": "D37",
    "group": "Contact inputs",
    "label": "14",
-   "func": "CONTACT INPUT 3"
+   "func": "CONTACT INPUT 3",
+   "sig": "discrete-in"
   },
   {
    "side": "L",
    "connector": "D37",
    "group": "Contact inputs",
    "label": "15",
-   "func": "CONTACT INPUT 4"
+   "func": "CONTACT INPUT 4",
+   "sig": "discrete-in"
   },
   {
    "side": "L",
    "connector": "D37",
    "group": "Contact inputs",
    "label": "27",
-   "func": "CONTACT INPUT 2 (OPTIONAL EXTERNAL GO AROUND BUTTON)"
+   "func": "CONTACT INPUT 2 (OPTIONAL EXTERNAL GO AROUND BUTTON)",
+   "sig": "discrete-in"
   },
   {
    "side": "L",
    "connector": "D37",
    "group": "Contact inputs",
    "label": "28",
-   "func": "CONTACT INPUT 1 (OPTIONAL EXTERNAL LEVEL BUTTON)"
+   "func": "CONTACT INPUT 1 (OPTIONAL EXTERNAL LEVEL BUTTON)",
+   "sig": "discrete-in"
   },
   {
    "side": "L",
    "connector": "D37",
    "group": "Unused",
    "label": "32",
-   "func": "DO NOT CONNECT"
+   "func": "DO NOT CONNECT",
+   "state": "nc"
   },
   {
    "side": "L",
    "connector": "D37",
    "group": "Unused",
    "label": "33",
-   "func": "DO NOT CONNECT"
+   "func": "DO NOT CONNECT",
+   "state": "nc"
   },
   {
    "side": "L",
    "connector": "D37",
    "group": "Unused",
    "label": "34",
-   "func": "DO NOT CONNECT"
+   "func": "DO NOT CONNECT",
+   "state": "nc"
   },
   {
    "side": "L",
    "connector": "D37",
    "group": "Unused",
    "label": "35",
-   "func": "DO NOT CONNECT"
+   "func": "DO NOT CONNECT",
+   "state": "nc"
   },
   {
    "side": "L",
    "connector": "D37",
    "group": "Unused",
    "label": "36",
-   "func": "DO NOT CONNECT"
+   "func": "DO NOT CONNECT",
+   "state": "nc"
   },
   {
    "side": "L",
    "connector": "D37",
    "group": "Unused",
    "label": "37",
-   "func": "DO NOT CONNECT"
+   "func": "DO NOT CONNECT",
+   "state": "nc"
+  }
+ ],
+ "links": [
+  {
+   "kind": "pair",
+   "pins": [
+    ["D37", "19"],
+    ["D37", "18"]
+   ]
+  },
+  {
+   "kind": "txrx",
+   "pins": [
+    ["D37", "4"],
+    ["D37", "3"]
+   ]
+  },
+  {
+   "kind": "txrx",
+   "pins": [
+    ["D37", "6"],
+    ["D37", "5"]
+   ]
+  },
+  {
+   "kind": "txrx",
+   "pins": [
+    ["D37", "8"],
+    ["D37", "7"]
+   ]
+  },
+  {
+   "kind": "txrx",
+   "pins": [
+    ["D37", "10"],
+    ["D37", "9"]
+   ]
+  },
+  {
+   "kind": "txrx",
+   "pins": [
+    ["D37", "12"],
+    ["D37", "11"]
+   ]
+  },
+  {
+   "kind": "triple",
+   "pins": [
+    ["D37", "13"],
+    ["D37", "31"],
+    ["D37", "30"]
+   ]
   }
  ]
 }

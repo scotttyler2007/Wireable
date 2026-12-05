@@ -1,12 +1,12 @@
 {
  "wireable": "template",
- "format": 2,
+ "format": 3,
  "id": "bendix-king-kx-165a",
  "name": "KX 165A",
  "maker": "Bendix/King",
  "model": "KX 165A",
  "partNumber": "069-01033-0101, 069-01033-0201",
- "version": "1.0",
+ "version": "1.1",
  "keywords": [
   "nav",
   "com",
@@ -23,47 +23,166 @@
  ],
  "label": "KX 165A",
  "notes": "Source: Bendix/King KX 155A/165A COMM/NAV System Installation Manual, 006-10542-0003 Revision 3 (May 2000), Section 2, Figure 2-7 (P155A1 & P165A1 connector), Figure 2-9 (P165A2).\n\nConnector P165A1 uses the same pin list as P155A1.\n\nEdge-connector contacts: numbered row 1-25 and lettered row A-Z (no G, I, O, Q). The last three lettered contacts are printed as a second A, B, C in the manual and are shown here as a, b, c.\n\nGlideslope (GS) pins apply to units with the glideslope receiver.\n\nNot included: RF connectors (COMM, NAV, GS antennas).\n\nThe manual gives no I/O column, so pin directions are not set.\n\nThe original (non-A) KX 155/KX 165 pinout differs (see the manual's retrofit cautions). Do not use this template for them.",
+ "source": {
+  "title": "KX 155A/165A COMM/NAV System Installation Manual",
+  "document": "006-10542-0003",
+  "revision": "3",
+  "ref": "Figures 2-7 and 2-9"
+ },
  "connectors": [
   {
-   "name": "P165A1"
+   "name": "P165A1",
+   "type": "other",
+   "gender": "edge",
+   "contacts": 50,
+   "contactNames": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9",
+    "10",
+    "11",
+    "12",
+    "13",
+    "14",
+    "15",
+    "16",
+    "17",
+    "18",
+    "19",
+    "20",
+    "21",
+    "22",
+    "23",
+    "24",
+    "25",
+    "A",
+    "B",
+    "C",
+    "D",
+    "E",
+    "F",
+    "H",
+    "J",
+    "K",
+    "L",
+    "M",
+    "N",
+    "P",
+    "R",
+    "S",
+    "T",
+    "U",
+    "V",
+    "W",
+    "X",
+    "Y",
+    "Z",
+    "a",
+    "b",
+    "c"
+   ],
+   "plug": "030-01094-0088",
+   "crimp": "030-01107-0078",
+   "notes": "As the KX 155A P155A1: Molex PCB edge connector, 2 rows of 25, key between 3 and 4. Contacts 030-01107-0078 or -0068. IM 006-10542-0003 Rev 3, Figure 2-7."
   },
   {
-   "name": "P165A2"
+   "name": "P165A2",
+   "type": "other",
+   "gender": "edge",
+   "contacts": 36,
+   "contactNames": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9",
+    "10",
+    "11",
+    "12",
+    "13",
+    "14",
+    "15",
+    "16",
+    "17",
+    "18",
+    "A",
+    "B",
+    "C",
+    "D",
+    "E",
+    "F",
+    "H",
+    "J",
+    "K",
+    "L",
+    "M",
+    "N",
+    "P",
+    "R",
+    "S",
+    "T",
+    "U",
+    "V"
+   ],
+   "plug": "030-01094-0060",
+   "crimp": "030-01107-0078",
+   "notes": "As the KX 155A P155A2: Molex PCB edge connector, 2 rows of 18. Contacts 030-01107-0078 or -0068. IM 006-10542-0003 Rev 3, Figure 2-9."
   }
  ],
  "groups": [
   {
-   "name": "Power"
+   "name": "Power",
+   "color": "red"
   },
   {
-   "name": "Lighting"
+   "name": "Lighting",
+   "color": "yellow"
   },
   {
-   "name": "Nav indicator"
+   "name": "Nav indicator",
+   "color": "pink"
   },
   {
-   "name": "Glideslope"
+   "name": "Glideslope",
+   "color": "pink"
   },
   {
-   "name": "OBI"
+   "name": "OBI",
+   "color": "teal"
   },
   {
-   "name": "COM"
+   "name": "COM",
+   "color": "green"
   },
   {
-   "name": "NAV audio"
+   "name": "NAV audio",
+   "color": "green"
   },
   {
-   "name": "DME"
+   "name": "DME",
+   "color": "teal"
   },
   {
-   "name": "RS-232"
+   "name": "RS-232",
+   "color": "violet"
   },
   {
-   "name": "Discretes"
+   "name": "Discretes",
+   "color": "orange"
   },
   {
    "name": "Unused",
+   "color": "gray",
    "hidden": true
   }
  ],
@@ -73,77 +192,88 @@
    "connector": "P165A1",
    "group": "Power",
    "label": "12",
-   "func": "SWITCHED PWR OUT"
+   "func": "SWITCHED PWR OUT",
+   "sig": "power"
   },
   {
    "side": "L",
    "connector": "P165A1",
    "group": "Power",
    "label": "13",
-   "func": "28 VDC A/C PWR"
+   "func": "28 VDC A/C PWR",
+   "sig": "power"
   },
   {
    "side": "L",
    "connector": "P165A1",
    "group": "Power",
    "label": "15",
-   "func": "A/C GROUND"
+   "func": "A/C GROUND",
+   "sig": "ground"
   },
   {
    "side": "L",
    "connector": "P165A1",
    "group": "Power",
    "label": "21",
-   "func": "A/C GROUND"
+   "func": "A/C GROUND",
+   "sig": "ground"
   },
   {
    "side": "L",
    "connector": "P165A1",
    "group": "Power",
    "label": "N",
-   "func": "SWITCHED PWR OUT"
+   "func": "SWITCHED PWR OUT",
+   "sig": "power"
   },
   {
    "side": "L",
    "connector": "P165A1",
    "group": "Power",
    "label": "P",
-   "func": "28 VDC A/C PWR"
+   "func": "28 VDC A/C PWR",
+   "sig": "power"
   },
   {
    "side": "L",
    "connector": "P165A1",
    "group": "Power",
    "label": "S",
-   "func": "A/C GROUND"
+   "func": "A/C GROUND",
+   "sig": "ground"
   },
   {
    "side": "R",
    "connector": "P165A2",
    "group": "Power",
    "label": "M",
-   "func": "A/C GROUND"
+   "func": "A/C GROUND",
+   "sig": "ground"
   },
   {
    "side": "R",
    "connector": "P165A2",
    "group": "Power",
    "label": "P",
-   "func": "A/C GROUND"
+   "func": "A/C GROUND",
+   "sig": "ground"
   },
   {
    "side": "L",
    "connector": "P165A1",
    "group": "Lighting",
    "label": "24",
-   "func": "LIGHTING 14 VDC"
+   "func": "LIGHTING 14 VDC",
+   "sig": "lighting"
   },
   {
    "side": "L",
    "connector": "P165A1",
    "group": "Lighting",
    "label": "25",
-   "func": "LIGHTING 28 VDC/LO"
+   "func": "LIGHTING 28 VDC/LO",
+   "sig": "lighting"
   },
   {
    "side": "L",
@@ -164,161 +294,184 @@
    "connector": "P165A1",
    "group": "Nav indicator",
    "label": "H",
-   "func": "VOR/LOC COMPOSITE OUT"
+   "func": "VOR/LOC COMPOSITE OUT",
+   "sig": "analog"
   },
   {
    "side": "R",
    "connector": "P165A2",
    "group": "Nav indicator",
    "label": "A",
-   "func": "NAV -FLAG"
+   "func": "NAV -FLAG",
+   "sig": "analog"
   },
   {
    "side": "R",
    "connector": "P165A2",
    "group": "Nav indicator",
    "label": "B",
-   "func": "NAV +FLAG"
+   "func": "NAV +FLAG",
+   "sig": "analog"
   },
   {
    "side": "R",
    "connector": "P165A2",
    "group": "Nav indicator",
    "label": "C",
-   "func": "OBS RESOLVER D"
+   "func": "OBS RESOLVER D",
+   "sig": "synchro"
   },
   {
    "side": "R",
    "connector": "P165A2",
    "group": "Nav indicator",
    "label": "F",
-   "func": "NAV +TO"
+   "func": "NAV +TO",
+   "sig": "analog"
   },
   {
    "side": "R",
    "connector": "P165A2",
    "group": "Nav indicator",
    "label": "H",
-   "func": "NAV +TO"
+   "func": "NAV +TO",
+   "sig": "analog"
   },
   {
    "side": "R",
    "connector": "P165A2",
    "group": "Nav indicator",
    "label": "J",
-   "func": "COURSE DEVIATION +LEFT"
+   "func": "COURSE DEVIATION +LEFT",
+   "sig": "analog"
   },
   {
    "side": "R",
    "connector": "P165A2",
    "group": "Nav indicator",
    "label": "K",
-   "func": "COURSE DEVIATION +LEFT"
+   "func": "COURSE DEVIATION +LEFT",
+   "sig": "analog"
   },
   {
    "side": "R",
    "connector": "P165A2",
    "group": "Nav indicator",
    "label": "L",
-   "func": "OBS RESOLVER G"
+   "func": "OBS RESOLVER G",
+   "sig": "synchro"
   },
   {
    "side": "R",
    "connector": "P165A2",
    "group": "Nav indicator",
    "label": "1",
-   "func": "NAV -FLAG"
+   "func": "NAV -FLAG",
+   "sig": "analog"
   },
   {
    "side": "R",
    "connector": "P165A2",
    "group": "Nav indicator",
    "label": "2",
-   "func": "OBS RESOLVER C"
+   "func": "OBS RESOLVER C",
+   "sig": "synchro"
   },
   {
    "side": "R",
    "connector": "P165A2",
    "group": "Nav indicator",
    "label": "3",
-   "func": "OBS RESOLVER F"
+   "func": "OBS RESOLVER F",
+   "sig": "synchro"
   },
   {
    "side": "R",
    "connector": "P165A2",
    "group": "Nav indicator",
    "label": "5",
-   "func": "COURSE DEVIATION +RIGHT"
+   "func": "COURSE DEVIATION +RIGHT",
+   "sig": "analog"
   },
   {
    "side": "R",
    "connector": "P165A2",
    "group": "Nav indicator",
    "label": "6",
-   "func": "COURSE DEVIATION +RIGHT"
+   "func": "COURSE DEVIATION +RIGHT",
+   "sig": "analog"
   },
   {
    "side": "R",
    "connector": "P165A2",
    "group": "Nav indicator",
    "label": "7",
-   "func": "NAV +FLAG"
+   "func": "NAV +FLAG",
+   "sig": "analog"
   },
   {
    "side": "R",
    "connector": "P165A2",
    "group": "Nav indicator",
    "label": "8",
-   "func": "NAV +FROM"
+   "func": "NAV +FROM",
+   "sig": "analog"
   },
   {
    "side": "R",
    "connector": "P165A2",
    "group": "Nav indicator",
    "label": "9",
-   "func": "NAV +FROM"
+   "func": "NAV +FROM",
+   "sig": "analog"
   },
   {
    "side": "R",
    "connector": "P165A2",
    "group": "Nav indicator",
    "label": "10",
-   "func": "OBS RESOLVER E"
+   "func": "OBS RESOLVER E",
+   "sig": "synchro"
   },
   {
    "side": "R",
    "connector": "P165A2",
    "group": "Nav indicator",
    "label": "11",
-   "func": "OBS RESOLVER H"
+   "func": "OBS RESOLVER H",
+   "sig": "synchro"
   },
   {
    "side": "R",
    "connector": "P165A2",
    "group": "Glideslope",
    "label": "R",
-   "func": "GS -FLAG"
+   "func": "GS -FLAG",
+   "sig": "analog"
   },
   {
    "side": "R",
    "connector": "P165A2",
    "group": "Glideslope",
    "label": "S",
-   "func": "GS +UP"
+   "func": "GS +UP",
+   "sig": "analog"
   },
   {
    "side": "R",
    "connector": "P165A2",
    "group": "Glideslope",
    "label": "T",
-   "func": "GS +DN"
+   "func": "GS +DN",
+   "sig": "analog"
   },
   {
    "side": "R",
    "connector": "P165A2",
    "group": "Glideslope",
    "label": "U",
-   "func": "GS +FLAG"
+   "func": "GS +FLAG",
+   "sig": "analog"
   },
   {
    "side": "R",
@@ -332,35 +485,40 @@
    "connector": "P165A2",
    "group": "Glideslope",
    "label": "13",
-   "func": "GS GROUND"
+   "func": "GS GROUND",
+   "sig": "ground"
   },
   {
    "side": "R",
    "connector": "P165A2",
    "group": "Glideslope",
    "label": "14",
-   "func": "GS -FLAG"
+   "func": "GS -FLAG",
+   "sig": "analog"
   },
   {
    "side": "R",
    "connector": "P165A2",
    "group": "Glideslope",
    "label": "15",
-   "func": "GS +UP"
+   "func": "GS +UP",
+   "sig": "analog"
   },
   {
    "side": "R",
    "connector": "P165A2",
    "group": "Glideslope",
    "label": "16",
-   "func": "GS +DN"
+   "func": "GS +DN",
+   "sig": "analog"
   },
   {
    "side": "R",
    "connector": "P165A2",
    "group": "Glideslope",
    "label": "17",
-   "func": "GS +FLAG"
+   "func": "GS +FLAG",
+   "sig": "analog"
   },
   {
    "side": "R",
@@ -395,14 +553,16 @@
    "connector": "P165A1",
    "group": "COM",
    "label": "1",
-   "func": "COM DETECTED AUDIO"
+   "func": "COM DETECTED AUDIO",
+   "sig": "audio"
   },
   {
    "side": "L",
    "connector": "P165A1",
    "group": "COM",
    "label": "2",
-   "func": "COMM MIC AUDIO"
+   "func": "COMM MIC AUDIO",
+   "sig": "audio"
   },
   {
    "side": "L",
@@ -416,7 +576,8 @@
    "connector": "P165A1",
    "group": "COM",
    "label": "9",
-   "func": "COM AUD/SIDETONE/INTERCOM/OUT"
+   "func": "COM AUD/SIDETONE/INTERCOM/OUT",
+   "sig": "audio"
   },
   {
    "side": "L",
@@ -430,7 +591,8 @@
    "connector": "P165A1",
    "group": "COM",
    "label": "B",
-   "func": "INTERCOM MIC"
+   "func": "INTERCOM MIC",
+   "sig": "audio"
   },
   {
    "side": "L",
@@ -444,28 +606,32 @@
    "connector": "P165A1",
    "group": "COM",
    "label": "K",
-   "func": "COM AUDIO/SIDETONE/INTERCOM LO"
+   "func": "COM AUDIO/SIDETONE/INTERCOM LO",
+   "sig": "audio"
   },
   {
    "side": "L",
    "connector": "P165A1",
    "group": "NAV audio",
    "label": "10",
-   "func": "NAV AUD OUT"
+   "func": "NAV AUD OUT",
+   "sig": "audio"
   },
   {
    "side": "L",
    "connector": "P165A1",
    "group": "NAV audio",
    "label": "22",
-   "func": "AUDIO ALERT"
+   "func": "AUDIO ALERT",
+   "sig": "audio"
   },
   {
    "side": "L",
    "connector": "P165A1",
    "group": "NAV audio",
    "label": "L",
-   "func": "NAV AUD LO"
+   "func": "NAV AUD LO",
+   "sig": "audio"
   },
   {
    "side": "L",
@@ -507,14 +673,16 @@
    "connector": "P165A1",
    "group": "RS-232",
    "label": "Y",
-   "func": "RS 232 OUT"
+   "func": "RS 232 OUT",
+   "sig": "rs232"
   },
   {
    "side": "L",
    "connector": "P165A1",
    "group": "RS-232",
    "label": "Z",
-   "func": "RS 232 IN"
+   "func": "RS 232 IN",
+   "sig": "rs232"
   },
   {
    "side": "L",
@@ -535,140 +703,183 @@
    "connector": "P165A1",
    "group": "Unused",
    "label": "11",
-   "func": "SPARE"
+   "func": "SPARE",
+   "state": "unused"
   },
   {
    "side": "L",
    "connector": "P165A1",
    "group": "Unused",
    "label": "14",
-   "func": "RESERVED"
+   "func": "RESERVED",
+   "state": "reserved"
   },
   {
    "side": "L",
    "connector": "P165A1",
    "group": "Unused",
    "label": "16",
-   "func": "SPARE"
+   "func": "SPARE",
+   "state": "unused"
   },
   {
    "side": "L",
    "connector": "P165A1",
    "group": "Unused",
    "label": "17",
-   "func": "SPARE"
+   "func": "SPARE",
+   "state": "unused"
   },
   {
    "side": "L",
    "connector": "P165A1",
    "group": "Unused",
    "label": "18",
-   "func": "SPARE"
+   "func": "SPARE",
+   "state": "unused"
   },
   {
    "side": "L",
    "connector": "P165A1",
    "group": "Unused",
    "label": "19",
-   "func": "RESERVED"
+   "func": "RESERVED",
+   "state": "reserved"
   },
   {
    "side": "L",
    "connector": "P165A1",
    "group": "Unused",
    "label": "20",
-   "func": "RESERVED"
+   "func": "RESERVED",
+   "state": "reserved"
   },
   {
    "side": "L",
    "connector": "P165A1",
    "group": "Unused",
    "label": "M",
-   "func": "SPARE"
+   "func": "SPARE",
+   "state": "unused"
   },
   {
    "side": "L",
    "connector": "P165A1",
    "group": "Unused",
    "label": "R",
-   "func": "RESERVED"
+   "func": "RESERVED",
+   "state": "reserved"
   },
   {
    "side": "L",
    "connector": "P165A1",
    "group": "Unused",
    "label": "T",
-   "func": "SPARE"
+   "func": "SPARE",
+   "state": "unused"
   },
   {
    "side": "L",
    "connector": "P165A1",
    "group": "Unused",
    "label": "U",
-   "func": "SPARE"
+   "func": "SPARE",
+   "state": "unused"
   },
   {
    "side": "L",
    "connector": "P165A1",
    "group": "Unused",
    "label": "V",
-   "func": "SPARE"
+   "func": "SPARE",
+   "state": "unused"
   },
   {
    "side": "L",
    "connector": "P165A1",
    "group": "Unused",
    "label": "W",
-   "func": "RESERVED"
+   "func": "RESERVED",
+   "state": "reserved"
   },
   {
    "side": "L",
    "connector": "P165A1",
    "group": "Unused",
    "label": "X",
-   "func": "RESERVED"
+   "func": "RESERVED",
+   "state": "reserved"
   },
   {
    "side": "L",
    "connector": "P165A1",
    "group": "Unused",
    "label": "b",
-   "func": "RESERVED"
+   "func": "RESERVED",
+   "state": "reserved"
   },
   {
    "side": "R",
    "connector": "P165A2",
    "group": "Unused",
    "label": "D",
-   "func": "SPARE"
+   "func": "SPARE",
+   "state": "unused"
   },
   {
    "side": "R",
    "connector": "P165A2",
    "group": "Unused",
    "label": "E",
-   "func": "RESERVED"
+   "func": "RESERVED",
+   "state": "reserved"
   },
   {
    "side": "R",
    "connector": "P165A2",
    "group": "Unused",
    "label": "N",
-   "func": "SPARE"
+   "func": "SPARE",
+   "state": "unused"
   },
   {
    "side": "R",
    "connector": "P165A2",
    "group": "Unused",
    "label": "4",
-   "func": "SPARE"
+   "func": "SPARE",
+   "state": "unused"
   },
   {
    "side": "R",
    "connector": "P165A2",
    "group": "Unused",
    "label": "12",
-   "func": "SPARE"
+   "func": "SPARE",
+   "state": "unused"
+  }
+ ],
+ "links": [
+  {
+   "kind": "pair",
+   "pins": [
+    ["P165A1", "10"],
+    ["P165A1", "L"]
+   ]
+  },
+  {
+   "kind": "txrx",
+   "pins": [
+    ["P165A1", "Y"],
+    ["P165A1", "Z"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["P165A1", "9"],
+    ["P165A1", "K"]
+   ]
   }
  ]
 }

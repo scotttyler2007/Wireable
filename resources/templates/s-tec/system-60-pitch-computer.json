@@ -1,12 +1,12 @@
 {
  "wireable": "template",
- "format": 2,
+ "format": 3,
  "id": "s-tec-system-60-pitch-computer",
  "name": "Pitch flight guidance computer",
  "maker": "S-TEC",
  "model": "System 60-2/65/60 PSS pitch flight guidance computer (PFGC)",
  "partNumber": "0110-( )",
- "version": "1.0",
+ "version": "1.1",
  "keywords": [
   "s-tec",
   "stec",
@@ -34,13 +34,15 @@
  ],
  "groups": [
   {
-   "name": "Power"
+   "name": "Power",
+   "color": "red"
   },
   {
    "name": "Panel"
   },
   {
-   "name": "Glideslope"
+   "name": "Glideslope",
+   "color": "pink"
   },
   {
    "name": "Altitude transducer"
@@ -49,7 +51,8 @@
    "name": "Flap position"
   },
   {
-   "name": "Trim"
+   "name": "Trim",
+   "color": "orange"
   },
   {
    "name": "Programmer"
@@ -71,7 +74,7 @@
    "group": "Power",
    "label": "1",
    "func": "AP A+",
-   "color": "RED"
+   "lead": "RED"
   },
   {
    "side": "L",
@@ -79,21 +82,23 @@
    "group": "Power",
    "label": "2",
    "func": "SOLENOID A+",
-   "color": "WHT"
+   "lead": "WHT"
   },
   {
    "side": "L",
    "connector": "PFGC (78-pin)",
    "group": "Power",
    "label": "24",
-   "func": "AIRFRAME GND"
+   "func": "AIRFRAME GND",
+   "sig": "ground"
   },
   {
    "side": "L",
    "connector": "PFGC (78-pin)",
    "group": "Power",
    "label": "13",
-   "func": "SHIELD GROUND"
+   "func": "SHIELD GROUND",
+   "sig": "shield"
   },
   {
    "side": "L",
@@ -101,7 +106,7 @@
    "group": "Panel",
    "label": "59",
    "func": "TEST",
-   "color": "GRN"
+   "lead": "GRN"
   },
   {
    "side": "L",
@@ -109,7 +114,7 @@
    "group": "Panel",
    "label": "54",
    "func": "VS SEL SWITCH",
-   "color": "BLK"
+   "lead": "BLK"
   },
   {
    "side": "L",
@@ -117,7 +122,8 @@
    "group": "Glideslope",
    "label": "77",
    "func": "GS FLAG +",
-   "color": "RED"
+   "sig": "analog",
+   "lead": "RED"
   },
   {
    "side": "L",
@@ -125,7 +131,8 @@
    "group": "Glideslope",
    "label": "58",
    "func": "GS FLAG -",
-   "color": "WHT"
+   "sig": "analog",
+   "lead": "WHT"
   },
   {
    "side": "L",
@@ -133,7 +140,7 @@
    "group": "Glideslope",
    "label": "46",
    "func": "GS + UP",
-   "color": "GRN"
+   "lead": "GRN"
   },
   {
    "side": "L",
@@ -141,14 +148,15 @@
    "group": "Glideslope",
    "label": "45",
    "func": "GS + DN",
-   "color": "BLK"
+   "lead": "BLK"
   },
   {
    "side": "L",
    "connector": "PFGC (78-pin)",
    "group": "Glideslope",
    "label": "12",
-   "func": "SHIELD GROUND"
+   "func": "SHIELD GROUND",
+   "sig": "shield"
   },
   {
    "side": "L",
@@ -156,7 +164,7 @@
    "group": "Altitude transducer",
    "label": "41",
    "func": "TRANSDUCER SIG (XDCR 1)",
-   "color": "GRN"
+   "lead": "GRN"
   },
   {
    "side": "L",
@@ -164,7 +172,8 @@
    "group": "Altitude transducer",
    "label": "44",
    "func": "GROUND (XDCR 2)",
-   "color": "BLK"
+   "sig": "ground",
+   "lead": "BLK"
   },
   {
    "side": "L",
@@ -172,14 +181,15 @@
    "group": "Altitude transducer",
    "label": "43",
    "func": "REG +10 VDC (XDCR 3)",
-   "color": "RED"
+   "lead": "RED"
   },
   {
    "side": "L",
    "connector": "PFGC (78-pin)",
    "group": "Altitude transducer",
    "label": "11",
-   "func": "SHIELD GROUND"
+   "func": "SHIELD GROUND",
+   "sig": "shield"
   },
   {
    "side": "L",
@@ -215,7 +225,7 @@
    "group": "Trim",
    "label": "20",
    "func": "TRIM A+ (TRIM CONN 1)",
-   "color": "RED"
+   "lead": "RED"
   },
   {
    "side": "L",
@@ -223,7 +233,7 @@
    "group": "Trim",
    "label": "15",
    "func": "TRIM INTR (TRIM CONN 2)",
-   "color": "BLK"
+   "lead": "BLK"
   },
   {
    "side": "L",
@@ -231,7 +241,7 @@
    "group": "Trim",
    "label": "35",
    "func": "MAN TRIM UP (TRIM CONN 3)",
-   "color": "GRN"
+   "lead": "GRN"
   },
   {
    "side": "L",
@@ -239,7 +249,7 @@
    "group": "Trim",
    "label": "16",
    "func": "MAN TRIM DN (TRIM CONN 4)",
-   "color": "WHT"
+   "lead": "WHT"
   },
   {
    "side": "R",
@@ -247,7 +257,7 @@
    "group": "Programmer",
    "label": "38",
    "func": "ROLL LOGIC RESET (TRIM LOGIC)",
-   "color": "WHT/ORN"
+   "lead": "WHT/ORN"
   },
   {
    "side": "R",
@@ -255,7 +265,7 @@
    "group": "Programmer",
    "label": "34",
    "func": "TRIM LIGHT CONTROL",
-   "color": "WHT/BRN"
+   "lead": "WHT/BRN"
   },
   {
    "side": "R",
@@ -263,7 +273,7 @@
    "group": "Programmer",
    "label": "48",
    "func": "50% RAD WINDOW",
-   "color": "WHT/YEL"
+   "lead": "WHT/YEL"
   },
   {
    "side": "R",
@@ -271,7 +281,7 @@
    "group": "Programmer",
    "label": "76",
    "func": "PITCH SOL. LOGIC",
-   "color": "WHT/RED"
+   "lead": "WHT/RED"
   },
   {
    "side": "R",
@@ -279,7 +289,7 @@
    "group": "Programmer",
    "label": "14",
    "func": "FLASHER",
-   "color": "WHT/BLK/BRN"
+   "lead": "WHT/BLK/BRN"
   },
   {
    "side": "R",
@@ -287,7 +297,7 @@
    "group": "Programmer",
    "label": "70",
    "func": "PITCH LOGIC RESET",
-   "color": "BLK"
+   "lead": "BLK"
   },
   {
    "side": "R",
@@ -295,7 +305,7 @@
    "group": "Programmer",
    "label": "68",
    "func": "G/S FLASH",
-   "color": "WHT/GRY"
+   "lead": "WHT/GRY"
   },
   {
    "side": "R",
@@ -303,7 +313,7 @@
    "group": "Programmer",
    "label": "69",
    "func": "UP MODIFIER",
-   "color": "WHT/BLU"
+   "lead": "WHT/BLU"
   },
   {
    "side": "R",
@@ -311,7 +321,7 @@
    "group": "Programmer",
    "label": "67",
    "func": "DN MODIFIER",
-   "color": "WHT/GRN"
+   "lead": "WHT/GRN"
   },
   {
    "side": "R",
@@ -319,7 +329,7 @@
    "group": "Programmer",
    "label": "66",
    "func": "ALT MODE",
-   "color": "GRY"
+   "lead": "GRY"
   },
   {
    "side": "R",
@@ -327,7 +337,7 @@
    "group": "Programmer",
    "label": "65",
    "func": "VS FLASHER",
-   "color": "BLU"
+   "lead": "BLU"
   },
   {
    "side": "R",
@@ -335,7 +345,7 @@
    "group": "Programmer",
    "label": "57",
    "func": "TIME DELAY BY-PASS",
-   "color": "WHT/BLK"
+   "lead": "WHT/BLK"
   },
   {
    "side": "R",
@@ -343,7 +353,7 @@
    "group": "Programmer",
    "label": "55",
    "func": "VS MODE",
-   "color": "ORN"
+   "lead": "ORN"
   },
   {
    "side": "R",
@@ -351,7 +361,7 @@
    "group": "Programmer",
    "label": "53",
    "func": "VS/MOD/SELECT",
-   "color": "RED"
+   "lead": "RED"
   },
   {
    "side": "R",
@@ -359,7 +369,7 @@
    "group": "Programmer",
    "label": "52",
    "func": "G/S ENGAGE",
-   "color": "GRN"
+   "lead": "GRN"
   },
   {
    "side": "R",
@@ -367,7 +377,7 @@
    "group": "Programmer",
    "label": "49",
    "func": "G/S ARMED",
-   "color": "BRN"
+   "lead": "BRN"
   },
   {
    "side": "R",
@@ -375,7 +385,7 @@
    "group": "Programmer",
    "label": "47",
    "func": "G/S ENABLE",
-   "color": "WHT/VIO"
+   "lead": "WHT/VIO"
   },
   {
    "side": "R",
@@ -383,7 +393,7 @@
    "group": "Programmer",
    "label": "40",
    "func": "PITCH FAIL",
-   "color": "YEL"
+   "lead": "YEL"
   },
   {
    "side": "R",
@@ -391,7 +401,7 @@
    "group": "Programmer",
    "label": "23",
    "func": "REG. +10VDC (PITCH STAB, 22 GA)",
-   "color": "YEL"
+   "lead": "YEL"
   },
   {
    "side": "R",
@@ -399,7 +409,7 @@
    "group": "Programmer",
    "label": "28",
    "func": "DN LIGHT LOGIC",
-   "color": "WHT"
+   "lead": "WHT"
   },
   {
    "side": "R",
@@ -407,7 +417,7 @@
    "group": "Programmer",
    "label": "7",
    "func": "UP LIGHT LOGIC",
-   "color": "VIO"
+   "lead": "VIO"
   },
   {
    "side": "R",
@@ -415,7 +425,7 @@
    "group": "Option connector",
    "label": "62",
    "func": "REG. +10 VDC (22 GA)",
-   "color": "WHT"
+   "lead": "WHT"
   },
   {
    "side": "R",
@@ -423,7 +433,7 @@
    "group": "Option connector",
    "label": "21",
    "func": "SIGNAL REF.",
-   "color": "WHT/BLK/RED"
+   "lead": "WHT/BLK/RED"
   },
   {
    "side": "R",
@@ -431,7 +441,8 @@
    "group": "Option connector",
    "label": "63",
    "func": "GROUND",
-   "color": "WHT/BLK/ORN"
+   "sig": "ground",
+   "lead": "WHT/BLK/ORN"
   },
   {
    "side": "R",
@@ -439,7 +450,7 @@
    "group": "Option connector",
    "label": "61",
    "func": "P. STEERING CENT.",
-   "color": "WHT/BLK/YEL"
+   "lead": "WHT/BLK/YEL"
   },
   {
    "side": "R",
@@ -447,7 +458,7 @@
    "group": "Option connector",
    "label": "74",
    "func": "VS COMMAND",
-   "color": "WHT/BLK/GRN"
+   "lead": "WHT/BLK/GRN"
   },
   {
    "side": "R",
@@ -455,14 +466,15 @@
    "group": "Option connector",
    "label": "42",
    "func": "P. STEERING BAR",
-   "color": "WHT/BLK/BLU"
+   "lead": "WHT/BLK/BLU"
   },
   {
    "side": "R",
    "connector": "PFGC (78-pin)",
    "group": "Option connector",
    "label": "26",
-   "func": "SHIELD GROUND"
+   "func": "SHIELD GROUND",
+   "sig": "shield"
   },
   {
    "side": "R",
@@ -470,7 +482,7 @@
    "group": "Pitch servo",
    "label": "3",
    "func": "PITCH SOL A+ (SERVO 1)",
-   "color": "RED"
+   "lead": "RED"
   },
   {
    "side": "R",
@@ -478,7 +490,8 @@
    "group": "Pitch servo",
    "label": "6",
    "func": "PITCH SOL GND (SERVO 2)",
-   "color": "BLK"
+   "sig": "ground",
+   "lead": "BLK"
   },
   {
    "side": "R",
@@ -486,7 +499,7 @@
    "group": "Pitch servo",
    "label": "4",
    "func": "MOTOR 1 (SERVO 3)",
-   "color": "GRN"
+   "lead": "GRN"
   },
   {
    "side": "R",
@@ -494,7 +507,7 @@
    "group": "Pitch servo",
    "label": "5",
    "func": "MOTOR 2 (SERVO 4)",
-   "color": "YEL"
+   "lead": "YEL"
   },
   {
    "side": "R",
@@ -502,7 +515,7 @@
    "group": "Pitch servo",
    "label": "27",
    "func": "TRIM SW \"B\" (SERVO 6)",
-   "color": "BLU"
+   "lead": "BLU"
   },
   {
    "side": "R",
@@ -510,7 +523,7 @@
    "group": "Pitch servo",
    "label": "25",
    "func": "TRIM SW COM (SERVO 7)",
-   "color": "WHT"
+   "lead": "WHT"
   },
   {
    "side": "R",
@@ -518,14 +531,15 @@
    "group": "Pitch servo",
    "label": "8",
    "func": "TRIM SW \"A\" (SERVO 8)",
-   "color": "ORN"
+   "lead": "ORN"
   },
   {
    "side": "R",
    "connector": "PFGC (78-pin)",
    "group": "Pitch servo",
    "label": "10",
-   "func": "SHIELD GROUND"
+   "func": "SHIELD GROUND",
+   "sig": "shield"
   },
   {
    "side": "R",
@@ -533,7 +547,7 @@
    "group": "Trim servo",
    "label": "19",
    "func": "SOL+ (SERVO 1)",
-   "color": "RED"
+   "lead": "RED"
   },
   {
    "side": "R",
@@ -541,7 +555,8 @@
    "group": "Trim servo",
    "label": "32",
    "func": "SOL GND (SERVO 2)",
-   "color": "BLK"
+   "sig": "ground",
+   "lead": "BLK"
   },
   {
    "side": "R",
@@ -549,7 +564,7 @@
    "group": "Trim servo",
    "label": "17",
    "func": "MOTOR +UP (SERVO 3)",
-   "color": "GRN"
+   "lead": "GRN"
   },
   {
    "side": "R",
@@ -557,14 +572,31 @@
    "group": "Trim servo",
    "label": "18",
    "func": "MOTOR +DN (SERVO 4)",
-   "color": "WHT"
+   "lead": "WHT"
   },
   {
    "side": "R",
    "connector": "PFGC (78-pin)",
    "group": "Trim servo",
    "label": "50",
-   "func": "SHIELD GROUND"
+   "func": "SHIELD GROUND",
+   "sig": "shield"
+  }
+ ],
+ "links": [
+  {
+   "kind": "pair",
+   "pins": [
+    ["PFGC (78-pin)", "77"],
+    ["PFGC (78-pin)", "58"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["PFGC (78-pin)", "17"],
+    ["PFGC (78-pin)", "18"]
+   ]
   }
  ]
 }

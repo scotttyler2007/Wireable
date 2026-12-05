@@ -1,12 +1,12 @@
 {
  "wireable": "template",
- "format": 2,
+ "format": 3,
  "id": "s-tec-system-20-30-turn-coordinator",
  "name": "System 20/30 TC/roll computer",
  "maker": "S-TEC",
  "model": "System 20/30 turn coordinator/roll computer",
  "partNumber": "01260-( )",
- "version": "1.0",
+ "version": "1.1",
  "keywords": [
   "s-tec",
   "stec",
@@ -33,13 +33,15 @@
  ],
  "groups": [
   {
-   "name": "Power"
+   "name": "Power",
+   "color": "red"
   },
   {
    "name": "Panel"
   },
   {
-   "name": "Lighting"
+   "name": "Lighting",
+   "color": "yellow"
   },
   {
    "name": "Nav receiver"
@@ -67,7 +69,7 @@
    "group": "Power",
    "label": "14",
    "func": "AP A+",
-   "color": "RED"
+   "lead": "RED"
   },
   {
    "side": "L",
@@ -75,14 +77,15 @@
    "group": "Power",
    "label": "26",
    "func": "T&B A+",
-   "color": "RED"
+   "lead": "RED"
   },
   {
    "side": "L",
    "connector": "P1 (39188)",
    "group": "Power",
    "label": "34",
-   "func": "AIRFRAME GND"
+   "func": "AIRFRAME GND",
+   "sig": "ground"
   },
   {
    "side": "L",
@@ -104,7 +107,7 @@
    "group": "Panel",
    "label": "25",
    "func": "DISC (A/P DISCONNECT SWITCH)",
-   "color": "WHT"
+   "lead": "WHT"
   },
   {
    "side": "L",
@@ -112,7 +115,8 @@
    "group": "Panel",
    "label": "40",
    "func": "GND (A/P DISCONNECT SWITCH)",
-   "color": "WHT"
+   "sig": "ground",
+   "lead": "WHT"
   },
   {
    "side": "L",
@@ -126,7 +130,8 @@
    "connector": "P1 (39188)",
    "group": "Panel",
    "label": "19",
-   "func": "GND (GPS GAIN SWITCH)"
+   "func": "GND (GPS GAIN SWITCH)",
+   "sig": "ground"
   },
   {
    "side": "L",
@@ -134,7 +139,8 @@
    "group": "Lighting",
    "label": "11",
    "func": "RHEOSTAT (INSTR. PANEL DIMMER)",
-   "color": "WHT"
+   "sig": "lighting",
+   "lead": "WHT"
   },
   {
    "side": "L",
@@ -142,7 +148,7 @@
    "group": "Nav receiver",
    "label": "10",
    "func": "L-R +RT",
-   "color": "WHT"
+   "lead": "WHT"
   },
   {
    "side": "L",
@@ -150,7 +156,7 @@
    "group": "Nav receiver",
    "label": "9",
    "func": "L-R +LT",
-   "color": "WHT"
+   "lead": "WHT"
   },
   {
    "side": "L",
@@ -171,7 +177,8 @@
    "connector": "P1 (39188)",
    "group": "Heading system",
    "label": "36",
-   "func": "GND"
+   "func": "GND",
+   "sig": "ground"
   },
   {
    "side": "L",
@@ -199,7 +206,8 @@
    "connector": "P1 (39188)",
    "group": "Heading system",
    "label": "37",
-   "func": "SHIELD"
+   "func": "SHIELD",
+   "sig": "shield"
   },
   {
    "side": "L",
@@ -207,7 +215,7 @@
    "group": "Directional gyro",
    "label": "6",
    "func": "AC HDG (D.G. A)",
-   "color": "ORN"
+   "lead": "ORN"
   },
   {
    "side": "L",
@@ -215,7 +223,7 @@
    "group": "Directional gyro",
    "label": "5",
    "func": "EXC REF (D.G. B)",
-   "color": "WHT"
+   "lead": "WHT"
   },
   {
    "side": "L",
@@ -223,14 +231,15 @@
    "group": "Directional gyro",
    "label": "3",
    "func": "SIG REF (D.G. D, E)",
-   "color": "GRN"
+   "lead": "GRN"
   },
   {
    "side": "L",
    "connector": "P1 (39188)",
    "group": "Directional gyro",
    "label": "35",
-   "func": "SHIELD"
+   "func": "SHIELD",
+   "sig": "shield"
   },
   {
    "side": "L",
@@ -252,7 +261,7 @@
    "group": "Pitch computer",
    "label": "30",
    "func": "ROLL SOL LOGIC",
-   "color": "BLU"
+   "lead": "BLU"
   },
   {
    "side": "R",
@@ -260,7 +269,7 @@
    "group": "Pitch computer",
    "label": "13",
    "func": "PITCH FAIL",
-   "color": "GRN"
+   "lead": "GRN"
   },
   {
    "side": "R",
@@ -268,7 +277,7 @@
    "group": "Pitch computer",
    "label": "22",
    "func": "ALT LED",
-   "color": "WHT"
+   "lead": "WHT"
   },
   {
    "side": "R",
@@ -276,7 +285,7 @@
    "group": "Pitch computer",
    "label": "23",
    "func": "UP LED",
-   "color": "YEL"
+   "lead": "YEL"
   },
   {
    "side": "R",
@@ -284,7 +293,7 @@
    "group": "Pitch computer",
    "label": "24",
    "func": "DN LED",
-   "color": "ORN"
+   "lead": "ORN"
   },
   {
    "side": "R",
@@ -292,7 +301,7 @@
    "group": "Roll servo",
    "label": "44",
    "func": "SOL (SERVO 1)",
-   "color": "RED"
+   "lead": "RED"
   },
   {
    "side": "R",
@@ -300,7 +309,8 @@
    "group": "Roll servo",
    "label": "43",
    "func": "SOL GND (SERVO 2)",
-   "color": "BLK"
+   "sig": "ground",
+   "lead": "BLK"
   },
   {
    "side": "R",
@@ -308,7 +318,7 @@
    "group": "Roll servo",
    "label": "31",
    "func": "MOTOR 1 (SERVO 3)",
-   "color": "GRN"
+   "lead": "GRN"
   },
   {
    "side": "R",
@@ -316,14 +326,15 @@
    "group": "Roll servo",
    "label": "15",
    "func": "MOTOR 2 (SERVO 4)",
-   "color": "WHT"
+   "lead": "WHT"
   },
   {
    "side": "R",
    "connector": "P1 (39188)",
    "group": "Roll servo",
    "label": "38",
-   "func": "SHIELD (SERVO 9)"
+   "func": "SHIELD (SERVO 9)",
+   "sig": "shield"
   }
  ]
 }

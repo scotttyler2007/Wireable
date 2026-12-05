@@ -1,12 +1,12 @@
 {
  "wireable": "template",
- "format": 2,
+ "format": 3,
  "id": "garmin-gma-340",
  "name": "GMA 340",
  "maker": "Garmin",
  "model": "GMA 340",
  "partNumber": "",
- "version": "1.0",
+ "version": "1.1",
  "keywords": [
   "audio panel",
   "intercom",
@@ -18,56 +18,90 @@
  ],
  "label": "GMA 340",
  "notes": "Source: Garmin GMA 340 Audio Panel Installation Manual, 190-00149-01 Rev. L (2003), Section 2.5, Table 2-1 J1 and J2 Pin Assignments.\n\nPin names:\n- Names in parentheses are the GMA 340 Dual ADF assignment.\n- '*' = active low.\n\nPins J1-31/32 (ALT WRN) and J1-43/44 (TEL RINGER) are unswitched inputs (ALT WRN also un-muted).\n\nThe manual gives no I/O column, so pin directions are not set.",
+ "source": {
+  "title": "GMA 340 Audio Panel Installation Manual",
+  "document": "190-00149-01",
+  "revision": "L",
+  "ref": "Section 2.5, Table 2-1"
+ },
  "connectors": [
   {
-   "name": "J1"
+   "name": "J1",
+   "type": "DB-44HD",
+   "gender": "sockets",
+   "contacts": 44,
+   "plug": "330-00185-44",
+   "crimp": "336-00021-00",
+   "backshell": "330-00220-25",
+   "notes": "Connector/rack kit 011-00403-00 (connector kit 011-00652-00); nutplate 125-00046-00. Gender derived. GMA 340 IM 190-00149-01 Rev L, Figure B2, Figure 2-1."
   },
   {
-   "name": "J2"
+   "name": "J2",
+   "type": "DB-44HD",
+   "gender": "sockets",
+   "contacts": 44,
+   "plug": "330-00185-44",
+   "crimp": "336-00021-00",
+   "backshell": "330-00220-25",
+   "notes": "As J1. GMA 340 IM 190-00149-01 Rev L, Figure B2, Figure 2-1."
   }
  ],
  "groups": [
   {
-   "name": "Power"
+   "name": "Power",
+   "color": "red"
   },
   {
-   "name": "Lighting"
+   "name": "Lighting",
+   "color": "yellow"
   },
   {
-   "name": "COM 1"
+   "name": "COM 1",
+   "color": "green"
   },
   {
-   "name": "COM 2"
+   "name": "COM 2",
+   "color": "green"
   },
   {
-   "name": "COM 3 / telephone"
+   "name": "COM 3 / telephone",
+   "color": "green"
   },
   {
-   "name": "Receivers"
+   "name": "Receivers",
+   "color": "green"
   },
   {
-   "name": "Marker beacon"
+   "name": "Marker beacon",
+   "color": "green"
   },
   {
-   "name": "Pilot"
+   "name": "Pilot",
+   "color": "green"
   },
   {
-   "name": "Copilot"
+   "name": "Copilot",
+   "color": "green"
   },
   {
-   "name": "Passengers"
+   "name": "Passengers",
+   "color": "green"
   },
   {
-   "name": "Music"
+   "name": "Music",
+   "color": "green"
   },
   {
-   "name": "Speaker"
+   "name": "Speaker",
+   "color": "green"
   },
   {
-   "name": "Control"
+   "name": "Control",
+   "color": "orange"
   },
   {
    "name": "Unused",
+   "color": "gray",
    "hidden": true
   }
  ],
@@ -77,70 +111,80 @@
    "connector": "J2",
    "group": "Power",
    "label": "8",
-   "func": "AIRCRAFT POWER"
+   "func": "AIRCRAFT POWER",
+   "sig": "power"
   },
   {
    "side": "R",
    "connector": "J2",
    "group": "Power",
    "label": "9",
-   "func": "AIRCRAFT POWER"
+   "func": "AIRCRAFT POWER",
+   "sig": "power"
   },
   {
    "side": "R",
    "connector": "J2",
    "group": "Power",
    "label": "10",
-   "func": "AIRCRAFT GROUND"
+   "func": "AIRCRAFT GROUND",
+   "sig": "ground"
   },
   {
    "side": "R",
    "connector": "J2",
    "group": "Power",
    "label": "11",
-   "func": "AIRCRAFT GROUND"
+   "func": "AIRCRAFT GROUND",
+   "sig": "ground"
   },
   {
    "side": "R",
    "connector": "J2",
    "group": "Lighting",
    "label": "5",
-   "func": "14V LGT LO/28V LGT LO"
+   "func": "14V LGT LO/28V LGT LO",
+   "sig": "lighting"
   },
   {
    "side": "R",
    "connector": "J2",
    "group": "Lighting",
    "label": "6",
-   "func": "14V LGT/28V LGT LO"
+   "func": "14V LGT/28V LGT LO",
+   "sig": "lighting"
   },
   {
    "side": "R",
    "connector": "J2",
    "group": "Lighting",
    "label": "7",
-   "func": "14V LGT/28V LGT"
+   "func": "14V LGT/28V LGT",
+   "sig": "lighting"
   },
   {
    "side": "L",
    "connector": "J1",
    "group": "COM 1",
    "label": "9",
-   "func": "COM 1 IN"
+   "func": "COM 1 IN",
+   "sig": "audio"
   },
   {
    "side": "L",
    "connector": "J1",
    "group": "COM 1",
    "label": "10",
-   "func": "COM 1 RETURN"
+   "func": "COM 1 RETURN",
+   "sig": "audio"
   },
   {
    "side": "L",
    "connector": "J1",
    "group": "COM 1",
    "label": "11",
-   "func": "COM 1 MIC"
+   "func": "COM 1 MIC",
+   "sig": "audio"
   },
   {
    "side": "L",
@@ -154,49 +198,56 @@
    "connector": "J1",
    "group": "COM 1",
    "label": "25",
-   "func": "COM 1 SPKR LOAD"
+   "func": "COM 1 SPKR LOAD",
+   "sig": "audio"
   },
   {
    "side": "L",
    "connector": "J1",
    "group": "COM 1",
    "label": "26",
-   "func": "COM 1 SPKR LOAD RETURN"
+   "func": "COM 1 SPKR LOAD RETURN",
+   "sig": "audio"
   },
   {
    "side": "L",
    "connector": "J1",
    "group": "COM 2",
    "label": "13",
-   "func": "COM 2 IN"
+   "func": "COM 2 IN",
+   "sig": "audio"
   },
   {
    "side": "L",
    "connector": "J1",
    "group": "COM 2",
    "label": "14",
-   "func": "COM 2 RETURN"
+   "func": "COM 2 RETURN",
+   "sig": "audio"
   },
   {
    "side": "L",
    "connector": "J1",
    "group": "COM 2",
    "label": "15",
-   "func": "COM 2 MIC"
+   "func": "COM 2 MIC",
+   "sig": "audio"
   },
   {
    "side": "L",
    "connector": "J1",
    "group": "COM 2",
    "label": "27",
-   "func": "COM 2 SPKR LOAD"
+   "func": "COM 2 SPKR LOAD",
+   "sig": "audio"
   },
   {
    "side": "L",
    "connector": "J1",
    "group": "COM 2",
    "label": "28",
-   "func": "COM 2 SPKR LOAD RETURN"
+   "func": "COM 2 SPKR LOAD RETURN",
+   "sig": "audio"
   },
   {
    "side": "L",
@@ -210,21 +261,24 @@
    "connector": "J1",
    "group": "COM 3 / telephone",
    "label": "3",
-   "func": "COM 3 IN"
+   "func": "COM 3 IN",
+   "sig": "audio"
   },
   {
    "side": "L",
    "connector": "J1",
    "group": "COM 3 / telephone",
    "label": "4",
-   "func": "COM 3 RETURN"
+   "func": "COM 3 RETURN",
+   "sig": "audio"
   },
   {
    "side": "L",
    "connector": "J1",
    "group": "COM 3 / telephone",
    "label": "5",
-   "func": "COM 3 MIC"
+   "func": "COM 3 MIC",
+   "sig": "audio"
   },
   {
    "side": "L",
@@ -238,119 +292,136 @@
    "connector": "J1",
    "group": "COM 3 / telephone",
    "label": "23",
-   "func": "COM 3 SPKR LOAD"
+   "func": "COM 3 SPKR LOAD",
+   "sig": "audio"
   },
   {
    "side": "L",
    "connector": "J1",
    "group": "COM 3 / telephone",
    "label": "24",
-   "func": "COM 3 SPKR LOAD RETURN"
+   "func": "COM 3 SPKR LOAD RETURN",
+   "sig": "audio"
   },
   {
    "side": "L",
    "connector": "J1",
    "group": "COM 3 / telephone",
    "label": "43",
-   "func": "TEL RINGER RETURN"
+   "func": "TEL RINGER RETURN",
+   "sig": "audio"
   },
   {
    "side": "L",
    "connector": "J1",
    "group": "COM 3 / telephone",
    "label": "44",
-   "func": "TEL RINGER IN"
+   "func": "TEL RINGER IN",
+   "sig": "audio"
   },
   {
    "side": "L",
    "connector": "J1",
    "group": "Receivers",
    "label": "7",
-   "func": "ADF IN (ADF 2 IN)"
+   "func": "ADF IN (ADF 2 IN)",
+   "sig": "audio"
   },
   {
    "side": "L",
    "connector": "J1",
    "group": "Receivers",
    "label": "8",
-   "func": "ADF RETURN (ADF 2 RETURN)"
+   "func": "ADF RETURN (ADF 2 RETURN)",
+   "sig": "audio"
   },
   {
    "side": "L",
    "connector": "J1",
    "group": "Receivers",
    "label": "17",
-   "func": "NAV 1 IN"
+   "func": "NAV 1 IN",
+   "sig": "audio"
   },
   {
    "side": "L",
    "connector": "J1",
    "group": "Receivers",
    "label": "18",
-   "func": "NAV 1 RETURN"
+   "func": "NAV 1 RETURN",
+   "sig": "audio"
   },
   {
    "side": "L",
    "connector": "J1",
    "group": "Receivers",
    "label": "19",
-   "func": "NAV 2 IN"
+   "func": "NAV 2 IN",
+   "sig": "audio"
   },
   {
    "side": "L",
    "connector": "J1",
    "group": "Receivers",
    "label": "20",
-   "func": "NAV 2 RETURN"
+   "func": "NAV 2 RETURN",
+   "sig": "audio"
   },
   {
    "side": "L",
    "connector": "J1",
    "group": "Receivers",
    "label": "21",
-   "func": "DME IN (ADF 1 IN)"
+   "func": "DME IN (ADF 1 IN)",
+   "sig": "audio"
   },
   {
    "side": "L",
    "connector": "J1",
    "group": "Receivers",
    "label": "22",
-   "func": "DME RETURN (ADF 1 RETURN)"
+   "func": "DME RETURN (ADF 1 RETURN)",
+   "sig": "audio"
   },
   {
    "side": "L",
    "connector": "J1",
    "group": "Receivers",
    "label": "31",
-   "func": "ALT WRN IN"
+   "func": "ALT WRN IN",
+   "sig": "audio"
   },
   {
    "side": "L",
    "connector": "J1",
    "group": "Receivers",
    "label": "32",
-   "func": "ALT WRN RETURN"
+   "func": "ALT WRN RETURN",
+   "sig": "audio"
   },
   {
    "side": "R",
    "connector": "J2",
    "group": "Receivers",
    "label": "29",
-   "func": "FAILSAFE_WARN"
+   "func": "FAILSAFE_WARN",
+   "sig": "audio"
   },
   {
    "side": "L",
    "connector": "J1",
    "group": "Marker beacon",
    "label": "1",
-   "func": "MKR ANT"
+   "func": "MKR ANT",
+   "sig": "rf"
   },
   {
    "side": "L",
    "connector": "J1",
    "group": "Marker beacon",
    "label": "2",
-   "func": "MKR ANT RETURN"
+   "func": "MKR ANT RETURN",
+   "sig": "rf"
   },
   {
    "side": "L",
@@ -364,7 +435,8 @@
    "connector": "J1",
    "group": "Pilot",
    "label": "33",
-   "func": "PILOT MIC IN"
+   "func": "PILOT MIC IN",
+   "sig": "audio"
   },
   {
    "side": "L",
@@ -378,56 +450,64 @@
    "connector": "J1",
    "group": "Pilot",
    "label": "35",
-   "func": "PILOT MIC RETURN"
+   "func": "PILOT MIC RETURN",
+   "sig": "audio"
   },
   {
    "side": "R",
    "connector": "J2",
    "group": "Pilot",
    "label": "1",
-   "func": "PILOT HEADSET RETURN"
+   "func": "PILOT HEADSET RETURN",
+   "sig": "audio"
   },
   {
    "side": "R",
    "connector": "J2",
    "group": "Pilot",
    "label": "16",
-   "func": "PILOT HEADSET L"
+   "func": "PILOT HEADSET L",
+   "sig": "audio"
   },
   {
    "side": "R",
    "connector": "J2",
    "group": "Pilot",
    "label": "31",
-   "func": "PILOT HEADSET R"
+   "func": "PILOT HEADSET R",
+   "sig": "audio"
   },
   {
    "side": "R",
    "connector": "J2",
    "group": "Copilot",
    "label": "2",
-   "func": "CO-PILOT HEADSET RETURN"
+   "func": "CO-PILOT HEADSET RETURN",
+   "sig": "audio"
   },
   {
    "side": "R",
    "connector": "J2",
    "group": "Copilot",
    "label": "3",
-   "func": "CO-PILOT HEADSET L"
+   "func": "CO-PILOT HEADSET L",
+   "sig": "audio"
   },
   {
    "side": "R",
    "connector": "J2",
    "group": "Copilot",
    "label": "4",
-   "func": "CO-PILOT HEADSET R"
+   "func": "CO-PILOT HEADSET R",
+   "sig": "audio"
   },
   {
    "side": "R",
    "connector": "J2",
    "group": "Copilot",
    "label": "32",
-   "func": "CO-PILOT MIC IN"
+   "func": "CO-PILOT MIC IN",
+   "sig": "audio"
   },
   {
    "side": "R",
@@ -441,84 +521,96 @@
    "connector": "J2",
    "group": "Copilot",
    "label": "34",
-   "func": "CO-PILOT MIC RETURN"
+   "func": "CO-PILOT MIC RETURN",
+   "sig": "audio"
   },
   {
    "side": "L",
    "connector": "J1",
    "group": "Passengers",
    "label": "40",
-   "func": "PASS HEADSET L"
+   "func": "PASS HEADSET L",
+   "sig": "audio"
   },
   {
    "side": "L",
    "connector": "J1",
    "group": "Passengers",
    "label": "41",
-   "func": "PASS HEADSET R"
+   "func": "PASS HEADSET R",
+   "sig": "audio"
   },
   {
    "side": "L",
    "connector": "J1",
    "group": "Passengers",
    "label": "42",
-   "func": "PASS HEADSET RETURN"
+   "func": "PASS HEADSET RETURN",
+   "sig": "audio"
   },
   {
    "side": "R",
    "connector": "J2",
    "group": "Passengers",
    "label": "35",
-   "func": "PASS 1 MIC"
+   "func": "PASS 1 MIC",
+   "sig": "audio"
   },
   {
    "side": "R",
    "connector": "J2",
    "group": "Passengers",
    "label": "36",
-   "func": "PASS 1 MIC RETURN"
+   "func": "PASS 1 MIC RETURN",
+   "sig": "audio"
   },
   {
    "side": "R",
    "connector": "J2",
    "group": "Passengers",
    "label": "37",
-   "func": "PASS 2 MIC"
+   "func": "PASS 2 MIC",
+   "sig": "audio"
   },
   {
    "side": "R",
    "connector": "J2",
    "group": "Passengers",
    "label": "38",
-   "func": "PASS 2 MIC RETURN"
+   "func": "PASS 2 MIC RETURN",
+   "sig": "audio"
   },
   {
    "side": "R",
    "connector": "J2",
    "group": "Passengers",
    "label": "39",
-   "func": "PASS 3 MIC"
+   "func": "PASS 3 MIC",
+   "sig": "audio"
   },
   {
    "side": "R",
    "connector": "J2",
    "group": "Passengers",
    "label": "40",
-   "func": "PASS 3 MIC RETURN"
+   "func": "PASS 3 MIC RETURN",
+   "sig": "audio"
   },
   {
    "side": "R",
    "connector": "J2",
    "group": "Passengers",
    "label": "41",
-   "func": "PASS 4 MIC"
+   "func": "PASS 4 MIC",
+   "sig": "audio"
   },
   {
    "side": "R",
    "connector": "J2",
    "group": "Passengers",
    "label": "42",
-   "func": "PASS 4 MIC RETURN"
+   "func": "PASS 4 MIC RETURN",
+   "sig": "audio"
   },
   {
    "side": "R",
@@ -532,49 +624,56 @@
    "connector": "J2",
    "group": "Music",
    "label": "23",
-   "func": "MUSIC 1 L IN"
+   "func": "MUSIC 1 L IN",
+   "sig": "audio"
   },
   {
    "side": "R",
    "connector": "J2",
    "group": "Music",
    "label": "24",
-   "func": "MUSIC 1 R IN"
+   "func": "MUSIC 1 R IN",
+   "sig": "audio"
   },
   {
    "side": "R",
    "connector": "J2",
    "group": "Music",
    "label": "25",
-   "func": "MUSIC 1 RETURN"
+   "func": "MUSIC 1 RETURN",
+   "sig": "audio"
   },
   {
    "side": "R",
    "connector": "J2",
    "group": "Music",
    "label": "27",
-   "func": "MUSIC 2 R IN (DME IN)"
+   "func": "MUSIC 2 R IN (DME IN)",
+   "sig": "audio"
   },
   {
    "side": "R",
    "connector": "J2",
    "group": "Music",
    "label": "28",
-   "func": "MUSIC 2 RETURN (DME RETURN)"
+   "func": "MUSIC 2 RETURN (DME RETURN)",
+   "sig": "audio"
   },
   {
    "side": "R",
    "connector": "J2",
    "group": "Speaker",
    "label": "43",
-   "func": "SPKR RETURN"
+   "func": "SPKR RETURN",
+   "sig": "audio"
   },
   {
    "side": "R",
    "connector": "J2",
    "group": "Speaker",
    "label": "44",
-   "func": "SPKR OUT"
+   "func": "SPKR OUT",
+   "sig": "audio"
   },
   {
    "side": "L",
@@ -665,28 +764,206 @@
    "connector": "J1",
    "group": "Unused",
    "label": "29",
-   "func": "NC"
+   "func": "NC",
+   "state": "nc"
   },
   {
    "side": "R",
    "connector": "J2",
    "group": "Unused",
    "label": "18",
-   "func": "RESERVED"
+   "func": "RESERVED",
+   "state": "reserved"
   },
   {
    "side": "R",
    "connector": "J2",
    "group": "Unused",
    "label": "22",
-   "func": "NC"
+   "func": "NC",
+   "state": "nc"
   },
   {
    "side": "R",
    "connector": "J2",
    "group": "Unused",
    "label": "26",
-   "func": "MUSIC 2 L IN (NC)"
+   "func": "MUSIC 2 L IN (NC)",
+   "state": "nc"
+  }
+ ],
+ "links": [
+  {
+   "kind": "triple",
+   "pins": [
+    ["J2", "16"],
+    ["J2", "31"],
+    ["J2", "1"]
+   ]
+  },
+  {
+   "kind": "triple",
+   "pins": [
+    ["J2", "3"],
+    ["J2", "4"],
+    ["J2", "2"]
+   ]
+  },
+  {
+   "kind": "triple",
+   "pins": [
+    ["J1", "40"],
+    ["J1", "41"],
+    ["J1", "42"]
+   ]
+  },
+  {
+   "kind": "triple",
+   "pins": [
+    ["J2", "23"],
+    ["J2", "24"],
+    ["J2", "25"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["J1", "9"],
+    ["J1", "10"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["J1", "25"],
+    ["J1", "26"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["J1", "13"],
+    ["J1", "14"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["J1", "27"],
+    ["J1", "28"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["J1", "3"],
+    ["J1", "4"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["J1", "23"],
+    ["J1", "24"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["J1", "44"],
+    ["J1", "43"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["J1", "7"],
+    ["J1", "8"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["J1", "17"],
+    ["J1", "18"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["J1", "19"],
+    ["J1", "20"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["J1", "21"],
+    ["J1", "22"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["J1", "31"],
+    ["J1", "32"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["J1", "1"],
+    ["J1", "2"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["J1", "33"],
+    ["J1", "35"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["J2", "32"],
+    ["J2", "34"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["J2", "35"],
+    ["J2", "36"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["J2", "37"],
+    ["J2", "38"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["J2", "39"],
+    ["J2", "40"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["J2", "41"],
+    ["J2", "42"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["J2", "44"],
+    ["J2", "43"]
+   ]
   }
  ]
 }

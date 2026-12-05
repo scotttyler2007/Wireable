@@ -1,12 +1,12 @@
 {
  "wireable": "template",
- "format": 2,
+ "format": 3,
  "id": "ack-e-04",
  "name": "E-04 ELT",
  "maker": "ACK Technologies",
  "model": "E-04",
  "partNumber": "",
- "version": "1.0",
+ "version": "1.1",
  "keywords": [
   "elt",
   "406",
@@ -18,20 +18,34 @@
  ],
  "label": "E-04 ELT",
  "notes": "Source: ACK Technologies Model E-04 ELT Installation Manual / Operation Manual, P/N E04M Rev 1.6 (02/22/2012), Section 6 GPS Interface Installation (steps 2-5).\n\nPARTIAL: only the 4-pin mini-DIN GPS/power connector is given in text. The RJ-11 cable to the remote (RCPI) and the antenna coax are factory cables with no pin list in the manual.\n\nPower 10-30 VDC, 1 A fuse.\n\nPin 2 is used only to verify GPS data reception during checkout.",
+ "source": {
+  "title": "Model E-04 ELT Installation Manual / Operation Manual",
+  "document": "E04M",
+  "revision": "1.6",
+  "ref": "Section 6, GPS Interface Installation"
+ },
  "connectors": [
   {
-   "name": "GPS DIN"
+   "name": "GPS DIN",
+   "type": "other",
+   "gender": "pins",
+   "contacts": 4,
+   "plug": "E-04.10.6",
+   "notes": "Mini-DIN, 4 pin. E-04.10.6: 4 pin mini DIN jack (female), gold plated solder contacts (no crimp contacts); the jack's housing is sealed with RTV. Unit-side gender derived. E04M Rev 1.6, Section 6, Figures 11 to 13."
   }
  ],
  "groups": [
   {
-   "name": "Power"
+   "name": "Power",
+   "color": "red"
   },
   {
-   "name": "RS-232"
+   "name": "RS-232",
+   "color": "violet"
   },
   {
-   "name": "Discretes"
+   "name": "Discretes",
+   "color": "orange"
   }
  ],
  "pins": [
@@ -41,14 +55,16 @@
    "group": "Power",
    "label": "1",
    "func": "+10-30 VDC POWER",
-   "dir": "in"
+   "dir": "in",
+   "sig": "power"
   },
   {
    "side": "L",
    "connector": "GPS DIN",
    "group": "Power",
    "label": "3",
-   "func": "GROUND"
+   "func": "GROUND",
+   "sig": "ground"
   },
   {
    "side": "L",
@@ -56,7 +72,8 @@
    "group": "RS-232",
    "label": "4",
    "func": "RS-232 GPS DATA IN",
-   "dir": "in"
+   "dir": "in",
+   "sig": "rs232"
   },
   {
    "side": "L",
@@ -64,7 +81,8 @@
    "group": "Discretes",
    "label": "2",
    "func": "GPS DATA VERIFY (TEST)",
-   "dir": "out"
+   "dir": "out",
+   "sig": "discrete-out"
   }
  ]
 }

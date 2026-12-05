@@ -110,6 +110,7 @@ kbd {
   border: 0; border-radius: 6px; background: transparent; cursor: pointer;
 }
 .cap span { font-size: 9.5px; line-height: 1.1; color: var(--muted); letter-spacing: 0.1px; }
+.cap .cap-keys { display: flex; gap: 2px; font-size: inherit; line-height: normal; }
 .cap:hover { background: var(--accent-soft); }
 .cap:hover kbd { border-color: var(--accent); color: var(--accent); }
 .cap:hover span { color: var(--accent); }
@@ -220,6 +221,16 @@ button.link:hover { text-decoration: underline; }
 .insp-kind { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: -4px 0 10px; font-size: 13px; font-weight: 600; color: var(--ink); }
 .insp-actions.notes-row { margin-bottom: 12px; }
 #inspector .insp-actions button.notes-btn.on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+#inspector .insp-actions button[aria-disabled="true"] { opacity: 0.45; cursor: default; background: #fff; border-color: var(--border); }
+/* Open source, with no link: the source document's details and the template notes (LRU-150) */
+.src-head { display: flex; align-items: center; gap: 6px; font-size: 14px; }
+.src-sub { margin: 2px 0 12px; font-size: 12px; color: var(--muted, #6b6b66); }
+.src-row { display: flex; gap: 10px; padding: 5px 0; border-top: 1px solid var(--border); font-size: 13px; }
+.src-row span { flex: 0 0 120px; color: var(--muted, #6b6b66); }
+.src-row b { font-weight: 600; overflow-wrap: anywhere; user-select: text; }
+.src-notes-k { margin: 12px 0 4px; font-size: 12px; font-weight: 600; }
+.src-notes { max-height: 200px; overflow: auto; margin-bottom: 14px; padding: 8px 10px; font-size: 12px; line-height: 1.5; white-space: pre-wrap; border: 1px solid var(--border); border-radius: 7px; background: #fafaf7; user-select: text; }
+.src-dlg .prj-ask-btns { margin-top: 14px; }
 .notes-btn .muted { font-size: 11px; font-weight: 400; }
 
 /* the template notes: their own panel, docked to the inspector's left, along the top */
@@ -247,7 +258,7 @@ button.link:hover { text-decoration: underline; }
 }
 .info-i:hover, .info-i.on, .info-i:focus-visible { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); outline: none; }
 #tip-bubble {
-  position: fixed; z-index: 30; width: max-content; max-width: 280px; padding: 9px 11px; box-sizing: border-box;
+  position: fixed; z-index: 40; width: max-content; max-width: 280px; padding: 9px 11px; box-sizing: border-box;
   font-size: 12px; line-height: 1.45; color: var(--ink); background: #fff;
   border: 1px solid var(--border); border-radius: 10px; box-shadow: 0 8px 26px rgba(20, 24, 28, 0.16);
 }
@@ -286,6 +297,7 @@ button.primary { background: var(--accent); color: #fff; border-color: var(--acc
 .tpl-foot .spacer { flex: 1; }
 .tpl-foot button { height: 28px; padding: 0 12px; border: 1px solid var(--border); border-radius: 7px; background: #fff; cursor: pointer; font: 12px var(--font); }
 .tpl-foot button:hover { border-color: var(--accent); color: var(--accent); }
+.tpl-foot button kbd { min-width: 16px; height: 16px; font-size: 9.5px; padding: 0 3px; margin-right: 1px; }
 .insp-actions button.primary:hover { background: #1d4fd8; border-color: #1d4fd8; }
 .tpl-row .src { justify-self: start; }
 /* stacked full-width actions, for labels too long to share a row */
@@ -365,7 +377,17 @@ button.primary { background: var(--accent); color: #fff; border-color: var(--acc
 .var-title:hover { color: var(--accent); background: var(--accent-soft); }
 .insp-title .var-title { padding: 0 2px; }
 .field.inline { grid-template-columns: auto 1fr; align-items: center; gap: 8px; }
-.field.inline .val { font-size: 13px; }
+.field.inline .val { font-size: 13px; font-weight: 500; color: var(--ink); text-transform: none; letter-spacing: 0; }
+/* LRU pin, connector and group fields: two or three short fields side by side */
+.field-pair, .field-trio { display: grid; grid-template-columns: 1fr 1fr; gap: 0 8px; align-items: end; }
+.field-trio { grid-template-columns: 1fr 1fr 1fr; }
+.field-pair .field select, .field-trio .field input { width: 100%; }
+.field-check { margin-bottom: 16px; }
+.link-row { margin-bottom: 8px; font-size: 12.5px; }
+.link-row .insp-actions { margin-top: 4px; }
+.link-row .field.inline { margin: 4px 0 0; }
+details.pin-fields > summary { cursor: pointer; list-style-position: inside; margin-bottom: 8px; }
+details.pin-fields[open] > summary { margin-bottom: 10px; }
 
 /* a number field with up/down arrows */
 .step-field { display: flex; align-items: center; gap: 4px; height: 30px; border: 1px solid var(--border); border-radius: 7px; background: #fff; padding-left: 8px; }
@@ -391,3 +413,58 @@ button.primary { background: var(--accent); color: #fff; border-color: var(--acc
 }
 .inline-btn svg { width: 11px; height: 11px; }
 .inline-btn:hover { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+
+/* ---------- linked LRUs: locked fields, overrides, editing a template, compare ---------- */
+/* a locked field shows its value, read-only */
+.field input[readonly], .field select:disabled, .field input:disabled { background: #f6f6f3; color: #4d535a; cursor: default; }
+.field input[readonly]:focus { border-color: var(--border); box-shadow: none; }
+.sw-grid.locked .sw { cursor: default; opacity: 0.55; }
+.sw-grid.locked .sw.on { opacity: 1; }
+.insp-note.lock { padding: 6px 9px; background: #f6f6f3; border-radius: 8px; color: #4d535a; }
+.insp-note.warn { color: #a15c00; }
+/* an overridden field: the template's value under it, with Reset */
+.ov-line { margin: -6px 0 10px; font-size: 11.5px; color: var(--ink); overflow-wrap: anywhere; }
+.ov-line[hidden] { display: none; }
+.ov-line .ov-ref { font-style: italic; }
+.ov-line button.link { font-size: 11.5px; margin-left: 4px; }
+.insp-actions.wrap { flex-wrap: wrap; }
+.insp-actions.wrap button { flex: 1 1 auto; padding: 0 10px; }
+/* the bar over an LRU whose template is being edited in place */
+.tpl-edit-bar { margin: -4px -4px 12px; padding: 9px 10px; border-radius: 10px; background: var(--accent-soft); box-shadow: inset 0 0 0 1.5px var(--accent); }
+.tpl-edit-bar .kicker { font-size: 11px; font-weight: 600; color: var(--accent); text-transform: uppercase; letter-spacing: 0.4px; }
+.tpl-edit-bar .insp-actions { margin-top: 8px; }
+/* a notice over the bottom bar */
+#notice {
+  position: absolute; left: 50%; bottom: 92px; z-index: 12; transform: translateX(-50%); max-width: min(560px, calc(100% - 40px));
+  padding: 9px 14px; border-radius: 10px; background: #1d2125; color: #fff; font-size: 12.5px; line-height: 1.45;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.22); cursor: pointer;
+}
+#notice[hidden] { display: none; }
+/* Compare with template */
+.cmp-card { width: min(760px, calc(100vw - 40px)); max-height: calc(100vh - 60px); display: flex; flex-direction: column; }
+.cmp-card header { margin-bottom: 6px; }
+.cmp-card h4 { margin: 12px 0 6px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--muted); }
+.cmp-card p { margin: 0 0 8px; }
+.cmp-scroll { overflow: auto; max-height: 32vh; border: 1px solid var(--border); border-radius: 8px; margin-bottom: 8px; }
+.cmp-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.cmp-table th { position: sticky; top: 0; background: #f6f6f3; text-align: left; font-weight: 600; color: var(--muted); }
+.cmp-table th, .cmp-table td { padding: 5px 8px; border-bottom: 1px solid var(--border); vertical-align: top; overflow-wrap: anywhere; }
+.cmp-table tr:last-child td { border-bottom: 0; }
+.cmp-table td:last-child { white-space: nowrap; text-align: right; }
+
+/* Narrow windows: tighten the top bar so its right-hand buttons (Checks, Tables, Help) stay on
+   screen; the logo keeps its mark and drops its name. */
+@media (max-width: 1240px) {
+  #topbar { gap: 8px; }
+  #topbar button:not(.icon) { padding: 0 7px; }
+  .brand span { display: none; }
+  .file-info { padding-left: 8px; margin-left: 2px; }
+}
+/* a connection mark's tooltip (LRU-107) */
+#pin-tip {
+  position: absolute; z-index: 30; max-width: 280px; padding: 6px 9px; pointer-events: none;
+  background: #fff; color: var(--ink); border: 1px solid var(--border); border-radius: 8px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12); font-size: 12px; line-height: 1.35;
+}
+#pin-tip .pt-conn { margin-top: 3px; }
+.far-end .val { display: inline; }

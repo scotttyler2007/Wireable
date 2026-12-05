@@ -1,12 +1,12 @@
 {
  "wireable": "template",
- "format": 2,
+ "format": 3,
  "id": "s-tec-system-60-roll-computer",
  "name": "Roll flight guidance computer",
  "maker": "S-TEC",
  "model": "System 60-1/60-2/65 roll flight guidance computer (RFGC)",
  "partNumber": "0109-( )",
- "version": "1.0",
+ "version": "1.1",
  "keywords": [
   "s-tec",
   "stec",
@@ -33,7 +33,8 @@
  ],
  "groups": [
   {
-   "name": "Power"
+   "name": "Power",
+   "color": "red"
   },
   {
    "name": "Nav receiver"
@@ -67,7 +68,7 @@
    "group": "Power",
    "label": "50",
    "func": "AP A+ (20 GA)",
-   "color": "RED"
+   "lead": "RED"
   },
   {
    "side": "L",
@@ -75,21 +76,23 @@
    "group": "Power",
    "label": "49",
    "func": "SOL. A+ (20 GA)",
-   "color": "ORN"
+   "lead": "ORN"
   },
   {
    "side": "L",
    "connector": "RFGC",
    "group": "Power",
    "label": "43",
-   "func": "AIRFRAME GND"
+   "func": "AIRFRAME GND",
+   "sig": "ground"
   },
   {
    "side": "L",
    "connector": "RFGC",
    "group": "Power",
    "label": "39",
-   "func": "SHIELD GROUND"
+   "func": "SHIELD GROUND",
+   "sig": "shield"
   },
   {
    "side": "L",
@@ -97,7 +100,7 @@
    "group": "Nav receiver",
    "label": "16",
    "func": "LOC SW.",
-   "color": "BLK"
+   "lead": "BLK"
   },
   {
    "side": "L",
@@ -105,7 +108,7 @@
    "group": "Nav receiver",
    "label": "21",
    "func": "RADIO +R",
-   "color": "WHT"
+   "lead": "WHT"
   },
   {
    "side": "L",
@@ -113,7 +116,7 @@
    "group": "Nav receiver",
    "label": "23",
    "func": "RADIO +L",
-   "color": "BLU"
+   "lead": "BLU"
   },
   {
    "side": "L",
@@ -121,7 +124,7 @@
    "group": "Nav receiver",
    "label": "24",
    "func": "NAV FLAG +",
-   "color": "GRN"
+   "lead": "GRN"
   },
   {
    "side": "L",
@@ -129,7 +132,7 @@
    "group": "Nav receiver",
    "label": "6",
    "func": "NAV FLAG -",
-   "color": "YEL"
+   "lead": "YEL"
   },
   {
    "side": "L",
@@ -165,7 +168,7 @@
    "group": "Directional gyro",
    "label": "4",
    "func": "AC HDG. SIGNAL (D.G. A)",
-   "color": "ORN"
+   "lead": "ORN"
   },
   {
    "side": "L",
@@ -173,7 +176,7 @@
    "group": "Directional gyro",
    "label": "3",
    "func": "AC CRS SIGNAL (D.G. A)",
-   "color": "RED"
+   "lead": "RED"
   },
   {
    "side": "L",
@@ -181,7 +184,7 @@
    "group": "Directional gyro",
    "label": "36",
    "func": "EXCITATION REF (D.G. B)",
-   "color": "WHT"
+   "lead": "WHT"
   },
   {
    "side": "L",
@@ -189,14 +192,15 @@
    "group": "Directional gyro",
    "label": "26",
    "func": "SIGNAL REF (D.G. E, D)",
-   "color": "GRN"
+   "lead": "GRN"
   },
   {
    "side": "L",
    "connector": "RFGC",
    "group": "Directional gyro",
    "label": "37",
-   "func": "SHIELD GROUND"
+   "func": "SHIELD GROUND",
+   "sig": "shield"
   },
   {
    "side": "L",
@@ -218,7 +222,7 @@
    "group": "Rate gyro",
    "label": "27",
    "func": "GYRO SIGNAL (T/C C)",
-   "color": "BLK"
+   "lead": "BLK"
   },
   {
    "side": "L",
@@ -226,7 +230,7 @@
    "group": "Rate gyro",
    "label": "10",
    "func": "GYRO SIGNAL REF (T/C D)",
-   "color": "WHT"
+   "lead": "WHT"
   },
   {
    "side": "L",
@@ -234,14 +238,15 @@
    "group": "Rate gyro",
    "label": "9",
    "func": "GYRO TACH (T/C E)",
-   "color": "GRN"
+   "lead": "GRN"
   },
   {
    "side": "L",
    "connector": "RFGC",
    "group": "Rate gyro",
    "label": "42",
-   "func": "SHIELD GROUND"
+   "func": "SHIELD GROUND",
+   "sig": "shield"
   },
   {
    "side": "R",
@@ -249,7 +254,7 @@
    "group": "Programmer",
    "label": "1",
    "func": "ROLL LOGIC RESET",
-   "color": "BRN"
+   "lead": "BRN"
   },
   {
    "side": "R",
@@ -257,7 +262,7 @@
    "group": "Programmer",
    "label": "2",
    "func": "NAV FAIL",
-   "color": "BLK"
+   "lead": "BLK"
   },
   {
    "side": "R",
@@ -265,7 +270,7 @@
    "group": "Programmer",
    "label": "5",
    "func": "REG +10 VDC",
-   "color": "WHT"
+   "lead": "WHT"
   },
   {
    "side": "R",
@@ -273,7 +278,7 @@
    "group": "Programmer",
    "label": "17",
    "func": "LOC SWITCH",
-   "color": "WHT/RED"
+   "lead": "WHT/RED"
   },
   {
    "side": "R",
@@ -281,7 +286,7 @@
    "group": "Programmer",
    "label": "11",
    "func": "SOFT LIGHT LOGIC",
-   "color": "RED"
+   "lead": "RED"
   },
   {
    "side": "R",
@@ -289,7 +294,7 @@
    "group": "Programmer",
    "label": "14",
    "func": "NAV MODE",
-   "color": "ORN"
+   "lead": "ORN"
   },
   {
    "side": "R",
@@ -297,7 +302,7 @@
    "group": "Programmer",
    "label": "15",
    "func": "ROLL CENTER",
-   "color": "YEL"
+   "lead": "YEL"
   },
   {
    "side": "R",
@@ -305,7 +310,7 @@
    "group": "Programmer",
    "label": "28",
    "func": "APPROACH LOGIC",
-   "color": "GRN"
+   "lead": "GRN"
   },
   {
    "side": "R",
@@ -313,7 +318,7 @@
    "group": "Programmer",
    "label": "29",
    "func": "ROLL SOL. LOGIC",
-   "color": "BLU"
+   "lead": "BLU"
   },
   {
    "side": "R",
@@ -321,7 +326,7 @@
    "group": "Programmer",
    "label": "30",
    "func": "HDG. MODE",
-   "color": "VIO"
+   "lead": "VIO"
   },
   {
    "side": "R",
@@ -329,7 +334,7 @@
    "group": "Programmer",
    "label": "31",
    "func": "CAP LIGHT LOGIC",
-   "color": "GRY"
+   "lead": "GRY"
   },
   {
    "side": "R",
@@ -337,7 +342,7 @@
    "group": "Programmer",
    "label": "32",
    "func": "REV. MODE",
-   "color": "WHT"
+   "lead": "WHT"
   },
   {
    "side": "R",
@@ -345,7 +350,7 @@
    "group": "Programmer",
    "label": "35",
    "func": "50% RADIO WINDOW",
-   "color": "WHT/BLK"
+   "lead": "WHT/BLK"
   },
   {
    "side": "R",
@@ -353,7 +358,7 @@
    "group": "Programmer",
    "label": "25",
    "func": "GYRO TACH",
-   "color": "WHT/BRN"
+   "lead": "WHT/BRN"
   },
   {
    "side": "R",
@@ -361,7 +366,7 @@
    "group": "Flight director",
    "label": "33",
    "func": "FD FLAG LO",
-   "color": "WHT/ORN"
+   "lead": "WHT/ORN"
   },
   {
    "side": "R",
@@ -369,7 +374,7 @@
    "group": "Flight director",
    "label": "7",
    "func": "ROLL BAR HI",
-   "color": "WHT/YEL"
+   "lead": "WHT/YEL"
   },
   {
    "side": "R",
@@ -377,14 +382,15 @@
    "group": "Flight director",
    "label": "8",
    "func": "ROLL BAR LO",
-   "color": "WHT/GRN"
+   "lead": "WHT/GRN"
   },
   {
    "side": "R",
    "connector": "RFGC",
    "group": "Flight director",
    "label": "40",
-   "func": "SHIELD GROUND"
+   "func": "SHIELD GROUND",
+   "sig": "shield"
   },
   {
    "side": "R",
@@ -392,7 +398,7 @@
    "group": "Roll servo",
    "label": "48",
    "func": "SOLENOID (SERVO 1)",
-   "color": "RED"
+   "lead": "RED"
   },
   {
    "side": "R",
@@ -400,7 +406,8 @@
    "group": "Roll servo",
    "label": "44",
    "func": "SOLENOID GND (SERVO 2)",
-   "color": "BLK"
+   "sig": "ground",
+   "lead": "BLK"
   },
   {
    "side": "R",
@@ -408,7 +415,7 @@
    "group": "Roll servo",
    "label": "46",
    "func": "MOTOR 1 (SERVO 3)",
-   "color": "GRN"
+   "lead": "GRN"
   },
   {
    "side": "R",
@@ -416,14 +423,24 @@
    "group": "Roll servo",
    "label": "47",
    "func": "MOTOR 2 (SERVO 4)",
-   "color": "WHT"
+   "lead": "WHT"
   },
   {
    "side": "R",
    "connector": "RFGC",
    "group": "Roll servo",
    "label": "41",
-   "func": "SHIELD GROUND (SERVO 9)"
+   "func": "SHIELD GROUND (SERVO 9)",
+   "sig": "shield"
+  }
+ ],
+ "links": [
+  {
+   "kind": "pair",
+   "pins": [
+    ["RFGC", "24"],
+    ["RFGC", "6"]
+   ]
   }
  ]
 }

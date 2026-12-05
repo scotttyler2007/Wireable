@@ -1,12 +1,12 @@
 {
  "wireable": "template",
- "format": 2,
+ "format": 3,
  "id": "s-tec-turn-coordinator",
  "name": "Turn coordinator",
  "maker": "S-TEC",
  "model": "S-TEC turn coordinator / rate gyro (Sys 40/50/55/60/65)",
  "partNumber": "",
- "version": "1.0",
+ "version": "1.1",
  "keywords": [
   "s-tec",
   "stec",
@@ -30,7 +30,8 @@
  ],
  "groups": [
   {
-   "name": "Power"
+   "name": "Power",
+   "color": "red"
   },
   {
    "name": "Rate gyro"
@@ -49,7 +50,8 @@
    "connector": "P1",
    "group": "Power",
    "label": "B",
-   "func": "AIRFRAME GROUND"
+   "func": "AIRFRAME GROUND",
+   "sig": "ground"
   },
   {
    "side": "R",
@@ -57,7 +59,7 @@
    "group": "Rate gyro",
    "label": "C",
    "func": "RATE GYRO SIGNAL",
-   "color": "BLK"
+   "lead": "BLK"
   },
   {
    "side": "R",
@@ -65,7 +67,7 @@
    "group": "Rate gyro",
    "label": "D",
    "func": "RATE GYRO REFERENCE",
-   "color": "WHT"
+   "lead": "WHT"
   },
   {
    "side": "R",
@@ -73,7 +75,7 @@
    "group": "Rate gyro",
    "label": "E",
    "func": "GYRO TACH",
-   "color": "GRN"
+   "lead": "GRN"
   }
  ]
 }

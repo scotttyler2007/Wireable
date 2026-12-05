@@ -1,12 +1,12 @@
 {
  "wireable": "template",
- "format": 2,
+ "format": 3,
  "id": "dynon-sv-adsb-472",
  "name": "SV-ADSB-472",
  "maker": "Dynon",
  "model": "SV-ADSB-472",
  "partNumber": "",
- "version": "1.0",
+ "version": "1.1",
  "keywords": [
   "ads-b",
   "adsb",
@@ -21,20 +21,35 @@
  ],
  "label": "SV-ADSB-472",
  "notes": "Source: Dynon SkyView HDX System Installation Manual (STC SA02594SE), document 103261-000 Rev P (9/5/2023), Section 31.6.7 Table 77 SV-ADSB-472 D9F pinout (SV-HARNESS-ADSB).\n\nThis D9 is NOT a SkyView Network connector.\n\n- Serial RX is data input from SkyView.\n- Serial TX is data output to SkyView.",
+ "source": {
+  "title": "SkyView HDX System Installation Manual",
+  "document": "103261-000",
+  "revision": "P",
+  "ref": "Section 31.6.7, Table 77"
+ },
  "connectors": [
   {
-   "name": "D9"
+   "name": "D9",
+   "type": "DE-9",
+   "gender": "sockets",
+   "contacts": 9,
+   "plug": "SV-HARNESS-ADSB",
+   "crimp": "M39029/64-369",
+   "notes": "D9F on the module, D9M on the harness. HDX IM Rev P, 16.2.1, 31.6.7 Table 77."
   }
  ],
  "groups": [
   {
-   "name": "Power"
+   "name": "Power",
+   "color": "red"
   },
   {
-   "name": "RS-232"
+   "name": "RS-232",
+   "color": "violet"
   },
   {
    "name": "Unused",
+   "color": "gray",
    "hidden": true
   }
  ],
@@ -45,14 +60,16 @@
    "group": "Power",
    "label": "1",
    "func": "10-30V DC",
-   "dir": "in"
+   "dir": "in",
+   "sig": "power"
   },
   {
    "side": "L",
    "connector": "D9",
    "group": "Power",
    "label": "4",
-   "func": "GROUND"
+   "func": "GROUND",
+   "sig": "ground"
   },
   {
    "side": "R",
@@ -60,7 +77,8 @@
    "group": "RS-232",
    "label": "3",
    "func": "SV-ADSB-472 SERIAL TX",
-   "dir": "out"
+   "dir": "out",
+   "sig": "rs232"
   },
   {
    "side": "L",
@@ -68,42 +86,57 @@
    "group": "RS-232",
    "label": "2",
    "func": "SV-ADSB-472 SERIAL RX",
-   "dir": "in"
+   "dir": "in",
+   "sig": "rs232"
   },
   {
    "side": "L",
    "connector": "D9",
    "group": "Unused",
    "label": "5",
-   "func": "NO CONNECT"
+   "func": "NO CONNECT",
+   "state": "nc"
   },
   {
    "side": "L",
    "connector": "D9",
    "group": "Unused",
    "label": "6",
-   "func": "NO CONNECT"
+   "func": "NO CONNECT",
+   "state": "nc"
   },
   {
    "side": "L",
    "connector": "D9",
    "group": "Unused",
    "label": "7",
-   "func": "NO CONNECT"
+   "func": "NO CONNECT",
+   "state": "nc"
   },
   {
    "side": "L",
    "connector": "D9",
    "group": "Unused",
    "label": "8",
-   "func": "NO CONNECT"
+   "func": "NO CONNECT",
+   "state": "nc"
   },
   {
    "side": "L",
    "connector": "D9",
    "group": "Unused",
    "label": "9",
-   "func": "NO CONNECT"
+   "func": "NO CONNECT",
+   "state": "nc"
+  }
+ ],
+ "links": [
+  {
+   "kind": "txrx",
+   "pins": [
+    ["D9", "3"],
+    ["D9", "2"]
+   ]
   }
  ]
 }

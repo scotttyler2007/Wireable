@@ -1,6 +1,6 @@
 {
  "wireable": "template",
- "format": 2,
+ "format": 3,
  "id": "s-tec-pitch-servo",
  "name": "Pitch servo",
  "maker": "S-TEC",
@@ -43,7 +43,7 @@
    "group": "Servo",
    "label": "1",
    "func": "SOLENOID",
-   "color": "RED"
+   "lead": "RED"
   },
   {
    "side": "R",
@@ -51,7 +51,8 @@
    "group": "Servo",
    "label": "2",
    "func": "SOLENOID GROUND",
-   "color": "BLK"
+   "sig": "ground",
+   "lead": "BLK"
   },
   {
    "side": "R",
@@ -59,7 +60,7 @@
    "group": "Servo",
    "label": "3",
    "func": "MOTOR",
-   "color": "GRN"
+   "lead": "GRN"
   },
   {
    "side": "R",
@@ -67,14 +68,15 @@
    "group": "Servo",
    "label": "4",
    "func": "MOTOR",
-   "color": "YEL"
+   "lead": "YEL"
   },
   {
    "side": "R",
    "connector": "P1",
    "group": "Servo",
    "label": "9",
-   "func": "SHIELD"
+   "func": "SHIELD",
+   "sig": "shield"
   },
   {
    "side": "R",
@@ -82,7 +84,7 @@
    "group": "Trim sensor",
    "label": "6",
    "func": "TRIM SW UP (B)",
-   "color": "BLU"
+   "lead": "BLU"
   },
   {
    "side": "R",
@@ -90,7 +92,7 @@
    "group": "Trim sensor",
    "label": "7",
    "func": "TRIM SW COMMON",
-   "color": "WHT"
+   "lead": "WHT"
   },
   {
    "side": "R",
@@ -98,7 +100,7 @@
    "group": "Trim sensor",
    "label": "8",
    "func": "TRIM SW DN (A)",
-   "color": "ORN"
+   "lead": "ORN"
   }
  ]
 }

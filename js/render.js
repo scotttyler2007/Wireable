@@ -47,8 +47,19 @@ function compLabels(comp) {
     const a = add('pin', { pin: p.id }, p.la.x, p.la.y, text, FONTS.pin, 'center', 10, LINE_H.pin);
     if (text) top = Math.min(top, a.y - 0.35);
   }
+  // a box's count of hidden pins, inside its bottom edge (LRU-76): drawn, fitted and printed like
+  // any label, but not a target (a press there is on the box's move handle)
+  const hn = sym.box?.hiddenNote;
+  if (hn) add('hidden', {}, hn.x, hn.y, hn.text, FONTS.ver, 'center', 0, LINE_H.pin);
   for (const t of sym.connLabels || []) add('cnlabel', { conn: t.conn, side: t.side }, t.x, t.y, t.text, FONTS.conn, 'center', 24, LINE_H.pin);
-  for (const t of sym.texts || []) add('func', { pin: t.pin }, t.x, t.y, t.text, FONTS.func, t.align, 10, LINE_H.func);
+  for (const t of sym.texts || []) {
+    add('func', { pin: t.pin }, t.x, t.y, t.text, FONTS.func, t.align, 10, LINE_H.func);
+    if (!t.cfg) continue;
+    // a configured pin's mark: small and subdued, after its function text (before it on the right)
+    const f = out[out.length - 1], mw = measure(CFG_MARK, FONTS.ver);
+    const mx = t.align === 'left' ? f.rect.x1 + 5 : f.rect.x0 - 5 - mw;
+    out.push({ type: 'cfg', pin: t.pin, text: CFG_MARK, font: FONTS.ver, align: 'left', x: mx, y: f.y + 1, w: mw, rect: rectFor(mx, f.y + 1, mw, 11, 'left') });
+  }
   // The part's own label: on the side chosen in the inspector (labelPos N/E/S/W), or by default
   // above it, or beside it for a vertical part (its wires leave from the top).
   const text = compText(comp);
@@ -472,6 +483,25 @@ function drawScene(ctx, opts = {}) {
     ctx.fill();
   }
 
+  // an LRU whose template is being edited in place (TPL-3): an accent outline, rounded, with a tag
+  if (!exp) {
+    for (const c of doc.comps) {
+      if (!c.edit) continue;
+      const b = worldBounds(c), x = (b.x0 - 0.45) * G, y = (b.y0 - 0.45) * G, w = (b.x1 - b.x0 + 0.9) * G, h = (b.y1 - b.y0 + 0.9) * G;
+      ctx.save();
+      ctx.strokeStyle = COLORS.accent; ctx.lineWidth = 2; ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.setLineDash([7, 5]);
+      roundRect(ctx, x, y, w, h, 8); ctx.stroke();
+      ctx.setLineDash([]);
+      const tag = 'Editing template';
+      ctx.font = fontCss(FONTS.grip);
+      const tw = ctx.measureText(tag).width + 12;
+      ctx.fillStyle = COLORS.accent; roundRect(ctx, x + 8, y - 8, tw, 16, 8); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+      ctx.fillText(tag, x + 14, y);
+      ctx.restore();
+    }
+  }
+
   // component layers that sit beneath wires (e.g. an alternator's case)
   for (const c of doc.comps) {
     if (symbolFor(c).under) drawComp(ctx, c, compColor(c), 1, 'under');
@@ -529,7 +559,8 @@ function drawScene(ctx, opts = {}) {
   // once two or more things meet at it, so a wire's loose end is an empty circle. A terminal is
   // connected once anything is. Empty circles are an editing aid and are left out of exports.
   // (connectionStatus in model.js decides; mid-drag it's the status from the drag's start)
-  const conn = liveConnections();
+  // in a view, a pin connected in the master shows connected, even if its wire isn't in the view
+  const conn = typeof viewConnections === 'function' ? viewConnections(liveConnections()) : liveConnections();
   for (const c of doc.comps) {
     if (!isPointish(c)) continue;
     const terminal = kindOf(c) === 'terminal', at = xf(c, symbolFor(c), 0, 0);
@@ -552,7 +583,8 @@ function drawScene(ctx, opts = {}) {
       const w = xf(c, sym, p.x, p.y);
       const on = !!conn.get(`${c.id}:${p.id}`);
       if (!on && exp) continue;
-      connectionMark(ctx, w, on, { r: on ? PIN_DOT : PIN_RING, fill: COLORS.ink, ring: compColor(c), ringW: PIN_RING_W });
+      // always ink: a blue ring means a handle, never connection status (selection shows otherwise)
+      connectionMark(ctx, w, on, { r: on ? PIN_DOT : PIN_RING, fill: COLORS.ink, ring: COLORS.ink, ringW: PIN_RING_W });
     }
   }
 
@@ -570,7 +602,7 @@ function drawScene(ctx, opts = {}) {
     const selected = isSelComp(c);
     for (const it of compLabels(c)) {
       if (!it.text) continue;
-      const color = it.type === 'comp' ? (selected ? COLORS.accent : COLORS.ink) : it.type === 'pin' ? COLORS.pinText : it.type === 'ver' ? COLORS.version : COLORS.ink;
+      const color = it.type === 'comp' ? (selected ? COLORS.accent : COLORS.ink) : it.type === 'pin' ? COLORS.pinText : it.type === 'ver' || it.type === 'cfg' || it.type === 'hidden' ? COLORS.version : COLORS.ink;
       haloText(ctx, it.text, it.x, it.y, it.font, it.align, color);
     }
   }
@@ -596,6 +628,9 @@ function drawScene(ctx, opts = {}) {
     haloText(ctx, text, 0, L.base, FONTS.wire, 'center', isSelWire(w) ? COLORS.accent : COLORS.ink, 'alphabetic');
     ctx.restore();
   }
+
+  // what a view draws besides its parts and wires (a connector's face, a part's rating)
+  if (typeof drawViewExtras === 'function') drawViewExtras(ctx, exp);
 
   if (!exp) drawOverlays(ctx);
 }
@@ -626,15 +661,6 @@ function roundButton(ctx, q, kind, hot) {
     ctx.strokeStyle = COLORS.danger; ctx.lineWidth = 1.6;
     traceCircle(ctx, q, 7); ctx.fill(); ctx.stroke();
     ctx.strokeStyle = hot ? '#fff' : COLORS.danger;
-  } else if (kind === 'ungroup') {
-    // grey and crossed: takes the outline away, the pins stay
-    ctx.fillStyle = hot ? '#5f656c' : '#fff';
-    ctx.strokeStyle = '#5f656c'; ctx.lineWidth = 1.4;
-    traceCircle(ctx, q, 6.5); ctx.fill(); ctx.stroke();
-    ctx.strokeStyle = hot ? '#fff' : '#5f656c'; ctx.lineWidth = 1.8; ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.moveTo(x - 2.6, y - 2.6); ctx.lineTo(x + 2.6, y + 2.6); ctx.moveTo(x + 2.6, y - 2.6); ctx.lineTo(x - 2.6, y + 2.6); ctx.stroke();
-    ctx.restore();
-    return;
   } else {
     fillCircle(ctx, q, 7, COLORS.accent);
     ctx.strokeStyle = '#fff';
@@ -662,7 +688,7 @@ function drawOverlays(ctx) {
       ctx.fillStyle = s ? COLORS.accent : '#fff';
       ctx.strokeStyle = COLORS.accent; ctx.lineWidth = 1.5;
       const r = hot ? 4.5 : 3.5;
-      ctx.beginPath(); ctx.rect(p.x * G - r, p.y * G - r, r * 2, r * 2); ctx.fill(); ctx.stroke();
+      traceCircle(ctx, p, r); ctx.fill(); ctx.stroke(); // round, like a cable's route points
     });
   }
 
@@ -772,14 +798,23 @@ function drawOverlays(ctx) {
     // dragged, on a soft pill)
     ctx.save(); ctx.font = fontCss(FONTS.grip); ctx.textBaseline = 'middle';
     const dragged = state.drag?.kind === 'reorder' && state.drag.comp === c ? state.drag.pins : null;
+    const draggedSub = state.drag?.kind === 'reorder' && state.drag.comp === c && state.drag.sub;
     for (const r of sym.box.runs) {
       const hd = r.handle;
-      const on = (hov && hov.t === 'grun' && hov.comp === c && hov.run.pin === r.pin) || (dragged && dragged.includes(r.pin));
-      const a = xf(c, sym, hd.x0, hd.y0), b = xf(c, sym, hd.x1, hd.y1);
-      if (on) { ctx.globalAlpha = 1; ctx.fillStyle = COLORS.accentSoft; roundRect(ctx, a.x * G - 4, a.y * G, (b.x - a.x) * G + 8, (b.y - a.y) * G, 5); ctx.fill(); }
-      ctx.globalAlpha = on ? 1 : 0.6; ctx.fillStyle = COLORS.accent;
-      ctx.textAlign = 'left';
-      ctx.fillText(hd.name, a.x * G, xf(c, sym, hd.x0, hd.y).y * G);
+      // the group's name, then each sub-group's name by its own bar (lighter, on a white pill so it
+      // reads between two pins' texts)
+      const items = [{ x0: hd.x0, x1: hd.x1, y: hd.y, y0: hd.y0, y1: hd.y1, name: hd.name, sub: null }, ...hd.subs.map((s) => ({ ...s, sub: s.id }))];
+      for (const t of items) {
+        const hot = hov && hov.t === 'grun' && hov.comp === c && hov.run.pin === r.pin && (hov.sub || null) === t.sub;
+        const on = hot || (dragged && (t.sub ? draggedSub === t.sub : !draggedSub && dragged.includes(r.pin)));
+        const a = xf(c, sym, t.x0, t.y0), b = xf(c, sym, t.x1, t.y1);
+        const pill = (fill) => { ctx.fillStyle = fill; roundRect(ctx, Math.min(a.x, b.x) * G - 3, Math.min(a.y, b.y) * G, Math.abs(b.x - a.x) * G + 6, Math.abs(b.y - a.y) * G, 4); ctx.fill(); };
+        if (on) { ctx.globalAlpha = 1; pill(COLORS.accentSoft); } else if (t.sub) { ctx.globalAlpha = 0.9; pill(COLORS.boxFill); }
+        ctx.globalAlpha = on ? 1 : 0.6; ctx.fillStyle = COLORS.accent;
+        ctx.textAlign = 'left';
+        ctx.font = fontCss(t.sub ? FONTS.sub : FONTS.grip);
+        ctx.fillText(t.name, Math.min(a.x, b.x) * G, xf(c, sym, t.x0, t.y).y * G);
+      }
     }
     ctx.restore();
   }
@@ -798,20 +833,53 @@ function drawOverlays(ctx) {
   if (picks) for (const id of picks.pins) leadGlow(picks.comp, id, COLORS.accentSoft);
   const rd = state.drag?.kind === 'reorder' ? state.drag : null;
   const gd = state.drag?.kind === 'cmove' ? state.drag : null;
-  if (rd) for (const id of rd.pins) leadGlow(rd.comp, id, COLORS.accentSoft);
+  // A pin or connector drag moves nothing until the drop (8.3): the dragged pins stay where they
+  // are, faded, and an accent line marks where they'll land (no line: the drop changes nothing).
+  const dropPreview = (dd, ids, conn = null) => {
+    const c = dd.comp, sym = symbolFor(c);
+    ctx.save();
+    ctx.globalAlpha = 0.7; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    for (const id of ids) {
+      const p = sym.pinMap.get(id);
+      if (!p) continue;
+      // a wash of paper over the leader (not the box's edge) and the pin's texts
+      const [a, b] = leaderEnds(c, sym, p), k = 0.12 / Math.max(1e-6, Math.hypot(b.x - a.x, b.y - a.y));
+      ctx.strokeStyle = COLORS.paper; ctx.lineWidth = 10;
+      tracePath(ctx, [{ x: a.x - (b.x - a.x) * 0.02, y: a.y - (b.y - a.y) * 0.02 }, { x: b.x - (b.x - a.x) * k, y: b.y - (b.y - a.y) * k }]); ctx.stroke();
+      for (const it of compLabels(c)) {
+        if (it.pin !== id || !it.text) continue;
+        ctx.fillStyle = it.type === 'pin' ? COLORS.paper : COLORS.boxFill;
+        roundRect(ctx, it.rect.x0 - 2, it.rect.y0 - 1, it.rect.x1 - it.rect.x0 + 4, it.rect.y1 - it.rect.y0 + 2, 4); ctx.fill();
+      }
+    }
+    // a connector being moved: its name fades with its pins
+    if (conn) for (const it of compLabels(c)) {
+      if (it.type !== 'cnlabel' || it.conn !== conn || it.side !== dd.side || !it.text) continue;
+      ctx.fillStyle = COLORS.boxFill;
+      roundRect(ctx, it.rect.x0 - 2, it.rect.y0 - 1, it.rect.x1 - it.rect.x0 + 4, it.rect.y1 - it.rect.y0 + 2, 4); ctx.fill();
+    }
+    ctx.restore();
+    const ln = dd.target?.line;
+    if (!ln) return;
+    ctx.save();
+    ctx.strokeStyle = COLORS.accent; ctx.lineWidth = 4; ctx.lineCap = 'round';
+    tracePath(ctx, [xf(c, sym, ln.x0, ln.y), xf(c, sym, ln.x1, ln.y)]); ctx.stroke();
+    ctx.restore();
+  };
+  if (rd) dropPreview(rd, rd.pins);
+  else if (gd) dropPreview(gd, gd.comp.pins.filter((p) => p.conn === gd.cid && p.side === gd.side).map((p) => p.id), gd.cid);
   else if (hov && hov.t === 'blead') leadGlow(hov.comp, hov.pin, COLORS.accentFaint);
-  else if (hov && hov.t === 'grun') for (const id of runPins(hov.comp, hov.run)) leadGlow(hov.comp, id, COLORS.accentFaint);
-  if (gd) outlineGlow(gd.comp, gd.cid, gd.side, COLORS.accentSoft);
-  else if (hov && (hov.t === 'chead' || hov.t === 'cdel')) outlineGlow(hov.comp, hov.conn, hov.side, COLORS.accentFaint);
+  // a group's handle picks the whole group (every connector, both sides): all of it glows
+  else if (hov && hov.t === 'grun') for (const p of hov.comp.pins) if (hov.sub ? p.sub === hov.sub : p.group === hov.run.group) leadGlow(hov.comp, p.id, COLORS.accentFaint);
+  if (!gd && hov && hov.t === 'chead') {
+    // a connector's header acts on all its pins, on both sides: every block of it glows
+    for (const side of ['L', 'R']) outlineGlow(hov.comp, hov.conn, side, COLORS.accentFaint);
+  }
   if (!rd && !gd && hov) {
-    // a pin's minus beside the hovered pin; a connector's × on the hovered connector's outer top corner
+    // a pin's minus beside the hovered pin (a connector has no remove button on the drawing)
     if (hov.t === 'boxdel' || hov.t === 'blead' || (hov.t === 'pin' && symbolFor(hov.comp).box && editingBox(hov.comp))) {
       const sym = symbolFor(hov.comp), p = sym.pinMap.get(hov.pin);
       if (p) roundButton(ctx, boxDelPos(hov.comp, sym, p), 'minus', hov.t === 'boxdel');
-    }
-    if (hov.t === 'chead' || hov.t === 'cdel') {
-      const sym = symbolFor(hov.comp), o = sym.box.outlines.find((x) => x.conn === hov.conn && x.side === hov.side);
-      if (o) roundButton(ctx, connDelPos(hov.comp, sym, o), 'ungroup', hov.t === 'cdel');
     }
   }
 
@@ -867,10 +935,11 @@ function drawOverlays(ctx) {
     const w = Math.abs(d.x1 - d.x0) * G, h = Math.abs(d.y1 - d.y0) * G;
     const z = state.view.zoom;
     ctx.save();
-    ctx.fillStyle = COLORS.accentFaint; ctx.fillRect(x0, y0, w, h);
-    ctx.strokeStyle = COLORS.accent; ctx.lineWidth = 1.2 / z;
+    roundRect(ctx, x0, y0, w, h, Math.min(4 / z, w / 2, h / 2));
+    ctx.fillStyle = COLORS.accentFaint; ctx.fill();
+    ctx.strokeStyle = COLORS.accent; ctx.lineWidth = 1.2 / z; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     if (marqueeCrossing(d)) ctx.setLineDash([5 / z, 4 / z]);
-    ctx.strokeRect(x0, y0, w, h);
+    ctx.stroke();
     ctx.restore();
   }
 
@@ -882,12 +951,15 @@ function drawOverlays(ctx) {
       Object.assign(ghost, {
         ...snapP(state.mouse), seq: state.place.seq,
         rot: box ? 0 : state.place.rot, mir: box ? false : state.place.mir,
-        pins: tpl ? tpl.boxPins : [], conns: tpl ? tpl.boxConns : [], groups: tpl ? tpl.boxGroups : [], hideUnused: !!tpl?.boxHideUnused,
+        pins: tpl ? tpl.boxPins : [], conns: tpl ? tpl.boxConns : [], groups: tpl ? tpl.boxGroups : [], links: tpl?.boxLinks, hideUnused: !!tpl?.boxHideUnused,
       });
       symCache.delete(ghost); // a template ghost's pins change while the seq stays 'B'
       drawComp(ctx, ghost, COLORS.accent, 0.7);
       const sym = symbolFor(ghost);
-      for (const p of sym.pins) fillCircle(ctx, xf(ghost, sym, p.x, p.y), 2.5, COLORS.accent);
+      // a part not yet placed has nothing connected: its pins show as empty circles
+      ctx.save(); ctx.globalAlpha = 0.7;
+      for (const p of sym.pins) if (!p.blank) connectionMark(ctx, xf(ghost, sym, p.x, p.y), false, { r: PIN_RING, fill: COLORS.ink, ring: COLORS.ink, ringW: PIN_RING_W });
+      ctx.restore();
     }
   }
 }
@@ -934,7 +1006,7 @@ function render() {
 
 function exportPNG(fileName) {
   const b = contentBounds();
-  if (!b) { alert('Nothing to export yet.'); return; }
+  if (!b) { prjAlert('Nothing to export yet.'); return; }
   const pad = 2.5, scale = 2;
   const w = (b.x1 - b.x0 + pad * 2) * G, h = (b.y1 - b.y0 + pad * 2) * G;
   const cv = document.createElement('canvas');

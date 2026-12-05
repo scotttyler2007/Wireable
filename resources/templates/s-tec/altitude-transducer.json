@@ -1,6 +1,6 @@
 {
  "wireable": "template",
- "format": 2,
+ "format": 3,
  "id": "s-tec-altitude-transducer",
  "name": "Altitude transducer",
  "maker": "S-TEC",
@@ -39,7 +39,7 @@
    "group": "Transducer",
    "label": "1",
    "func": "TRANSDUCER SIGNAL",
-   "color": "GRN"
+   "lead": "GRN"
   },
   {
    "side": "R",
@@ -47,7 +47,8 @@
    "group": "Transducer",
    "label": "2",
    "func": "GROUND",
-   "color": "BLK"
+   "sig": "ground",
+   "lead": "BLK"
   },
   {
    "side": "R",
@@ -55,7 +56,7 @@
    "group": "Transducer",
    "label": "3",
    "func": "+10 VDC",
-   "color": "RED"
+   "lead": "RED"
   }
  ]
 }

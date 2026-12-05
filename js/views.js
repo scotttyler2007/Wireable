@@ -1,0 +1,1189 @@
+// Views (plans/design/lru.md 6.2: LRU-52 to 54, LRU-60 to 68): pictorial pages of a project, each a
+// tab beside the master.
+//
+// A view is saved in the project (prj.current.views) as
+//   { id, name, type, subject, layout }
+//   type:    'interconnect' (LRU-52) | 'face' (LRU-53) | 'power' (LRU-54)
+//   subject: what it shows, by master ids: { lrus: [comp ids], conns: [{ c, conn }], wires: [wire ids],
+//            omit: [wire ids taken out], all: true for "every LRU" (a power map made from nothing) }
+//   layout:  its own arrangement: { comps: { id: { x, y, rot, mir, flip } }, wires: { id: { pts, mid,
+//            labelSeg, labelT } }, cables: { id: { pts, labelSeg, labelT } } }
+// Nothing else is kept: what a view draws always comes live from the master (LRU-61).
+//
+// While a view's tab is shown, state.doc is the view's drawing: a copy of the master's parts and wires
+// the subject takes in, placed by the view's layout (anything not placed yet gets the type's default
+// arrangement), and the master waits in shownMaster (model.js). Every edit made in the view is settled
+// once it's made (touch() calls viewsAfterTouch):
+//  - Moving units, bending and routing wires, moving labels along wires: the view's own layout (LRU-65).
+//  - Text and data (labels, a pin's function and fields, connector and group fields, wire color and
+//    gauge, acknowledgements): applied to the master at once. The view holds no copy of any data, so
+//    there is nothing that could drift from the master.
+//  - What exists and what connects to what (adding or deleting parts, wires, cables or pins, making or
+//    breaking a connection): blocked, put back at once with a hint. Connections are made only in the
+//    master (LRU-50); a view only shows them.
+// Undo inside a view steps through the view's own edits (layout and data both); back on the master, one
+// undo step takes back everything the view changed in the master.
+// Selection is by id, so it carries across tabs: what's selected in a view is selected in the master and
+// the other way round (LRU-66).
+//
+// Hooks elsewhere (each a line or two): model.js touch(), loadDoc(), pinHidden()/boxLayout() (viewPins),
+// contentBounds() (viewExtraBounds); render.js drawScene() (viewConnections, drawViewExtras); ui.js
+// refreshInspector() (viewInspectorHtml, viewInspectorSig); projects.js (masterSnapshot, checkViews);
+// panels.js panelSubject() (viewSubject); checks.js (withMaster). Loads last and starts itself.
+
+const VIEW_TYPES = {
+  interconnect: { name: 'Interconnect diagram', req: 'LRU-52', about: 'the LRUs and only the connections between them, facing each other' },
+  face: { name: 'Connector face', req: 'LRU-53', about: 'each connector drawn as its face, front and rear, pins colored by group' },
+  power: { name: 'Power and ground map', req: 'LRU-54', about: "every LRU's power and ground pins with the breakers, buses and grounds they go to" },
+};
+const VIEW_KEY = 'v'; // New view (no part's key sequence uses V)
+const PROTECT_KINDS = new Set(['fuse', 'breaker', 'fuselink', 'limiter']);
+const SUPPLY_KINDS = new Set(['source', 'battery', 'altrear', 'terminal', 'tstrip', 'tblock']);
+const COMP_LAYOUT = ['x', 'y', 'rot', 'mir', 'viewFlip'];
+const COMP_KEEP = ['viewPins', 'host', 'auto']; // the view's own copy of these is never sent to the master
+const WIRE_LAYOUT = ['pts', 'mid', 'labelSeg', 'labelT'];
+const CABLE_LAYOUT = ['pts', 'labelSeg', 'labelT'];
+
+const vw = {
+  id: null, // the view whose tab is shown; null on the master
+  good: '', // the view's drawing as last settled (JSON)
+  masterAtEnter: '', // the master as it was when the view was entered
+  mUndo: null, mRedo: null, // the master's undo history, kept while a view is shown
+  pending: false, // an edit made during a drag, settled when it's dropped
+  cams: new Map(), // each tab's pan and zoom
+  masterConn: null, // the master's connection status, for a view's connection marks
+  sig: '',
+};
+
+const isBoxComp = (c) => Array.isArray(c?.pins) && kindOf(c) === 'box';
+const projectViews = () => (typeof prj !== 'undefined' && prj.current ? (prj.current.views ||= []) : []);
+const activeView = () => (vw.id ? projectViews().find((v) => v.id === vw.id) || null : null);
+const viewNewId = () => `v${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
+const emptyLayout = () => ({ comps: {}, wires: {}, cables: {} });
+const masterComp = (id) => masterDoc().comps.find((c) => c.id === id) || null;
+const lruName = (c) => (c ? chkCompName(c) : '?');
+
+// ---------- saved views ----------
+// Views read from a project (IndexedDB or a file), checked and in the current shape. Anything that
+// isn't a view is dropped.
+function checkViews(list) {
+  const ids = (a) => (Array.isArray(a) ? [...new Set(a.map(Number).filter(Number.isFinite))] : []);
+  const obj = (o) => (o && typeof o === 'object' && !Array.isArray(o) ? o : {});
+  const out = [];
+  for (const v of Array.isArray(list) ? list : []) {
+    if (!v || typeof v !== 'object' || !VIEW_TYPES[v.type]) continue;
+    const s = obj(v.subject);
+    out.push({
+      id: String(v.id || viewNewId()),
+      name: String(v.name || VIEW_TYPES[v.type].name).trim() || VIEW_TYPES[v.type].name,
+      type: v.type,
+      subject: {
+        all: !!s.all, lrus: ids(s.lrus), wires: ids(s.wires), omit: ids(s.omit),
+        conns: (Array.isArray(s.conns) ? s.conns : []).filter((k) => k && Number.isFinite(Number(k.c)) && k.conn != null).map((k) => ({ c: Number(k.c), conn: String(k.conn) })),
+      },
+      layout: { comps: obj(v.layout?.comps), wires: obj(v.layout?.wires), cables: obj(v.layout?.cables) },
+    });
+  }
+  return out;
+}
+function viewsChanged() {
+  if (typeof prj === 'undefined' || !prj.current) return;
+  prj.metaDirty = true;
+  clearTimeout(vw.saveTimer);
+  vw.saveTimer = setTimeout(() => prjSaveNow(), 300);
+}
+
+// ---------- the master's connections, as a graph ----------
+// Every pin (key "comp:pin") and what joins it: wires, and a splice to the two ends of the wire it sits
+// on. With `through`, a fuse's or breaker's pins are joined through it (for laying out a power map).
+function connGraph(doc, through = false) {
+  const comps = new Map(doc.comps.map((c) => [c.id, c]));
+  const adj = new Map();
+  const key = (r) => `${r.c}:${r.p}`;
+  const link = (a, b, w) => {
+    if (!adj.has(a)) adj.set(a, []);
+    if (!adj.has(b)) adj.set(b, []);
+    adj.get(a).push({ to: b, w }); adj.get(b).push({ to: a, w });
+  };
+  for (const w of doc.wires) link(key(w.a), key(w.b), w.id);
+  for (const c of doc.comps) {
+    if (c.host == null || !isPointish(c)) continue;
+    const h = doc.wires.find((w) => w.id === c.host);
+    if (h) for (const r of [h.a, h.b]) link(`${c.id}:1`, key(r), h.id);
+  }
+  if (through) {
+    for (const c of doc.comps) {
+      if (!PROTECT_KINDS.has(kindOf(c))) continue;
+      const ps = symbolFor(c).pins.map((p) => `${c.id}:${p.id}`);
+      for (let i = 1; i < ps.length; i++) link(ps[0], ps[i], null);
+    }
+  }
+  return { comps, adj };
+}
+const keyComp = (g, k) => g.comps.get(Number(k.slice(0, k.indexOf(':')))) || null;
+const keyPin = (k) => k.slice(k.indexOf(':') + 1);
+// Splices and loose ends are passed through; anything else is where a walk stops.
+const passable = (g, k) => kindOf(keyComp(g, k) || {}) === 'node';
+// Walk out from one pin. Returns the pins it stops at (nearest first) and the path to each: the wires
+// and the splices on the way.
+function walkFrom(g, start, pass = (k) => passable(g, k)) {
+  const prev = new Map([[start, null]]), queue = [start], stops = [];
+  while (queue.length) {
+    const cur = queue.shift();
+    if (cur !== start && !pass(cur)) { stops.push(cur); continue; }
+    for (const e of g.adj.get(cur) || []) {
+      if (prev.has(e.to)) continue;
+      prev.set(e.to, { from: cur, w: e.w });
+      queue.push(e.to);
+    }
+  }
+  const pathTo = (k) => {
+    const wires = new Set(), nodes = new Set();
+    for (let p = prev.get(k); p; p = prev.get(p.from)) {
+      if (p.w != null) wires.add(p.w);
+      if (p.from !== start && keyComp(g, p.from)) nodes.add(keyComp(g, p.from).id);
+    }
+    return { wires, nodes };
+  };
+  return { stops, pathTo, prev };
+}
+// A pin the power map is about: by its data, else by where it goes.
+const PWR_DIRS = new Set(['pwrin', 'pwrout', 'gnd']), PWR_SIGS = new Set(['power', 'ground']);
+const isPowerPin = (p) => PWR_DIRS.has(p.dir) || PWR_SIGS.has(p.sig);
+const powerStop = (c) => { const k = kindOf(c); return PROTECT_KINDS.has(k) || SUPPLY_KINDS.has(k) || k === 'ground'; };
+// The LRUs a box is wired to (through splices), in the master.
+function partnersOf(M, id) {
+  const g = connGraph(M), c = g.comps.get(id), out = new Set();
+  for (const p of c?.pins || []) {
+    for (const s of walkFrom(g, `${id}:${p.id}`).stops) {
+      const sc = keyComp(g, s);
+      if (isBoxComp(sc) && sc.id !== id) out.add(sc.id);
+    }
+  }
+  return [...out];
+}
+
+// ---------- what a view shows ----------
+// The master's parts, wires and cables the view takes in: { comps: Map(id -> Set of pin ids shown, for
+// a box), wires: Set, cables: Set }.
+function viewContent(v, M) {
+  const g = connGraph(M), s = v.subject;
+  const comps = new Map(), wires = new Set(), cables = new Set();
+  const show = (id, pid) => {
+    if (!g.comps.has(id)) return;
+    if (!comps.has(id)) comps.set(id, new Set());
+    if (pid != null) comps.get(id).add(pid);
+  };
+  const takePath = (path) => { path.wires.forEach((w) => wires.add(w)); path.nodes.forEach((n) => show(n)); };
+  if (v.type === 'interconnect') {
+    const S = new Set(s.lrus.filter((id) => isBoxComp(g.comps.get(id))));
+    for (const id of S) {
+      show(id);
+      for (const p of g.comps.get(id).pins) {
+        const start = `${id}:${p.id}`, walk = walkFrom(g, start);
+        for (const st of walk.stops) {
+          const sc = keyComp(g, st);
+          if (!sc || !S.has(sc.id)) continue;
+          takePath(walk.pathTo(st));
+          show(id, p.id); show(sc.id, keyPin(st));
+        }
+      }
+    }
+    for (const id of s.wires) if (M.wires.some((w) => w.id === id)) wires.add(id);
+  } else if (v.type === 'power') {
+    const S = new Set(s.all ? M.comps.filter(isBoxComp).map((c) => c.id) : s.lrus.filter((id) => isBoxComp(g.comps.get(id))));
+    for (const id of S) {
+      show(id);
+      for (const p of g.comps.get(id).pins) {
+        const start = `${id}:${p.id}`, walk = walkFrom(g, start);
+        const hits = walk.stops.filter((st) => { const sc = keyComp(g, st); return sc && (powerStop(sc) || (S.has(sc.id) && st !== start)); });
+        if (!isPowerPin(p) && !hits.some((st) => powerStop(keyComp(g, st)))) continue;
+        show(id, p.id);
+        for (const st of hits) {
+          const sc = keyComp(g, st);
+          takePath(walk.pathTo(st));
+          show(sc.id, isBoxComp(sc) ? keyPin(st) : null);
+          if (!PROTECT_KINDS.has(kindOf(sc))) continue;
+          // past a breaker or fuse: the bus or source it's on (the nearest)
+          for (const sp of symbolFor(sc).pins) {
+            const k = `${sc.id}:${sp.id}`;
+            if (k === st) continue;
+            const on = walkFrom(g, k), bus = on.stops.find((x) => { const bc = keyComp(g, x); return bc && !isBoxComp(bc) && !PROTECT_KINDS.has(kindOf(bc)); });
+            if (bus) { takePath(on.pathTo(bus)); show(keyComp(g, bus).id); }
+          }
+        }
+      }
+    }
+  } else if (v.type === 'face') {
+    for (const k of s.conns) {
+      const c = g.comps.get(k.c);
+      if (!isBoxComp(c) || !boxConn(c, k.conn)) continue;
+      const pins = c.pins.filter((p) => p.conn === k.conn);
+      const used = pins.filter((p) => !['unused', 'nc'].includes(p.state));
+      show(c.id);
+      for (const p of used.length ? used : pins) show(c.id, p.id);
+    }
+  }
+  for (const id of s.omit || []) wires.delete(id);
+  // every wire's ends, and the cables its conductors and shield ends belong to
+  for (const w of M.wires) {
+    if (!wires.has(w.id)) continue;
+    if (w.cable != null) cables.add(w.cable);
+    for (const r of [w.a, w.b]) {
+      if (isShieldPin(r)) { cables.add(r.c); continue; }
+      const c = g.comps.get(r.c);
+      if (c) show(c.id, isBoxComp(c) ? r.p : null);
+    }
+  }
+  // a cable's every conductor in the view is the cable in the view: a part of one can't be drawn
+  for (const cb of M.cables) if (!M.wires.some((w) => w.cable === cb.id)) cables.delete(cb.id);
+  return { comps, wires, cables };
+}
+
+// ---------- the view's drawing ----------
+function flipPins(c) {
+  for (const p of c.pins || []) p.side = p.side === 'L' ? 'R' : 'L';
+  c.viewFlip = !c.viewFlip;
+  if (!c.viewFlip) delete c.viewFlip;
+}
+// A copy of the master's parts and wires that the view shows, placed where the view keeps them.
+// Returns the drawing and what had a place already.
+function buildViewDoc(v, M) {
+  const inc = viewContent(v, M), L = v.layout || (v.layout = emptyLayout());
+  const { comps, wires, cables, ...rest } = M;
+  const doc = { ...structuredClone(rest), comps: [], wires: [], cables: [] };
+  const placed = { comps: new Set(), wires: new Set(), cables: new Set() };
+  for (const c of comps) {
+    if (!inc.comps.has(c.id)) continue;
+    const k = structuredClone(c), at = L.comps[c.id];
+    if (isBoxComp(k)) k.viewPins = [...inc.comps.get(c.id)];
+    if (at && Number.isFinite(at.x) && Number.isFinite(at.y)) {
+      k.x = at.x; k.y = at.y;
+      if (at.rot != null) k.rot = at.rot;
+      if (at.mir != null) k.mir = !!at.mir;
+      if (at.flip && isBoxComp(k)) flipPins(k);
+      placed.comps.add(c.id);
+    }
+    doc.comps.push(k);
+  }
+  for (const w of wires) {
+    if (!inc.wires.has(w.id)) continue;
+    const k = structuredClone(w), at = L.wires[w.id];
+    if (at && Array.isArray(at.pts)) {
+      k.pts = structuredClone(at.pts);
+      for (const f of ['mid', 'labelSeg', 'labelT']) if (at[f] != null) k[f] = at[f];
+      placed.wires.add(w.id);
+    }
+    doc.wires.push(k);
+  }
+  for (const cb of cables) {
+    if (!inc.cables.has(cb.id)) continue;
+    const k = structuredClone(cb), at = L.cables[cb.id];
+    if (at && Array.isArray(at.pts) && at.pts.length) {
+      k.pts = structuredClone(at.pts);
+      for (const f of ['labelSeg', 'labelT']) if (at[f] != null) k[f] = at[f];
+      placed.cables.add(cb.id);
+    }
+    doc.cables.push(k);
+  }
+  return { doc, placed };
+}
+// What the view keeps of its drawing: places and routes.
+function storeLayout(v, doc) {
+  const L = emptyLayout();
+  for (const c of doc.comps) {
+    const at = { x: c.x, y: c.y };
+    if (c.rot) at.rot = c.rot;
+    if (c.mir) at.mir = true;
+    if (c.viewFlip) at.flip = true;
+    L.comps[c.id] = at;
+  }
+  for (const w of doc.wires) {
+    L.wires[w.id] = { pts: structuredClone(w.pts) };
+    for (const f of ['mid', 'labelSeg', 'labelT']) if (w[f] != null) L.wires[w.id][f] = w[f];
+  }
+  for (const cb of doc.cables) {
+    L.cables[cb.id] = { pts: structuredClone(cb.pts) };
+    for (const f of ['labelSeg', 'labelT']) if (cb[f] != null) L.cables[cb.id][f] = cb[f];
+  }
+  const changed = JSON.stringify(L) !== JSON.stringify(v.layout);
+  v.layout = L;
+  return changed;
+}
+
+// ---------- default arrangements ----------
+const median = (a) => { const s = [...a].sort((x, y) => x - y); return s.length ? s[Math.floor((s.length - 1) / 2)] : 0; };
+const pinAt = (c, pid) => pinWorld({ c: c.id, p: pid });
+// Lay out whatever has no place in the view yet, as the view's type draws it.
+function defaultLayout(v, placed) {
+  if (v.type === 'interconnect') layoutInterconnect(placed);
+  else if (v.type === 'power') layoutPower(placed);
+  else layoutFaces(placed);
+  placeLoose(placed);
+  routeWires(placed);
+}
+// Interconnect (LRU-52): the LRUs in a row, left to right as they are in the master, facing each other
+// (the end units' pins turned to face in), each lined up with the one before it so wires run straight
+// across where they can.
+function layoutInterconnect(placed) {
+  const doc = state.doc, M = shownMaster;
+  const mx = (c) => M.comps.find((x) => x.id === c.id)?.x ?? c.x;
+  const boxes = doc.comps.filter(isBoxComp).sort((a, b) => mx(a) - mx(b));
+  if (!boxes.some((c) => !placed.comps.has(c.id))) return;
+  const wired = (c) => {
+    const n = { L: 0, R: 0 };
+    for (const w of doc.wires) for (const r of [w.a, w.b]) if (r.c === c.id) { const p = c.pins.find((q) => q.id === r.p); if (p) n[p.side]++; }
+    return n;
+  };
+  boxes.forEach((c, i) => {
+    if (placed.comps.has(c.id) || boxes.length < 2 || (i > 0 && i < boxes.length - 1)) return;
+    const n = wired(c), want = i === 0 ? 'R' : 'L', other = want === 'R' ? 'L' : 'R';
+    if (n[other] > n[want]) flipPins(c);
+  });
+  reindex();
+  const between = (a, b) => doc.wires.filter((w) => (w.a.c === a.id && w.b.c === b.id) || (w.a.c === b.id && w.b.c === a.id));
+  let x = 0;
+  const fixed = boxes.filter((c) => placed.comps.has(c.id));
+  if (fixed.length) x = Math.max(...fixed.map((c) => worldBounds(c).x1)) + 12;
+  boxes.forEach((c, i) => {
+    if (placed.comps.has(c.id)) return;
+    const b = symbolFor(c).bounds;
+    c.x = Math.round(x - b.x0); c.y = 0;
+    const next = boxes[i + 1];
+    const n = next ? between(c, next).length : 0;
+    x += (b.x1 - b.x0) + Math.round(clamp(8 + n * 0.7, 12, 26));
+  });
+  // each unit lined up with the ones before it: the middle of its wires' height differences
+  for (let i = 1; i < boxes.length; i++) {
+    const c = boxes[i];
+    if (placed.comps.has(c.id)) continue;
+    const d = [];
+    for (const o of boxes.slice(0, i)) {
+      for (const w of between(c, o)) {
+        const mine = w.a.c === c.id ? w.a : w.b, theirs = w.a.c === c.id ? w.b : w.a;
+        const a = pinWorld(mine), b = pinWorld(theirs);
+        if (a && b) d.push(b.y - a.y);
+      }
+    }
+    if (d.length) c.y += Math.round(median(d));
+  }
+}
+// Power and ground map (LRU-54): the LRUs in a column; what each power or ground pin goes to stands off
+// on that pin's side, breakers and fuses first, then the bus or source beyond them.
+function layoutPower(placed) {
+  const doc = state.doc, M = shownMaster;
+  const mpos = (c) => M.comps.find((x) => x.id === c.id) || c;
+  const boxes = doc.comps.filter(isBoxComp).sort((a, b) => mpos(a).y - mpos(b).y || mpos(a).x - mpos(b).x);
+  let y = 0;
+  const fixed = boxes.filter((c) => placed.comps.has(c.id));
+  if (fixed.length) y = Math.max(...fixed.map((c) => worldBounds(c).y1)) + 6;
+  for (const c of boxes) {
+    if (placed.comps.has(c.id)) continue;
+    const b = symbolFor(c).bounds;
+    c.x = Math.round(-b.x0); c.y = Math.round(y - b.y0);
+    y += (b.y1 - b.y0) + 6;
+  }
+  // what each pin reaches, a step further out for each part on the way
+  const g = connGraph(doc, true), used = new Set();
+  const free = (x, y0) => { let yy = y0; while (used.has(`${x},${yy}`)) yy += 3; used.add(`${x},${yy}`); return yy; };
+  for (const c of boxes) {
+    const bb = worldBounds(c);
+    for (const p of c.pins) {
+      const at = pinAt(c, p.id);
+      if (!at) continue;
+      const dir = p.side === 'L' ? -1 : 1, edge = dir < 0 ? bb.x0 : bb.x1;
+      const walk = walkFrom(g, `${c.id}:${p.id}`, (k) => { const kc = keyComp(g, k); return kc && !isBoxComp(kc); });
+      for (const [k, step] of walk.prev) {
+        if (!step) continue;
+        const kc = keyComp(g, k);
+        if (!kc || isBoxComp(kc) || placed.comps.has(kc.id)) continue;
+        // how many parts out from the pin (splices count half)
+        const on = new Set();
+        for (let q = k; walk.prev.get(q); q = walk.prev.get(q).from) { const qc = keyComp(g, q); if (qc && !isBoxComp(qc)) on.add(qc); }
+        const depth = [...on].reduce((n, qc) => n + (kindOf(qc) === 'node' ? 0.5 : 1), 0);
+        const x = Math.round(edge + dir * (2 + 7 * depth));
+        kc.x = x; kc.y = free(x, Math.round(at.y));
+        placed.comps.add(kc.id);
+      }
+    }
+  }
+}
+// Connector faces (LRU-53): each LRU in a column; its faces are drawn beside it (faceSpecs).
+function layoutFaces(placed) {
+  const doc = state.doc;
+  let y = 0;
+  const fixed = doc.comps.filter((c) => placed.comps.has(c.id));
+  if (fixed.length) y = Math.max(...fixed.map((c) => faceBottom(c))) + 4;
+  for (const c of doc.comps.filter(isBoxComp)) {
+    if (placed.comps.has(c.id)) continue;
+    const b = symbolFor(c).bounds;
+    c.x = Math.round(-b.x0); c.y = Math.round(y - b.y0);
+    placed.comps.add(c.id);
+    y = faceBottom(c) + 4;
+  }
+}
+// Parts and splices with no place yet: between what they're wired to.
+function placeLoose(placed) {
+  const doc = state.doc, M = shownMaster;
+  const first = doc.comps.find((c) => placed.comps.has(c.id) || isBoxComp(c));
+  const m0 = first && M.comps.find((x) => x.id === first.id);
+  const dx = first && m0 ? first.x - m0.x : 0, dy = first && m0 ? first.y - m0.y : 0;
+  const todo = doc.comps.filter((c) => !isBoxComp(c) && !placed.comps.has(c.id));
+  const done = (c) => isBoxComp(c) || placed.comps.has(c.id);
+  for (let pass = 0; pass < 4 && todo.length; pass++) {
+    for (const c of [...todo]) {
+      const pts = [];
+      for (const w of doc.wires) {
+        for (const [mine, far] of [[w.a, w.b], [w.b, w.a]]) {
+          if (mine.c !== c.id || isShieldPin(far)) continue;
+          const fc = getComp(far.c);
+          if (fc && done(fc)) { const p = pinWorld(far); if (p) pts.push(p); }
+        }
+      }
+      // a splice sits on its wire: between that wire's ends too
+      const host = c.host != null && getWire(c.host);
+      if (host) for (const r of [host.a, host.b]) { const fc = getComp(r.c); if (fc && done(fc)) { const p = pinWorld(r); if (p) pts.push(p); } }
+      if (!pts.length && pass < 3) continue;
+      if (pts.length) {
+        c.x = Math.round(pts.reduce((s, p) => s + p.x, 0) / pts.length);
+        c.y = Math.round(pts.reduce((s, p) => s + p.y, 0) / pts.length);
+      } else { c.x += dx; c.y += dy; }
+      placed.comps.add(c.id);
+      todo.splice(todo.indexOf(c), 1);
+    }
+  }
+}
+// Wires with no route yet: square across, each jog in its own column; a wire carrying splices runs
+// through them. Cable conductors run straight into their cable, which runs between their ends.
+function routeWires(placed) {
+  const doc = state.doc;
+  let k = 0;
+  for (const w of doc.wires) {
+    if (placed.wires.has(w.id)) continue;
+    w.mid = 0; w.labelSeg = 0; w.labelT = 0.5;
+    if (w.cable != null && getCable(w.cable)) { w.pts = []; continue; }
+    const a = pinWorld(w.a), b = pinWorld(w.b);
+    if (!a || !b) { w.pts = []; continue; }
+    const splices = doc.comps.filter((c) => c.host === w.id && isPointish(c));
+    let pts;
+    if (splices.length) {
+      const sx = Math.round(splices[0].x);
+      const ys = splices.map((s) => ({ s, y: Math.round(s.y) })).sort((p, q) => Math.abs(p.y - a.y) - Math.abs(q.y - a.y));
+      pts = [{ x: sx, y: Math.round(a.y) }, ...ys.map(({ s, y }) => { s.x = sx; s.y = y; return { x: sx, y, splice: s.id }; }), { x: sx, y: Math.round(b.y) }];
+    } else if (Math.abs(a.y - b.y) < 0.01 || Math.abs(a.x - b.x) < 0.01) {
+      pts = [];
+    } else {
+      const x = Math.round((a.x + b.x) / 2) + ((k++ % 7) - 3);
+      pts = [{ x, y: Math.round(a.y) }, { x, y: Math.round(b.y) }];
+    }
+    // no point on an end, and no point twice in a row (a splice's point always stays)
+    w.pts = pts.filter((p, i) => p.splice || (!eqP(p, a) && !eqP(p, b) && !(i && eqP(p, pts[i - 1]))));
+  }
+  let bands = 0;
+  for (const cb of doc.cables) {
+    if (placed.cables.has(cb.id)) continue;
+    const ms = doc.wires.filter((w) => w.cable === cb.id);
+    const avg = (end) => {
+      const ps = ms.map((w) => pinWorld(w[end])).filter(Boolean);
+      return ps.length ? { x: ps.reduce((s, p) => s + p.x, 0) / ps.length, y: ps.reduce((s, p) => s + p.y, 0) / ps.length } : null;
+    };
+    const A = avg('a'), B = avg('b');
+    // a level band across the middle, each cable a little below the one before
+    if (A && B) {
+      const y = Math.round((A.y + B.y) / 2) + 2 * bands++;
+      cb.pts = twoRoutePts({ x: A.x, y }, { x: B.x, y });
+    }
+    cb.labelSeg = 0; cb.labelT = 0.5;
+  }
+}
+
+// ---------- connector faces (LRU-53) ----------
+const FACE_P = 1.5; // contact pitch, grid units
+const FACE_R = 0.5; // a contact's radius
+// The contact rows of a connector's face: its type's (connFace: the wide row first, sockets mirrored,
+// mounting rotation applied), or for a type with no standard face, its contacts in rows of up to 12.
+function faceRows(c, g) {
+  const std = connFace(g);
+  if (std) return { rows: std, std: true };
+  let names = contactNames(g);
+  if (!names.length) {
+    names = [...new Set(c.pins.filter((p) => p.conn === g.id && String(p.label || '').trim()).map((p) => String(p.label).trim()))]
+      .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+  }
+  const n = Math.max(1, Math.ceil(names.length / 12)), per = Math.ceil(names.length / n) || 1;
+  const rows = [];
+  for (let i = 0; i < names.length; i += per) rows.push(names.slice(i, i + per));
+  return { rows, std: false };
+}
+// The face view's subject connectors on one LRU, in the LRU's order.
+function faceConnsOf(c) {
+  const v = activeView();
+  if (!v || v.type !== 'face') return [];
+  const ids = new Set(v.subject.conns.filter((k) => k.c === c.id).map((k) => k.conn));
+  return (c.conns || []).filter((g) => ids.has(g.id));
+}
+// Where each face goes: beside its LRU, front then rear, one connector under the other.
+function faceSpecs(c) {
+  const out = [], b = worldBounds(c);
+  let right = b.x1;
+  for (const it of compLabels(c)) if (it.text && it.type !== 'comp' && it.type !== 'ver') right = Math.max(right, it.rect.x1 / G);
+  let y = b.y0;
+  for (const g of faceConnsOf(c)) {
+    const { rows, std } = faceRows(c, g);
+    const K = Math.max(1, ...rows.map((r) => r.length));
+    const w = K * FACE_P + 1.2, h = Math.max(1, rows.length) * FACE_P + 1.2;
+    const x0 = Math.ceil(right + 4), top = y + 1.4;
+    const pins = new Map();
+    for (const p of c.pins) if (p.conn === g.id && String(p.label || '').trim()) pins.set(String(p.label).trim(), p);
+    const contacts = (mirror, x) => rows.flatMap((row, i) => row.map((name, j) => {
+      const jj = mirror ? row.length - 1 - j : j;
+      return { name, pin: pins.get(name) || null, x: x + 0.6 + FACE_P / 2 + ((K - row.length) * FACE_P) / 2 + jj * FACE_P, y: top + 0.6 + FACE_P / 2 + i * FACE_P };
+    }));
+    const front = { x: x0, y: top, w, h, contacts: contacts(false, x0), title: `${g.name || 'Connector'} front (mating side)` };
+    const rx = x0 + w + 3;
+    const rear = { x: rx, y: top, w, h, contacts: contacts(true, rx), title: 'rear (wire side)' };
+    // the groups on this connector with a color: a legend under the faces
+    const legend = (c.groups || []).filter((gr) => gr.color && c.pins.some((p) => p.conn === g.id && p.group === gr.id)).map((gr) => ({ name: gr.name || 'Group', color: groupColorHex(gr.color) }));
+    const info = [g.type ? connType(g.type)?.name || g.type : 'No connector type', g.gender ? optName(CONN_GENDERS, g.gender) : '', Number(g.rot) === 180 ? 'mounted at 180°' : '', std ? '' : 'contacts in order (no standard face)'].filter(Boolean).join(' · ');
+    const bottom = top + h + 1.2 + (legend.length ? 1 : 0);
+    out.push({ c, g, front, rear, info, legend, x0, x1: rx + w, y0: y, y1: bottom, std, rows, K });
+    y = bottom + 1.4;
+  }
+  return out;
+}
+function faceBottom(c) {
+  const f = faceSpecs(c);
+  return Math.max(worldBounds(c).y1, ...f.map((s) => s.y1));
+}
+function allFaces() {
+  const v = activeView();
+  if (!v || v.type !== 'face') return [];
+  return state.doc.comps.filter(isBoxComp).flatMap(faceSpecs);
+}
+function faceHit(w) {
+  for (const f of allFaces()) {
+    for (const side of [f.front, f.rear]) {
+      if (w.x < side.x - 0.3 || w.x > side.x + side.w + 0.3 || w.y < side.y - 0.3 || w.y > side.y + side.h + 0.3) continue;
+      for (const k of side.contacts) if (Math.hypot(w.x - k.x, w.y - k.y) <= FACE_R + 0.15) return { c: f.c, g: f.g, ...k };
+    }
+  }
+  return null;
+}
+// A connector's outline: a D-sub's shell is a trapezoid (narrower at the bottom); anything else a
+// rounded rectangle. Corners are rounded either way.
+function traceFace(ctx, s, dsub) {
+  const x0 = s.x * G, y0 = s.y * G, x1 = (s.x + s.w) * G, y1 = (s.y + s.h) * G, r = 0.6 * G;
+  const inset = dsub ? Math.min((s.w * G) / 4, 0.75 * FACE_P * G) : 0;
+  const P = [[x0, y0], [x1, y0], [x1 - inset, y1], [x0 + inset, y1]];
+  ctx.beginPath();
+  ctx.moveTo((P[0][0] + P[1][0]) / 2, y0);
+  for (let i = 1; i <= 4; i++) { const a = P[i % 4], b = P[(i + 1) % 4]; ctx.arcTo(a[0], a[1], b[0], b[1], r); }
+  ctx.closePath();
+}
+function drawFaces(ctx, exp) {
+  const pk = !exp && state.pick ? state.pick : null;
+  const conn = vw.masterConn || new Map();
+  ctx.save();
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  for (const f of allFaces()) {
+    const dsub = f.std && /^D/.test(f.g.type || '');
+    for (const s of [f.front, f.rear]) {
+      traceFace(ctx, s, dsub);
+      ctx.fillStyle = '#ffffff'; ctx.fill();
+      ctx.strokeStyle = COLORS.ink; ctx.lineWidth = 1.6; ctx.stroke();
+      haloText(ctx, s.title, s.x * G, (s.y - 0.7) * G, FONTS.conn, 'left', COLORS.ink);
+      for (const k of s.contacts) {
+        const p = { x: k.x, y: k.y }, r = FACE_R * G; // grid point, radius in px
+        const pin = k.pin, gr = pin && boxGroup(f.c, pin.group);
+        const color = (gr && groupColorHex(gr.color)) || COLORS.ink;
+        const unused = !pin || ['unused', 'nc'].includes(pin.state);
+        const on = !!pin && !!conn.get(`${f.c.id}:${pin.id}`);
+        // the connection-mark rule: filled when connected, an empty circle when not; a contact with
+        // nothing assigned is an empty grey circle
+        if (on) { fillCircle(ctx, p, r, color); }
+        else { fillCircle(ctx, p, r, '#ffffff'); strokeCircle(ctx, p, r - 0.8, unused ? '#b8bcc2' : color, 1.6); }
+        ctx.font = fontCss({ weight: 600, size: k.name.length > 2 ? 7 : 8.5 });
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillStyle = on ? '#ffffff' : unused ? '#9aa0a6' : COLORS.ink;
+        ctx.fillText(k.name, p.x * G, p.y * G + 0.5);
+        if (pk && pin && pk.comp === f.c.id && pk.pins.includes(pin.id)) strokeCircle(ctx, p, r + 4, COLORS.accent, 2);
+      }
+    }
+    haloText(ctx, f.info, f.front.x * G, (f.front.y + f.front.h + 0.7) * G, FONTS.ver, 'left', COLORS.muted);
+    let lx = f.front.x * G;
+    const ly = (f.front.y + f.front.h + 1.6) * G;
+    for (const l of f.legend) {
+      fillCircle(ctx, { x: (lx + 4) / G, y: ly / G }, 4, l.color);
+      haloText(ctx, l.name, lx + 12, ly, FONTS.ver, 'left', COLORS.ink);
+      lx += 22 + measure(l.name, FONTS.ver);
+    }
+  }
+  ctx.restore();
+}
+// A breaker's or fuse's rating, by the part, when its label doesn't already say it (LRU-54).
+function drawRatings(ctx) {
+  for (const c of state.doc.comps) {
+    if (!c.rating || !partParams(c).some((p) => p.key === 'rating')) continue;
+    const t = `${c.rating}A`;
+    if (compText(c).includes(t)) continue;
+    const b = worldBounds(c);
+    haloText(ctx, t, ((b.x0 + b.x1) / 2) * G, (b.y1 + 0.75) * G, FONTS.func, 'center', COLORS.ink);
+  }
+}
+// render.js: drawn after the parts and wires
+function drawViewExtras(ctx, exp) {
+  const v = activeView();
+  if (!v || !shownMaster) return;
+  if (v.type === 'face') drawFaces(ctx, exp);
+  if (v.type === 'power') drawRatings(ctx);
+}
+// model.js contentBounds(): the faces are part of what's drawn (fit, print, PNG)
+function viewExtraBounds() {
+  if (!shownMaster) return [];
+  return allFaces().map((f) => ({ x0: f.x0, y0: f.y0, x1: f.x1, y1: f.y1 }));
+}
+// render.js: a pin connected in the master shows connected in a view
+function viewConnections(conn) {
+  if (!vw.id || !vw.masterConn) return conn;
+  const out = new Map(conn);
+  for (const [k, on] of vw.masterConn) if (on && out.has(k)) out.set(k, true);
+  return out;
+}
+
+// ---------- settling an edit made in a view ----------
+function compData(c) {
+  const d = { ...c };
+  for (const k of [...COMP_LAYOUT, ...COMP_KEEP]) delete d[k];
+  if (c.viewFlip && Array.isArray(c.pins)) d.pins = c.pins.map((p) => ({ ...p, side: p.side === 'L' ? 'R' : 'L' }));
+  return d;
+}
+const omit = (o, keys) => { const d = { ...o }; for (const k of keys) delete d[k]; return d; };
+const sameIds = (a, b) => a.length === b.length && a.every((x) => b.some((y) => y.id === x.id));
+// What changed that a view can't change, as the hint to show; '' if nothing did.
+function structureChange(before, after) {
+  if (!sameIds(before.comps, after.comps) || !sameIds(before.cables, after.cables) || !sameIds(before.wires, after.wires)) {
+    return 'A view only arranges what it shows: parts, wires and cables are added and deleted on the Master tab.';
+  }
+  for (const w of after.wires) {
+    const o = before.wires.find((x) => x.id === w.id);
+    if (JSON.stringify([w.a, w.b, w.cable, w.ci]) !== JSON.stringify([o.a, o.b, o.cable, o.ci])) {
+      return 'Connections are made on the Master tab (LRU-50). A view shows them, and its wires can be bent and moved, not reconnected.';
+    }
+  }
+  for (const c of after.comps) {
+    const o = before.comps.find((x) => x.id === c.id);
+    if (c.seq !== o.seq) return 'Parts are changed on the Master tab.';
+    if (Array.isArray(c.pins) && JSON.stringify(c.pins.map((p) => p.id).sort()) !== JSON.stringify((o.pins || []).map((p) => p.id).sort())) {
+      return "An LRU's pins are added and removed on the Master tab. In a view you can change what they say and how they're grouped.";
+    }
+  }
+  return '';
+}
+// Send the view's data edits to the master. Returns a hint if one can't go (and changes nothing).
+function applyData(before, after) {
+  const M = shownMaster, edits = [];
+  const find = (list, id) => list.find((x) => x.id === id);
+  for (const c of after.comps) {
+    const d = compData(c);
+    if (JSON.stringify(d) === JSON.stringify(compData(find(before.comps, c.id)))) continue;
+    const i = M.comps.findIndex((x) => x.id === c.id);
+    if (i < 0) continue;
+    const m = M.comps[i], next = d;
+    for (const k of ['x', 'y', 'rot', 'mir', 'host', 'auto']) { if (k in m) next[k] = m[k]; else delete next[k]; }
+    if (Array.isArray(next.pins)) {
+      const ids = new Set(next.pins.map((p) => p.id));
+      if (M.wires.some((w) => [w.a, w.b].some((r) => r.c === c.id && !isShieldPin(r) && !ids.has(r.p)))) return 'That pin has a wire in the master: remove the wire there first.';
+    }
+    edits.push(() => { M.comps[i] = next; });
+  }
+  for (const [list, keys] of [['wires', WIRE_LAYOUT], ['cables', CABLE_LAYOUT]]) {
+    for (const o of after[list]) {
+      const d = omit(o, keys);
+      if (JSON.stringify(d) === JSON.stringify(omit(find(before[list], o.id), keys))) continue;
+      const i = M[list].findIndex((x) => x.id === o.id);
+      if (i < 0) continue;
+      const m = M[list][i], next = structuredClone(d);
+      for (const k of keys) { if (k in m) next[k] = m[k]; }
+      edits.push(() => { M[list][i] = next; });
+    }
+  }
+  // the drawing's own data (acknowledged warnings)
+  for (const k of new Set([...Object.keys(after), ...Object.keys(before)])) {
+    if (['comps', 'wires', 'cables', 'nextId'].includes(k)) continue;
+    if (JSON.stringify(after[k]) === JSON.stringify(before[k])) continue;
+    edits.push(() => { if (k in after) M[k] = structuredClone(after[k]); else delete M[k]; });
+  }
+  edits.forEach((f) => f());
+  M.nextId = Math.max(M.nextId || 1, after.nextId || 1);
+  return '';
+}
+// model.js touch(): settle the edit (mid-drag, once the drag is dropped)
+function viewsAfterTouch() {
+  if (!vw.id || !shownMaster) return;
+  if (state.drag) { vw.pending = true; return; }
+  settleView();
+}
+function settleView() {
+  vw.pending = false;
+  const v = activeView();
+  if (!v || !shownMaster) return;
+  const before = JSON.parse(vw.good), after = state.doc;
+  const why = structureChange(before, after) || applyData(before, after);
+  if (why) { blockViewEdit(why); return; }
+  if (storeLayout(v, after) || JSON.stringify(compareKey(before)) !== JSON.stringify(compareKey(after))) viewsChanged();
+  vw.good = snapshot();
+}
+const compareKey = (d) => [d.comps.map(compData), d.wires, d.cables];
+// Put the view back as it was, and say why.
+function blockViewEdit(why) {
+  const top = undoStack[undoStack.length - 1];
+  if (top && top.snap === vw.good) undoStack.pop();
+  revertTo(vw.good);
+  state.wire = null; state.cableDraft = null; state.cond = null;
+  pruneSelection();
+  notify(why, 7000);
+  flash();
+  invalidate();
+}
+// Only what's there: selection items and picked pins of things the drawing doesn't have are dropped.
+function pruneSelection() {
+  for (const [k, it] of [...state.sel]) {
+    const ok = it.t === 'comp' ? getComp(it.id) : it.t === 'wire' ? getWire(it.id) : it.t === 'bpin' ? getComp(it.id)?.pins?.some((p) => p.id === it.pin) : false;
+    if (!ok) state.sel.delete(k);
+  }
+  const pk = state.pick, c = pk && getComp(pk.comp);
+  if (pk && (!c || !state.sel.has(`c${c.id}`))) state.pick = null;
+  else if (pk) { pk.pins = pk.pins.filter((id) => c.pins.some((p) => p.id === id)); if (!pk.pins.length) state.pick = null; }
+}
+
+// ---------- tabs ----------
+function buildActive(v) {
+  const { doc, placed } = buildViewDoc(v, shownMaster);
+  state.doc = doc;
+  reindex();
+  defaultLayout(v, placed);
+  reindex();
+  syncSplices();
+  if (storeLayout(v, state.doc)) viewsChanged();
+  vw.good = snapshot();
+  vw.masterConn = withMaster(() => connectionStatus());
+}
+function enterView(id) {
+  const v = projectViews().find((x) => x.id === id);
+  if (!v) return false;
+  vw.masterAtEnter = snapshot();
+  vw.mUndo = undoStack.splice(0); vw.mRedo = redoStack.splice(0);
+  shownMaster = state.doc;
+  vw.id = id;
+  buildActive(v);
+  return true;
+}
+function leaveView() {
+  if (!vw.id) return;
+  if (vw.pending) settleView();
+  if (shownMaster) { state.doc = shownMaster; shownMaster = null; reindex(); }
+  undoStack.splice(0, undoStack.length, ...(vw.mUndo || []));
+  redoStack.splice(0, redoStack.length, ...(vw.mRedo || []));
+  // one undo step on the master takes back what the view changed there
+  if (vw.masterAtEnter && masterSnapshot() !== vw.masterAtEnter) pushUndo(vw.masterAtEnter);
+  vw.id = null; vw.mUndo = vw.mRedo = null; vw.masterConn = null; vw.masterAtEnter = '';
+}
+// Show a tab: a view's id, or null for the master. The selection comes along (LRU-66).
+function showTab(id) {
+  id = id || null;
+  if (id === vw.id) return;
+  closeEditor();
+  if (state.tool !== 'select') setTool('select');
+  state.wire = null; state.cableDraft = null; state.cond = null; state.drag = null;
+  vw.cams.set(vw.id || 'master', { ...state.view });
+  leaveView();
+  if (id && !enterView(id)) id = null;
+  pruneSelection();
+  document.body.classList.toggle('in-view', !!vw.id);
+  const cam = vw.cams.get(id || 'master');
+  if (cam) { Object.assign(state.view, cam); clampView(); } else fitView();
+  inspSig = '';
+  emit(); invalidate();
+  state.canvas.focus({ preventScroll: true });
+}
+// model.js loadDoc(): another drawing is coming; the master is the drawing again first
+function viewsBeforeLoad() {
+  if (vw.id) { leaveView(); document.body.classList.remove('in-view'); }
+  vw.cams.clear();
+  vw.sig = '';
+}
+// Rebuild the shown view after its subject changed. Its undo history starts again.
+function rebuildActive() {
+  const v = activeView();
+  if (!v) return;
+  undoStack.length = 0; redoStack.length = 0;
+  buildActive(v);
+  pruneSelection();
+  inspSig = '';
+  emit(); invalidate();
+}
+
+// ---------- making views ----------
+// What the selection says, for a new view: LRUs, connectors (from picked pins) and wires.
+function selectionParts() {
+  const lrus = new Set(), conns = [], wires = new Set();
+  const addConn = (c, conn) => { if (!conns.some((k) => k.c === c && k.conn === conn)) conns.push({ c, conn }); };
+  const pk = boxPicks();
+  for (const it of selItems()) {
+    if (it.t === 'comp') {
+      const c = getComp(it.id);
+      if (isBoxComp(c) && !(pk && pk.comp === c)) lrus.add(c.id);
+    } else if (it.t === 'wire') wires.add(it.id);
+    else if (it.t === 'bpin') {
+      const p = getComp(it.id)?.pins?.find((q) => q.id === it.pin);
+      if (p?.conn) addConn(it.id, p.conn); else lrus.add(it.id);
+    }
+  }
+  if (pk) {
+    const ids = [...new Set(pk.comp.pins.filter((p) => pk.pins.includes(p.id) && p.conn).map((p) => p.conn))];
+    if (ids.length) ids.forEach((conn) => addConn(pk.comp.id, conn)); else lrus.add(pk.comp.id);
+  }
+  return { lrus: [...lrus], conns, wires: [...wires] };
+}
+const selEmpty = (s) => !s.lrus.length && !s.conns.length && !s.wires.length;
+// The view types that fit a selection, the one it suggests first.
+function typesFor(s) {
+  if (s.conns.length) return ['face', 'interconnect', 'power'];
+  if (s.lrus.length > 1) return ['interconnect', 'power', 'face'];
+  if (s.lrus.length === 1) return s.wires.length ? ['interconnect'] : ['interconnect', 'face', 'power'];
+  if (s.wires.length) return ['interconnect'];
+  return masterDoc().comps.some(isBoxComp) ? ['power'] : [];
+}
+function subjectFor(type, s) {
+  const M = masterDoc();
+  const lrus = [...new Set([...s.lrus, ...s.conns.map((k) => k.c)])];
+  const out = { all: false, lrus: [], conns: [], wires: [], omit: [] };
+  if (type === 'interconnect') {
+    out.lrus = lrus;
+    out.wires = [...s.wires];
+    // one LRU on its own: it and every LRU it's wired to
+    if (lrus.length === 1 && !s.wires.length) out.lrus = [lrus[0], ...partnersOf(M, lrus[0])];
+  } else if (type === 'face') {
+    out.conns = s.conns.length ? [...s.conns] : lrus.flatMap((id) => (M.comps.find((c) => c.id === id)?.conns || []).map((g) => ({ c: id, conn: g.id })));
+  } else {
+    out.lrus = lrus;
+    out.all = !lrus.length;
+  }
+  return out;
+}
+function viewName(type, sub) {
+  const names = (ids) => ids.map((id) => lruName(masterComp(id)));
+  const list = (a, sep) => (a.length > 3 ? `${a.slice(0, 3).join(sep)} +${a.length - 3}` : a.join(sep));
+  if (type === 'interconnect') return sub.lrus.length ? `Interconnect: ${list(names(sub.lrus), ' – ')}` : `Interconnect: ${sub.wires.length} wire${sub.wires.length === 1 ? '' : 's'}`;
+  if (type === 'face') {
+    const k = sub.conns.map((x) => `${lruName(masterComp(x.c))} ${boxConn(masterComp(x.c) || {}, x.conn)?.name || ''}`.trim());
+    return `Face: ${list(k, ', ')}`;
+  }
+  return sub.all ? 'Power and ground' : `Power and ground: ${list(names(sub.lrus), ', ')}`;
+}
+function describeSel(s) {
+  const bits = [];
+  if (s.lrus.length) bits.push(`${s.lrus.length} LRU${s.lrus.length === 1 ? '' : 's'}`);
+  if (s.conns.length) bits.push(`${s.conns.length} connector${s.conns.length === 1 ? '' : 's'}`);
+  if (s.wires.length) bits.push(`${s.wires.length} wire${s.wires.length === 1 ? '' : 's'}`);
+  return bits.length ? bits.join(', ') : 'every LRU (nothing is selected)';
+}
+// New view (LRU-62), and from a view, New view from this (LRU-63): of what's selected, as the type
+// the selection suggests or another that fits. Views need a project (LRU-68).
+async function newView() {
+  closeEditor();
+  if (typeof prj === 'undefined') return;
+  if (!prj.current) {
+    const a = await prjAsk('Views are saved in a project, as tabs beside its master. Make this drawing a project first?', [
+      { key: 'make', label: 'Make a project', cls: 'primary' }, { key: 'cancel', label: 'Cancel' },
+    ]);
+    if (a !== 'make' || !(await makeProjectFromDrawing())) return;
+  }
+  const s = selectionParts(), types = typesFor(s);
+  if (!types.length) { notify('Select LRUs, a connector (click its name to pick its pins) or wires, then choose New view.'); return; }
+  const type = await prjAsk(`New view of ${describeSel(s)}. What kind of view?`, [
+    ...types.map((t, i) => ({ key: t, label: VIEW_TYPES[t].name, cls: i === 0 ? 'primary' : '' })),
+    { key: 'cancel', label: 'Cancel' },
+  ]);
+  if (!type) { state.canvas.focus(); return; }
+  const subject = subjectFor(type, s);
+  const v = { id: viewNewId(), name: viewName(type, subject), type, subject, layout: emptyLayout() };
+  projectViews().push(v);
+  viewsChanged();
+  showTab(v.id);
+  if (!state.doc.comps.length) notify('Nothing to show yet: this view has nothing from the master in it.');
+  else if (type === 'interconnect' && !state.doc.wires.length) notify('These LRUs have no connections between them in the master.');
+}
+// Add to view… (LRU-64): the selection joins another view's subject.
+async function addToView() {
+  closeEditor();
+  const views = projectViews().filter((x) => x.id !== vw.id);
+  if (!views.length) { notify('There is no other view yet. Make one with New view (V).'); return; }
+  const s = selectionParts();
+  if (selEmpty(s)) { notify('Select LRUs, a connector or wires to add.'); return; }
+  const id = await prjAsk(`Add ${describeSel(s)} to which view?`, [...views.slice(0, 14).map((x) => ({ key: x.id, label: x.name })), { key: 'cancel', label: 'Cancel' }]);
+  const v = id && views.find((x) => x.id === id);
+  if (!v) { state.canvas.focus(); return; }
+  const sub = v.subject, before = JSON.stringify(sub);
+  const lrus = [...new Set([...s.lrus, ...s.conns.map((k) => k.c)])];
+  if (v.type === 'face') {
+    const M = masterDoc();
+    const add = s.conns.length ? s.conns : lrus.flatMap((cid) => (M.comps.find((c) => c.id === cid)?.conns || []).map((g) => ({ c: cid, conn: g.id })));
+    for (const k of add) if (!sub.conns.some((x) => x.c === k.c && x.conn === k.conn)) sub.conns.push(k);
+  } else {
+    if (!sub.all) for (const id2 of lrus) if (!sub.lrus.includes(id2)) sub.lrus.push(id2);
+    if (v.type === 'interconnect') {
+      for (const w of s.wires) if (!sub.wires.includes(w)) sub.wires.push(w);
+      sub.omit = sub.omit.filter((w) => !s.wires.includes(w));
+    }
+  }
+  if (JSON.stringify(sub) === before) { notify(`"${v.name}" already shows that.`); state.canvas.focus(); return; }
+  viewsChanged();
+  notify(`Added to "${v.name}".`);
+  state.canvas.focus();
+}
+// Remove from view (LRU-64): the selection leaves the shown view's subject.
+function removeFromView() {
+  const v = activeView();
+  if (!v) return;
+  const s = selectionParts();
+  if (selEmpty(s)) { notify('Select what to take out of this view.'); return; }
+  const sub = v.subject, before = JSON.stringify(sub);
+  if (v.type === 'face') {
+    sub.conns = sub.conns.filter((k) => !s.lrus.includes(k.c) && !s.conns.some((x) => x.c === k.c && x.conn === k.conn));
+  } else {
+    if (sub.all && s.lrus.length) { sub.all = false; sub.lrus = masterDoc().comps.filter(isBoxComp).map((c) => c.id); }
+    sub.lrus = sub.lrus.filter((id) => !s.lrus.includes(id));
+    for (const w of s.wires) {
+      if (sub.wires.includes(w)) sub.wires = sub.wires.filter((x) => x !== w);
+      if (!sub.omit.includes(w)) sub.omit.push(w);
+    }
+  }
+  if (JSON.stringify(sub) === before) { notify('That is not part of what this view is made of.'); return; }
+  state.sel.clear(); state.pick = null;
+  viewsChanged();
+  rebuildActive();
+}
+// An interconnect view's unit turned round: its pins on the other side, in this view only.
+function flipInView() {
+  const it = soleSel(), c = it?.t === 'comp' && getComp(it.id);
+  if (!vw.id || !isBoxComp(c)) return;
+  change(() => { flipPins(c); });
+  state.canvas.focus();
+}
+
+// ---------- inspector ----------
+function viewInspectorSig() { return `${vw.id || ''}:${projectViews().length}`; }
+function viewInspectorHtml(items) {
+  if (!items.length || state.tool !== 'select' || items.every((it) => it.t === 'cp' || it.t === 'tp')) return '';
+  const v = activeView();
+  const b = [`<button data-act="view-new" title="A new view of the selection (V)">${v ? 'New view from this' : 'New view'}</button>`];
+  if (projectViews().some((x) => x.id !== vw.id)) b.push('<button data-act="view-add" title="Add the selection to another view">Add to view…</button>');
+  if (v) b.push('<button data-act="view-remove" title="Take the selection out of this view (the master keeps it)">Remove from view</button>');
+  const sole = soleSel(), box = sole?.t === 'comp' && isBoxComp(getComp(sole.id));
+  if (v && box) b.push('<button data-act="view-flip" title="Show this LRU\'s pins on the other side, in this view only">Turn round</button>');
+  const tip = infoTip(v
+    ? `<b>${esc(VIEW_TYPES[v.type].name)}</b>: ${esc(VIEW_TYPES[v.type].about)}.<br><br>Moving units and bending wires changes this view only. Text and pin data you change here (labels, functions, pin and connector fields, groups) change the master. Parts, wires, pins and connections are added, deleted and connected on the <b>Master</b> tab.<br><br>The selection is shared with the master and every view.`
+    : 'A view is a picture of part of the master, saved in the project as a tab: an <b>interconnect diagram</b> of LRUs, a <b>connector face</b> or a <b>power and ground map</b>. Select LRUs, a connector (click its name to pick its pins) or wires, then <b>New view</b> (<kbd>V</kbd>). It always shows the master as it is now, in its own arrangement.');
+  return `<div class="insp-section view-sec"><div class="view-sec-head">${v ? 'In this view' : 'Views'}${tip}</div>
+    ${v ? '<p class="insp-note">Moves stay in this view; text and pin data go to the master.</p>' : ''}
+    <div class="insp-actions view-acts">${b.join('')}</div></div>`;
+}
+Object.assign(INSPECTOR_ACTIONS, {
+  'view-new'() { newView(); },
+  'view-add'() { addToView(); },
+  'view-remove'() { removeFromView(); },
+  'view-flip'() { flipInView(); },
+});
+
+// ---------- tables (LRU-160) ----------
+// panels.js panelSubject(): in a view, the view's LRUs, parts and wires, as the master has them.
+function viewSubject() {
+  const v = activeView();
+  if (!v || !shownMaster) return null;
+  const comps = new Set(state.doc.comps.map((c) => c.id)), wires = new Set(state.doc.wires.map((w) => w.id));
+  return { kind: 'view', name: v.name, comps: shownMaster.comps.filter((c) => comps.has(c.id)), wires: shownMaster.wires.filter((w) => wires.has(w.id)) };
+}
+
+// ---------- the tab bar (LRU-67) ----------
+const VIEW_ICONS = {
+  master: '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2.5" width="12" height="11" rx="2"/><path d="M5 6h2.5v4H11"/></svg>',
+  interconnect: '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="1.5" y="3" width="4" height="10" rx="1.2"/><rect x="10.5" y="3" width="4" height="10" rx="1.2"/><path d="M5.5 6h5M5.5 10h5"/></svg>',
+  face: '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4.5h12l-1.6 7H3.6z"/><circle cx="5.5" cy="7" r=".6"/><circle cx="8" cy="7" r=".6"/><circle cx="10.5" cy="7" r=".6"/><circle cx="6.8" cy="9.3" r=".6"/><circle cx="9.2" cy="9.3" r=".6"/></svg>',
+  power: '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 1.5 4.5 8.5h3.5l-1 6 4.5-7.5H8z"/></svg>',
+};
+const vtEl = () => document.getElementById('view-tabs');
+function renderTabs() {
+  const bar = vtEl();
+  if (!bar) return;
+  const on = typeof prj !== 'undefined' && !!prj.current;
+  document.getElementById('stage').classList.toggle('has-tabs', on);
+  bar.hidden = !on;
+  if (!on) { vw.sig = ''; return; }
+  const views = projectViews();
+  const sig = JSON.stringify([vw.id, views.map((v) => [v.id, v.name, v.type])]);
+  if (sig === vw.sig) return;
+  vw.sig = sig;
+  const tab = (v) => `<div class="vt-tab${vw.id === v.id ? ' on' : ''}" role="tab" aria-selected="${vw.id === v.id}" tabindex="0" draggable="true" data-vt="${esc(v.id)}"
+      title="${esc(VIEW_TYPES[v.type].name)}: ${esc(v.name)}. Double-click to rename, drag to reorder.">
+      <span class="vt-ico">${VIEW_ICONS[v.type]}</span><span class="vt-name">${esc(v.name)}</span>
+      <button class="vt-close" data-vt-close="${esc(v.id)}" title="Close the view (deletes it)" aria-label="Close ${esc(v.name)}">×</button></div>`;
+  bar.innerHTML = `<div class="vt-list" role="tablist" aria-label="Master and views">
+      <div class="vt-tab master${vw.id ? '' : ' on'}" role="tab" aria-selected="${!vw.id}" tabindex="0" data-vt="" title="The master: every unit and connection in the project. Connections are made here.">
+        <span class="vt-ico">${VIEW_ICONS.master}</span><span class="vt-name">Master</span></div>
+      ${views.map(tab).join('')}
+    </div>
+    <button class="vt-new" data-vt-new title="New view of the selection (V)"><span aria-hidden="true">+</span> New view</button>`;
+  bar.querySelector('.vt-tab.on')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+}
+async function renameView(id) {
+  const v = projectViews().find((x) => x.id === id);
+  if (!v) return;
+  const name = await prjPrompt('Rename the view:', v.name, 'Rename');
+  if (name && name !== v.name) { v.name = name; viewsChanged(); emit(); }
+  state.canvas.focus();
+}
+// Closing a view's tab deletes the view, once confirmed (the master is never changed by it).
+async function closeViewTab(id) {
+  const v = projectViews().find((x) => x.id === id);
+  if (!v) return;
+  const a = await prjAsk(`Close the view "${v.name}"? Closing a view deletes it and its arrangement. The master and the other views are not changed.`, [
+    { key: 'delete', label: 'Delete view', cls: 'danger' }, { key: 'cancel', label: 'Cancel' },
+  ]);
+  if (a !== 'delete') { state.canvas.focus(); return; }
+  if (vw.id === id) showTab(null);
+  const list = projectViews(), i = list.indexOf(v);
+  if (i >= 0) list.splice(i, 1);
+  vw.cams.delete(id);
+  viewsChanged();
+  emit();
+  state.canvas.focus();
+}
+function bindTabs() {
+  const bar = document.createElement('div');
+  bar.id = 'view-tabs';
+  bar.hidden = true;
+  document.getElementById('stage').prepend(bar);
+  bar.addEventListener('click', (e) => {
+    const close = e.target.closest('[data-vt-close]');
+    if (close) { e.stopPropagation(); closeViewTab(close.dataset.vtClose); return; }
+    if (e.target.closest('[data-vt-new]')) { newView(); return; }
+    const t = e.target.closest('[data-vt]');
+    if (t) showTab(t.dataset.vt || null);
+  });
+  bar.addEventListener('dblclick', (e) => {
+    const t = e.target.closest('[data-vt]');
+    if (t?.dataset.vt && !e.target.closest('[data-vt-close]')) renameView(t.dataset.vt);
+  });
+  bar.addEventListener('keydown', (e) => {
+    const t = e.target.closest('[data-vt]');
+    if (!t) return;
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); showTab(t.dataset.vt || null); }
+    else if (e.key === 'F2' && t.dataset.vt) { e.preventDefault(); renameView(t.dataset.vt); }
+    e.stopPropagation();
+  });
+  // drag a view's tab to reorder (the master stays first)
+  let dragId = null;
+  bar.addEventListener('dragstart', (e) => {
+    const t = e.target.closest?.('[data-vt]');
+    if (!t?.dataset.vt) { e.preventDefault(); return; }
+    dragId = t.dataset.vt;
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData('text/plain', t.querySelector('.vt-name')?.textContent || '');
+    t.classList.add('dragging');
+  });
+  const target = (e) => e.target.closest?.('[data-vt]');
+  bar.addEventListener('dragover', (e) => {
+    if (!dragId) return;
+    e.preventDefault();
+    bar.querySelectorAll('.drop-before, .drop-after').forEach((x) => x.classList.remove('drop-before', 'drop-after'));
+    const t = target(e);
+    if (!t || t.dataset.vt === dragId) return;
+    const r = t.getBoundingClientRect(), after = !t.dataset.vt || e.clientX > r.left + r.width / 2;
+    t.classList.add(after ? 'drop-after' : 'drop-before');
+  });
+  bar.addEventListener('drop', (e) => {
+    if (!dragId) return;
+    e.preventDefault();
+    const t = target(e), list = projectViews(), from = list.findIndex((x) => x.id === dragId);
+    if (t && from >= 0 && t.dataset.vt !== dragId) {
+      const [v] = list.splice(from, 1);
+      let to = t.dataset.vt ? list.findIndex((x) => x.id === t.dataset.vt) : -1;
+      const r = t.getBoundingClientRect();
+      if (!t.dataset.vt || e.clientX > r.left + r.width / 2) to++;
+      list.splice(Math.max(0, to), 0, v);
+      viewsChanged();
+      vw.sig = '';
+      renderTabs();
+    }
+  });
+  bar.addEventListener('dragend', () => {
+    dragId = null;
+    bar.querySelectorAll('.dragging, .drop-before, .drop-after').forEach((x) => x.classList.remove('dragging', 'drop-before', 'drop-after'));
+  });
+}
+
+// ---------- keys and clicks ----------
+function viewHint(msg) { flash(); notify(msg, 6000); }
+function bindViewInput() {
+  window.addEventListener('keydown', (e) => {
+    const tag = e.target.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.target.isContentEditable) return;
+    if (document.querySelector('.prj-ask') || !document.getElementById('help')?.hidden) return;
+    if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+    const k = e.key.toLowerCase();
+    if (k === VIEW_KEY && state.tool === 'select' && !editorOpen()) { e.preventDefault(); e.stopImmediatePropagation(); newView(); return; }
+    if (!vw.id) return;
+    // a view adds nothing: parts, wires and pins are added on the master
+    if (e.key === '+') { e.preventDefault(); e.stopImmediatePropagation(); viewHint("An LRU's pins are added on the Master tab."); return; }
+    if (e.key.length === 1 && /[a-z]/i.test(e.key) && k !== TABLES_KEY) {
+      e.preventDefault(); e.stopImmediatePropagation();
+      viewHint('Parts and wires are added on the Master tab. A view shows the master and arranges it.');
+    }
+  }, true);
+  // a connector face's contact picks that pin; an LRU's + adds nothing in a view
+  window.addEventListener('pointerdown', (e) => {
+    if (!vw.id || e.target !== state.canvas || e.button !== 0 || state.spaceDown || state.tool !== 'select') return;
+    const { w } = eventPos(e);
+    const h = activeView()?.type === 'face' ? faceHit(w) : null;
+    if (h) {
+      e.preventDefault(); e.stopImmediatePropagation();
+      if (editorOpen()) closeEditor();
+      state.canvas.focus();
+      if (!h.pin) { viewHint(`Contact ${h.name} has no pin on this LRU.`); return; }
+      const mode = modOf(e);
+      if (!editingBox(h.c)) { selectOnly({ t: 'comp', id: h.c.id }); pickPin(h.c, h.pin.id); } else pickPin(h.c, h.pin.id, mode);
+      return;
+    }
+    if (hitTest(w)?.t === 'boxadd') {
+      e.preventDefault(); e.stopImmediatePropagation();
+      viewHint("An LRU's pins are added on the Master tab.");
+    }
+  }, true);
+}
+
+// ---------- help ----------
+function viewsAddHelp() {
+  const grid = document.querySelector('#help-body .help-grid.controls');
+  if (!grid || grid.querySelector('[data-vw-help]')) return;
+  const k = (s) => `<kbd>${s}</kbd>`;
+  grid.insertAdjacentHTML('beforeend',
+    `<div class="help-row" data-vw-help><span class="seq">${k('V')}</span><span>New view of the selection: LRUs (interconnect diagram), a connector's picked pins (connector face), wires, or nothing (power and ground map). In a view: a new view from this one. Needs a project</span></div>`
+    + `<div class="help-row" data-vw-help><span class="seq">view tabs</span><span>Master first, then each view: click to show, double-click (or ${k('F2')}) to rename, drag to reorder, × closes (deletes the view)</span></div>`
+    + `<div class="help-row" data-vw-help><span class="seq">in a view</span><span>Moves and wire routes stay in the view; text and pin data go to the master; parts, wires, pins and connections change only on the Master tab</span></div>`
+    + `<div class="help-row" data-vw-help><span class="seq">connector face</span><span>Click a contact to pick its pin (${k('Ctrl')}-click toggles, ${k('Shift')}-click picks the run)</span></div>`);
+}
+
+// ---------- start ----------
+function initViews() {
+  bindTabs();
+  bindViewInput();
+  subscribe(() => {
+    if (vw.pending && !state.drag) settleView(); // an edit made while dragging, now it's dropped
+    renderTabs();
+  });
+  viewsAddHelp();
+  document.getElementById('btn-help')?.addEventListener('click', viewsAddHelp);
+  renderTabs();
+}
+initViews();

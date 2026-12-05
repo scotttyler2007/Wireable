@@ -4,7 +4,13 @@ Black-box templates for avionics LRUs common in general-aviation aircraft live i
 
 After adding or changing a template, run `node tools/index-templates.mjs` from the repo root.
 
-All templates are format 2: each pin has a connector and a functional group (power, lighting, main indicator, RS-232, ARINC 429...), and spare, reserved and no-connect pins sit in a hidden `Unused` group. The groups were assigned by rules on the function text (`tools/group-templates.py`), not read from the manuals' interconnect drawings. They're a starting layout: compare them with the manual's interconnect appendix when a template is next revised.
+All templates are format 3 (converted from format 2 by `tools/upgrade-templates-3.mjs`). Each connector has its type, gender and contact count, and the mating plug, crimp contact and backshell part numbers where `plans/research/connector-data.md` found them in the manual (none were guessed; the sample LRU and the config module have none). Every contact exists: the conversion adds any contact a template doesn't list as an unused pin in the hidden `Unused` group (all of today's templates already listed every contact, so none were added). A pin's harness color is now `lead`.
+
+**Rule-assigned, not from the manuals:** each pin's signal type (`sig`), its state (spare, reserved, no connect, configurable) and the sub-groups (RS-232 ports, ARINC 429 and Ethernet channels, SkyView serial ports) were assigned by rules on the function text and group name in `tools/upgrade-templates-3.mjs`. Only clear cases were assigned; the rest are left unset. Sub-groups were only made where the pins were already listed together, so no template's drawn pin order changed (the SkyView network pins on the ADAHRS and servo were left without sub-groups for that reason). Check these against the manual when a template is next revised.
+
+As in format 2, each pin has a connector and a functional group (power, lighting, main indicator, RS-232, ARINC 429...), and spare, reserved and no-connect pins sit in a hidden `Unused` group. The groups were assigned by rules on the function text (`tools/group-templates.py`), not read from the manuals' interconnect drawings. They're a starting layout: compare them with the manual's interconnect appendix when a template is next revised.
+
+`tools/fill-templates.mjs` (version 1.1 of each template) added the structured `source` (title, document, revision, table or figure, read from each template's notes; none for the made-up sample), a color for every group by its function (the table is in `resources/templates/README.md`), and links: twisted pairs and stereo triples and RS-232 TX/RX complements, **found by rules on the function text**, only where each pin has exactly one partner in its group. No template has a shield or drain pin, so there are no shield links. It also renamed the G5's and GMU 11's "Config module" group (it held only UNIT ID, a strap input) to "Discretes", and took the crimp contact and gender off the GTX 327's P3271, which its manual contradicts.
 
 ## Templates created
 
@@ -60,6 +66,27 @@ Confidence: **full** means every pin of the included connectors was transcribed 
 | Trig Avionics | TC20 controller | `trig/tc20.json` | Same manual, 5.7.1 | Full |
 
 Several sources are not the latest revision (GNS 430W/530W Rev E, GTX 330 Rev K, TT22 Issue AI, PMA8000BT "New"). Comparing against the current revision is worthwhile before relying on RESERVED/SPARE pins.
+
+## Needs review against the manual
+
+The groups (LRU-32) were made by script and haven't been compared with the manuals' interconnect sections. Every template needs that check; these are the groups and links most likely to be wrong:
+
+- **All templates:** groups against the interconnect drawings; the rule-made pairs, triples and TX/RX links against the wiring diagrams (which pins the manual actually twists or shields, and whether a shield terminates at the unit or the far end: no template records shields yet).
+- **Bendix/King KX 155A / KX 165A:** no I/O column, so few signal types. "AUDIO ALERT" sits in NAV audio. P155A2's "INTERCOM MIC KEY" sits in Audio; COM's mic key on P155A2-C duplicates P155A1-6. The Glideslope and Nav indicator pins appear twice (two rows of the edge connector), so no indicator pairs were made: check which pins pair. The COM audio pair (9 with K) was paired by hand from its name. OBI and DME are separate groups: check they match the manual's interconnect.
+- **Garmin GMA 340:** HIGH MUSIC GAIN SELECT* is in Music (a control input; Control may be better). FAILSAFE_WARN is in Receivers. COM 1/2/3 KEY* and the mic key pins have no signal type.
+- **Garmin GMA 345:** ALERT 2 LO is shared with FAILSAFE AUDIO IN LO, and ALERT 3, 4 and AUX 3 share one LO, so those inputs have no pairs: check how the manual wants them wired. The 3-COM unit's alternate functions are only in the pin names.
+- **PS Engineering PMA8000BT:** COM 2 SPEAKER LOAD is listed twice (27, 28) and COM 1 MIC has no low; check the manual. Marker lamp outputs and the Control pins have no signal type. UNSWITCHED #4 and AUXILIARY AUDIO INPUT have no low.
+- **Garmin GNS 430W / 530W:** the OBI pins sit in Main indicator and VOR/LOC indicator; the parallel and serial DME pins share one group. The glideslope's +DOWN/-FLAG common pin means its deviation and flag have no pair. VLOC REMOTE TRANSFER is in VOR/LOC indicator (a discrete).
+- **Garmin GTX 327 / 330:** AVIONICS MASTER ON is in Power (a discrete input). GTX 327 P3271: the crimp contact and gender are left out (source conflict, see `plans/research/connector-data.md` part 9).
+- **Garmin GTX 335 / 345:** the shared ALT ENCODER/CONFIG MODULE pins are in Config module; POWER CONTROL and POWER CONFIG in Power. TIME MARK A/B was paired as a differential pair from its name.
+- **Garmin G5 / GMU 11:** UNIT ID moved from "Config module" to a new "Discretes" group (it's a strap input). Confirm.
+- **Garmin GAD 13:** the probe power outputs are in Temperature probe. **GAD 29:** CAN TERM 1/2 are in CAN bus (a jumper, not a pair).
+- **Dynon SV-EMS-220:** thermocouple pairs were ordered by the ANSI color code (red is negative); RPM and fuel flow inputs have no signal type. The 6-cylinder thermocouple harness P/N is missing.
+- **Dynon SV-AP-PANEL:** the trim motor pins (7, 8) aren't paired (motor drive, not a signal pair): check the manual.
+- **Dynon SV-ADAHRS-200 / SV-NET-SERVO:** SKYVIEW EMS AUXILIARY VOLTAGE has no signal type; the network pins have no sub-groups.
+- **Trig TT22 / TC20:** CONTROLLER POWER is in Controller bus with signal type discrete-out (it's a power output). TIS TRAFFIC OUT and GPS POSITION IN are separate ports, not a TX/RX pair.
+- **ACK A-30:** two RS232 OUT pins (7, 14) and STROBE (6) have no partner or type; check the Mod 8 wiring.
+- **Garmin config module:** no connector (four flying leads); the pin-to-color pairing was read from a text copy (see its notes).
 
 ## Documents needed
 

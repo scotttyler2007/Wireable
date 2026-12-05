@@ -1,11 +1,11 @@
 {
  "wireable": "template",
- "format": 2,
+ "format": 3,
  "id": "wireable-sample-lru",
  "name": "Sample LRU",
  "maker": "Wireable",
  "model": "Example only",
- "version": "1.0",
+ "version": "1.1",
  "keywords": [
   "example",
   "sample",
@@ -23,19 +23,24 @@
  ],
  "groups": [
   {
-   "name": "Power"
+   "name": "Power",
+   "color": "red"
   },
   {
-   "name": "Lighting"
+   "name": "Lighting",
+   "color": "yellow"
   },
   {
-   "name": "Audio"
+   "name": "Audio",
+   "color": "green"
   },
   {
-   "name": "RS-232"
+   "name": "RS-232",
+   "color": "violet"
   },
   {
-   "name": "Discretes"
+   "name": "Discretes",
+   "color": "orange"
   }
  ],
  "pins": [
@@ -44,70 +49,96 @@
    "connector": "J1",
    "group": "Power",
    "label": "1",
-   "func": "28V PWR"
+   "func": "28V PWR",
+   "sig": "power"
   },
   {
    "side": "L",
    "connector": "J1",
    "group": "Power",
    "label": "2",
-   "func": "PWR GND"
+   "func": "PWR GND",
+   "sig": "ground"
   },
   {
    "side": "R",
    "connector": "J2",
    "group": "Power",
    "label": "6",
-   "func": "SIGNAL GND"
+   "func": "SIGNAL GND",
+   "sig": "ground"
   },
   {
    "side": "L",
    "connector": "J1",
    "group": "Lighting",
    "label": "3",
-   "func": "LIGHTING 14V"
+   "func": "LIGHTING 14V",
+   "sig": "lighting"
   },
   {
    "side": "L",
    "connector": "J1",
    "group": "Lighting",
    "label": "4",
-   "func": "LIGHTING LO"
+   "func": "LIGHTING LO",
+   "sig": "lighting"
   },
   {
    "side": "R",
    "connector": "J2",
    "group": "Audio",
    "label": "1",
-   "func": "AUDIO OUT HI"
+   "func": "AUDIO OUT HI",
+   "sig": "audio"
   },
   {
    "side": "R",
    "connector": "J2",
    "group": "Audio",
    "label": "2",
-   "func": "AUDIO OUT LO"
+   "func": "AUDIO OUT LO",
+   "sig": "audio"
   },
   {
    "side": "R",
    "connector": "J2",
    "group": "RS-232",
    "label": "4",
-   "func": "RS-232 TX"
+   "func": "RS-232 TX",
+   "sig": "rs232"
   },
   {
    "side": "R",
    "connector": "J2",
    "group": "RS-232",
    "label": "5",
-   "func": "RS-232 RX"
+   "func": "RS-232 RX",
+   "sig": "rs232"
   },
   {
    "side": "R",
    "connector": "J2",
    "group": "Discretes",
    "label": "3",
-   "func": "PTT IN"
+   "func": "PTT IN",
+   "sig": "discrete-in"
+  }
+ ],
+ "links": [
+  {
+   "kind": "pair",
+   "pins": [
+    ["J2", "1"],
+    ["J2", "2"]
+   ]
+  },
+  {
+   "kind": "txrx",
+   "pins": [
+    ["J2", "4"],
+    ["J2", "5"]
+   ]
   }
  ]
 }

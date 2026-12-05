@@ -1,12 +1,12 @@
 {
  "wireable": "template",
- "format": 2,
+ "format": 3,
  "id": "garmin-gtx-330",
  "name": "GTX 330",
  "maker": "Garmin",
  "model": "GTX 330",
  "partNumber": "",
- "version": "1.0",
+ "version": "1.1",
  "keywords": [
   "transponder",
   "xpdr",
@@ -18,41 +18,92 @@
  ],
  "label": "GTX 330",
  "notes": "Source: Garmin GTX 330/330D Transponder Installation Manual, 190-00207-02 Revision K (June 2005), Table 4-1 P3301 Pin Assignments.\n\n'*' = active low.\n\nLater revisions (GTX 330ES / software 6.x) may assign some RESERVED/SPARE pins. Check the manual revision for the unit's software before using them.\n\nNot included: P3302 (GTX 330D diversity).",
+ "source": {
+  "title": "GTX 330/330D Transponder Installation Manual",
+  "document": "190-00207-02",
+  "revision": "K",
+  "ref": "Table 4-1"
+ },
  "connectors": [
   {
-   "name": "P3301"
+   "name": "P3301",
+   "type": "DC-62HD",
+   "gender": "sockets",
+   "contacts": 62,
+   "plug": "330-00185-62",
+   "crimp": "336-00021-00",
+   "backshell": "330-00220-37",
+   "notes": "Connector kit 011-00583-00. 336-00044-00 for 18-20 AWG power, 336-00044-01 for 16 AWG. Nutplate 125-00056-00. Gender derived. GTX 330 IM 190-00207-02 Rev K, Table 3-1, Figure B-2, Figure 4-1."
   }
  ],
  "groups": [
   {
-   "name": "Power"
+   "name": "Power",
+   "color": "red"
   },
   {
-   "name": "Lighting"
+   "name": "Lighting",
+   "color": "yellow"
   },
   {
-   "name": "Annunciators"
+   "name": "Annunciators",
+   "color": "orange"
   },
   {
-   "name": "Audio"
+   "name": "Audio",
+   "color": "green"
   },
   {
-   "name": "Altitude encoder"
+   "name": "Altitude encoder",
+   "color": "orange"
   },
   {
-   "name": "ARINC 429"
+   "name": "ARINC 429",
+   "color": "blue",
+   "subs": [
+    {
+     "name": "Out 1"
+    },
+    {
+     "name": "Out 2"
+    },
+    {
+     "name": "In 1"
+    },
+    {
+     "name": "In 2"
+    },
+    {
+     "name": "In 3"
+    },
+    {
+     "name": "In 4"
+    }
+   ]
   },
   {
-   "name": "RS-232"
+   "name": "RS-232",
+   "color": "violet",
+   "subs": [
+    {
+     "name": "Port 1"
+    },
+    {
+     "name": "Port 2"
+    }
+   ]
   },
   {
-   "name": "Temperature probe"
+   "name": "Temperature probe",
+   "color": "pink"
   },
   {
-   "name": "Discretes"
+   "name": "Discretes",
+   "color": "orange"
   },
   {
    "name": "Unused",
+   "color": "gray",
    "hidden": true
   }
  ],
@@ -63,7 +114,8 @@
    "group": "Power",
    "label": "1",
    "func": "AVIONICS MASTER ON SELECT",
-   "dir": "in"
+   "dir": "in",
+   "sig": "discrete-in"
   },
   {
    "side": "L",
@@ -71,14 +123,16 @@
    "group": "Power",
    "label": "21",
    "func": "AIRCRAFT POWER 1",
-   "dir": "in"
+   "dir": "in",
+   "sig": "power"
   },
   {
    "side": "L",
    "connector": "P3301",
    "group": "Power",
    "label": "27",
-   "func": "POWER GROUND"
+   "func": "POWER GROUND",
+   "sig": "ground"
   },
   {
    "side": "L",
@@ -86,14 +140,16 @@
    "group": "Power",
    "label": "42",
    "func": "AIRCRAFT POWER 1",
-   "dir": "in"
+   "dir": "in",
+   "sig": "power"
   },
   {
    "side": "L",
    "connector": "P3301",
    "group": "Power",
    "label": "43",
-   "func": "POWER GROUND"
+   "func": "POWER GROUND",
+   "sig": "ground"
   },
   {
    "side": "L",
@@ -101,7 +157,8 @@
    "group": "Power",
    "label": "56",
    "func": "AIRCRAFT POWER 2",
-   "dir": "in"
+   "dir": "in",
+   "sig": "power"
   },
   {
    "side": "L",
@@ -109,7 +166,8 @@
    "group": "Power",
    "label": "60",
    "func": "AIRCRAFT POWER 2",
-   "dir": "in"
+   "dir": "in",
+   "sig": "power"
   },
   {
    "side": "R",
@@ -117,7 +175,8 @@
    "group": "Power",
    "label": "62",
    "func": "SWITCHED POWER OUT",
-   "dir": "out"
+   "dir": "out",
+   "sig": "power"
   },
   {
    "side": "L",
@@ -125,7 +184,8 @@
    "group": "Lighting",
    "label": "14",
    "func": "28 V LIGHTING BUS HI",
-   "dir": "in"
+   "dir": "in",
+   "sig": "lighting"
   },
   {
    "side": "L",
@@ -133,7 +193,8 @@
    "group": "Lighting",
    "label": "45",
    "func": "14 V/5 V LIGHTING BUS HI",
-   "dir": "in"
+   "dir": "in",
+   "sig": "lighting"
   },
   {
    "side": "R",
@@ -141,7 +202,8 @@
    "group": "Annunciators",
    "label": "19",
    "func": "ALTITUDE ALERT ANNUNCIATE*",
-   "dir": "out"
+   "dir": "out",
+   "sig": "discrete-out"
   },
   {
    "side": "R",
@@ -149,7 +211,8 @@
    "group": "Audio",
    "label": "15",
    "func": "AUDIO OUT HI",
-   "dir": "out"
+   "dir": "out",
+   "sig": "audio"
   },
   {
    "side": "R",
@@ -157,7 +220,8 @@
    "group": "Audio",
    "label": "16",
    "func": "AUDIO OUT LO",
-   "dir": "out"
+   "dir": "out",
+   "sig": "audio"
   },
   {
    "side": "L",
@@ -165,7 +229,8 @@
    "group": "Altitude encoder",
    "label": "2",
    "func": "ALTITUDE A1",
-   "dir": "in"
+   "dir": "in",
+   "sig": "discrete-in"
   },
   {
    "side": "L",
@@ -173,7 +238,8 @@
    "group": "Altitude encoder",
    "label": "4",
    "func": "ALTITUDE A2",
-   "dir": "in"
+   "dir": "in",
+   "sig": "discrete-in"
   },
   {
    "side": "L",
@@ -181,7 +247,8 @@
    "group": "Altitude encoder",
    "label": "5",
    "func": "ALTITUDE A4",
-   "dir": "in"
+   "dir": "in",
+   "sig": "discrete-in"
   },
   {
    "side": "L",
@@ -189,7 +256,8 @@
    "group": "Altitude encoder",
    "label": "7",
    "func": "ALTITUDE B1",
-   "dir": "in"
+   "dir": "in",
+   "sig": "discrete-in"
   },
   {
    "side": "L",
@@ -197,7 +265,8 @@
    "group": "Altitude encoder",
    "label": "9",
    "func": "ALTITUDE B2",
-   "dir": "in"
+   "dir": "in",
+   "sig": "discrete-in"
   },
   {
    "side": "L",
@@ -205,7 +274,8 @@
    "group": "Altitude encoder",
    "label": "10",
    "func": "ALTITUDE B4",
-   "dir": "in"
+   "dir": "in",
+   "sig": "discrete-in"
   },
   {
    "side": "L",
@@ -213,7 +283,8 @@
    "group": "Altitude encoder",
    "label": "8",
    "func": "ALTITUDE C1",
-   "dir": "in"
+   "dir": "in",
+   "sig": "discrete-in"
   },
   {
    "side": "L",
@@ -221,7 +292,8 @@
    "group": "Altitude encoder",
    "label": "3",
    "func": "ALTITUDE C2",
-   "dir": "in"
+   "dir": "in",
+   "sig": "discrete-in"
   },
   {
    "side": "L",
@@ -229,7 +301,8 @@
    "group": "Altitude encoder",
    "label": "6",
    "func": "ALTITUDE C4",
-   "dir": "in"
+   "dir": "in",
+   "sig": "discrete-in"
   },
   {
    "side": "L",
@@ -237,142 +310,176 @@
    "group": "Altitude encoder",
    "label": "11",
    "func": "ALTITUDE D4",
-   "dir": "in"
+   "dir": "in",
+   "sig": "discrete-in"
   },
   {
    "side": "L",
    "connector": "P3301",
    "group": "Altitude encoder",
    "label": "50",
-   "func": "ALTITUDE COMMON (GROUND)"
+   "func": "ALTITUDE COMMON (GROUND)",
+   "sig": "ground"
   },
   {
    "side": "R",
    "connector": "P3301",
    "group": "ARINC 429",
+   "sub": "Out 1",
    "label": "37",
    "func": "ARINC 429 OUT 1 A",
-   "dir": "out"
+   "dir": "out",
+   "sig": "arinc429-a"
   },
   {
    "side": "R",
    "connector": "P3301",
    "group": "ARINC 429",
+   "sub": "Out 1",
    "label": "34",
    "func": "ARINC 429 OUT 1 B",
-   "dir": "out"
+   "dir": "out",
+   "sig": "arinc429-b"
   },
   {
    "side": "R",
    "connector": "P3301",
    "group": "ARINC 429",
+   "sub": "Out 2",
    "label": "30",
    "func": "ARINC 429 OUT 2 A",
-   "dir": "out"
+   "dir": "out",
+   "sig": "arinc429-a"
   },
   {
    "side": "R",
    "connector": "P3301",
    "group": "ARINC 429",
+   "sub": "Out 2",
    "label": "28",
    "func": "ARINC 429 OUT 2 B",
-   "dir": "out"
+   "dir": "out",
+   "sig": "arinc429-b"
   },
   {
    "side": "L",
    "connector": "P3301",
    "group": "ARINC 429",
+   "sub": "In 1",
    "label": "32",
    "func": "ARINC 429 IN 1 A",
-   "dir": "in"
+   "dir": "in",
+   "sig": "arinc429-a"
   },
   {
    "side": "L",
    "connector": "P3301",
    "group": "ARINC 429",
+   "sub": "In 1",
    "label": "35",
    "func": "ARINC 429 IN 1 B",
-   "dir": "in"
+   "dir": "in",
+   "sig": "arinc429-b"
   },
   {
    "side": "L",
    "connector": "P3301",
    "group": "ARINC 429",
+   "sub": "In 2",
    "label": "33",
    "func": "ARINC 429 IN 2 A",
-   "dir": "in"
+   "dir": "in",
+   "sig": "arinc429-a"
   },
   {
    "side": "L",
    "connector": "P3301",
    "group": "ARINC 429",
+   "sub": "In 2",
    "label": "36",
    "func": "ARINC 429 IN 2 B",
-   "dir": "in"
+   "dir": "in",
+   "sig": "arinc429-b"
   },
   {
    "side": "L",
    "connector": "P3301",
    "group": "ARINC 429",
+   "sub": "In 3",
    "label": "26",
    "func": "ARINC 429 IN 3 A",
-   "dir": "in"
+   "dir": "in",
+   "sig": "arinc429-a"
   },
   {
    "side": "L",
    "connector": "P3301",
    "group": "ARINC 429",
+   "sub": "In 3",
    "label": "29",
    "func": "ARINC 429 IN 3 B",
-   "dir": "in"
+   "dir": "in",
+   "sig": "arinc429-b"
   },
   {
    "side": "L",
    "connector": "P3301",
    "group": "ARINC 429",
+   "sub": "In 4",
    "label": "48",
    "func": "ARINC 429 IN 4 A",
-   "dir": "in"
+   "dir": "in",
+   "sig": "arinc429-a"
   },
   {
    "side": "L",
    "connector": "P3301",
    "group": "ARINC 429",
+   "sub": "In 4",
    "label": "49",
    "func": "ARINC 429 IN 4 B",
-   "dir": "in"
+   "dir": "in",
+   "sig": "arinc429-b"
   },
   {
    "side": "R",
    "connector": "P3301",
    "group": "RS-232",
+   "sub": "Port 1",
    "label": "23",
    "func": "RS-232 OUT 1",
-   "dir": "out"
+   "dir": "out",
+   "sig": "rs232"
   },
   {
    "side": "L",
    "connector": "P3301",
    "group": "RS-232",
+   "sub": "Port 1",
    "label": "22",
    "func": "RS-232 IN 1",
-   "dir": "in"
+   "dir": "in",
+   "sig": "rs232"
   },
   {
    "side": "R",
    "connector": "P3301",
    "group": "RS-232",
+   "sub": "Port 2",
    "label": "25",
    "func": "RS-232 OUT 2",
-   "dir": "out"
+   "dir": "out",
+   "sig": "rs232"
   },
   {
    "side": "L",
    "connector": "P3301",
    "group": "RS-232",
+   "sub": "Port 2",
    "label": "24",
    "func": "RS-232 IN 2",
-   "dir": "in"
+   "dir": "in",
+   "sig": "rs232"
   },
   {
    "side": "L",
@@ -380,7 +487,8 @@
    "group": "Temperature probe",
    "label": "44",
    "func": "CURRENT TEMPERATURE PROBE IN",
-   "dir": "in"
+   "dir": "in",
+   "sig": "analog"
   },
   {
    "side": "R",
@@ -388,7 +496,8 @@
    "group": "Temperature probe",
    "label": "41",
    "func": "CURRENT TEMPERATURE PROBE OUT",
-   "dir": "out"
+   "dir": "out",
+   "sig": "analog"
   },
   {
    "side": "L",
@@ -396,7 +505,8 @@
    "group": "Discretes",
    "label": "12",
    "func": "EXTERNAL IDENT SELECT*",
-   "dir": "in"
+   "dir": "in",
+   "sig": "discrete-in"
   },
   {
    "side": "L",
@@ -404,7 +514,8 @@
    "group": "Discretes",
    "label": "13",
    "func": "EXTERNAL STANDBY SELECT*",
-   "dir": "in"
+   "dir": "in",
+   "sig": "discrete-in"
   },
   {
    "side": "L",
@@ -412,7 +523,8 @@
    "group": "Discretes",
    "label": "17",
    "func": "SQUAT SWITCH IN",
-   "dir": "in"
+   "dir": "in",
+   "sig": "discrete-in"
   },
   {
    "side": "L",
@@ -427,7 +539,8 @@
    "group": "Discretes",
    "label": "46",
    "func": "TIS CONNECT SELECT*",
-   "dir": "in"
+   "dir": "in",
+   "sig": "discrete-in"
   },
   {
    "side": "L",
@@ -441,98 +554,177 @@
    "connector": "P3301",
    "group": "Unused",
    "label": "18",
-   "func": "RESERVED"
+   "func": "RESERVED",
+   "state": "reserved"
   },
   {
    "side": "L",
    "connector": "P3301",
    "group": "Unused",
    "label": "20",
-   "func": "RESERVED"
+   "func": "RESERVED",
+   "state": "reserved"
   },
   {
    "side": "L",
    "connector": "P3301",
    "group": "Unused",
    "label": "38",
-   "func": "RESERVED"
+   "func": "RESERVED",
+   "state": "reserved"
   },
   {
    "side": "L",
    "connector": "P3301",
    "group": "Unused",
    "label": "39",
-   "func": "RESERVED"
+   "func": "RESERVED",
+   "state": "reserved"
   },
   {
    "side": "L",
    "connector": "P3301",
    "group": "Unused",
    "label": "40",
-   "func": "SPARE"
+   "func": "SPARE",
+   "state": "unused"
   },
   {
    "side": "L",
    "connector": "P3301",
    "group": "Unused",
    "label": "51",
-   "func": "RESERVED"
+   "func": "RESERVED",
+   "state": "reserved"
   },
   {
    "side": "L",
    "connector": "P3301",
    "group": "Unused",
    "label": "52",
-   "func": "RESERVED"
+   "func": "RESERVED",
+   "state": "reserved"
   },
   {
    "side": "L",
    "connector": "P3301",
    "group": "Unused",
    "label": "53",
-   "func": "RESERVED"
+   "func": "RESERVED",
+   "state": "reserved"
   },
   {
    "side": "L",
    "connector": "P3301",
    "group": "Unused",
    "label": "54",
-   "func": "RESERVED"
+   "func": "RESERVED",
+   "state": "reserved"
   },
   {
    "side": "L",
    "connector": "P3301",
    "group": "Unused",
    "label": "55",
-   "func": "SPARE"
+   "func": "SPARE",
+   "state": "unused"
   },
   {
    "side": "L",
    "connector": "P3301",
    "group": "Unused",
    "label": "57",
-   "func": "SPARE"
+   "func": "SPARE",
+   "state": "unused"
   },
   {
    "side": "L",
    "connector": "P3301",
    "group": "Unused",
    "label": "58",
-   "func": "RESERVED"
+   "func": "RESERVED",
+   "state": "reserved"
   },
   {
    "side": "L",
    "connector": "P3301",
    "group": "Unused",
    "label": "59",
-   "func": "SPARE"
+   "func": "SPARE",
+   "state": "unused"
   },
   {
    "side": "L",
    "connector": "P3301",
    "group": "Unused",
    "label": "61",
-   "func": "SPARE"
+   "func": "SPARE",
+   "state": "unused"
+  }
+ ],
+ "links": [
+  {
+   "kind": "pair",
+   "pins": [
+    ["P3301", "37"],
+    ["P3301", "34"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["P3301", "30"],
+    ["P3301", "28"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["P3301", "32"],
+    ["P3301", "35"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["P3301", "33"],
+    ["P3301", "36"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["P3301", "26"],
+    ["P3301", "29"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["P3301", "48"],
+    ["P3301", "49"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["P3301", "15"],
+    ["P3301", "16"]
+   ]
+  },
+  {
+   "kind": "txrx",
+   "pins": [
+    ["P3301", "23"],
+    ["P3301", "22"]
+   ]
+  },
+  {
+   "kind": "txrx",
+   "pins": [
+    ["P3301", "25"],
+    ["P3301", "24"]
+   ]
   }
  ]
 }

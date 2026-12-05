@@ -1,12 +1,12 @@
 {
  "wireable": "template",
- "format": 2,
+ "format": 3,
  "id": "garmin-gtx-327",
  "name": "GTX 327",
  "maker": "Garmin",
  "model": "GTX 327",
  "partNumber": "",
- "version": "1.0",
+ "version": "1.1",
  "keywords": [
   "transponder",
   "xpdr",
@@ -16,29 +16,51 @@
  ],
  "label": "GTX 327",
  "notes": "Source: Garmin GTX 327 Transponder Installation Manual, 190-00187-02 Revision K (January 2005), Section 4, Table 4-1 P3271 Pin Assignments.\n\n'*' = active low.\n\nPin notes:\n- Pin 24: Table 4-1 lists it as 'Out' while Table 4-3 lists it as an input, so its direction is left blank.\n- Pin 25: Table 4-2 calls it SIGNAL GROUND.",
+ "source": {
+  "title": "GTX 327 Transponder Installation Manual",
+  "document": "190-00187-02",
+  "revision": "K",
+  "ref": "Section 4, Table 4-1"
+ },
  "connectors": [
   {
-   "name": "P3271"
+   "name": "P3271",
+   "type": "DB-25",
+   "contacts": 25,
+   "plug": "330-00184-25",
+   "backshell": "330-00220-25",
+   "notes": "Kit 011-00651-01; nutplate 125-00046-00. Figure B-2 lists contacts 336-00022-00 (socket, size 20) and 336-00023-00 (size 20-18, 5 of them). Conflict in the source: Table 3-1 lists high-density pin contacts for P3271, while Figure B-2 and Figure 4-1 show a standard-density socket connector, so the crimp contact and the unit's gender are left out until a later revision settles it. GTX 327 IM 190-00187-02 Rev K."
   }
  ],
  "groups": [
   {
-   "name": "Power"
+   "name": "Power",
+   "color": "red"
   },
   {
-   "name": "Lighting"
+   "name": "Lighting",
+   "color": "yellow"
   },
   {
-   "name": "Altitude encoder"
+   "name": "Altitude encoder",
+   "color": "orange"
   },
   {
-   "name": "RS-232"
+   "name": "RS-232",
+   "color": "violet",
+   "subs": [
+    {
+     "name": "Port 1"
+    }
+   ]
   },
   {
-   "name": "Discretes"
+   "name": "Discretes",
+   "color": "orange"
   },
   {
    "name": "Unused",
+   "color": "gray",
    "hidden": true
   }
  ],
@@ -49,14 +71,16 @@
    "group": "Power",
    "label": "1",
    "func": "AVIONICS MASTER ON",
-   "dir": "in"
+   "dir": "in",
+   "sig": "discrete-in"
   },
   {
    "side": "L",
    "connector": "P3271",
    "group": "Power",
    "label": "13",
-   "func": "POWER GROUND"
+   "func": "POWER GROUND",
+   "sig": "ground"
   },
   {
    "side": "L",
@@ -64,14 +88,16 @@
    "group": "Power",
    "label": "15",
    "func": "POWER INPUT (+11 TO +33 VDC)",
-   "dir": "in"
+   "dir": "in",
+   "sig": "power"
   },
   {
    "side": "L",
    "connector": "P3271",
    "group": "Power",
    "label": "25",
-   "func": "POWER GROUND"
+   "func": "POWER GROUND",
+   "sig": "ground"
   },
   {
    "side": "R",
@@ -79,7 +105,8 @@
    "group": "Power",
    "label": "14",
    "func": "SWITCHED POWER OUTPUT",
-   "dir": "out"
+   "dir": "out",
+   "sig": "power"
   },
   {
    "side": "L",
@@ -87,14 +114,16 @@
    "group": "Lighting",
    "label": "23",
    "func": "28 VDC PANEL LIGHTING INPUT",
-   "dir": "in"
+   "dir": "in",
+   "sig": "lighting"
   },
   {
    "side": "L",
    "connector": "P3271",
    "group": "Lighting",
    "label": "24",
-   "func": "14 VDC/5 VDC PANEL LIGHTING INPUT"
+   "func": "14 VDC/5 VDC PANEL LIGHTING INPUT",
+   "sig": "lighting"
   },
   {
    "side": "L",
@@ -102,7 +131,8 @@
    "group": "Altitude encoder",
    "label": "3",
    "func": "ALTITUDE A1",
-   "dir": "in"
+   "dir": "in",
+   "sig": "discrete-in"
   },
   {
    "side": "L",
@@ -110,7 +140,8 @@
    "group": "Altitude encoder",
    "label": "5",
    "func": "ALTITUDE A2",
-   "dir": "in"
+   "dir": "in",
+   "sig": "discrete-in"
   },
   {
    "side": "L",
@@ -118,7 +149,8 @@
    "group": "Altitude encoder",
    "label": "6",
    "func": "ALTITUDE A4",
-   "dir": "in"
+   "dir": "in",
+   "sig": "discrete-in"
   },
   {
    "side": "L",
@@ -126,7 +158,8 @@
    "group": "Altitude encoder",
    "label": "9",
    "func": "ALTITUDE B1",
-   "dir": "in"
+   "dir": "in",
+   "sig": "discrete-in"
   },
   {
    "side": "L",
@@ -134,7 +167,8 @@
    "group": "Altitude encoder",
    "label": "11",
    "func": "ALTITUDE B2",
-   "dir": "in"
+   "dir": "in",
+   "sig": "discrete-in"
   },
   {
    "side": "L",
@@ -142,7 +176,8 @@
    "group": "Altitude encoder",
    "label": "12",
    "func": "ALTITUDE B4",
-   "dir": "in"
+   "dir": "in",
+   "sig": "discrete-in"
   },
   {
    "side": "L",
@@ -150,7 +185,8 @@
    "group": "Altitude encoder",
    "label": "10",
    "func": "ALTITUDE C1",
-   "dir": "in"
+   "dir": "in",
+   "sig": "discrete-in"
   },
   {
    "side": "L",
@@ -158,7 +194,8 @@
    "group": "Altitude encoder",
    "label": "4",
    "func": "ALTITUDE C2",
-   "dir": "in"
+   "dir": "in",
+   "sig": "discrete-in"
   },
   {
    "side": "L",
@@ -166,7 +203,8 @@
    "group": "Altitude encoder",
    "label": "7",
    "func": "ALTITUDE C4",
-   "dir": "in"
+   "dir": "in",
+   "sig": "discrete-in"
   },
   {
    "side": "L",
@@ -174,23 +212,28 @@
    "group": "Altitude encoder",
    "label": "18",
    "func": "ALTITUDE D4",
-   "dir": "in"
+   "dir": "in",
+   "sig": "discrete-in"
   },
   {
    "side": "R",
    "connector": "P3271",
    "group": "RS-232",
+   "sub": "Port 1",
    "label": "20",
    "func": "RS-232 OUT 1",
-   "dir": "out"
+   "dir": "out",
+   "sig": "rs232"
   },
   {
    "side": "L",
    "connector": "P3271",
    "group": "RS-232",
+   "sub": "Port 1",
    "label": "19",
    "func": "RS-232 IN 1",
-   "dir": "in"
+   "dir": "in",
+   "sig": "rs232"
   },
   {
    "side": "L",
@@ -198,7 +241,8 @@
    "group": "RS-232",
    "label": "2",
    "func": "RS-232 IN 2",
-   "dir": "in"
+   "dir": "in",
+   "sig": "rs232"
   },
   {
    "side": "L",
@@ -206,7 +250,8 @@
    "group": "Discretes",
    "label": "8",
    "func": "EXTERNAL IDENT INPUT*",
-   "dir": "in"
+   "dir": "in",
+   "sig": "discrete-in"
   },
   {
    "side": "L",
@@ -214,7 +259,8 @@
    "group": "Discretes",
    "label": "16",
    "func": "EXTERNAL STANDBY*",
-   "dir": "in"
+   "dir": "in",
+   "sig": "discrete-in"
   },
   {
    "side": "L",
@@ -229,14 +275,25 @@
    "group": "Discretes",
    "label": "22",
    "func": "AIRBORNE SENSE (SQUAT SWITCH)",
-   "dir": "in"
+   "dir": "in",
+   "sig": "discrete-in"
   },
   {
    "side": "L",
    "connector": "P3271",
    "group": "Unused",
    "label": "21",
-   "func": "(RESERVED FOR SOFTWARE UPLOAD)"
+   "func": "(RESERVED FOR SOFTWARE UPLOAD)",
+   "state": "reserved"
+  }
+ ],
+ "links": [
+  {
+   "kind": "txrx",
+   "pins": [
+    ["P3271", "20"],
+    ["P3271", "19"]
+   ]
   }
  ]
 }

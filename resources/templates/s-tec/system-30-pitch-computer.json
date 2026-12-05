@@ -1,12 +1,12 @@
 {
  "wireable": "template",
- "format": 2,
+ "format": 3,
  "id": "s-tec-system-30-pitch-computer",
  "name": "System 30 pitch computer",
  "maker": "S-TEC",
  "model": "System 30 / 30 ALT pitch computer",
  "partNumber": "01261-( )",
- "version": "1.0",
+ "version": "1.1",
  "keywords": [
   "s-tec",
   "stec",
@@ -32,13 +32,15 @@
  ],
  "groups": [
   {
-   "name": "Power"
+   "name": "Power",
+   "color": "red"
   },
   {
    "name": "Roll computer"
   },
   {
-   "name": "Lighting"
+   "name": "Lighting",
+   "color": "yellow"
   },
   {
    "name": "Panel"
@@ -60,7 +62,7 @@
    "group": "Power",
    "label": "1",
    "func": "A/P A+",
-   "color": "RED"
+   "lead": "RED"
   },
   {
    "side": "L",
@@ -68,7 +70,8 @@
    "group": "Power",
    "label": "34",
    "func": "AIRFRAME GND",
-   "color": "BLK"
+   "sig": "ground",
+   "lead": "BLK"
   },
   {
    "side": "L",
@@ -76,7 +79,7 @@
    "group": "Roll computer",
    "label": "3",
    "func": "ROLL LOGIC",
-   "color": "BLU"
+   "lead": "BLU"
   },
   {
    "side": "L",
@@ -84,7 +87,7 @@
    "group": "Roll computer",
    "label": "2",
    "func": "PITCH FAIL",
-   "color": "GRN"
+   "lead": "GRN"
   },
   {
    "side": "L",
@@ -92,7 +95,7 @@
    "group": "Roll computer",
    "label": "7",
    "func": "ALT LED",
-   "color": "WHT"
+   "lead": "WHT"
   },
   {
    "side": "L",
@@ -100,7 +103,7 @@
    "group": "Roll computer",
    "label": "8",
    "func": "UP LED",
-   "color": "YEL"
+   "lead": "YEL"
   },
   {
    "side": "L",
@@ -108,14 +111,15 @@
    "group": "Roll computer",
    "label": "9",
    "func": "DN LED",
-   "color": "ORN"
+   "lead": "ORN"
   },
   {
    "side": "L",
    "connector": "P1",
    "group": "Roll computer",
    "label": "5",
-   "func": "SHIELD"
+   "func": "SHIELD",
+   "sig": "shield"
   },
   {
    "side": "L",
@@ -123,7 +127,8 @@
    "group": "Lighting",
    "label": "18",
    "func": "RHEOSTAT (INSTR. PANEL DIMMER)",
-   "color": "BLK"
+   "sig": "lighting",
+   "lead": "BLK"
   },
   {
    "side": "L",
@@ -131,7 +136,7 @@
    "group": "Panel",
    "label": "4",
    "func": "ALT SW",
-   "color": "WHT"
+   "lead": "WHT"
   },
   {
    "side": "L",
@@ -139,14 +144,15 @@
    "group": "Panel",
    "label": "6",
    "func": "10VDC",
-   "color": "BLU/WHT"
+   "lead": "BLU/WHT"
   },
   {
    "side": "L",
    "connector": "P1",
    "group": "Panel",
    "label": "32",
-   "func": "SHIELD"
+   "func": "SHIELD",
+   "sig": "shield"
   },
   {
    "side": "L",
@@ -154,7 +160,7 @@
    "group": "Alarm",
    "label": "20",
    "func": "HORN HI",
-   "color": "WHT"
+   "lead": "WHT"
   },
   {
    "side": "L",
@@ -162,14 +168,15 @@
    "group": "Alarm",
    "label": "19",
    "func": "HORN LO",
-   "color": "BLU/WHT"
+   "lead": "BLU/WHT"
   },
   {
    "side": "L",
    "connector": "P1",
    "group": "Alarm",
    "label": "17",
-   "func": "SHIELD"
+   "func": "SHIELD",
+   "sig": "shield"
   },
   {
    "side": "L",
@@ -177,7 +184,7 @@
    "group": "Altitude transducer",
    "label": "21",
    "func": "XDCR SIG (XDCR 1)",
-   "color": "GRN"
+   "lead": "GRN"
   },
   {
    "side": "L",
@@ -185,7 +192,8 @@
    "group": "Altitude transducer",
    "label": "23",
    "func": "XDCR GND (XDCR 2)",
-   "color": "BLK"
+   "sig": "ground",
+   "lead": "BLK"
   },
   {
    "side": "L",
@@ -193,14 +201,15 @@
    "group": "Altitude transducer",
    "label": "22",
    "func": "XDCR 10V (XDCR 3)",
-   "color": "RED"
+   "lead": "RED"
   },
   {
    "side": "L",
    "connector": "P1",
    "group": "Altitude transducer",
    "label": "16",
-   "func": "SHIELD"
+   "func": "SHIELD",
+   "sig": "shield"
   },
   {
    "side": "R",
@@ -208,7 +217,7 @@
    "group": "Pitch servo",
    "label": "14",
    "func": "SOL (SERVO 1)",
-   "color": "RED"
+   "lead": "RED"
   },
   {
    "side": "R",
@@ -216,7 +225,8 @@
    "group": "Pitch servo",
    "label": "13",
    "func": "SOL GND (SERVO 2)",
-   "color": "BLK"
+   "sig": "ground",
+   "lead": "BLK"
   },
   {
    "side": "R",
@@ -224,7 +234,7 @@
    "group": "Pitch servo",
    "label": "15",
    "func": "MOTOR 1 (SERVO 4)",
-   "color": "YEL"
+   "lead": "YEL"
   },
   {
    "side": "R",
@@ -232,7 +242,7 @@
    "group": "Pitch servo",
    "label": "30",
    "func": "MOTOR 2 (SERVO 3)",
-   "color": "GRN"
+   "lead": "GRN"
   },
   {
    "side": "R",
@@ -240,7 +250,7 @@
    "group": "Pitch servo",
    "label": "10",
    "func": "UP SW (SERVO 6)",
-   "color": "BLU"
+   "lead": "BLU"
   },
   {
    "side": "R",
@@ -248,7 +258,8 @@
    "group": "Pitch servo",
    "label": "12",
    "func": "SW GND (SERVO 7)",
-   "color": "WHT"
+   "sig": "ground",
+   "lead": "WHT"
   },
   {
    "side": "R",
@@ -256,14 +267,15 @@
    "group": "Pitch servo",
    "label": "11",
    "func": "DN SW (SERVO 8)",
-   "color": "ORN"
+   "lead": "ORN"
   },
   {
    "side": "R",
    "connector": "P1",
    "group": "Pitch servo",
    "label": "31",
-   "func": "SHIELD (SERVO 9)"
+   "func": "SHIELD (SERVO 9)",
+   "sig": "shield"
   }
  ]
 }

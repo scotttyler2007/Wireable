@@ -1,6 +1,6 @@
 {
  "wireable": "template",
- "format": 2,
+ "format": 3,
  "id": "s-tec-directional-gyro-6406",
  "name": "D.G. 6406",
  "maker": "S-TEC",
@@ -41,7 +41,7 @@
    "group": "Heading",
    "label": "A",
    "func": "AC HDG SIGNAL",
-   "color": "ORN"
+   "lead": "ORN"
   },
   {
    "side": "R",
@@ -49,7 +49,7 @@
    "group": "Heading",
    "label": "B",
    "func": "EXCITATION REF",
-   "color": "WHT"
+   "lead": "WHT"
   },
   {
    "side": "R",
@@ -64,7 +64,7 @@
    "group": "Heading",
    "label": "E",
    "func": "SIGNAL REF",
-   "color": "GRN"
+   "lead": "GRN"
   },
   {
    "side": "R",

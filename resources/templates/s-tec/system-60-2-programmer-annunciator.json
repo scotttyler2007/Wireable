@@ -1,12 +1,12 @@
 {
  "wireable": "template",
- "format": 2,
+ "format": 3,
  "id": "s-tec-system-60-2-programmer-annunciator",
  "name": "System 60-2 programmer/annunciator",
  "maker": "S-TEC",
  "model": "System 60-2 programmer/annunciator",
  "partNumber": "",
- "version": "1.0",
+ "version": "1.1",
  "keywords": [
   "s-tec",
   "stec",
@@ -29,7 +29,8 @@
  ],
  "groups": [
   {
-   "name": "Power"
+   "name": "Power",
+   "color": "red"
   },
   {
    "name": "Panel"
@@ -57,7 +58,8 @@
    "connector": "P1 (50-pin)",
    "group": "Power",
    "label": "50",
-   "func": "AIRFRAME GND"
+   "func": "AIRFRAME GND",
+   "sig": "ground"
   },
   {
    "side": "L",
@@ -79,7 +81,7 @@
    "group": "Option connector",
    "label": "5",
    "func": "FD A+ (OPT 12)",
-   "color": "WHT"
+   "lead": "WHT"
   },
   {
    "side": "L",
@@ -87,7 +89,7 @@
    "group": "Option connector",
    "label": "24",
    "func": "FD LIGHT (OPT 11)",
-   "color": "ORN"
+   "lead": "ORN"
   },
   {
    "side": "L",
@@ -95,7 +97,7 @@
    "group": "Option connector",
    "label": "18",
    "func": "ALT SEL ENG (OPT 7)",
-   "color": "GRN"
+   "lead": "GRN"
   },
   {
    "side": "R",
@@ -103,7 +105,7 @@
    "group": "Roll computer",
    "label": "35",
    "func": "ROLL LOGIC RESET (RFGC 1)",
-   "color": "BRN"
+   "lead": "BRN"
   },
   {
    "side": "R",
@@ -111,7 +113,7 @@
    "group": "Roll computer",
    "label": "10",
    "func": "NAV FAIL (RFGC 2)",
-   "color": "BLK"
+   "lead": "BLK"
   },
   {
    "side": "R",
@@ -119,7 +121,7 @@
    "group": "Roll computer",
    "label": "11",
    "func": "REG +10 VDC (RFGC 5)",
-   "color": "WHT"
+   "lead": "WHT"
   },
   {
    "side": "R",
@@ -127,7 +129,7 @@
    "group": "Roll computer",
    "label": "2",
    "func": "LOC SWITCH (RFGC 17)",
-   "color": "WHT/RED"
+   "lead": "WHT/RED"
   },
   {
    "side": "R",
@@ -135,7 +137,7 @@
    "group": "Roll computer",
    "label": "13",
    "func": "SOFT LIGHT LOGIC (RFGC 11)",
-   "color": "RED"
+   "lead": "RED"
   },
   {
    "side": "R",
@@ -143,7 +145,7 @@
    "group": "Roll computer",
    "label": "14",
    "func": "NAV MODE (RFGC 14)",
-   "color": "ORN"
+   "lead": "ORN"
   },
   {
    "side": "R",
@@ -151,7 +153,7 @@
    "group": "Roll computer",
    "label": "34",
    "func": "ROLL CENTER (RFGC 15)",
-   "color": "YEL"
+   "lead": "YEL"
   },
   {
    "side": "R",
@@ -159,7 +161,7 @@
    "group": "Roll computer",
    "label": "9",
    "func": "APPROACH LOGIC (RFGC 28)",
-   "color": "GRN"
+   "lead": "GRN"
   },
   {
    "side": "R",
@@ -167,7 +169,7 @@
    "group": "Roll computer",
    "label": "4",
    "func": "ROLL SOL. LOGIC (RFGC 29)",
-   "color": "BLU"
+   "lead": "BLU"
   },
   {
    "side": "R",
@@ -175,7 +177,7 @@
    "group": "Roll computer",
    "label": "8",
    "func": "HDG. MODE (RFGC 30)",
-   "color": "VIO"
+   "lead": "VIO"
   },
   {
    "side": "R",
@@ -183,7 +185,7 @@
    "group": "Roll computer",
    "label": "12",
    "func": "CAP LIGHT LOGIC (RFGC 31)",
-   "color": "GRY"
+   "lead": "GRY"
   },
   {
    "side": "R",
@@ -191,7 +193,7 @@
    "group": "Roll computer",
    "label": "17",
    "func": "REV. MODE (RFGC 32)",
-   "color": "WHT"
+   "lead": "WHT"
   },
   {
    "side": "R",
@@ -199,7 +201,7 @@
    "group": "Roll computer",
    "label": "6",
    "func": "50% RADIO WINDOW (RFGC 35)",
-   "color": "WHT/BLK"
+   "lead": "WHT/BLK"
   },
   {
    "side": "R",
@@ -207,7 +209,7 @@
    "group": "Roll computer",
    "label": "7",
    "func": "GYRO TACH (RFGC 25)",
-   "color": "WHT/BRN"
+   "lead": "WHT/BRN"
   },
   {
    "side": "R",
@@ -215,7 +217,7 @@
    "group": "Pitch computer",
    "label": "41",
    "func": "ROLL LOGIC RESET (TRIM LOGIC) (PFGC 38)",
-   "color": "WHT/ORN"
+   "lead": "WHT/ORN"
   },
   {
    "side": "R",
@@ -223,7 +225,7 @@
    "group": "Pitch computer",
    "label": "31",
    "func": "TRIM LIGHT CONTROL (PFGC 34)",
-   "color": "WHT/BRN"
+   "lead": "WHT/BRN"
   },
   {
    "side": "R",
@@ -231,7 +233,7 @@
    "group": "Pitch computer",
    "label": "38",
    "func": "50% RAD WINDOW (PFGC 48)",
-   "color": "WHT/YEL"
+   "lead": "WHT/YEL"
   },
   {
    "side": "R",
@@ -239,7 +241,7 @@
    "group": "Pitch computer",
    "label": "33",
    "func": "PITCH SOL. LOGIC (PFGC 76)",
-   "color": "WHT/RED"
+   "lead": "WHT/RED"
   },
   {
    "side": "R",
@@ -247,7 +249,7 @@
    "group": "Pitch computer",
    "label": "21",
    "func": "FLASHER (PFGC 14)",
-   "color": "WHT/BLK/BRN"
+   "lead": "WHT/BLK/BRN"
   },
   {
    "side": "R",
@@ -255,7 +257,7 @@
    "group": "Pitch computer",
    "label": "15",
    "func": "PITCH LOGIC RESET (PFGC 70)",
-   "color": "BLK"
+   "lead": "BLK"
   },
   {
    "side": "R",
@@ -263,7 +265,7 @@
    "group": "Pitch computer",
    "label": "47",
    "func": "G/S FLASH (PFGC 68)",
-   "color": "WHT/GRY"
+   "lead": "WHT/GRY"
   },
   {
    "side": "R",
@@ -271,7 +273,7 @@
    "group": "Pitch computer",
    "label": "44",
    "func": "UP MODIFIER (PFGC 69)",
-   "color": "WHT/BLU"
+   "lead": "WHT/BLU"
   },
   {
    "side": "R",
@@ -279,7 +281,7 @@
    "group": "Pitch computer",
    "label": "43",
    "func": "DN MODIFIER (PFGC 67)",
-   "color": "WHT/GRN"
+   "lead": "WHT/GRN"
   },
   {
    "side": "R",
@@ -287,7 +289,7 @@
    "group": "Pitch computer",
    "label": "28",
    "func": "ALT MODE (PFGC 66)",
-   "color": "GRY"
+   "lead": "GRY"
   },
   {
    "side": "R",
@@ -295,7 +297,7 @@
    "group": "Pitch computer",
    "label": "26",
    "func": "VS FLASHER (PFGC 65)",
-   "color": "BLU"
+   "lead": "BLU"
   },
   {
    "side": "R",
@@ -303,7 +305,7 @@
    "group": "Pitch computer",
    "label": "30",
    "func": "TIME DELAY BY-PASS (PFGC 57)",
-   "color": "WHT/BLK"
+   "lead": "WHT/BLK"
   },
   {
    "side": "R",
@@ -311,7 +313,7 @@
    "group": "Pitch computer",
    "label": "22",
    "func": "VS MODE (PFGC 55)",
-   "color": "ORN"
+   "lead": "ORN"
   },
   {
    "side": "R",
@@ -319,7 +321,7 @@
    "group": "Pitch computer",
    "label": "19",
    "func": "VS/MOD/SELECT (PFGC 53)",
-   "color": "RED"
+   "lead": "RED"
   },
   {
    "side": "R",
@@ -327,7 +329,7 @@
    "group": "Pitch computer",
    "label": "25",
    "func": "G/S ENGAGE (PFGC 52)",
-   "color": "GRN"
+   "lead": "GRN"
   },
   {
    "side": "R",
@@ -335,7 +337,7 @@
    "group": "Pitch computer",
    "label": "16",
    "func": "G/S ARMED (PFGC 49)",
-   "color": "BRN"
+   "lead": "BRN"
   },
   {
    "side": "R",
@@ -343,7 +345,7 @@
    "group": "Pitch computer",
    "label": "45",
    "func": "G/S ENABLE (PFGC 47)",
-   "color": "WHT/VIO"
+   "lead": "WHT/VIO"
   },
   {
    "side": "R",
@@ -351,7 +353,7 @@
    "group": "Pitch computer",
    "label": "23",
    "func": "PITCH FAIL (PFGC 40)",
-   "color": "YEL"
+   "lead": "YEL"
   },
   {
    "side": "R",
@@ -359,7 +361,7 @@
    "group": "Pitch computer",
    "label": "29",
    "func": "DN LIGHT LOGIC (PFGC 28)",
-   "color": "WHT"
+   "lead": "WHT"
   },
   {
    "side": "R",
@@ -367,7 +369,7 @@
    "group": "Pitch computer",
    "label": "27",
    "func": "UP LIGHT LOGIC (PFGC 7)",
-   "color": "VIO"
+   "lead": "VIO"
   }
  ]
 }

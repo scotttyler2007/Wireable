@@ -1,12 +1,12 @@
 {
  "wireable": "template",
- "format": 2,
+ "format": 3,
  "id": "s-tec-pitch-stab-programmer-annunciator",
  "name": "Pitch programmer/annunciator",
  "maker": "S-TEC",
  "model": "Pitch stab. system pitch programmer annunciator",
  "partNumber": "0116-( ), 0117-( )",
- "version": "1.0",
+ "version": "1.1",
  "keywords": [
   "s-tec",
   "stec",
@@ -33,7 +33,8 @@
  ],
  "groups": [
   {
-   "name": "Power"
+   "name": "Power",
+   "color": "red"
   },
   {
    "name": "Panel"
@@ -58,7 +59,8 @@
    "connector": "P1",
    "group": "Power",
    "label": "7",
-   "func": "AIRFRAME GND (OPT 8)"
+   "func": "AIRFRAME GND (OPT 8)",
+   "sig": "ground"
   },
   {
    "side": "L",
@@ -101,7 +103,7 @@
    "group": "Pitch computer",
    "label": "19",
    "func": "LOGIC RESET (TRIM LOGIC) (PFGC 38)",
-   "color": "WHT/ORN"
+   "lead": "WHT/ORN"
   },
   {
    "side": "R",
@@ -109,7 +111,7 @@
    "group": "Pitch computer",
    "label": "1",
    "func": "TRIM LIGHT CONTROL (PFGC 34)",
-   "color": "WHT/BRN"
+   "lead": "WHT/BRN"
   },
   {
    "side": "R",
@@ -117,7 +119,7 @@
    "group": "Pitch computer",
    "label": "2",
    "func": "50% RAD. WINDOW (PFGC 48)",
-   "color": "WHT/YEL"
+   "lead": "WHT/YEL"
   },
   {
    "side": "R",
@@ -125,7 +127,7 @@
    "group": "Pitch computer",
    "label": "14",
    "func": "PITCH SOL LOGIC (PFGC 76)",
-   "color": "WHT/RED"
+   "lead": "WHT/RED"
   },
   {
    "side": "R",
@@ -133,7 +135,7 @@
    "group": "Pitch computer",
    "label": "24",
    "func": "FLASHER (PFGC 14)",
-   "color": "WHT/BLK/BRN"
+   "lead": "WHT/BLK/BRN"
   },
   {
    "side": "R",
@@ -141,7 +143,7 @@
    "group": "Pitch computer",
    "label": "16",
    "func": "PITCH LOGIC RESET (PFGC 70)",
-   "color": "BLK"
+   "lead": "BLK"
   },
   {
    "side": "R",
@@ -149,7 +151,7 @@
    "group": "Pitch computer",
    "label": "4",
    "func": "G/S FLASHER (PFGC 68)",
-   "color": "WHT/GRY"
+   "lead": "WHT/GRY"
   },
   {
    "side": "R",
@@ -157,7 +159,7 @@
    "group": "Pitch computer",
    "label": "6",
    "func": "UP MODIFIER (PFGC 69)",
-   "color": "WHT/BLU"
+   "lead": "WHT/BLU"
   },
   {
    "side": "R",
@@ -165,7 +167,7 @@
    "group": "Pitch computer",
    "label": "5",
    "func": "DN MODIFIER (PFGC 67)",
-   "color": "WHT/GRN"
+   "lead": "WHT/GRN"
   },
   {
    "side": "R",
@@ -173,7 +175,7 @@
    "group": "Pitch computer",
    "label": "10",
    "func": "ALT. MODE (PFGC 66)",
-   "color": "GRY"
+   "lead": "GRY"
   },
   {
    "side": "R",
@@ -181,7 +183,7 @@
    "group": "Pitch computer",
    "label": "22",
    "func": "VS FLASHER (PFGC 65)",
-   "color": "BLU"
+   "lead": "BLU"
   },
   {
    "side": "R",
@@ -189,7 +191,7 @@
    "group": "Pitch computer",
    "label": "20",
    "func": "G/S ARM (PFGC 57)",
-   "color": "WHT/BLK"
+   "lead": "WHT/BLK"
   },
   {
    "side": "R",
@@ -197,7 +199,7 @@
    "group": "Pitch computer",
    "label": "18",
    "func": "VS MODE (PFGC 55)",
-   "color": "ORN"
+   "lead": "ORN"
   },
   {
    "side": "R",
@@ -205,7 +207,7 @@
    "group": "Pitch computer",
    "label": "23",
    "func": "VS MOD SELECT (PFGC 53)",
-   "color": "RED"
+   "lead": "RED"
   },
   {
    "side": "R",
@@ -213,7 +215,7 @@
    "group": "Pitch computer",
    "label": "9",
    "func": "G/S ENGAGE (PFGC 52)",
-   "color": "GRN"
+   "lead": "GRN"
   },
   {
    "side": "R",
@@ -221,7 +223,7 @@
    "group": "Pitch computer",
    "label": "37",
    "func": "G/S ARMED (PFGC 49)",
-   "color": "BRN"
+   "lead": "BRN"
   },
   {
    "side": "R",
@@ -229,7 +231,7 @@
    "group": "Pitch computer",
    "label": "8",
    "func": "G/S ENABLE (PFGC 47)",
-   "color": "WHT/VIO"
+   "lead": "WHT/VIO"
   },
   {
    "side": "R",
@@ -237,7 +239,7 @@
    "group": "Pitch computer",
    "label": "12",
    "func": "REG. +10VDC (PFGC 23)",
-   "color": "YEL"
+   "lead": "YEL"
   },
   {
    "side": "R",
@@ -245,7 +247,7 @@
    "group": "Pitch computer",
    "label": "32",
    "func": "DN LIGHT LOGIC (PFGC 28)",
-   "color": "WHT"
+   "lead": "WHT"
   },
   {
    "side": "R",
@@ -253,7 +255,7 @@
    "group": "Pitch computer",
    "label": "33",
    "func": "UP LIGHT LOGIC (PFGC 7)",
-   "color": "VIO"
+   "lead": "VIO"
   }
  ]
 }

@@ -1,12 +1,12 @@
 {
  "wireable": "template",
- "format": 2,
+ "format": 3,
  "id": "garmin-gns-530w",
  "name": "GNS 530W",
  "maker": "Garmin",
  "model": "GNS 530W",
  "partNumber": "",
- "version": "1.0",
+ "version": "1.1",
  "keywords": [
   "gps",
   "nav",
@@ -22,62 +22,136 @@
  ],
  "label": "GNS 530W",
  "notes": "Source: Garmin 500W Series Installation Manual, 190-00357-02 Rev. E (March 2008), Section 4.1.1 (P5001 Main), 4.1.4 (P5002 COM) and 4.1.5 (P5006 NAV).\n\nI/O as in the manual.\n\nNot included: connector P5050/P4050 (I/O, TAWS) and the RF connectors.\n\nGarmin has since revised this manual. Check the current revision before use.",
+ "source": {
+  "title": "500W Series Installation Manual",
+  "document": "190-00357-02",
+  "revision": "E",
+  "ref": "Sections 4.1.1, 4.1.4 and 4.1.5"
+ },
  "connectors": [
   {
-   "name": "P5001"
+   "name": "P5001",
+   "type": "DD-78HD",
+   "gender": "sockets",
+   "contacts": 78,
+   "rot": 180,
+   "plug": "330-00185-78",
+   "crimp": "336-00021-00",
+   "backshell": "330-00220-50",
+   "notes": "Connector kit 011-00351-00; nutplate 125-00045-00. Garmin draws this face with its wide side down (mounted 180°). Backshell read from the drawing. Gender derived. 500W IM 190-00357-02 Rev E, Table 3-4, Figure F-2, 4.1.1."
   },
   {
-   "name": "P5002"
+   "name": "P5002",
+   "type": "DB-25",
+   "gender": "pins",
+   "contacts": 25,
+   "plug": "330-00184-25",
+   "crimp": "336-00022-00",
+   "backshell": "330-00220-25",
+   "notes": "336-00023-00 for the power and ground pins 11, 12, 21, 22. Nutplate 125-00046-00. Gender derived. 500W IM Rev E, 4.1.4."
   },
   {
-   "name": "P5006"
+   "name": "P5006",
+   "type": "DB-44HD",
+   "gender": "sockets",
+   "contacts": 44,
+   "plug": "330-00185-44",
+   "crimp": "336-00021-00",
+   "backshell": "330-00220-25",
+   "notes": "Nutplate 125-00046-00. Gender derived. 500W IM Rev E, 4.1.5."
   }
  ],
  "groups": [
   {
-   "name": "Power"
+   "name": "Power",
+   "color": "red"
   },
   {
-   "name": "Lighting"
+   "name": "Lighting",
+   "color": "yellow"
   },
   {
-   "name": "Annunciators"
+   "name": "Annunciators",
+   "color": "orange"
   },
   {
-   "name": "Main indicator"
+   "name": "Main indicator",
+   "color": "pink"
   },
   {
-   "name": "VOR/LOC indicator"
+   "name": "VOR/LOC indicator",
+   "color": "pink"
   },
   {
-   "name": "Glideslope indicator"
+   "name": "Glideslope indicator",
+   "color": "pink"
   },
   {
-   "name": "COM"
+   "name": "COM",
+   "color": "green"
   },
   {
-   "name": "Audio"
+   "name": "Audio",
+   "color": "green"
   },
   {
-   "name": "DME"
+   "name": "DME",
+   "color": "teal"
   },
   {
-   "name": "Altitude encoder"
+   "name": "Altitude encoder",
+   "color": "orange"
   },
   {
-   "name": "ARINC 429"
+   "name": "ARINC 429",
+   "color": "blue",
+   "subs": [
+    {
+     "name": "GPS Out"
+    },
+    {
+     "name": "GPS In 1"
+    },
+    {
+     "name": "GPS In 2"
+    },
+    {
+     "name": "VOR/ILS Out"
+    },
+    {
+     "name": "VOR/ILS In"
+    }
+   ]
   },
   {
-   "name": "RS-232"
+   "name": "RS-232",
+   "color": "violet",
+   "subs": [
+    {
+     "name": "Port 1"
+    },
+    {
+     "name": "Port 2"
+    },
+    {
+     "name": "Port 3"
+    },
+    {
+     "name": "Port 4"
+    }
+   ]
   },
   {
-   "name": "Time mark"
+   "name": "Time mark",
+   "color": "orange"
   },
   {
-   "name": "Discretes"
+   "name": "Discretes",
+   "color": "orange"
   },
   {
    "name": "Unused",
+   "color": "gray",
    "hidden": true
   }
  ],
@@ -88,7 +162,8 @@
    "group": "Power",
    "label": "15",
    "func": "AIRCRAFT POWER 2",
-   "dir": "in"
+   "dir": "in",
+   "sig": "power"
   },
   {
    "side": "L",
@@ -96,7 +171,8 @@
    "group": "Power",
    "label": "19",
    "func": "AIRCRAFT POWER 1",
-   "dir": "in"
+   "dir": "in",
+   "sig": "power"
   },
   {
    "side": "L",
@@ -104,7 +180,8 @@
    "group": "Power",
    "label": "20",
    "func": "AIRCRAFT POWER 1",
-   "dir": "in"
+   "dir": "in",
+   "sig": "power"
   },
   {
    "side": "L",
@@ -112,21 +189,24 @@
    "group": "Power",
    "label": "72",
    "func": "AIRCRAFT POWER 2",
-   "dir": "in"
+   "dir": "in",
+   "sig": "power"
   },
   {
    "side": "L",
    "connector": "P5001",
    "group": "Power",
    "label": "77",
-   "func": "AIRCRAFT GROUND"
+   "func": "AIRCRAFT GROUND",
+   "sig": "ground"
   },
   {
    "side": "L",
    "connector": "P5001",
    "group": "Power",
    "label": "78",
-   "func": "AIRCRAFT GROUND"
+   "func": "AIRCRAFT GROUND",
+   "sig": "ground"
   },
   {
    "side": "R",
@@ -134,7 +214,8 @@
    "group": "Power",
    "label": "11",
    "func": "AIRCRAFT POWER",
-   "dir": "in"
+   "dir": "in",
+   "sig": "power"
   },
   {
    "side": "R",
@@ -142,28 +223,32 @@
    "group": "Power",
    "label": "12",
    "func": "AIRCRAFT POWER",
-   "dir": "in"
+   "dir": "in",
+   "sig": "power"
   },
   {
    "side": "R",
    "connector": "P5002",
    "group": "Power",
    "label": "21",
-   "func": "AIRCRAFT GROUND"
+   "func": "AIRCRAFT GROUND",
+   "sig": "ground"
   },
   {
    "side": "R",
    "connector": "P5002",
    "group": "Power",
    "label": "22",
-   "func": "AIRCRAFT GROUND"
+   "func": "AIRCRAFT GROUND",
+   "sig": "ground"
   },
   {
    "side": "R",
    "connector": "P5006",
    "group": "Power",
    "label": "41",
-   "func": "AIRCRAFT GROUND"
+   "func": "AIRCRAFT GROUND",
+   "sig": "ground"
   },
   {
    "side": "R",
@@ -171,7 +256,8 @@
    "group": "Power",
    "label": "44",
    "func": "AIRCRAFT POWER",
-   "dir": "in"
+   "dir": "in",
+   "sig": "power"
   },
   {
    "side": "L",
@@ -179,7 +265,8 @@
    "group": "Lighting",
    "label": "39",
    "func": "LIGHTING BUS HI",
-   "dir": "in"
+   "dir": "in",
+   "sig": "lighting"
   },
   {
    "side": "L",
@@ -187,7 +274,8 @@
    "group": "Lighting",
    "label": "40",
    "func": "LIGHTING BUS LO",
-   "dir": "in"
+   "dir": "in",
+   "sig": "lighting"
   },
   {
    "side": "L",
@@ -195,7 +283,8 @@
    "group": "Annunciators",
    "label": "1",
    "func": "VLOC ANNUNCIATE",
-   "dir": "out"
+   "dir": "out",
+   "sig": "discrete-out"
   },
   {
    "side": "L",
@@ -203,7 +292,8 @@
    "group": "Annunciators",
    "label": "2",
    "func": "GPS ANNUNCIATE",
-   "dir": "out"
+   "dir": "out",
+   "sig": "discrete-out"
   },
   {
    "side": "L",
@@ -211,7 +301,8 @@
    "group": "Annunciators",
    "label": "3",
    "func": "WAYPOINT ANNUNCIATE",
-   "dir": "out"
+   "dir": "out",
+   "sig": "discrete-out"
   },
   {
    "side": "L",
@@ -219,7 +310,8 @@
    "group": "Annunciators",
    "label": "4",
    "func": "TERMINAL ANNUNCIATE",
-   "dir": "out"
+   "dir": "out",
+   "sig": "discrete-out"
   },
   {
    "side": "L",
@@ -227,7 +319,8 @@
    "group": "Annunciators",
    "label": "5",
    "func": "APPROACH ANNUNCIATE",
-   "dir": "out"
+   "dir": "out",
+   "sig": "discrete-out"
   },
   {
    "side": "L",
@@ -235,7 +328,8 @@
    "group": "Annunciators",
    "label": "6",
    "func": "MESSAGE ANNUNCIATE",
-   "dir": "out"
+   "dir": "out",
+   "sig": "discrete-out"
   },
   {
    "side": "L",
@@ -243,7 +337,8 @@
    "group": "Annunciators",
    "label": "7",
    "func": "OBS ANNUNCIATE",
-   "dir": "out"
+   "dir": "out",
+   "sig": "discrete-out"
   },
   {
    "side": "L",
@@ -251,7 +346,8 @@
    "group": "Annunciators",
    "label": "9",
    "func": "INTEGRITY ANNUNCIATE",
-   "dir": "out"
+   "dir": "out",
+   "sig": "discrete-out"
   },
   {
    "side": "L",
@@ -259,7 +355,8 @@
    "group": "Annunciators",
    "label": "10",
    "func": "ANNUNCIATE D",
-   "dir": "out"
+   "dir": "out",
+   "sig": "discrete-out"
   },
   {
    "side": "L",
@@ -267,7 +364,8 @@
    "group": "Annunciators",
    "label": "11",
    "func": "ANNUNCIATE E",
-   "dir": "out"
+   "dir": "out",
+   "sig": "discrete-out"
   },
   {
    "side": "L",
@@ -275,7 +373,8 @@
    "group": "Annunciators",
    "label": "12",
    "func": "ALTITUDE ALARM ANNUNCIATE",
-   "dir": "out"
+   "dir": "out",
+   "sig": "discrete-out"
   },
   {
    "side": "L",
@@ -283,7 +382,8 @@
    "group": "Main indicator",
    "label": "17",
    "func": "MAIN LATERAL SUPERFLAG",
-   "dir": "out"
+   "dir": "out",
+   "sig": "analog"
   },
   {
    "side": "L",
@@ -291,7 +391,8 @@
    "group": "Main indicator",
    "label": "18",
    "func": "MAIN VERTICAL SUPERFLAG",
-   "dir": "out"
+   "dir": "out",
+   "sig": "analog"
   },
   {
    "side": "L",
@@ -299,7 +400,8 @@
    "group": "Main indicator",
    "label": "21",
    "func": "MAIN +LEFT",
-   "dir": "out"
+   "dir": "out",
+   "sig": "analog"
   },
   {
    "side": "L",
@@ -307,7 +409,8 @@
    "group": "Main indicator",
    "label": "22",
    "func": "MAIN +RIGHT",
-   "dir": "out"
+   "dir": "out",
+   "sig": "analog"
   },
   {
    "side": "L",
@@ -315,14 +418,16 @@
    "group": "Main indicator",
    "label": "23",
    "func": "MAIN LATERAL +FLAG",
-   "dir": "out"
+   "dir": "out",
+   "sig": "analog"
   },
   {
    "side": "L",
    "connector": "P5001",
    "group": "Main indicator",
    "label": "24",
-   "func": "MAIN LATERAL -FLAG (GROUND)"
+   "func": "MAIN LATERAL -FLAG (GROUND)",
+   "sig": "analog"
   },
   {
    "side": "L",
@@ -330,7 +435,8 @@
    "group": "Main indicator",
    "label": "25",
    "func": "MAIN +TO",
-   "dir": "out"
+   "dir": "out",
+   "sig": "analog"
   },
   {
    "side": "L",
@@ -338,7 +444,8 @@
    "group": "Main indicator",
    "label": "26",
    "func": "MAIN +FROM",
-   "dir": "out"
+   "dir": "out",
+   "sig": "analog"
   },
   {
    "side": "L",
@@ -346,7 +453,8 @@
    "group": "Main indicator",
    "label": "27",
    "func": "MAIN +UP",
-   "dir": "out"
+   "dir": "out",
+   "sig": "analog"
   },
   {
    "side": "L",
@@ -354,7 +462,8 @@
    "group": "Main indicator",
    "label": "28",
    "func": "MAIN +DOWN",
-   "dir": "out"
+   "dir": "out",
+   "sig": "analog"
   },
   {
    "side": "L",
@@ -362,14 +471,16 @@
    "group": "Main indicator",
    "label": "29",
    "func": "MAIN VERTICAL +FLAG",
-   "dir": "out"
+   "dir": "out",
+   "sig": "analog"
   },
   {
    "side": "L",
    "connector": "P5001",
    "group": "Main indicator",
    "label": "30",
-   "func": "MAIN VERTICAL -FLAG (GROUND)"
+   "func": "MAIN VERTICAL -FLAG (GROUND)",
+   "sig": "analog"
   },
   {
    "side": "L",
@@ -377,14 +488,16 @@
    "group": "Main indicator",
    "label": "31",
    "func": "MAIN OBS ROTOR C",
-   "dir": "out"
+   "dir": "out",
+   "sig": "synchro"
   },
   {
    "side": "L",
    "connector": "P5001",
    "group": "Main indicator",
    "label": "32",
-   "func": "MAIN OBS ROTOR H (GROUND)"
+   "func": "MAIN OBS ROTOR H (GROUND)",
+   "sig": "synchro"
   },
   {
    "side": "L",
@@ -392,7 +505,8 @@
    "group": "Main indicator",
    "label": "33",
    "func": "MAIN OBS STATOR D",
-   "dir": "in"
+   "dir": "in",
+   "sig": "synchro"
   },
   {
    "side": "L",
@@ -400,7 +514,8 @@
    "group": "Main indicator",
    "label": "34",
    "func": "MAIN OBS STATOR E (2.5V COMMON OBS)",
-   "dir": "out"
+   "dir": "out",
+   "sig": "synchro"
   },
   {
    "side": "L",
@@ -408,7 +523,8 @@
    "group": "Main indicator",
    "label": "35",
    "func": "MAIN OBS STATOR F",
-   "dir": "in"
+   "dir": "in",
+   "sig": "synchro"
   },
   {
    "side": "L",
@@ -416,7 +532,8 @@
    "group": "Main indicator",
    "label": "36",
    "func": "MAIN OBS STATOR G (2.5V COMMON OBS)",
-   "dir": "out"
+   "dir": "out",
+   "sig": "synchro"
   },
   {
    "side": "L",
@@ -447,7 +564,8 @@
    "group": "VOR/LOC indicator",
    "label": "1",
    "func": "VOR/LOC +TO",
-   "dir": "out"
+   "dir": "out",
+   "sig": "analog"
   },
   {
    "side": "R",
@@ -455,7 +573,8 @@
    "group": "VOR/LOC indicator",
    "label": "2",
    "func": "VOR/LOC +FROM (VOR/LOC COMMON)",
-   "dir": "out"
+   "dir": "out",
+   "sig": "analog"
   },
   {
    "side": "R",
@@ -463,7 +582,8 @@
    "group": "VOR/LOC indicator",
    "label": "3",
    "func": "VOR/LOC +FLAG",
-   "dir": "out"
+   "dir": "out",
+   "sig": "analog"
   },
   {
    "side": "R",
@@ -471,7 +591,8 @@
    "group": "VOR/LOC indicator",
    "label": "4",
    "func": "VOR/LOC -FLAG (VOR/LOC COMMON)",
-   "dir": "out"
+   "dir": "out",
+   "sig": "analog"
   },
   {
    "side": "R",
@@ -479,7 +600,8 @@
    "group": "VOR/LOC indicator",
    "label": "5",
    "func": "VOR/LOC +LEFT",
-   "dir": "out"
+   "dir": "out",
+   "sig": "analog"
   },
   {
    "side": "R",
@@ -487,7 +609,8 @@
    "group": "VOR/LOC indicator",
    "label": "6",
    "func": "VOR/LOC +RIGHT (VOR/LOC COMMON)",
-   "dir": "out"
+   "dir": "out",
+   "sig": "analog"
   },
   {
    "side": "R",
@@ -495,7 +618,8 @@
    "group": "VOR/LOC indicator",
    "label": "8",
    "func": "VOR/LOC COMPOSITE OUT",
-   "dir": "out"
+   "dir": "out",
+   "sig": "analog"
   },
   {
    "side": "R",
@@ -503,14 +627,16 @@
    "group": "VOR/LOC indicator",
    "label": "9",
    "func": "VOR OBS ROTOR C",
-   "dir": "out"
+   "dir": "out",
+   "sig": "synchro"
   },
   {
    "side": "R",
    "connector": "P5006",
    "group": "VOR/LOC indicator",
    "label": "10",
-   "func": "VOR OBS ROTOR H (GROUND)"
+   "func": "VOR OBS ROTOR H (GROUND)",
+   "sig": "synchro"
   },
   {
    "side": "R",
@@ -518,7 +644,8 @@
    "group": "VOR/LOC indicator",
    "label": "11",
    "func": "VOR OBS STATOR E/G (VOR/LOC COMMON)",
-   "dir": "in"
+   "dir": "in",
+   "sig": "synchro"
   },
   {
    "side": "R",
@@ -526,7 +653,8 @@
    "group": "VOR/LOC indicator",
    "label": "12",
    "func": "VOR OBS STATOR F",
-   "dir": "in"
+   "dir": "in",
+   "sig": "synchro"
   },
   {
    "side": "R",
@@ -534,7 +662,8 @@
    "group": "VOR/LOC indicator",
    "label": "13",
    "func": "VOR OBS STATOR D",
-   "dir": "in"
+   "dir": "in",
+   "sig": "synchro"
   },
   {
    "side": "R",
@@ -542,7 +671,8 @@
    "group": "VOR/LOC indicator",
    "label": "15",
    "func": "VOR/LOC SUPERFLAG",
-   "dir": "out"
+   "dir": "out",
+   "sig": "analog"
   },
   {
    "side": "R",
@@ -581,7 +711,8 @@
    "group": "VOR/LOC indicator",
    "label": "29",
    "func": "ILS ENERGIZE",
-   "dir": "out"
+   "dir": "out",
+   "sig": "discrete-out"
   },
   {
    "side": "R",
@@ -589,7 +720,8 @@
    "group": "Glideslope indicator",
    "label": "30",
    "func": "GLIDESLOPE +FLAG",
-   "dir": "out"
+   "dir": "out",
+   "sig": "analog"
   },
   {
    "side": "R",
@@ -597,7 +729,8 @@
    "group": "Glideslope indicator",
    "label": "31",
    "func": "GLIDESLOPE +DOWN/-FLAG (GLIDESLOPE COMMON)",
-   "dir": "out"
+   "dir": "out",
+   "sig": "analog"
   },
   {
    "side": "R",
@@ -605,7 +738,8 @@
    "group": "Glideslope indicator",
    "label": "32",
    "func": "GLIDESLOPE +UP",
-   "dir": "out"
+   "dir": "out",
+   "sig": "analog"
   },
   {
    "side": "R",
@@ -613,7 +747,8 @@
    "group": "Glideslope indicator",
    "label": "38",
    "func": "GLIDESLOPE SUPERFLAG",
-   "dir": "out"
+   "dir": "out",
+   "sig": "analog"
   },
   {
    "side": "L",
@@ -621,7 +756,8 @@
    "group": "COM",
    "label": "74",
    "func": "COM REMOTE RECALL [1]",
-   "dir": "in"
+   "dir": "in",
+   "sig": "discrete-in"
   },
   {
    "side": "R",
@@ -629,7 +765,8 @@
    "group": "COM",
    "label": "4",
    "func": "COM MIC KEY",
-   "dir": "in"
+   "dir": "in",
+   "sig": "discrete-in"
   },
   {
    "side": "R",
@@ -637,7 +774,8 @@
    "group": "COM",
    "label": "5",
    "func": "INTERCOM MIC HI",
-   "dir": "in"
+   "dir": "in",
+   "sig": "audio"
   },
   {
    "side": "R",
@@ -645,7 +783,8 @@
    "group": "COM",
    "label": "6",
    "func": "COM MIC AUDIO HI",
-   "dir": "in"
+   "dir": "in",
+   "sig": "audio"
   },
   {
    "side": "R",
@@ -653,7 +792,8 @@
    "group": "COM",
    "label": "7",
    "func": "500 COM AUDIO HI",
-   "dir": "out"
+   "dir": "out",
+   "sig": "audio"
   },
   {
    "side": "R",
@@ -661,7 +801,8 @@
    "group": "COM",
    "label": "14",
    "func": "TRANSMIT INTERLOCK",
-   "dir": "in"
+   "dir": "in",
+   "sig": "discrete-in"
   },
   {
    "side": "R",
@@ -669,7 +810,8 @@
    "group": "COM",
    "label": "15",
    "func": "COM REMOTE TRANSFER",
-   "dir": "in"
+   "dir": "in",
+   "sig": "discrete-in"
   },
   {
    "side": "R",
@@ -677,7 +819,8 @@
    "group": "COM",
    "label": "17",
    "func": "INTERCOM MIC LO",
-   "dir": "in"
+   "dir": "in",
+   "sig": "audio"
   },
   {
    "side": "R",
@@ -685,7 +828,8 @@
    "group": "COM",
    "label": "18",
    "func": "COM MIC AUDIO LO",
-   "dir": "in"
+   "dir": "in",
+   "sig": "audio"
   },
   {
    "side": "R",
@@ -693,7 +837,8 @@
    "group": "COM",
    "label": "19",
    "func": "500 COM AUDIO LO",
-   "dir": "out"
+   "dir": "out",
+   "sig": "audio"
   },
   {
    "side": "L",
@@ -701,14 +846,16 @@
    "group": "Audio",
    "label": "37",
    "func": "AUDIO 1 HI",
-   "dir": "out"
+   "dir": "out",
+   "sig": "audio"
   },
   {
    "side": "L",
    "connector": "P5001",
    "group": "Audio",
    "label": "38",
-   "func": "AUDIO 1 LO (GROUND)"
+   "func": "AUDIO 1 LO (GROUND)",
+   "sig": "audio"
   },
   {
    "side": "L",
@@ -716,14 +863,16 @@
    "group": "Audio",
    "label": "52",
    "func": "AUDIO 2 HI",
-   "dir": "out"
+   "dir": "out",
+   "sig": "audio"
   },
   {
    "side": "L",
    "connector": "P5001",
    "group": "Audio",
    "label": "53",
-   "func": "AUDIO 2 LO"
+   "func": "AUDIO 2 LO",
+   "sig": "audio"
   },
   {
    "side": "R",
@@ -731,7 +880,8 @@
    "group": "Audio",
    "label": "16",
    "func": "500 VOR/ILS AUDIO HI",
-   "dir": "out"
+   "dir": "out",
+   "sig": "audio"
   },
   {
    "side": "R",
@@ -739,7 +889,8 @@
    "group": "Audio",
    "label": "17",
    "func": "500 VOR/ILS AUDIO LO",
-   "dir": "out"
+   "dir": "out",
+   "sig": "audio"
   },
   {
    "side": "R",
@@ -841,7 +992,8 @@
    "group": "Altitude encoder",
    "label": "69",
    "func": "ALTITUDE A1",
-   "dir": "in"
+   "dir": "in",
+   "sig": "discrete-in"
   },
   {
    "side": "L",
@@ -849,7 +1001,8 @@
    "group": "Altitude encoder",
    "label": "68",
    "func": "ALTITUDE A2",
-   "dir": "in"
+   "dir": "in",
+   "sig": "discrete-in"
   },
   {
    "side": "L",
@@ -857,7 +1010,8 @@
    "group": "Altitude encoder",
    "label": "67",
    "func": "ALTITUDE A4",
-   "dir": "in"
+   "dir": "in",
+   "sig": "discrete-in"
   },
   {
    "side": "L",
@@ -865,7 +1019,8 @@
    "group": "Altitude encoder",
    "label": "66",
    "func": "ALTITUDE B1",
-   "dir": "in"
+   "dir": "in",
+   "sig": "discrete-in"
   },
   {
    "side": "L",
@@ -873,7 +1028,8 @@
    "group": "Altitude encoder",
    "label": "65",
    "func": "ALTITUDE B2",
-   "dir": "in"
+   "dir": "in",
+   "sig": "discrete-in"
   },
   {
    "side": "L",
@@ -881,7 +1037,8 @@
    "group": "Altitude encoder",
    "label": "64",
    "func": "ALTITUDE B4",
-   "dir": "in"
+   "dir": "in",
+   "sig": "discrete-in"
   },
   {
    "side": "L",
@@ -889,7 +1046,8 @@
    "group": "Altitude encoder",
    "label": "63",
    "func": "ALTITUDE C1",
-   "dir": "in"
+   "dir": "in",
+   "sig": "discrete-in"
   },
   {
    "side": "L",
@@ -897,7 +1055,8 @@
    "group": "Altitude encoder",
    "label": "62",
    "func": "ALTITUDE C2",
-   "dir": "in"
+   "dir": "in",
+   "sig": "discrete-in"
   },
   {
    "side": "L",
@@ -905,7 +1064,8 @@
    "group": "Altitude encoder",
    "label": "61",
    "func": "ALTITUDE C4",
-   "dir": "in"
+   "dir": "in",
+   "sig": "discrete-in"
   },
   {
    "side": "L",
@@ -913,158 +1073,196 @@
    "group": "Altitude encoder",
    "label": "70",
    "func": "ALTITUDE D4",
-   "dir": "in"
+   "dir": "in",
+   "sig": "discrete-in"
   },
   {
    "side": "L",
    "connector": "P5001",
    "group": "Altitude encoder",
    "label": "60",
-   "func": "ALTITUDE COMMON (GROUND)"
+   "func": "ALTITUDE COMMON (GROUND)",
+   "sig": "ground"
   },
   {
    "side": "L",
    "connector": "P5001",
    "group": "ARINC 429",
+   "sub": "GPS Out",
    "label": "46",
    "func": "GPS ARINC 429 OUT A",
-   "dir": "out"
+   "dir": "out",
+   "sig": "arinc429-a"
   },
   {
    "side": "L",
    "connector": "P5001",
    "group": "ARINC 429",
+   "sub": "GPS Out",
    "label": "47",
    "func": "GPS ARINC 429 OUT B",
-   "dir": "out"
+   "dir": "out",
+   "sig": "arinc429-b"
   },
   {
    "side": "L",
    "connector": "P5001",
    "group": "ARINC 429",
+   "sub": "GPS In 1",
    "label": "48",
    "func": "GPS ARINC 429 IN 1 A",
-   "dir": "in"
+   "dir": "in",
+   "sig": "arinc429-a"
   },
   {
    "side": "L",
    "connector": "P5001",
    "group": "ARINC 429",
+   "sub": "GPS In 1",
    "label": "49",
    "func": "GPS ARINC 429 IN 1 B",
-   "dir": "in"
+   "dir": "in",
+   "sig": "arinc429-b"
   },
   {
    "side": "L",
    "connector": "P5001",
    "group": "ARINC 429",
+   "sub": "GPS In 2",
    "label": "50",
    "func": "GPS ARINC 429 IN 2 A",
-   "dir": "in"
+   "dir": "in",
+   "sig": "arinc429-a"
   },
   {
    "side": "L",
    "connector": "P5001",
    "group": "ARINC 429",
+   "sub": "GPS In 2",
    "label": "51",
    "func": "GPS ARINC 429 IN 2 B",
-   "dir": "in"
+   "dir": "in",
+   "sig": "arinc429-b"
   },
   {
    "side": "R",
    "connector": "P5006",
    "group": "ARINC 429",
+   "sub": "VOR/ILS Out",
    "label": "24",
    "func": "VOR/ILS ARINC 429 OUT A",
-   "dir": "out"
+   "dir": "out",
+   "sig": "arinc429-a"
   },
   {
    "side": "R",
    "connector": "P5006",
    "group": "ARINC 429",
+   "sub": "VOR/ILS Out",
    "label": "23",
    "func": "VOR/ILS ARINC 429 OUT B",
-   "dir": "out"
+   "dir": "out",
+   "sig": "arinc429-b"
   },
   {
    "side": "R",
    "connector": "P5006",
    "group": "ARINC 429",
+   "sub": "VOR/ILS In",
    "label": "36",
    "func": "VOR/ILS ARINC 429 IN A",
-   "dir": "in"
+   "dir": "in",
+   "sig": "arinc429-a"
   },
   {
    "side": "R",
    "connector": "P5006",
    "group": "ARINC 429",
+   "sub": "VOR/ILS In",
    "label": "35",
    "func": "VOR/ILS ARINC 429 IN B",
-   "dir": "in"
+   "dir": "in",
+   "sig": "arinc429-b"
   },
   {
    "side": "L",
    "connector": "P5001",
    "group": "RS-232",
+   "sub": "Port 1",
    "label": "56",
    "func": "GPS RS-232 OUT 1",
-   "dir": "out"
+   "dir": "out",
+   "sig": "rs232"
   },
   {
    "side": "L",
    "connector": "P5001",
    "group": "RS-232",
+   "sub": "Port 1",
    "label": "57",
    "func": "GPS RS-232 IN 1",
-   "dir": "in"
+   "dir": "in",
+   "sig": "rs232"
   },
   {
    "side": "L",
    "connector": "P5001",
    "group": "RS-232",
+   "sub": "Port 2",
    "label": "58",
    "func": "GPS RS-232 OUT 2",
-   "dir": "out"
+   "dir": "out",
+   "sig": "rs232"
   },
   {
    "side": "L",
    "connector": "P5001",
    "group": "RS-232",
+   "sub": "Port 2",
    "label": "59",
    "func": "GPS RS-232 IN 2",
-   "dir": "in"
+   "dir": "in",
+   "sig": "rs232"
   },
   {
    "side": "L",
    "connector": "P5001",
    "group": "RS-232",
+   "sub": "Port 3",
    "label": "41",
    "func": "GPS RS-232 OUT 3",
-   "dir": "out"
+   "dir": "out",
+   "sig": "rs232"
   },
   {
    "side": "L",
    "connector": "P5001",
    "group": "RS-232",
+   "sub": "Port 3",
    "label": "42",
    "func": "GPS RS-232 IN 3",
-   "dir": "in"
+   "dir": "in",
+   "sig": "rs232"
   },
   {
    "side": "L",
    "connector": "P5001",
    "group": "RS-232",
+   "sub": "Port 4",
    "label": "54",
    "func": "GPS RS-232 OUT 4",
-   "dir": "out"
+   "dir": "out",
+   "sig": "rs232"
   },
   {
    "side": "L",
    "connector": "P5001",
    "group": "RS-232",
+   "sub": "Port 4",
    "label": "55",
    "func": "GPS RS-232 IN 4",
-   "dir": "in"
+   "dir": "in",
+   "sig": "rs232"
   },
   {
    "side": "L",
@@ -1080,7 +1278,8 @@
    "group": "Discretes",
    "label": "13",
    "func": "GPS SELECT",
-   "dir": "out"
+   "dir": "out",
+   "sig": "discrete-out"
   },
   {
    "side": "L",
@@ -1088,7 +1287,8 @@
    "group": "Discretes",
    "label": "14",
    "func": "ILS/GPS APPROACH",
-   "dir": "out"
+   "dir": "out",
+   "sig": "discrete-out"
   },
   {
    "side": "L",
@@ -1096,7 +1296,8 @@
    "group": "Discretes",
    "label": "71",
    "func": "OBS MODE SELECT",
-   "dir": "in"
+   "dir": "in",
+   "sig": "discrete-in"
   },
   {
    "side": "L",
@@ -1104,7 +1305,8 @@
    "group": "Discretes",
    "label": "73",
    "func": "CDI SOURCE SELECT",
-   "dir": "in"
+   "dir": "in",
+   "sig": "discrete-in"
   },
   {
    "side": "L",
@@ -1112,119 +1314,299 @@
    "group": "Discretes",
    "label": "75",
    "func": "DEMO MODE SELECT",
-   "dir": "in"
+   "dir": "in",
+   "sig": "discrete-in"
   },
   {
    "side": "L",
    "connector": "P5001",
    "group": "Unused",
    "label": "8",
-   "func": "SPARE ANNUNCIATE"
+   "func": "SPARE ANNUNCIATE",
+   "state": "unused"
   },
   {
    "side": "L",
    "connector": "P5001",
    "group": "Unused",
    "label": "76",
-   "func": "RESERVED"
+   "func": "RESERVED",
+   "state": "reserved"
   },
   {
    "side": "R",
    "connector": "P5002",
    "group": "Unused",
    "label": "1",
-   "func": "RESERVED"
+   "func": "RESERVED",
+   "state": "reserved"
   },
   {
    "side": "R",
    "connector": "P5002",
    "group": "Unused",
    "label": "2",
-   "func": "RESERVED"
+   "func": "RESERVED",
+   "state": "reserved"
   },
   {
    "side": "R",
    "connector": "P5002",
    "group": "Unused",
    "label": "3",
-   "func": "RESERVED"
+   "func": "RESERVED",
+   "state": "reserved"
   },
   {
    "side": "R",
    "connector": "P5002",
    "group": "Unused",
    "label": "8",
-   "func": "RESERVED"
+   "func": "RESERVED",
+   "state": "reserved"
   },
   {
    "side": "R",
    "connector": "P5002",
    "group": "Unused",
    "label": "9",
-   "func": "RESERVED"
+   "func": "RESERVED",
+   "state": "reserved"
   },
   {
    "side": "R",
    "connector": "P5002",
    "group": "Unused",
    "label": "10",
-   "func": "RESERVED"
+   "func": "RESERVED",
+   "state": "reserved"
   },
   {
    "side": "R",
    "connector": "P5002",
    "group": "Unused",
    "label": "13",
-   "func": "RESERVED"
+   "func": "RESERVED",
+   "state": "reserved"
   },
   {
    "side": "R",
    "connector": "P5002",
    "group": "Unused",
    "label": "16",
-   "func": "SPARE"
+   "func": "SPARE",
+   "state": "unused"
   },
   {
    "side": "R",
    "connector": "P5002",
    "group": "Unused",
    "label": "20",
-   "func": "RESERVED"
+   "func": "RESERVED",
+   "state": "reserved"
   },
   {
    "side": "R",
    "connector": "P5002",
    "group": "Unused",
    "label": "23",
-   "func": "RESERVED"
+   "func": "RESERVED",
+   "state": "reserved"
   },
   {
    "side": "R",
    "connector": "P5002",
    "group": "Unused",
    "label": "24",
-   "func": "RESERVED"
+   "func": "RESERVED",
+   "state": "reserved"
   },
   {
    "side": "R",
    "connector": "P5002",
    "group": "Unused",
    "label": "25",
-   "func": "RESERVED"
+   "func": "RESERVED",
+   "state": "reserved"
   },
   {
    "side": "R",
    "connector": "P5006",
    "group": "Unused",
    "label": "7",
-   "func": "RESERVED"
+   "func": "RESERVED",
+   "state": "reserved"
   },
   {
    "side": "R",
    "connector": "P5006",
    "group": "Unused",
    "label": "34",
-   "func": "RESERVED"
+   "func": "RESERVED",
+   "state": "reserved"
+  }
+ ],
+ "links": [
+  {
+   "kind": "pair",
+   "pins": [
+    ["P5001", "46"],
+    ["P5001", "47"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["P5001", "48"],
+    ["P5001", "49"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["P5001", "50"],
+    ["P5001", "51"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["P5006", "24"],
+    ["P5006", "23"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["P5006", "36"],
+    ["P5006", "35"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["P5002", "5"],
+    ["P5002", "17"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["P5002", "6"],
+    ["P5002", "18"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["P5002", "7"],
+    ["P5002", "19"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["P5001", "37"],
+    ["P5001", "38"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["P5001", "52"],
+    ["P5001", "53"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["P5006", "16"],
+    ["P5006", "17"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["P5001", "21"],
+    ["P5001", "22"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["P5001", "23"],
+    ["P5001", "24"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["P5001", "25"],
+    ["P5001", "26"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["P5001", "27"],
+    ["P5001", "28"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["P5001", "29"],
+    ["P5001", "30"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["P5006", "1"],
+    ["P5006", "2"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["P5006", "3"],
+    ["P5006", "4"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["P5006", "5"],
+    ["P5006", "6"]
+   ]
+  },
+  {
+   "kind": "txrx",
+   "pins": [
+    ["P5001", "56"],
+    ["P5001", "57"]
+   ]
+  },
+  {
+   "kind": "txrx",
+   "pins": [
+    ["P5001", "58"],
+    ["P5001", "59"]
+   ]
+  },
+  {
+   "kind": "txrx",
+   "pins": [
+    ["P5001", "41"],
+    ["P5001", "42"]
+   ]
+  },
+  {
+   "kind": "txrx",
+   "pins": [
+    ["P5001", "54"],
+    ["P5001", "55"]
+   ]
   }
  ]
 }

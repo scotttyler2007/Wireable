@@ -1,12 +1,12 @@
 {
  "wireable": "template",
- "format": 2,
+ "format": 3,
  "id": "s-tec-system-60-1-programmer",
  "name": "System 60-1 programmer",
  "maker": "S-TEC",
  "model": "System 60-1 programmer/annunciator",
  "partNumber": "",
- "version": "1.0",
+ "version": "1.1",
  "keywords": [
   "s-tec",
   "stec",
@@ -29,7 +29,8 @@
  ],
  "groups": [
   {
-   "name": "Power"
+   "name": "Power",
+   "color": "red"
   },
   {
    "name": "Panel"
@@ -51,7 +52,8 @@
    "connector": "P1",
    "group": "Power",
    "label": "50",
-   "func": "GND (AIRFRAME GROUND)"
+   "func": "GND (AIRFRAME GROUND)",
+   "sig": "ground"
   },
   {
    "side": "L",
@@ -73,7 +75,7 @@
    "group": "Roll computer",
    "label": "35",
    "func": "ROLL LOGIC RESET (RFGC 1)",
-   "color": "BRN"
+   "lead": "BRN"
   },
   {
    "side": "R",
@@ -81,7 +83,7 @@
    "group": "Roll computer",
    "label": "10",
    "func": "NAV FAIL (RFGC 2)",
-   "color": "BLK"
+   "lead": "BLK"
   },
   {
    "side": "R",
@@ -89,7 +91,7 @@
    "group": "Roll computer",
    "label": "11",
    "func": "REG +10 VDC (RFGC 5)",
-   "color": "WHT"
+   "lead": "WHT"
   },
   {
    "side": "R",
@@ -97,7 +99,7 @@
    "group": "Roll computer",
    "label": "2",
    "func": "LOC SWITCH (RFGC 17)",
-   "color": "WHT/RED"
+   "lead": "WHT/RED"
   },
   {
    "side": "R",
@@ -105,7 +107,7 @@
    "group": "Roll computer",
    "label": "13",
    "func": "SOFT LIGHT LOGIC (RFGC 11)",
-   "color": "RED"
+   "lead": "RED"
   },
   {
    "side": "R",
@@ -113,7 +115,7 @@
    "group": "Roll computer",
    "label": "14",
    "func": "NAV MODE (RFGC 14)",
-   "color": "ORN"
+   "lead": "ORN"
   },
   {
    "side": "R",
@@ -121,7 +123,7 @@
    "group": "Roll computer",
    "label": "34",
    "func": "ROLL CENTER (RFGC 15)",
-   "color": "YEL"
+   "lead": "YEL"
   },
   {
    "side": "R",
@@ -129,7 +131,7 @@
    "group": "Roll computer",
    "label": "9",
    "func": "APPROACH LOGIC (RFGC 28)",
-   "color": "GRN"
+   "lead": "GRN"
   },
   {
    "side": "R",
@@ -137,7 +139,7 @@
    "group": "Roll computer",
    "label": "4",
    "func": "ROLL SOL. LOGIC (RFGC 29)",
-   "color": "BLU"
+   "lead": "BLU"
   },
   {
    "side": "R",
@@ -145,7 +147,7 @@
    "group": "Roll computer",
    "label": "8",
    "func": "HDG. MODE (RFGC 30)",
-   "color": "VIO"
+   "lead": "VIO"
   },
   {
    "side": "R",
@@ -153,7 +155,7 @@
    "group": "Roll computer",
    "label": "12",
    "func": "CAP LIGHT LOGIC (RFGC 31)",
-   "color": "GRY"
+   "lead": "GRY"
   },
   {
    "side": "R",
@@ -161,7 +163,7 @@
    "group": "Roll computer",
    "label": "17",
    "func": "REV. MODE (RFGC 32)",
-   "color": "WHT"
+   "lead": "WHT"
   },
   {
    "side": "R",
@@ -169,7 +171,7 @@
    "group": "Roll computer",
    "label": "6",
    "func": "50% RADIO WINDOW (RFGC 35)",
-   "color": "WHT/BLK"
+   "lead": "WHT/BLK"
   },
   {
    "side": "R",
@@ -177,7 +179,7 @@
    "group": "Roll computer",
    "label": "7",
    "func": "GYRO TACH (RFGC 25)",
-   "color": "WHT/BRN"
+   "lead": "WHT/BRN"
   }
  ]
 }

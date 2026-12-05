@@ -101,7 +101,10 @@ def('TB', 'tblock', { n: 2 }, 'Terminal block, 2 poles', 'Block');
 for (let n = 2; n <= 9; n++) def(`TB${n}`, 'tblock', { n }, `Terminal block, ${n} poles`, `${n} poles`, n === 2);
 Object.assign(SEQS.get('T2'), { helpKeys: ['T', '2–9'], helpName: 'Terminal strip, 2–9 poles' });
 Object.assign(SEQS.get('TB2'), { helpKeys: ['T', 'B', '2–9'], helpName: 'Terminal block, 2–9 poles' });
+// B = LRUs. The B key itself opens the template search (a templated LRU); a second B straight away
+// picks up this plain black box, to build an LRU from scratch (see pressSeqKey).
 def('B', 'box', {}, 'Black box (LRU)', 'Black box');
+Object.assign(SEQS.get('B'), { helpKeys: ['B', 'B'], helpName: 'Black box (LRU), plain: build it from scratch' });
 
 const resolveSeq = (seq) => SEQS.get(seq) || null;
 
@@ -120,7 +123,7 @@ const FAMILY_GROUPS = [
   [{ key: 'S', name: 'Switch', title: 'Switches' }, { key: 'K', name: 'Relay', title: 'Relays' }],
   [{ key: 'H', name: 'Lamp', title: 'Lamps & signals' }, { key: 'J', name: 'Connector', title: 'Connectors (audio jacks)' }, { key: 'M', name: 'Motor', title: 'Motors & generators' }],
   [{ key: 'R', name: 'Resistor', title: 'Resistors' }, { key: 'F', name: 'Capacitor', title: 'Capacitors' }, { key: 'L', name: 'Inductor', title: 'Inductor / solenoid' }, { key: 'D', name: 'Diode', title: 'Diodes' }],
-  [{ key: 'B', name: 'Black box', title: 'Black box (LRU)' }, { key: 'T', name: 'Terminal', title: 'Terminal (digit: terminal strip)' }],
+  [{ key: 'B', name: 'LRU', title: 'LRU: search the templates (B B: a plain black box)' }, { key: 'T', name: 'Terminal', title: 'Terminal (digit: terminal strip)' }],
 ];
 
 // Documents saved before the key remap (version 1) used other sequences.

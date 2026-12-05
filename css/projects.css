@@ -1,0 +1,76 @@
+/* ---------- projects (js/projects.js) ---------- */
+/* the chip in the top bar naming the open project; the file name field beside it is the project's name */
+#prj-chip { display: inline-flex; align-items: center; align-self: center; gap: 0; padding: 0 2px 0 0; border-radius: 7px; background: var(--accent-soft); }
+#prj-chip[hidden] { display: none; }
+#topbar #prj-chip button { height: 24px; padding: 0 8px; border: 0; border-radius: 6px; font: 600 11.5px var(--font); color: var(--accent); }
+#topbar #prj-chip button.icon { width: 22px; padding: 0; font-size: 15px; }
+#topbar #prj-chip button:hover { background: #dbe6ff; border-color: transparent; }
+.project-open .file-info { align-items: center; }
+
+#prj { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; background: rgba(20, 24, 28, 0.32); }
+#prj[hidden] { display: none; }
+.prj-card {
+  width: min(820px, calc(100vw - 40px)); max-height: calc(100vh - 60px); display: flex; flex-direction: column;
+  background: #fff; border-radius: 14px; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.25); overflow: hidden;
+}
+.prj-card > header { display: flex; align-items: center; justify-content: space-between; padding: 14px 20px; border-bottom: 1px solid var(--border); }
+.prj-card h2 { margin: 0; font-size: 16px; }
+.prj-card .close { width: 30px; height: 30px; border: 0; border-radius: 7px; background: transparent; font-size: 20px; cursor: pointer; }
+.prj-card .close:hover { background: #f1f1ed; }
+.prj-card :where(button:not(.close, .prj-name)) {
+  height: 30px; padding: 0 12px; border: 1px solid var(--border); border-radius: 7px; background: #fff; cursor: pointer; white-space: nowrap;
+}
+.prj-card :where(button:not(.close, .prj-name)):hover { border-color: #c9c9c2; background: #f7f7f4; }
+.prj-card button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+.prj-card button.primary:hover { background: #1d4fd8; border-color: #1d4fd8; color: #fff; }
+.prj-card button.danger { color: var(--danger); }
+.prj-card .spacer { flex: 1; }
+
+.prj-current { margin: 14px 20px 4px; padding: 12px 14px; border: 1px solid #c9d8fb; border-radius: 10px; background: #f8faff; }
+.prj-current.one-off { border-color: var(--border); background: #fafaf8; }
+.prj-current p { margin: 6px 0 10px; }
+.prj-cur-head { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+.prj-cur-head b { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.prj-badge { display: inline-block; padding: 1px 8px; border-radius: 10px; background: var(--accent-soft); color: var(--accent); font-size: 11px; font-weight: 600; white-space: nowrap; }
+.prj-badge.plain { background: #ecece7; color: var(--muted); }
+.prj-notes-label { display: block; margin: 10px 0 4px; font-weight: 600; }
+#prj-notes {
+  width: 100%; min-height: 64px; padding: 6px 8px; font: 12.5px/1.4 var(--font); color: var(--ink);
+  border: 1px solid var(--border); border-radius: 7px; background: #fff; resize: vertical;
+}
+#prj-notes:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.prj-btns, .prj-bar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.prj-btns { margin-top: 10px; }
+.prj-bar { padding: 12px 20px 8px; }
+.prj-bar .muted { font-size: 12px; }
+
+.prj-cols, .prj-row { display: grid; grid-template-columns: minmax(0, 1fr) 64px 150px auto; align-items: center; gap: 10px; padding: 0 20px; }
+.prj-cols { padding-top: 4px; padding-bottom: 4px; font-size: 10.5px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.3px; border-bottom: 1px solid var(--border); }
+#prj-list { overflow-y: auto; padding: 4px 0 12px; min-height: 60px; }
+.prj-row { min-height: 40px; border-radius: 8px; margin: 0 8px; padding: 0 12px; }
+.prj-row:hover { background: #f6f7f9; }
+.prj-row.on { background: var(--accent-soft); }
+.prj-name {
+  justify-self: start; max-width: 100%; padding: 4px 0; border: 0; background: transparent; cursor: pointer; text-align: left;
+  font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.prj-name:hover { color: var(--accent); }
+.prj-acts { display: flex; gap: 4px; }
+.prj-card .prj-acts button:not(.close) { height: 26px; padding: 0 8px; font-size: 12px; }
+.prj-empty { padding: 14px 20px; margin: 0; }
+
+/* the choice dialog (unsaved drawing, delete, replace) sits above the panel */
+.prj-ask { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; background: rgba(20, 24, 28, 0.28); }
+.prj-ask-card { width: min(460px, calc(100vw - 40px)); padding: 18px 20px 16px; background: #fff; border-radius: 12px; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.25); }
+.prj-ask-card p { margin: 0 0 14px; line-height: 1.5; white-space: pre-line; }
+.prj-ask-input {
+  display: block; width: 100%; height: 32px; margin: -4px 0 14px; padding: 0 9px; font: 600 13px var(--font); color: var(--ink);
+  border: 1px solid var(--border); border-radius: 7px; background: #fff;
+}
+.prj-ask-input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.prj-ask-btns button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+.prj-ask-btns button.primary:hover, .prj-ask-btns button.primary:focus-visible { background: #1d4fd8; border-color: #1d4fd8; }
+.prj-ask-btns { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+.prj-ask-btns button { height: 30px; padding: 0 12px; border: 1px solid var(--border); border-radius: 7px; background: #fff; cursor: pointer; }
+.prj-ask-btns button:hover, .prj-ask-btns button:focus-visible { border-color: var(--accent); outline: none; }
+.prj-ask-btns button.danger { color: var(--danger); }
