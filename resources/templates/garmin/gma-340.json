@@ -6,7 +6,7 @@
  "maker": "Garmin",
  "model": "GMA 340",
  "partNumber": "",
- "version": "1.0",
+ "version": "1.1",
  "keywords": [
   "audio panel",
   "intercom",
@@ -18,6 +18,12 @@
  ],
  "label": "GMA 340",
  "notes": "Source: Garmin GMA 340 Audio Panel Installation Manual, 190-00149-01 Rev. L (2003), Section 2.5, Table 2-1 J1 and J2 Pin Assignments.\n\nPin names:\n- Names in parentheses are the GMA 340 Dual ADF assignment.\n- '*' = active low.\n\nPins J1-31/32 (ALT WRN) and J1-43/44 (TEL RINGER) are unswitched inputs (ALT WRN also un-muted).\n\nThe manual gives no I/O column, so pin directions are not set.",
+ "source": {
+  "title": "GMA 340 Audio Panel Installation Manual",
+  "document": "190-00149-01",
+  "revision": "L",
+  "ref": "Section 2.5, Table 2-1"
+ },
  "connectors": [
   {
    "name": "J1",
@@ -42,46 +48,60 @@
  ],
  "groups": [
   {
-   "name": "Power"
+   "name": "Power",
+   "color": "red"
   },
   {
-   "name": "Lighting"
+   "name": "Lighting",
+   "color": "yellow"
   },
   {
-   "name": "COM 1"
+   "name": "COM 1",
+   "color": "green"
   },
   {
-   "name": "COM 2"
+   "name": "COM 2",
+   "color": "green"
   },
   {
-   "name": "COM 3 / telephone"
+   "name": "COM 3 / telephone",
+   "color": "green"
   },
   {
-   "name": "Receivers"
+   "name": "Receivers",
+   "color": "green"
   },
   {
-   "name": "Marker beacon"
+   "name": "Marker beacon",
+   "color": "green"
   },
   {
-   "name": "Pilot"
+   "name": "Pilot",
+   "color": "green"
   },
   {
-   "name": "Copilot"
+   "name": "Copilot",
+   "color": "green"
   },
   {
-   "name": "Passengers"
+   "name": "Passengers",
+   "color": "green"
   },
   {
-   "name": "Music"
+   "name": "Music",
+   "color": "green"
   },
   {
-   "name": "Speaker"
+   "name": "Speaker",
+   "color": "green"
   },
   {
-   "name": "Control"
+   "name": "Control",
+   "color": "orange"
   },
   {
    "name": "Unused",
+   "color": "gray",
    "hidden": true
   }
  ],
@@ -770,6 +790,180 @@
    "label": "26",
    "func": "MUSIC 2 L IN (NC)",
    "state": "nc"
+  }
+ ],
+ "links": [
+  {
+   "kind": "triple",
+   "pins": [
+    ["J2", "16"],
+    ["J2", "31"],
+    ["J2", "1"]
+   ]
+  },
+  {
+   "kind": "triple",
+   "pins": [
+    ["J2", "3"],
+    ["J2", "4"],
+    ["J2", "2"]
+   ]
+  },
+  {
+   "kind": "triple",
+   "pins": [
+    ["J1", "40"],
+    ["J1", "41"],
+    ["J1", "42"]
+   ]
+  },
+  {
+   "kind": "triple",
+   "pins": [
+    ["J2", "23"],
+    ["J2", "24"],
+    ["J2", "25"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["J1", "9"],
+    ["J1", "10"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["J1", "25"],
+    ["J1", "26"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["J1", "13"],
+    ["J1", "14"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["J1", "27"],
+    ["J1", "28"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["J1", "3"],
+    ["J1", "4"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["J1", "23"],
+    ["J1", "24"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["J1", "44"],
+    ["J1", "43"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["J1", "7"],
+    ["J1", "8"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["J1", "17"],
+    ["J1", "18"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["J1", "19"],
+    ["J1", "20"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["J1", "21"],
+    ["J1", "22"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["J1", "31"],
+    ["J1", "32"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["J1", "1"],
+    ["J1", "2"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["J1", "33"],
+    ["J1", "35"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["J2", "32"],
+    ["J2", "34"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["J2", "35"],
+    ["J2", "36"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["J2", "37"],
+    ["J2", "38"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["J2", "39"],
+    ["J2", "40"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["J2", "41"],
+    ["J2", "42"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["J2", "44"],
+    ["J2", "43"]
+   ]
   }
  ]
 }

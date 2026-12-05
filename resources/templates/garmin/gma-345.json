@@ -6,7 +6,7 @@
  "maker": "Garmin",
  "model": "GMA 345 / GMA 342",
  "partNumber": "",
- "version": "1.0",
+ "version": "1.1",
  "keywords": [
   "audio panel",
   "intercom",
@@ -19,6 +19,12 @@
  ],
  "label": "GMA 345",
  "notes": "Source: Garmin GMA 342/345 Installation Manual, 190-01878-02 Revision 6 (July 2023), Section 4.2, Table 4-1 (J3401) and Table 4-2 (J3402).\n\nPin names:\n- Pin names are for the standard GMA 342/345.\n- The alternate name in parentheses applies to the GMA 345 3-COM unit only.\n- '*' = active low.\n\nI/O as in the manual (pin 6 direction left blank: RESERVED on the standard unit).",
+ "source": {
+  "title": "GMA 342/345 Installation Manual",
+  "document": "190-01878-02",
+  "revision": "6",
+  "ref": "Section 4.2, Tables 4-1 and 4-2"
+ },
  "connectors": [
   {
    "name": "J3401",
@@ -43,49 +49,64 @@
  ],
  "groups": [
   {
-   "name": "Power"
+   "name": "Power",
+   "color": "red"
   },
   {
-   "name": "Lighting"
+   "name": "Lighting",
+   "color": "yellow"
   },
   {
-   "name": "COM 1"
+   "name": "COM 1",
+   "color": "green"
   },
   {
-   "name": "COM 2"
+   "name": "COM 2",
+   "color": "green"
   },
   {
-   "name": "COM 3 / telephone"
+   "name": "COM 3 / telephone",
+   "color": "green"
   },
   {
-   "name": "Receivers"
+   "name": "Receivers",
+   "color": "green"
   },
   {
-   "name": "Marker beacon"
+   "name": "Marker beacon",
+   "color": "green"
   },
   {
-   "name": "Pilot"
+   "name": "Pilot",
+   "color": "green"
   },
   {
-   "name": "Copilot"
+   "name": "Copilot",
+   "color": "green"
   },
   {
-   "name": "Passengers"
+   "name": "Passengers",
+   "color": "green"
   },
   {
-   "name": "Music"
+   "name": "Music",
+   "color": "green"
   },
   {
-   "name": "Speaker"
+   "name": "Speaker",
+   "color": "green"
   },
   {
-   "name": "Control"
+   "name": "Control",
+   "color": "orange"
   },
   {
-   "name": "Serial"
+   "name": "Serial",
+   "color": "violet"
   },
   {
    "name": "Unused",
+   "color": "gray",
    "hidden": true
   }
  ],
@@ -849,6 +870,167 @@
    "label": "28",
    "func": "RESERVED (WIRED TEL MIC OUT LO ON 3-COM UNIT)",
    "state": "reserved"
+  }
+ ],
+ "links": [
+  {
+   "kind": "triple",
+   "pins": [
+    ["J3402", "16"],
+    ["J3402", "31"],
+    ["J3402", "1"]
+   ]
+  },
+  {
+   "kind": "triple",
+   "pins": [
+    ["J3402", "3"],
+    ["J3402", "4"],
+    ["J3402", "2"]
+   ]
+  },
+  {
+   "kind": "triple",
+   "pins": [
+    ["J3401", "40"],
+    ["J3401", "41"],
+    ["J3401", "42"]
+   ]
+  },
+  {
+   "kind": "triple",
+   "pins": [
+    ["J3402", "23"],
+    ["J3402", "24"],
+    ["J3402", "25"]
+   ]
+  },
+  {
+   "kind": "triple",
+   "pins": [
+    ["J3402", "26"],
+    ["J3402", "27"],
+    ["J3402", "28"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["J3401", "9"],
+    ["J3401", "10"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["J3401", "13"],
+    ["J3401", "14"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["J3401", "3"],
+    ["J3401", "4"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["J3401", "7"],
+    ["J3401", "8"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["J3401", "17"],
+    ["J3401", "18"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["J3401", "19"],
+    ["J3401", "20"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["J3401", "21"],
+    ["J3401", "22"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["J3401", "31"],
+    ["J3401", "32"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["J3401", "1"],
+    ["J3401", "2"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["J3401", "33"],
+    ["J3401", "35"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["J3402", "32"],
+    ["J3402", "34"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["J3402", "35"],
+    ["J3402", "36"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["J3402", "37"],
+    ["J3402", "38"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["J3402", "39"],
+    ["J3402", "40"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["J3402", "41"],
+    ["J3402", "42"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["J3402", "44"],
+    ["J3402", "43"]
+   ]
+  },
+  {
+   "kind": "txrx",
+   "pins": [
+    ["J3402", "18"],
+    ["J3402", "17"]
+   ]
   }
  ]
 }

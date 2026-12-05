@@ -6,7 +6,7 @@
  "maker": "Dynon",
  "model": "SkyView autopilot servo (SV-NET-SERVO harness)",
  "partNumber": "",
- "version": "1.0",
+ "version": "1.1",
  "keywords": [
   "servo",
   "autopilot",
@@ -19,6 +19,12 @@
  ],
  "label": "SKYVIEW SERVO (SV32/SV42)",
  "notes": "Source: Dynon SkyView HDX System Installation Manual (STC SA02594SE), document 103261-000 Rev P (9/5/2023), Section 31.6.1 Table 71 SV-NET-SERVO Harness Pinout (servo D9M).\n\nThe manual names the SV32 and SV42 servos. If a different servo model is installed, check its pinout.\n\nWire colors are on the pins.",
+ "source": {
+  "title": "SkyView HDX System Installation Manual",
+  "document": "103261-000",
+  "revision": "P",
+  "ref": "Section 31.6.1, Table 71"
+ },
  "connectors": [
   {
    "name": "D9",
@@ -32,16 +38,20 @@
  ],
  "groups": [
   {
-   "name": "Power"
+   "name": "Power",
+   "color": "red"
   },
   {
-   "name": "SkyView network"
+   "name": "SkyView network",
+   "color": "teal"
   },
   {
-   "name": "Discretes"
+   "name": "Discretes",
+   "color": "orange"
   },
   {
    "name": "Unused",
+   "color": "gray",
    "hidden": true
   }
  ],
@@ -119,6 +129,22 @@
    "label": "9",
    "func": "NO CONNECTION",
    "state": "nc"
+  }
+ ],
+ "links": [
+  {
+   "kind": "pair",
+   "pins": [
+    ["D9", "1"],
+    ["D9", "6"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["D9", "8"],
+    ["D9", "4"]
+   ]
   }
  ]
 }

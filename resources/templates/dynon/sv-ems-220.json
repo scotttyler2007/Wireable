@@ -6,7 +6,7 @@
  "maker": "Dynon",
  "model": "SV-EMS-220",
  "partNumber": "",
- "version": "1.0",
+ "version": "1.1",
  "keywords": [
   "ems",
   "engine monitor",
@@ -19,6 +19,12 @@
  ],
  "label": "SV-EMS-220",
  "notes": "Source: Dynon SkyView HDX System Installation Manual (STC SA02594SE), document 103261-000 Rev P (9/5/2023), Section 31.6.5 Table 74 (D37M) and Table 75 (D25F thermocouple, 6-cylinder harness).\n\nNot included: the EMS module also has a SkyView Network D9 connector.\n\nDirection not given in the manual, so not set.",
+ "source": {
+  "title": "SkyView HDX System Installation Manual",
+  "document": "103261-000",
+  "revision": "P",
+  "ref": "Section 31.6.5, Tables 74 and 75"
+ },
  "connectors": [
   {
    "name": "D37",
@@ -41,37 +47,48 @@
  ],
  "groups": [
   {
-   "name": "CHT / EGT"
+   "name": "CHT / EGT",
+   "color": "pink"
   },
   {
-   "name": "Thermocouples"
+   "name": "Thermocouples",
+   "color": "pink"
   },
   {
-   "name": "RPM"
+   "name": "RPM",
+   "color": "pink"
   },
   {
-   "name": "Fuel flow"
+   "name": "Fuel flow",
+   "color": "pink"
   },
   {
-   "name": "Manifold pressure"
+   "name": "Manifold pressure",
+   "color": "pink"
   },
   {
-   "name": "Current"
+   "name": "Current",
+   "color": "pink"
   },
   {
-   "name": "Voltmeters"
+   "name": "Voltmeters",
+   "color": "pink"
   },
   {
-   "name": "General purpose inputs"
+   "name": "General purpose inputs",
+   "color": "pink"
   },
   {
-   "name": "Sensor power"
+   "name": "Sensor power",
+   "color": "red"
   },
   {
-   "name": "Signal ground"
+   "name": "Signal ground",
+   "color": "brown"
   },
   {
    "name": "Unused",
+   "color": "gray",
    "hidden": true
   }
  ],
@@ -565,6 +582,113 @@
    "label": "1",
    "func": "DO NOT CONNECT",
    "state": "nc"
+  }
+ ],
+ "links": [
+  {
+   "kind": "pair",
+   "pins": [
+    ["D37", "27"],
+    ["D37", "28"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["D37", "36"],
+    ["D37", "37"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["D37", "24"],
+    ["D37", "25"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["D25 TC", "14"],
+    ["D25 TC", "2"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["D25 TC", "15"],
+    ["D25 TC", "3"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["D25 TC", "16"],
+    ["D25 TC", "4"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["D25 TC", "17"],
+    ["D25 TC", "5"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["D25 TC", "18"],
+    ["D25 TC", "6"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["D25 TC", "19"],
+    ["D25 TC", "7"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["D25 TC", "20"],
+    ["D25 TC", "8"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["D25 TC", "21"],
+    ["D25 TC", "9"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["D25 TC", "22"],
+    ["D25 TC", "10"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["D25 TC", "23"],
+    ["D25 TC", "11"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["D25 TC", "24"],
+    ["D25 TC", "12"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["D25 TC", "25"],
+    ["D25 TC", "13"]
+   ]
   }
  ]
 }

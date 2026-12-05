@@ -6,7 +6,7 @@
  "maker": "Garmin",
  "model": "GTX 345",
  "partNumber": "",
- "version": "1.0",
+ "version": "1.1",
  "keywords": [
   "transponder",
   "xpdr",
@@ -21,6 +21,12 @@
  ],
  "label": "GTX 345",
  "notes": "Source: Garmin GTX 3X5 Transponder TSO Installation Manual, 190-01499-02 Rev. 25 (October 2024), Section 5.2 Table 5-1 (J3251) and Section 5.3 Table 5-2 (J3252).\n\nPin names and I/O as in the manual. '*' = active low.\n\nPin notes:\n- [1] GPS KEEP ALIVE only on units with internal GPS.\n- [2] TIME MARK is an output on units with internal GPS and an input on diversity units.\n- Pin 20/35 direction left blank (table shows I, power table shows --).\n\nConnector shown as P3251/P3252 (harness side of J3251/J3252).\n\nCovers GTX 345/345R (and w/GPS variants). P3252 is the GTX 345 ADS-B board connector.",
+ "source": {
+  "title": "GTX 3X5 Transponder TSO Installation Manual",
+  "document": "190-01499-02",
+  "revision": "25",
+  "ref": "Sections 5.2 and 5.3, Tables 5-1 and 5-2"
+ },
  "connectors": [
   {
    "name": "P3251",
@@ -45,19 +51,24 @@
  ],
  "groups": [
   {
-   "name": "Power"
+   "name": "Power",
+   "color": "red"
   },
   {
-   "name": "Lighting"
+   "name": "Lighting",
+   "color": "yellow"
   },
   {
-   "name": "Audio"
+   "name": "Audio",
+   "color": "green"
   },
   {
-   "name": "Altitude encoder"
+   "name": "Altitude encoder",
+   "color": "orange"
   },
   {
    "name": "ARINC 429",
+   "color": "blue",
    "subs": [
     {
      "name": "Out"
@@ -72,6 +83,7 @@
   },
   {
    "name": "RS-232",
+   "color": "violet",
    "subs": [
     {
      "name": "Port 1"
@@ -88,10 +100,12 @@
    ]
   },
   {
-   "name": "RS-422"
+   "name": "RS-422",
+   "color": "violet"
   },
   {
    "name": "Ethernet",
+   "color": "teal",
    "subs": [
     {
      "name": "Out 1"
@@ -108,22 +122,28 @@
    ]
   },
   {
-   "name": "USB"
+   "name": "USB",
+   "color": "teal"
   },
   {
-   "name": "Temperature probe"
+   "name": "Temperature probe",
+   "color": "pink"
   },
   {
-   "name": "Time mark"
+   "name": "Time mark",
+   "color": "orange"
   },
   {
-   "name": "Config module"
+   "name": "Config module",
+   "color": "teal"
   },
   {
-   "name": "Discretes"
+   "name": "Discretes",
+   "color": "orange"
   },
   {
    "name": "Unused",
+   "color": "gray",
    "hidden": true
   }
  ],
@@ -836,6 +856,113 @@
    "label": "35",
    "func": "RESERVED",
    "state": "reserved"
+  }
+ ],
+ "links": [
+  {
+   "kind": "pair",
+   "pins": [
+    ["P3251", "5"],
+    ["P3251", "6"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["P3251", "27"],
+    ["P3251", "28"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["P3251", "48"],
+    ["P3251", "49"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["P3251", "46"],
+    ["P3251", "47"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["P3251", "2"],
+    ["P3251", "24"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["P3252", "11"],
+    ["P3252", "12"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["P3252", "6"],
+    ["P3252", "1"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["P3252", "8"],
+    ["P3252", "3"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["P3252", "7"],
+    ["P3252", "2"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["P3252", "9"],
+    ["P3252", "4"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["P3251", "4"],
+    ["P3251", "26"]
+   ]
+  },
+  {
+   "kind": "txrx",
+   "pins": [
+    ["P3251", "9"],
+    ["P3251", "31"]
+   ]
+  },
+  {
+   "kind": "txrx",
+   "pins": [
+    ["P3251", "8"],
+    ["P3251", "30"]
+   ]
+  },
+  {
+   "kind": "txrx",
+   "pins": [
+    ["P3251", "7"],
+    ["P3251", "29"]
+   ]
+  },
+  {
+   "kind": "txrx",
+   "pins": [
+    ["P3252", "5"],
+    ["P3252", "10"]
+   ]
   }
  ]
 }

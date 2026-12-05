@@ -6,7 +6,7 @@
  "maker": "ACK Technologies",
  "model": "A-30 (Mod 5 and above)",
  "partNumber": "",
- "version": "1.0",
+ "version": "1.1",
  "keywords": [
   "encoder",
   "altitude encoder",
@@ -20,6 +20,12 @@
  ],
  "label": "A-30",
  "notes": "Source: ACK Technologies Model A-30 Altitude Digitizer Operation and Installation Manual, A30M Revision 06 (2/11/2015), Section 3 Pin Out, Figure 3 (DB-15 connector).\n\nPin notes:\n- Pins 1 (D4), 7 and 14 (RS232 OUT) are on Mod 8 and above only.\n- The manual says ground pin 6 (STROBE) unless the transponder maker says otherwise.\n- Apply power only to pin 8 (spec: 10-32 VDC; figure 3 label '+12-24 VDC').\n\nWire colors are on the pins.",
+ "source": {
+  "title": "Model A-30 Altitude Digitizer Operation and Installation Manual",
+  "document": "A30M",
+  "revision": "06",
+  "ref": "Section 3, Figure 3"
+ },
  "connectors": [
   {
    "name": "J1 (DB-15)",
@@ -32,13 +38,16 @@
  ],
  "groups": [
   {
-   "name": "Power"
+   "name": "Power",
+   "color": "red"
   },
   {
-   "name": "Altitude encoder"
+   "name": "Altitude encoder",
+   "color": "orange"
   },
   {
-   "name": "RS-232"
+   "name": "RS-232",
+   "color": "violet"
   }
  ],
  "pins": [

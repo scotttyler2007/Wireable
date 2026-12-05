@@ -6,7 +6,7 @@
  "maker": "Bendix/King",
  "model": "KX 165A",
  "partNumber": "069-01033-0101, 069-01033-0201",
- "version": "1.0",
+ "version": "1.1",
  "keywords": [
   "nav",
   "com",
@@ -23,6 +23,12 @@
  ],
  "label": "KX 165A",
  "notes": "Source: Bendix/King KX 155A/165A COMM/NAV System Installation Manual, 006-10542-0003 Revision 3 (May 2000), Section 2, Figure 2-7 (P155A1 & P165A1 connector), Figure 2-9 (P165A2).\n\nConnector P165A1 uses the same pin list as P155A1.\n\nEdge-connector contacts: numbered row 1-25 and lettered row A-Z (no G, I, O, Q). The last three lettered contacts are printed as a second A, B, C in the manual and are shown here as a, b, c.\n\nGlideslope (GS) pins apply to units with the glideslope receiver.\n\nNot included: RF connectors (COMM, NAV, GS antennas).\n\nThe manual gives no I/O column, so pin directions are not set.\n\nThe original (non-A) KX 155/KX 165 pinout differs (see the manual's retrofit cautions). Do not use this template for them.",
+ "source": {
+  "title": "KX 155A/165A COMM/NAV System Installation Manual",
+  "document": "006-10542-0003",
+  "revision": "3",
+  "ref": "Figures 2-7 and 2-9"
+ },
  "connectors": [
   {
    "name": "P165A1",
@@ -135,37 +141,48 @@
  ],
  "groups": [
   {
-   "name": "Power"
+   "name": "Power",
+   "color": "red"
   },
   {
-   "name": "Lighting"
+   "name": "Lighting",
+   "color": "yellow"
   },
   {
-   "name": "Nav indicator"
+   "name": "Nav indicator",
+   "color": "pink"
   },
   {
-   "name": "Glideslope"
+   "name": "Glideslope",
+   "color": "pink"
   },
   {
-   "name": "OBI"
+   "name": "OBI",
+   "color": "teal"
   },
   {
-   "name": "COM"
+   "name": "COM",
+   "color": "green"
   },
   {
-   "name": "NAV audio"
+   "name": "NAV audio",
+   "color": "green"
   },
   {
-   "name": "DME"
+   "name": "DME",
+   "color": "teal"
   },
   {
-   "name": "RS-232"
+   "name": "RS-232",
+   "color": "violet"
   },
   {
-   "name": "Discretes"
+   "name": "Discretes",
+   "color": "orange"
   },
   {
    "name": "Unused",
+   "color": "gray",
    "hidden": true
   }
  ],
@@ -840,6 +857,29 @@
    "label": "12",
    "func": "SPARE",
    "state": "unused"
+  }
+ ],
+ "links": [
+  {
+   "kind": "pair",
+   "pins": [
+    ["P165A1", "10"],
+    ["P165A1", "L"]
+   ]
+  },
+  {
+   "kind": "txrx",
+   "pins": [
+    ["P165A1", "Y"],
+    ["P165A1", "Z"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["P165A1", "9"],
+    ["P165A1", "K"]
+   ]
   }
  ]
 }

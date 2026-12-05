@@ -6,7 +6,7 @@
  "maker": "Garmin",
  "model": "GMU 11",
  "partNumber": "",
- "version": "1.0",
+ "version": "1.1",
  "keywords": [
   "magnetometer",
   "heading",
@@ -15,6 +15,12 @@
  ],
  "label": "GMU 11",
  "notes": "Source: Garmin G5 Electronic Flight Instrument Part 23 AML STC Installation Manual, 190-01112-10 Rev. 29 (December 2021), Appendix A Connector Information, A.2.1 J111.\n\nRS-232 and AIRCRAFT POWER 2 are not used under the G5 STC.\n\nLeave UNIT ID (pin 3) open.",
+ "source": {
+  "title": "G5 Electronic Flight Instrument Part 23 AML STC Installation Manual",
+  "document": "190-01112-10",
+  "revision": "29",
+  "ref": "Appendix A, A.2.1 (J111)"
+ },
  "connectors": [
   {
    "name": "J111",
@@ -29,16 +35,20 @@
  ],
  "groups": [
   {
-   "name": "Power"
+   "name": "Power",
+   "color": "red"
   },
   {
-   "name": "RS-232"
+   "name": "RS-232",
+   "color": "violet"
   },
   {
-   "name": "CAN bus"
+   "name": "CAN bus",
+   "color": "teal"
   },
   {
-   "name": "Config module"
+   "name": "Discretes",
+   "color": "orange"
   }
  ],
  "pins": [
@@ -113,10 +123,26 @@
   {
    "side": "L",
    "connector": "J111",
-   "group": "Config module",
+   "group": "Discretes",
    "label": "3",
    "func": "UNIT ID",
    "dir": "in"
+  }
+ ],
+ "links": [
+  {
+   "kind": "pair",
+   "pins": [
+    ["J111", "1"],
+    ["J111", "2"]
+   ]
+  },
+  {
+   "kind": "txrx",
+   "pins": [
+    ["J111", "5"],
+    ["J111", "4"]
+   ]
   }
  ]
 }

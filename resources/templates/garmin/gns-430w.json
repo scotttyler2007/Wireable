@@ -6,7 +6,7 @@
  "maker": "Garmin",
  "model": "GNS 430W",
  "partNumber": "",
- "version": "1.0",
+ "version": "1.1",
  "keywords": [
   "gps",
   "nav",
@@ -22,6 +22,12 @@
  ],
  "label": "GNS 430W",
  "notes": "Source: Garmin 400W Series Installation Manual, 190-00356-02 Rev. E (March 2008), Section 4.1.1 (P4001 Main), 4.1.2 (P4002 COM) and 4.1.3 (P4006 NAV).\n\nUnlike the 530W, P4001 pins 52/53 are RESERVED.\n\nI/O as in the manual.\n\nNot included: connector P5050/P4050 (I/O, TAWS) and the RF connectors.\n\nGarmin has since revised this manual. Check the current revision before use.",
+ "source": {
+  "title": "400W Series Installation Manual",
+  "document": "190-00356-02",
+  "revision": "E",
+  "ref": "Sections 4.1.1, 4.1.2 and 4.1.3"
+ },
  "connectors": [
   {
    "name": "P4001",
@@ -57,37 +63,48 @@
  ],
  "groups": [
   {
-   "name": "Power"
+   "name": "Power",
+   "color": "red"
   },
   {
-   "name": "Lighting"
+   "name": "Lighting",
+   "color": "yellow"
   },
   {
-   "name": "Annunciators"
+   "name": "Annunciators",
+   "color": "orange"
   },
   {
-   "name": "Main indicator"
+   "name": "Main indicator",
+   "color": "pink"
   },
   {
-   "name": "VOR/LOC indicator"
+   "name": "VOR/LOC indicator",
+   "color": "pink"
   },
   {
-   "name": "Glideslope indicator"
+   "name": "Glideslope indicator",
+   "color": "pink"
   },
   {
-   "name": "COM"
+   "name": "COM",
+   "color": "green"
   },
   {
-   "name": "Audio"
+   "name": "Audio",
+   "color": "green"
   },
   {
-   "name": "DME"
+   "name": "DME",
+   "color": "teal"
   },
   {
-   "name": "Altitude encoder"
+   "name": "Altitude encoder",
+   "color": "orange"
   },
   {
    "name": "ARINC 429",
+   "color": "blue",
    "subs": [
     {
      "name": "GPS Out"
@@ -108,6 +125,7 @@
   },
   {
    "name": "RS-232",
+   "color": "violet",
    "subs": [
     {
      "name": "Port 1"
@@ -124,13 +142,16 @@
    ]
   },
   {
-   "name": "Time mark"
+   "name": "Time mark",
+   "color": "orange"
   },
   {
-   "name": "Discretes"
+   "name": "Discretes",
+   "color": "orange"
   },
   {
    "name": "Unused",
+   "color": "gray",
    "hidden": true
   }
  ],
@@ -1422,6 +1443,162 @@
    "label": "34",
    "func": "RESERVED",
    "state": "reserved"
+  }
+ ],
+ "links": [
+  {
+   "kind": "pair",
+   "pins": [
+    ["P4001", "46"],
+    ["P4001", "47"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["P4001", "48"],
+    ["P4001", "49"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["P4001", "50"],
+    ["P4001", "51"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["P4006", "24"],
+    ["P4006", "23"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["P4006", "36"],
+    ["P4006", "35"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["P4002", "5"],
+    ["P4002", "17"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["P4002", "6"],
+    ["P4002", "18"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["P4002", "7"],
+    ["P4002", "19"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["P4001", "37"],
+    ["P4001", "38"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["P4006", "16"],
+    ["P4006", "17"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["P4001", "21"],
+    ["P4001", "22"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["P4001", "23"],
+    ["P4001", "24"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["P4001", "25"],
+    ["P4001", "26"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["P4001", "27"],
+    ["P4001", "28"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["P4001", "29"],
+    ["P4001", "30"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["P4006", "1"],
+    ["P4006", "2"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["P4006", "3"],
+    ["P4006", "4"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["P4006", "5"],
+    ["P4006", "6"]
+   ]
+  },
+  {
+   "kind": "txrx",
+   "pins": [
+    ["P4001", "56"],
+    ["P4001", "57"]
+   ]
+  },
+  {
+   "kind": "txrx",
+   "pins": [
+    ["P4001", "58"],
+    ["P4001", "59"]
+   ]
+  },
+  {
+   "kind": "txrx",
+   "pins": [
+    ["P4001", "41"],
+    ["P4001", "42"]
+   ]
+  },
+  {
+   "kind": "txrx",
+   "pins": [
+    ["P4001", "54"],
+    ["P4001", "55"]
+   ]
   }
  ]
 }

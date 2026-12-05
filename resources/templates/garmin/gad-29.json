@@ -6,7 +6,7 @@
  "maker": "Garmin",
  "model": "GAD 29 / GAD 29B / GAD 29D",
  "partNumber": "",
- "version": "1.0",
+ "version": "1.1",
  "keywords": [
   "adapter",
   "arinc 429",
@@ -18,6 +18,12 @@
  ],
  "label": "GAD 29/29B/29D",
  "notes": "Source: Garmin G5 Electronic Flight Instrument Part 23 AML STC Installation Manual, 190-01112-10 Rev. 29 (December 2021), Appendix A Connector Information, A.3.1 J291 and A.3.2 J292.\n\nPin names and I/O as printed (e.g. HEADING/COURSE ERROR LO are listed as In).\n\nAIRCRAFT POWER 2 is not used under the STC.",
+ "source": {
+  "title": "G5 Electronic Flight Instrument Part 23 AML STC Installation Manual",
+  "document": "190-01112-10",
+  "revision": "29",
+  "ref": "Appendix A, A.3.1 (J291) and A.3.2 (J292)"
+ },
  "connectors": [
   {
    "name": "J291",
@@ -42,10 +48,12 @@
  ],
  "groups": [
   {
-   "name": "Power"
+   "name": "Power",
+   "color": "red"
   },
   {
    "name": "ARINC 429",
+   "color": "blue",
    "subs": [
     {
      "name": "TX 1"
@@ -68,13 +76,16 @@
    ]
   },
   {
-   "name": "CAN bus"
+   "name": "CAN bus",
+   "color": "teal"
   },
   {
-   "name": "Heading / course (29B, 29D)"
+   "name": "Heading / course (29B, 29D)",
+   "color": "pink"
   },
   {
    "name": "Unused",
+   "color": "gray",
    "hidden": true
   }
  ],
@@ -391,6 +402,92 @@
    "label": "5",
    "func": "RESERVED",
    "state": "reserved"
+  }
+ ],
+ "links": [
+  {
+   "kind": "pair",
+   "pins": [
+    ["J292", "24"],
+    ["J292", "12"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["J292", "25"],
+    ["J292", "13"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["J292", "18"],
+    ["J292", "6"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["J292", "19"],
+    ["J292", "7"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["J292", "23"],
+    ["J292", "11"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["J292", "22"],
+    ["J292", "10"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["J292", "17"],
+    ["J292", "5"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["J292", "16"],
+    ["J292", "4"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["J292", "1"],
+    ["J292", "2"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["J292", "8"],
+    ["J292", "14"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["J292", "15"],
+    ["J292", "20"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["J291", "1"],
+    ["J291", "2"]
+   ]
   }
  ]
 }

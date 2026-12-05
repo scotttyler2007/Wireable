@@ -6,7 +6,7 @@
  "maker": "Dynon",
  "model": "SV-ARINC-429",
  "partNumber": "",
- "version": "1.0",
+ "version": "1.1",
  "keywords": [
   "arinc 429",
   "adapter",
@@ -19,6 +19,12 @@
  ],
  "label": "SV-ARINC-429",
  "notes": "Source: Dynon SkyView HDX System Installation Manual (STC SA02594SE), document 103261-000 Rev P (9/5/2023), Section 31.6.6 Table 76 SV-ARINC-429 D25F connector.\n\nPin notes:\n- TX pins 12/13 and 24/25 are the same signal, for multiple receivers.\n- Pin 3 Serial RX takes Aviation-format data from the connected ARINC-429 GPS.\n\nNot included: the module also has a SkyView Network D9 connector.",
+ "source": {
+  "title": "SkyView HDX System Installation Manual",
+  "document": "103261-000",
+  "revision": "P",
+  "ref": "Section 31.6.6, Table 76"
+ },
  "connectors": [
   {
    "name": "D25",
@@ -31,10 +37,12 @@
  ],
  "groups": [
   {
-   "name": "Power"
+   "name": "Power",
+   "color": "red"
   },
   {
    "name": "ARINC 429",
+   "color": "blue",
    "subs": [
     {
      "name": "TX"
@@ -48,10 +56,12 @@
    ]
   },
   {
-   "name": "RS-232"
+   "name": "RS-232",
+   "color": "violet"
   },
   {
    "name": "Unused",
+   "color": "gray",
    "hidden": true
   }
  ],
@@ -263,6 +273,36 @@
    "label": "21",
    "func": "NO CONNECT",
    "state": "nc"
+  }
+ ],
+ "links": [
+  {
+   "kind": "pair",
+   "pins": [
+    ["D25", "24"],
+    ["D25", "12"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["D25", "25"],
+    ["D25", "13"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["D25", "23"],
+    ["D25", "11"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["D25", "22"],
+    ["D25", "10"]
+   ]
   }
  ]
 }

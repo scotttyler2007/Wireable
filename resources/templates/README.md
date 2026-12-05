@@ -33,7 +33,7 @@ Take pin data from the equipment's installation manual, and name the manual, its
   ],
   "groups": [
     { "name": "Power", "color": "red" },
-    { "name": "Serial", "color": "blue", "subs": [{ "name": "Port 1" }] },
+    { "name": "Serial", "color": "violet", "subs": [{ "name": "Port 1" }] },
     { "name": "Unused", "hidden": true }
   ],
   "pins": [
@@ -105,3 +105,20 @@ Pins 8 and 9 aren't listed: the connector has 9 contacts, so the app adds them, 
 **What a template doesn't hold.** A drawing's own changes to a placed LRU (its label, reference designator, layout, hidden parts, a pin's function or notes, pins marked unused, configured functions) are *overrides*, kept in the drawing with a copy of the template version it was placed from, never in the template. So a template only ever holds the reference data from the manual, and `label`, `hideUnused`, `hidden` and `side` are only where a new LRU starts.
 
 `tools/group-templates.py` converted the format 1 templates, sorting pins into groups by rules on their function text. `tools/upgrade-templates-3.mjs` took them to format 3: connector facts from `plans/research/connector-data.md`, and signal types, states and sub-groups by rules on the function text. Check its groups, signal types and sub-groups against the manual when you next touch a template.
+
+`tools/fill-templates.mjs` then added each template's `source` (read from its notes), the group colors below, and links found by rules on the function text: twisted pairs (HI/LO or RETURN, A/B, +/−, CAN-H/L, an indicator's +LEFT/+RIGHT, +TO/+FROM, +UP/+DOWN and +FLAG/−FLAG, a thermocouple's two leads), stereo triples (L, R and LO) and RS-232 TX/RX complements. Check the links against the manual's wiring diagrams too.
+
+**Group colors by function.** Give the same function the same color in every template, so boxes read alike:
+
+| Color | Groups |
+|---|---|
+| red | Power, sensor power, trim motor |
+| brown | Signal ground |
+| yellow | Lighting |
+| green | Audio: COM, NAV audio, receivers, marker beacon, pilot, copilot, passengers, music, speaker |
+| blue | ARINC 429 |
+| violet | RS-232, RS-422, serial ports |
+| teal | Buses: CAN, Ethernet, USB, SkyView network, Trig controller bus, config module, OBI, DME |
+| orange | Discretes: contact inputs, annunciators, audio panel control, altitude encoder, time mark, loopback, trim switches |
+| pink | Analog: CDI and nav indicators, glideslope, heading/course, temperature probe, engine sensors |
+| gray | Unused |

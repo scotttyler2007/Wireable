@@ -6,7 +6,7 @@
  "maker": "Garmin",
  "model": "GNS 530W",
  "partNumber": "",
- "version": "1.0",
+ "version": "1.1",
  "keywords": [
   "gps",
   "nav",
@@ -22,6 +22,12 @@
  ],
  "label": "GNS 530W",
  "notes": "Source: Garmin 500W Series Installation Manual, 190-00357-02 Rev. E (March 2008), Section 4.1.1 (P5001 Main), 4.1.4 (P5002 COM) and 4.1.5 (P5006 NAV).\n\nI/O as in the manual.\n\nNot included: connector P5050/P4050 (I/O, TAWS) and the RF connectors.\n\nGarmin has since revised this manual. Check the current revision before use.",
+ "source": {
+  "title": "500W Series Installation Manual",
+  "document": "190-00357-02",
+  "revision": "E",
+  "ref": "Sections 4.1.1, 4.1.4 and 4.1.5"
+ },
  "connectors": [
   {
    "name": "P5001",
@@ -57,37 +63,48 @@
  ],
  "groups": [
   {
-   "name": "Power"
+   "name": "Power",
+   "color": "red"
   },
   {
-   "name": "Lighting"
+   "name": "Lighting",
+   "color": "yellow"
   },
   {
-   "name": "Annunciators"
+   "name": "Annunciators",
+   "color": "orange"
   },
   {
-   "name": "Main indicator"
+   "name": "Main indicator",
+   "color": "pink"
   },
   {
-   "name": "VOR/LOC indicator"
+   "name": "VOR/LOC indicator",
+   "color": "pink"
   },
   {
-   "name": "Glideslope indicator"
+   "name": "Glideslope indicator",
+   "color": "pink"
   },
   {
-   "name": "COM"
+   "name": "COM",
+   "color": "green"
   },
   {
-   "name": "Audio"
+   "name": "Audio",
+   "color": "green"
   },
   {
-   "name": "DME"
+   "name": "DME",
+   "color": "teal"
   },
   {
-   "name": "Altitude encoder"
+   "name": "Altitude encoder",
+   "color": "orange"
   },
   {
    "name": "ARINC 429",
+   "color": "blue",
    "subs": [
     {
      "name": "GPS Out"
@@ -108,6 +125,7 @@
   },
   {
    "name": "RS-232",
+   "color": "violet",
    "subs": [
     {
      "name": "Port 1"
@@ -124,13 +142,16 @@
    ]
   },
   {
-   "name": "Time mark"
+   "name": "Time mark",
+   "color": "orange"
   },
   {
-   "name": "Discretes"
+   "name": "Discretes",
+   "color": "orange"
   },
   {
    "name": "Unused",
+   "color": "gray",
    "hidden": true
   }
  ],
@@ -1423,6 +1444,169 @@
    "label": "34",
    "func": "RESERVED",
    "state": "reserved"
+  }
+ ],
+ "links": [
+  {
+   "kind": "pair",
+   "pins": [
+    ["P5001", "46"],
+    ["P5001", "47"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["P5001", "48"],
+    ["P5001", "49"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["P5001", "50"],
+    ["P5001", "51"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["P5006", "24"],
+    ["P5006", "23"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["P5006", "36"],
+    ["P5006", "35"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["P5002", "5"],
+    ["P5002", "17"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["P5002", "6"],
+    ["P5002", "18"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["P5002", "7"],
+    ["P5002", "19"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["P5001", "37"],
+    ["P5001", "38"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["P5001", "52"],
+    ["P5001", "53"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["P5006", "16"],
+    ["P5006", "17"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["P5001", "21"],
+    ["P5001", "22"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["P5001", "23"],
+    ["P5001", "24"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["P5001", "25"],
+    ["P5001", "26"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["P5001", "27"],
+    ["P5001", "28"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["P5001", "29"],
+    ["P5001", "30"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["P5006", "1"],
+    ["P5006", "2"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["P5006", "3"],
+    ["P5006", "4"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["P5006", "5"],
+    ["P5006", "6"]
+   ]
+  },
+  {
+   "kind": "txrx",
+   "pins": [
+    ["P5001", "56"],
+    ["P5001", "57"]
+   ]
+  },
+  {
+   "kind": "txrx",
+   "pins": [
+    ["P5001", "58"],
+    ["P5001", "59"]
+   ]
+  },
+  {
+   "kind": "txrx",
+   "pins": [
+    ["P5001", "41"],
+    ["P5001", "42"]
+   ]
+  },
+  {
+   "kind": "txrx",
+   "pins": [
+    ["P5001", "54"],
+    ["P5001", "55"]
+   ]
   }
  ]
 }
