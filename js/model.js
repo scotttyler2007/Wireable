@@ -25,6 +25,7 @@ function normalizeDoc(doc) {
     if (ms.length === 1 && cb.label) { if (!ms[0].label) ms[0].label = cb.label; cb.label = ''; }
   }
   doc.comps = doc.comps.filter((c) => known.has(c.id));
+  for (const w of doc.wires) if (w.shield) known.add(w.id); // so are a conductor's own shield's (REV-3)
   for (const c of doc.comps) {
     if (!Array.isArray(c.pins)) continue;
     if (v < 4) migrateBox(c);
@@ -51,6 +52,7 @@ const state = {
   pick: null, // pins picked on the selected black box: { comp, pins: [], anchor }
   wireColor: null,
   wireTracer: null,
+  wireExtra: {}, // the rest of a copied wire style: gauge, label, label side and turn, shield (REV-2)
   sel: new Map(),
   hover: null,
   mouse: { sx: 0, sy: 0, x: 0, y: 0, inside: false },
@@ -102,6 +104,8 @@ const uid = () => state.doc.nextId++;
 const kindOf = (comp) => resolveSeq(comp.seq)?.kind;
 const isPointish = (comp) => { const k = kindOf(comp); return k === 'node' || k === 'terminal'; };
 const isShieldPin = (ref) => typeof ref.p === 'string' && ref.p.startsWith('shield:');
+// The connection a shield end hit ({ t: 'spin', end, cable } or, for a conductor's own shield, { wire }) is.
+const spinRef = (h) => ({ c: (h.wire || h.cable).id, p: `shield:${h.end}` });
 
 // ---------- selection queries ----------
 // state.sel maps a key (c12, w7, p7:2, q3:0, b12:pin) to { t, id, ... }; see selKey in interact.js.
@@ -161,7 +165,9 @@ function worldBounds(comp) {
 function pinWorld(ref) {
   if (isShieldPin(ref)) {
     const cb = getCable(ref.c);
-    return cb && cb.shield ? shieldPinPos(cb, ref.p.slice(7)) : null;
+    if (cb) return cb.shield ? shieldPinPos(cb, ref.p.slice(7)) : null;
+    const run = condShieldRun(getWire(ref.c), ref.p.slice(7)); // a conductor's own shield (REV-3)
+    return run ? run[run.length - 1] : null;
   }
   const comp = getComp(ref.c);
   if (!comp) return null;
@@ -184,6 +190,9 @@ function wirePath(w) {
 // it is a wire with `cable` + `ci`. A one-conductor cable is a shielded wire: it draws as that wire,
 // one continuous line through the shield.
 const SHIELD_R = 0.5; // the shield capsule's radius, the same for every wire and cable
+const COND_SHIELD_R = 0.3; // a conductor's own shield, inside its cable's (REV-3): slimmer, round one lead
+// The radius of the shield a shield end ref is on.
+const shieldR = (ref) => (getCable(ref.c) ? SHIELD_R : COND_SHIELD_R);
 
 // ---------- wire gauge ----------
 // Standard AWG sizes, thinnest first, so "up" goes towards 4/0 (0000). Stored as these strings.
@@ -239,7 +248,7 @@ const LABEL_VARS = {
   color: { title: 'Color', wire: colorText },
   // every conductor counts, drain wires included
   conductors: { title: 'Conductors', cable: (cb) => `${cableMembers(cb).length}C` },
-  shield: { title: 'Shield', wire: (w) => (w.cable != null && getCable(w.cable)?.shield && isSolo(getCable(w.cable)) ? 'SHLD' : ''), cable: (cb) => (cb.shield ? 'SHLD' : '') },
+  shield: { title: 'Shield', wire: (w) => (wireShielded(w) ? 'SHLD' : ''), cable: (cb) => (cb.shield ? 'SHLD' : '') },
   rating: { title: 'Rating', comp: (c) => (c.rating ? `${c.rating}A` : '') },
   part: { title: 'Part', comp: (c) => c.template?.name || resolveSeq(c.seq)?.name || '' },
 };
@@ -444,6 +453,63 @@ function shieldPinPos(cb, end) {
   return { x: p.x, y: p.y };
 }
 
+// ---------- a conductor's own shield (REV-3) ----------
+// Some cables carry a conductor with its own shield inside the cable's: a conductor of a
+// multi-conductor cable can be shielded on its own (w.shield). Inside the band it can't be seen;
+// where its leads come out of the band's ends it shows as a short shield round each lead, drawn like
+// any shield. Its connection points are those two stubs' outer ends: { c: the wire's id, p:
+// 'shield:A' | 'shield:B' }. (A shielded single wire is a one-conductor cable: its shield is the
+// cable's.)
+const hasOwnShield = (w) => {
+  const cb = w?.shield && w.cable != null ? getCable(w.cable) : null;
+  return !!cb && !isSolo(cb);
+};
+// Is this wire shielded: a shielded single wire, or a conductor with its own shield?
+const wireShielded = (w) => {
+  const cb = w?.cable != null ? getCable(w.cable) : null;
+  return !!cb && (isSolo(cb) ? !!cb.shield : !!w.shield);
+};
+// Is the shield this ref is on there (a cable's, or a conductor's own)?
+const shieldOn = (ref) => isShieldPin(ref) && (getCable(ref.c) ? !!getCable(ref.c).shield : hasOwnShield(getWire(ref.c)));
+const polyLen = (P) => P.reduce((s, p, i) => (i ? s + dist(P[i - 1], p) : 0), 0);
+// The stretch of polyline P from length t0 to t1 along it.
+function polyRange(P, t0, t1) {
+  const at = (t) => {
+    for (let i = 0, s = 0; i < P.length - 1; i++) {
+      const l = dist(P[i], P[i + 1]);
+      if (t <= s + l || i === P.length - 2) { const f = l ? Math.max(0, Math.min(1, (t - s) / l)) : 0; return { x: P[i].x + (P[i + 1].x - P[i].x) * f, y: P[i].y + (P[i + 1].y - P[i].y) * f }; }
+      s += l;
+    }
+    return { ...P[0] };
+  };
+  const out = [at(t0)];
+  for (let i = 1, s = 0; i < P.length; i++) {
+    s += dist(P[i - 1], P[i]);
+    if (s > t0 + 1e-6 && s < t1 - 1e-6) out.push({ ...P[i] });
+  }
+  out.push(at(t1));
+  return out;
+}
+// The stub of a conductor's own shield at cable end 'A' or 'B': points along its lead, from the end
+// nearer the band out to its connection point. Null when it has none.
+const shieldBusy = new Set();
+function condShieldRun(w, end) {
+  if (!hasOwnShield(w) || shieldBusy.has(w.id)) return null; // (a conductor wired to its own shield)
+  shieldBusy.add(w.id);
+  try {
+    const L = condLayout(w), path = wirePath(w);
+    if (!L || path.length < 2) return null;
+    const k = L.mid + 1; // the band's end A on the path; its end B is run.length - 1 further on
+    const lead = end === 'A' ? path.slice(0, k + 1).reverse() : path.slice(k + L.run.length - 1);
+    const len = polyLen(lead);
+    if (len < 0.1) return null;
+    // clear of the band's end, a grid long where the lead allows, and short of the lead's far end
+    const t0 = Math.min(1.2, len * 0.3);
+    const t1 = Math.max(t0 + 0.01, Math.min(t0 + 1, len - Math.min(0.6, len * 0.25)));
+    return polyRange(lead, t0, t1);
+  } finally { shieldBusy.delete(w.id); }
+}
+
 function newCable(pts, extra = {}) {
   const cb = { id: uid(), pts, label: '', labelSeg: 0, labelT: 0.5, shield: false, color: 'WHT', ...extra };
   state.doc.cables.push(cb);
@@ -559,6 +625,15 @@ function wiresToCable(ws) {
     Object.assign(w, { cable: cb.id, ci: i, pts: [], mid: 0, labelSeg: seg >= last && last > 0 ? 2 : 0 });
   });
   return cb;
+}
+// Shield one wire, or take its shield off (REV-1, REV-3): a plain wire becomes a shielded wire (a
+// one-conductor cable) and back; a multi-conductor cable's conductor gets its own shield, inside the
+// cable's. Wires on a shield taken off go (cleanupNodes).
+function setWireShield(w, on) {
+  const cb = w.cable != null ? getCable(w.cable) : null;
+  if (!cb) { if (on) wireToCable(w); return; }
+  if (isSolo(cb)) { if (on) cb.shield = true; else setShield(cb, false); return; }
+  if (on) w.shield = true; else delete w.shield;
 }
 // Drop the wires connected to the cable's shield ends.
 function removeShieldWires(cb) {
@@ -1323,6 +1398,18 @@ function cleanupNodes() {
     }
   }
   doc.wires = doc.wires.filter((w) => w.cable == null || getCable(w.cable));
+  // a conductor's own shield (REV-3): left alone in its cable, it becomes the cable's shield (what's
+  // wired to it stays on); off a cable, it goes. Wires on a shield that's gone go with it.
+  for (const w of doc.wires) {
+    if (!w.shield) continue;
+    const cb = w.cable != null ? getCable(w.cable) : null;
+    if (cb && isSolo(cb)) {
+      cb.shield = true;
+      for (const x of doc.wires) for (const e of ['a', 'b']) if (x[e].c === w.id && isShieldPin(x[e])) x[e] = { c: cb.id, p: x[e].p };
+    }
+    if (!cb || isSolo(cb)) delete w.shield;
+  }
+  doc.wires = doc.wires.filter((w) => ![w.a, w.b].some((r) => isShieldPin(r) && !shieldOn(r)));
   const used = new Set();
   for (const w of doc.wires) { used.add(w.a.c); used.add(w.b.c); }
   const gone = doc.comps.filter((c) => c.auto && !used.has(c.id));

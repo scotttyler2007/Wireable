@@ -565,6 +565,23 @@ Issues found while reviewing the first build (`plans/design/lru-review-1.md`). E
 | REV-5 | **Stacked wire ends share a connection point.** A wire end dropped on another wire's end joins it at that point: it never makes a splice. Only an end dropped on a wire's body splices into it. Two wires fanned out from one breaker terminal are both connected to the breaker. | Must |
 | REV-6 | **Wires and cables keep their tidy routing when a part moves.** Moving a part (an LRU or anything else) moves, with it, each attached wire's end and that wire's nearest node to the part. For a cable it also moves the cable end and the cable's nearest route point. A splice on that nearest node comes along with it, so a branch spliced near the connector follows too. Nodes further out stay where they are. This keeps hand-aligned wires square to the pins instead of punishing neat routing. | Must |
 
+**Wire and cable conductor compared (REV-3, REV-4).** Each field and action of a plain wire, and whether a cable conductor had it before the fix:
+
+| Wire field or action | Conductor before | Now |
+|---|---|---|
+| Label (with variables), label slide, turn over, above / on / below | Present | Present |
+| Gauge, color, tracer | Present (gauge falls back to the cable's) | Present |
+| Shield | **Missing**: only the whole cable could be shielded | **Added**: *Own shield*, inside the cable's. It shows as a slimmer dotted stub round each lead where it leaves the band; its connection points are the stubs' outer ends (`{ c: wire id, p: 'shield:A' }`), and the checks treat it like a cable shield. Left alone in its cable, it becomes the cable's shield. |
+| Splice onto its body; start a wire on its body | **Missing**: the wire tool skipped conductors | **Added** on its leads. The stretch inside the band, inside a shield, and a drain's hook still take no splice. |
+| Batch editing with other wires (REV-1) | Missing (for every wire) | Added |
+| Copying its style to new wires (REV-2) | Color and tracer only (for every wire) | Every parameter, its shield included |
+| Reconnect an end, carry on from a loose end, bend a lead, double-click to edit, delete | Present | Present |
+| Tidy moves (REV-6) | Missing (for every wire) | Added: its lead's nearest bend, and the cable's end on that side |
+| `Ctrl`-drag the body to move it whole | Not applicable: a conductor runs in its cable's route, so `Ctrl`-dragging the band moves the cable whole | Unchanged |
+| Bundle into a cable (**Make cable**) | Not applicable: already in one | Unchanged |
+
+Decisions with the fixes: a wire end counts as placed on another wire's end within a small grab radius that keeps a few pixels at any zoom (REV-5). A selected wire's end on a connection point is that point, so dragging out of it fans out a new wire there; `Ctrl`-drag reconnects that end, and the wire's own loose end still moves with a plain drag (REV-5). A cable's "nearest route point" (REV-6) is its end on that side; it moves once every part its conductors meet there moves. Moving a splice or a loose end does not pull nodes along, and `Ctrl`-drag and `Shift`-drag keep their own behaviour.
+
 ### 16.2 The box
 
 | ID | Issue and required behaviour | Priority |

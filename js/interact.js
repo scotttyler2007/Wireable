@@ -96,14 +96,15 @@ function hitPin(w, includePoints) {
 // A shield's connection points are its run's round ends. The wire tool takes the whole end;
 // the select tool only its rim, so the wire inside stays draggable.
 function hitShieldPin(w, rimOnly = false) {
+  const near = (p, R = SHIELD_R) => { const d = p && dist(p, w); return d != null && d <= R + 0.2 && (!rimOnly || d >= R - 0.22); };
   for (const cb of state.doc.cables) {
     if (!cb.shield) continue;
-    for (const end of ['A', 'B']) {
-      const p = shieldPinPos(cb, end);
-      if (!p) continue;
-      const d = dist(p, w);
-      if (d <= SHIELD_R + 0.2 && (!rimOnly || d >= SHIELD_R - 0.22)) return { t: 'spin', cable: cb, end };
-    }
+    for (const end of ['A', 'B']) if (near(shieldPinPos(cb, end))) return { t: 'spin', cable: cb, end };
+  }
+  // a conductor's own shield (REV-3): the outer ends of its stubs
+  for (const wire of state.doc.wires) {
+    if (!hasOwnShield(wire)) continue;
+    for (const end of ['A', 'B']) if (near(pinWorld({ c: wire.id, p: `shield:${end}` }), COND_SHIELD_R)) return { t: 'spin', wire, cable: null, end };
   }
   return null;
 }
@@ -117,24 +118,26 @@ function hitWireLabel(w) {
   return wire ? { t: 'wlabel', wire } : null;
 }
 
-// skipCables: cable conductors can't be split, so the wire tool ignores them.
-function hitWireSeg(w, skipCables = false) {
+// spliceable: only stretches a wire end can splice onto (the wire tool, a dropped end). Every wire's,
+// cable conductors' leads included (REV-4); not the stretch inside a cable's band or a shielded
+// wire's shield, nor a drain's hook.
+function hitWireSeg(w, spliceable = false) {
   let best = null, bd = 0.3;
   for (const wire of state.doc.wires) {
-    if (skipCables && wire.cable != null) continue;
     const path = wirePath(wire), hid = hiddenSeg(wire);
-    const ends = [wire.a, wire.b].filter(shieldEndRef).map(pinWorld).filter(Boolean);
+    const ends = [wire.a, wire.b].filter(shieldEndRef).map((r) => ({ p: pinWorld(r), R: shieldR(r) })).filter((e) => e.p);
     for (let i = 0; i < path.length - 1; i++) {
       if (i === hid) continue;
+      if (spliceable && wire.cable != null) { const t = segTarget(wire, i); if (!t || t.cb) continue; }
       const r = distSeg(w, path[i], path[i + 1]);
       if (r.d >= bd) continue;
       // the stretch inside a shield's round end isn't drawn, so it isn't clickable either
       const q = { x: path[i].x + (path[i + 1].x - path[i].x) * r.t, y: path[i].y + (path[i + 1].y - path[i].y) * r.t };
-      if (ends.some((e) => dist(q, e) < SHIELD_R)) continue;
+      if (ends.some((e) => dist(q, e.p) < e.R)) continue;
       bd = r.d; best = { t: 'wire', wire, seg: i, segT: r.t };
     }
     // a drain wire's curl onto its shield: dragging it pulls a bend out of that lead
-    if (wire.cable == null) continue;
+    if (wire.cable == null || spliceable) continue;
     const dr = drainArcs(wire);
     for (const [arc, seg] of [[dr.a, 0], [dr.b, path.length - 2]]) {
       if (!arc) continue;
@@ -156,6 +159,25 @@ function hitCableBand(w) {
     for (let i = 0; i < P.length - 1; i++) {
       const r = distSeg(w, P[i], P[i + 1]);
       if (r.d < lim && r.d < bd) { bd = r.d; best = { t: 'cable', cable: cb, seg: i, segT: r.t }; }
+    }
+  }
+  return best;
+}
+
+// A wire end placed on another wire's end goes where that end is: on its pin (or shield end, or the
+// loose end or splice it's on), never into a splice on that wire (REV-5). Only a wire's body splices.
+// The end counts within a grab radius that keeps a few pixels whatever the zoom. A hit for that pin.
+function hitStackedEnd(w) {
+  const reach = clamp(12 / (G * state.view.zoom), pinRadius(), 0.6);
+  let best = null, bd = reach;
+  for (const wire of state.doc.wires) {
+    for (const end of ['a', 'b']) {
+      const p = wireEndSpot(wire, end), d = p && dist(p, w);
+      if (d == null || d >= bd) continue;
+      const r = wire[end], c = !isShieldPin(r) && getComp(r.c);
+      const h = isShieldPin(r) ? (getCable(r.c) ? { t: 'spin', cable: getCable(r.c), end: r.p.slice(7) } : { t: 'spin', wire: getWire(r.c), cable: null, end: r.p.slice(7) })
+        : c ? { t: 'pin', comp: c, pin: r.p } : null;
+      if (h) { bd = d; best = h; }
     }
   }
   return best;
@@ -252,7 +274,7 @@ function hitPoint(pts, w, r, skip = () => false) {
 // Hover priority (select tool): bend point > pin > box add-zone > wire label > text labels > component body > wire.
 function hitTest(w, mode = 'select') {
   const doc = state.doc;
-  if (mode === 'wire') return hitShieldPin(w) || hitPin(w, true) || hitWireSeg(w, true);
+  if (mode === 'wire') return hitShieldPin(w) || hitPin(w, true) || hitStackedEnd(w) || hitWireSeg(w, true);
 
   // a selected wire's controls take priority: its end points can be dragged to reconnect them
   for (const wire of selectedWires()) {
@@ -311,7 +333,9 @@ function itemFromHit(h) {
   switch (h.t) {
     case 'cp': return { t: 'cp', id: h.wire.id, i: h.i };
     case 'tp': return { t: 'tp', id: h.cable.id, i: h.i };
-    case 'spin': case 'cblabel': case 'cable': return { t: 'wire', id: cableMembers(h.cable)[0]?.id };
+    case 'spin': if (h.wire) return { t: 'wire', id: h.wire.id }; // a conductor's own shield
+    // falls through: a cable's shield selects its cable
+    case 'cblabel': case 'cable': return { t: 'wire', id: cableMembers(h.cable)[0]?.id };
     case 'wire': case 'wlabel': case 'wend': return { t: 'wire', id: h.wire.id };
     default: return { t: 'comp', id: h.comp.id }; // a box's pins are picked, not selected (see pickPin)
   }
@@ -416,18 +440,43 @@ function setTool(t) {
   emit(); invalidate(); updateCursor();
 }
 
-// The style new wires take from the selected wires, when they all share one color and tracer.
+// A wire's style: every parameter a new wire copies from it (REV-2). Its color and tracer, its gauge
+// (a conductor's own, else its cable's), its label as written (variables and all, so they read the
+// new wire), how the label sits (turned over, above, on or below the wire), and its shield.
+const WIRE_STYLE_KEYS = ['color', 'tracer', 'gauge', 'label', 'labelFlip', 'labelSide', 'shield'];
+const wireStyleOf = (w) => ({ color: w.color || null, tracer: w.tracer || null, gauge: wireGauge(w) || null,
+  label: w.label || '', labelFlip: !!w.labelFlip, labelSide: w.labelSide ?? null, shield: wireShielded(w) });
+// The style new wires take from the selected wires: each parameter they all share (null with none).
 function selectedWireStyle() {
-  const ws = selectedWires();
-  if (!ws.length || ws.some((w) => w.color !== ws[0].color || w.tracer !== ws[0].tracer)) return null;
-  return { color: ws[0].color, tracer: ws[0].tracer };
+  const all = selectedWires().map(wireStyleOf);
+  if (!all.length) return null;
+  const out = {};
+  for (const k of WIRE_STYLE_KEYS) if (all.every((s) => s[k] === all[0][k])) out[k] = all[0][k];
+  return out;
 }
-// Starting the wire tool with such wires selected draws new wires in their style.
+// The style the next wire is drawn in: the wire tool's color and tracer, then what was copied.
+const toolWireStyle = () => ({ color: state.wireColor, tracer: state.wireTracer, ...state.wireExtra });
+// Starting the wire tool with wires selected draws new wires in their style: the bar's color and
+// tracer, and the rest (state.wireExtra, shown in the bar). Without, the rest is dropped.
 function copySelectedWireStyle() {
-  const style = selectedWireStyle();
-  if (!style) return;
-  state.wireColor = style.color;
-  state.wireTracer = style.tracer;
+  const style = selectedWireStyle() || {};
+  state.wireExtra = {};
+  for (const k of WIRE_STYLE_KEYS) {
+    if (!(k in style)) continue;
+    if (k === 'color') state.wireColor = style.color;
+    else if (k === 'tracer') state.wireTracer = style.tracer;
+    else if (style[k] && style[k] !== '') state.wireExtra[k] = style[k];
+    else if (k === 'labelSide' && style[k] === 0) state.wireExtra[k] = 0;
+  }
+}
+// The fields a new wire gets from a style (only what differs from a plain new wire).
+function styledWire(s) {
+  const o = { color: s.color ?? null, tracer: s.tracer ?? null };
+  if (s.gauge) o.gauge = s.gauge;
+  if (s.label) o.label = s.label;
+  if (s.labelFlip) o.labelFlip = true;
+  if (s.labelSide != null) o.labelSide = s.labelSide;
+  return o;
 }
 
 function flash() { state.flash = performance.now(); emit(); }
@@ -526,7 +575,7 @@ function placeAt(w) {
 // that end is left loose: an empty circle. Starting again from a loose end carries on the same wire.
 function specFromHit(h, w) {
   if (h && h.t === 'pin') return { ref: { c: h.comp.id, p: h.pin } };
-  if (h && h.t === 'spin') return { ref: { c: h.cable.id, p: `shield:${h.end}` } };
+  if (h && h.t === 'spin') return { ref: spinRef(h) };
   const pos = snapP(w);
   if (h && h.t === 'wire') return { split: { wire: h.wire.id, seg: h.seg }, pos };
   return { pos };
@@ -557,8 +606,7 @@ function startWire(spec, back = null) {
   // A wire drawn from a box pin with a harness color takes that color (before the selected wires'
   // style or the wire tool's color); one ending on such a pin takes the end pin's, see commitWire.
   const pin = spec.ref && pinWireStyle(spec.ref);
-  const style = pin || (state.tool === 'wire' ? { color: state.wireColor, tracer: state.wireTracer }
-    : selectedWireStyle() || { color: state.wireColor, tracer: state.wireTracer });
+  const style = { ...(state.tool === 'wire' ? toolWireStyle() : { color: state.wireColor, tracer: state.wireTracer, ...selectedWireStyle() }), ...pin };
   state.wire = { start: spec, pts: [], style, fromPin: !!pin, extend: ext && { wire: ext.wire.id, end: ext.end }, back };
   invalidate(); emit();
 }
@@ -611,7 +659,7 @@ function commitWire(endSpec) {
     // carry on the same wire from its loose end: that end point becomes a control point
     const end = ws.extend.end, oldRef = ext[end], oldPos = pinWorld(oldRef);
     const b = materialize(endSpec);
-    if (b.c === oldRef.c && b.p === oldRef.p) { revert(); return; }
+    if ((b.c === oldRef.c && b.p === oldRef.p) || b.c === ext.id) { revert(); return; } // (or onto its own shield)
     if (end === 'b') {
       ext.pts = dedupePts([...ext.pts, oldPos, ...ws.pts], pinWorld(ext.a), pinWorld(b));
       ext.b = b;
@@ -630,8 +678,9 @@ function commitWire(endSpec) {
     const b = materialize(endSpec);
     const pts = dedupePts(ws.pts.slice(), pinWorld(a), pinWorld(b));
     if (a.c === b.c && a.p === b.p && !pts.length) { revert(); return; }
-    const style = (!ws.fromPin && pinWireStyle(b)) || ws.style;
-    wire = addWire(a, b, pts, { color: style.color, tracer: style.tracer });
+    const style = { ...ws.style, ...(!ws.fromPin && pinWireStyle(b)) };
+    wire = addWire(a, b, pts, styledWire(style));
+    if (style.shield) wireToCable(wire); // a copied shield: a shielded wire
   }
   cleanupNodes();
   pushUndo(snap);
@@ -733,6 +782,8 @@ function condHit(w) {
     const le = looseEndOf({ c: h.comp.id, p: h.pin });
     if (le && le.wire.cable === cb.id) return false;
   }
+  if (h?.t === 'wire' && h.wire.cable === cb.id) return false; // its own conductors
+  if (h?.t === 'spin' && h.wire?.cable === cb.id) return false; // and their own shields
   if (h) return h;
   if (hitCableBand(w)?.cable === cb || hitWireSeg(w)?.wire.cable === cb.id) return false;
   return null;
@@ -826,6 +877,9 @@ function condBack() {
 // ----- moving -----
 // What a move takes along: the selected parts, everything joined to them pin to pin (unless `solo`,
 // Ctrl-drag, which moves just the selection), and the bend points of wires between moving parts.
+// Unless `solo`, a wire with just one end on a moving part also brings its node nearest that part,
+// and a cable its end on that side, so wires squared up to the pins stay square (REV-6); see
+// nearestNodes.
 function collectMovable(solo = false) {
   const comps = [], compIds = new Set(), pts = new Map();
   const picked = [];
@@ -849,15 +903,47 @@ function collectMovable(solo = false) {
     if (it.t === 'cp') { const wire = getWire(it.id); if (wire && wire.pts[it.i]) add(`p${wire.id}:${it.i}`, wire.pts, it.i); }
     if (it.t === 'tp') { const cb = getCable(it.id); if (cb && cb.pts[it.i]) add(`q${cb.id}:${it.i}`, cb.pts, it.i); }
   }
+  if (!solo) nearestNodes(compIds, endsMove, add);
   for (const o of [...comps]) {
     const w = o.c.host && getWire(o.c.host), i = w ? w.pts.findIndex((p) => p.splice === o.c.id) : -1;
     if (i >= 0) add(`p${w.id}:${i}`, w.pts, i);
   }
-  for (const o of [...pts.values()]) {
-    const s = o.arr[o.i].splice && getComp(o.arr[o.i].splice);
-    if (s && !compIds.has(s.id)) { comps.push({ c: s, x: s.x, y: s.y }); compIds.add(s.id); }
+  // splices on moving points come along; then (unless `solo`) so does every wire whose ends now
+  // both move, such as a branch from the part to a splice on another wire's nearest node, with any
+  // splices on it in turn
+  for (let again = true; again;) {
+    again = false;
+    for (const o of [...pts.values()]) {
+      const s = o.arr[o.i].splice && getComp(o.arr[o.i].splice);
+      if (s && !compIds.has(s.id)) { comps.push({ c: s, x: s.x, y: s.y }); compIds.add(s.id); again = !solo; }
+    }
+    if (!again) break;
+    for (const wire of state.doc.wires) if (endsMove(wire)) wire.pts.forEach((_, i) => { if (!pts.has(`p${wire.id}:${i}`)) add(`p${wire.id}:${i}`, wire.pts, i); });
   }
   return { comps, pts: [...pts.values()] };
+}
+// REV-6: moving a part (an LRU, or any other part) takes along, for each wire with one end on it, the
+// end (it's on the pin) and the wire's node nearest the part, so a wire squared up to the pin stays
+// square; nodes further out stay put. A cable conductor's nearest node is its lead's first bend, and
+// the cable's end on that side comes too, once every part its conductors meet there moves. Splices
+// and loose ends are wire, not parts: moving one of them doesn't do this.
+function nearestNodes(compIds, endsMove, add) {
+  const isPart = (c) => c && !c.auto && c.host == null && kindOf(c) !== 'node';
+  const onPart = (r) => !isShieldPin(r) && isPart(getComp(r.c));
+  const moves = (r) => onPart(r) && compIds.has(r.c);
+  for (const wire of state.doc.wires) {
+    if (isWireSel(wire) || endsMove(wire) || !wire.pts.length) continue;
+    const L = condLayout(wire), mid = L ? legSplit(wire) : null, last = wire.pts.length - 1;
+    if (moves(wire.a) && (!L || mid > 0)) add(`p${wire.id}:0`, wire.pts, 0);
+    if (moves(wire.b) && (!L || mid <= last)) add(`p${wire.id}:${last}`, wire.pts, last);
+  }
+  for (const cb of state.doc.cables) {
+    const ms = cableMembers(cb);
+    for (const [end, i] of [['a', 0], ['b', cb.pts.length - 1]]) {
+      const on = ms.filter((w) => onPart(w[end]));
+      if (on.length && on.every((w) => moves(w[end]))) add(`q${cb.id}:${i}`, cb.pts, i);
+    }
+  }
 }
 // Shift-drag and Shift+arrows, just before the parts move: every visible connection point of the
 // moving parts with no wire on it gets a new wire, from the point (which moves) to where it is now
@@ -869,7 +955,7 @@ function leaveWires(m) {
   const moving = new Set(m.comps.map((o) => o.c));
   const spots = pinSpots(), wired = new Set();
   for (const w of state.doc.wires) for (const r of [w.a, w.b]) wired.add(`${r.c}:${r.p}`);
-  const style = selectedWireStyle() || { color: state.wireColor, tracer: state.wireTracer };
+  const style = { color: state.wireColor, tracer: state.wireTracer, ...selectedWireStyle() };
   for (const c of moving) {
     if (c.auto || c.host || kindOf(c) === 'node') continue; // splices and loose ends are wire, not parts
     const sym = symbolFor(c);
@@ -881,8 +967,7 @@ function leaveWires(m) {
       let b;
       if (joint) b = { c: joint.c.id, p: joint.pin };
       else { const P = snapP(at); b = { c: addComp('N', P.x, P.y, { auto: true }).id, p: '1' }; }
-      const s = pinWireStyle(a) || pinWireStyle(b) || style;
-      addWire(a, b, [], { color: s.color, tracer: s.tracer });
+      addWire(a, b, [], styledWire({ ...style, ...(pinWireStyle(a) || pinWireStyle(b)) }));
     }
   }
 }
@@ -1535,7 +1620,16 @@ function onPointerDown(e) {
     state.drag = { kind: 'pendingReorder', comp: h.comp, pin: run[0] || h.run.pin, run, group: h.run.group, sub: h.sub, mode };
     return;
   }
-  if (h.t === 'wend') { state.drag = { kind: 'pendingEnd', wire: h.wire, end: h.end }; return; }
+  if (h.t === 'wend') {
+    // A selected wire's end on a connection point (a pin, a shield end, a splice or a point other
+    // wires share) is that point too: dragging out of it fans out a new wire from there, as from any
+    // pin (REV-5). Ctrl-drag reconnects the end instead (above). The wire's own loose end moves.
+    const r = h.wire[h.end], le = looseEndOf(r), c = !isShieldPin(r) && getComp(r.c);
+    const at = isShieldPin(r) ? (getCable(r.c) ? { t: 'spin', cable: getCable(r.c), end: r.p.slice(7) } : { t: 'spin', wire: getWire(r.c), cable: null, end: r.p.slice(7) })
+      : c && !(le && le.wire === h.wire) ? { t: 'pin', comp: c, pin: r.p } : null;
+    state.drag = at ? { kind: 'pendingPin', hit: at, keep: true } : { kind: 'pendingEnd', wire: h.wire, end: h.end };
+    return;
+  }
   if (h.t === 'pin' || h.t === 'spin') { state.drag = { kind: 'pendingPin', hit: h }; return; }
   if (h.t === 'cblabel') {
     clickCable(h.cable, mode);
@@ -1837,6 +1931,8 @@ function onPointerUp(e) {
       if (d.moved && state.wire && !eqP(last, snapP(w))) wireStep(w);
     }
     else if (d.kind === 'pendingEnd' && d.mod) modClick(d.mod, 'toggle'); // a Ctrl-click on a wire's end
+    else if (d.kind === 'pendingPin' && d.keep) { /* a click on a selected wire's end: it stays selected */ }
+    else if (d.kind === 'pendingPin' && d.hit.t === 'spin' && d.hit.wire) clickSel({ t: 'wire', id: d.hit.wire.id }, down?.mode);
     else if (d.kind === 'pendingPin' && d.hit.t === 'spin') { if (down?.mode) clickCable(d.hit.cable, down.mode); else selectCable(d.hit.cable); }
     else if (d.kind === 'pendingPin') {
       // a click on a pin's connection mark: on a black box it picks the pin (selecting the box if it
@@ -1952,6 +2048,7 @@ function finishEndDrag(d, w) {
     const ex = state.doc.comps.find((c) => c !== d.node && isPointish(c) && c.x === P.x && c.y === P.y);
     if (ex) ref = { c: ex.id, p: '1' };
   }
+  if (ref && ref.c === d.wire.id) ref = null; // not onto its own shield
   if (ref) d.wire[d.end] = ref;
   const other = d.wire[d.end === 'a' ? 'b' : 'a'], mine = d.wire[d.end];
   if (other.c === mine.c && other.p === mine.p && !d.wire.pts.length) { // shrank to nothing
