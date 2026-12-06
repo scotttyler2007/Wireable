@@ -19,7 +19,7 @@ kbd {
 }
 .muted { color: var(--muted); }
 
-#app { display: grid; grid-template-rows: 46px minmax(0, 1fr); grid-template-columns: minmax(0, 1fr); height: 100vh; }
+#app { display: grid; grid-template-rows: 40px minmax(0, 1fr); grid-template-columns: minmax(0, 1fr); height: 100vh; }
 
 /* ---------- top bar ---------- */
 #topbar {
@@ -32,7 +32,7 @@ kbd {
 .brand { display: flex; align-items: center; gap: 7px; font-weight: 700; font-size: 14px; letter-spacing: 0.2px; padding-right: 4px; }
 .tb-group { display: flex; align-items: center; gap: 2px; }
 #topbar button {
-  height: 30px; padding: 0 10px; border: 1px solid transparent; border-radius: 7px; background: transparent; cursor: pointer;
+  height: 28px; padding: 0 10px; border: 1px solid transparent; border-radius: 7px; background: transparent; cursor: pointer;
 }
 #topbar button:hover:not(:disabled) { background: #f1f1ed; border-color: var(--border); }
 #topbar button:disabled { opacity: 0.35; cursor: default; }
@@ -168,7 +168,7 @@ kbd {
 .insp-actions button:hover { border-color: #c9c9c2; background: #f7f7f4; }
 .insp-actions button.danger { color: var(--danger); }
 #inspector .insp-actions.order-row { gap: 4px; flex-wrap: nowrap; }
-.insp-actions.order-row button { flex: 1 1 0; min-width: 0; padding-left: 2px; padding-right: 2px; font-size: 12px; white-space: nowrap; }
+.insp-actions.order-row button { flex: 1 1 0; min-width: 0; display: flex; align-items: center; justify-content: center; padding: 0; color: var(--ink, #222); }
 
 /* ---------- help ---------- */
 #help { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; background: rgba(20, 24, 28, 0.32); }

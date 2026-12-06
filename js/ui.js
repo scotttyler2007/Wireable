@@ -571,12 +571,14 @@ function pinWiring(c, pid) {
   return withMaster(() => {
     const doc = state.doc, nets = buildNets(doc), ref = { c: c.id, p: pid };
     const wires = doc.wires.filter((w) => [w.a, w.b].some((r) => r.c === c.id && r.p === pid)).map(tpWireInfo);
-    const far = tpFarEnds(doc, nets, ref).map((f) => {
-      const e = tpEndInfo(doc, nets, f.ref, ref);
-      const where = e.box ? `${e.lru} ${e.conn ? `${e.conn}-` : ''}${e.pin}` : f.text;
-      return { ref: f.ref, box: e.box, where, fn: e.box ? e.fn : '' };
-    });
-    return { wires, far };
+    const named = (r, text, other) => {
+      const e = tpEndInfo(doc, nets, r, other);
+      return { box: e.box, where: e.box ? `${e.lru} ${e.conn ? `${e.conn}-` : ''}${e.pin}` : text, fn: e.box ? e.fn : '' };
+    };
+    const far = tpFarEnds(doc, nets, ref).map((f) => ({ ref: f.ref, ...named(f.ref, f.text, ref) }));
+    // this end, named the way its far ends are, so a tooltip can show both alike (REV-35)
+    const self = tpIsBox(c) ? named(ref, '', null) : null;
+    return { wires, far, self };
   });
 }
 const refKey = (r) => `${r.c}:${r.p}`;
@@ -617,22 +619,29 @@ function updatePinTip(hide = false) {
   const c = h.comp, key = `${c.id}:${h.pin}`;
   if (key !== pinTipKey) {
     pinTipKey = key;
-    const { far } = pinWiring(c, h.pin);
-    const conn = far.length ? far.map((f) => `${esc(f.where)}${f.fn ? ` <span class="muted">${esc(f.fn)}</span>` : ''}`).join('<br>') : '<span class="muted">Not connected</span>';
+    // both ends of a connection in one style (REV-35): the place, then its function, muted
+    const end = (where, fn) => `${esc(where)}${fn ? ` <span class="muted">${esc(fn)}</span>` : ''}`;
+    // a wire's free end is on nothing: it is not connected, whatever wire it ends (REV-35)
+    const loose = typeof looseEndOf === 'function' && looseEndOf({ c: c.id, p: h.pin });
+    const { far, self } = loose ? { far: [] } : pinWiring(c, h.pin);
+    const conn = far.length ? far.map((f) => end(f.where, f.fn)).join('<br>') : '<span class="muted">Not connected</span>';
     let head;
-    if (tpIsBox(c)) {
+    if (loose) head = end('Free wire end');
+    else if (tpIsBox(c)) {
       const p = c.pins.find((q) => q.id === h.pin);
       const sig = p && optName(SIGNAL_TYPES, p.sig);
-      head = `<b>Pin ${esc(p ? tpPinNum(c, p) : h.pin)}</b>${p && tpPinFunc(c, p).text ? ` ${esc(tpPinFunc(c, p).text)}` : ''}${sig ? `<div class="muted">${esc(sig)}</div>` : ''}`;
-    } else head = `<b>${esc(tpPartName(c, h.pin))}</b>`;
+      head = `${end(self?.where || `${tpBoxName(c)} ${p ? tpPinNum(c, p) : h.pin}`, self?.fn || (p && tpPinFunc(c, p).text))}${sig ? `<div class="muted">${esc(sig)}</div>` : ''}`;
+    } else head = end(tpPartName(c, h.pin));
     el.innerHTML = `${head}<div class="pt-conn"><span class="muted">To</span> ${conn}</div>`;
   }
   el.hidden = false;
   // beside the pointer, kept inside the stage
   const W = stage.clientWidth, H = stage.clientHeight, w = el.offsetWidth, ht = el.offsetHeight;
-  let x = state.mouse.sx + 14, y = state.mouse.sy + 16;
-  if (x + w > W - 4) x = state.mouse.sx - 14 - w;
-  if (y + ht > H - 4) y = state.mouse.sy - 12 - ht;
+  // the pointer is measured on the canvas, which the view tabs push down inside the stage
+  const mx = state.mouse.sx + state.canvas.offsetLeft, my = state.mouse.sy + state.canvas.offsetTop;
+  let x = mx + 14, y = my + 16;
+  if (x + w > W - 4) x = mx - 14 - w;
+  if (y + ht > H - 4) y = my - 12 - ht;
   el.style.left = `${Math.max(4, x)}px`; el.style.top = `${Math.max(4, y)}px`;
 }
 // The panel for picked pins. It works out what the pick is: exactly one connector's pins show
@@ -1336,12 +1345,16 @@ function stepBound(bind, dir) {
 // ({ items, it: the first item }) and the button.
 // The LRU an inspector button acts on: the one selected box.
 const lruOf = (it) => { const c = it?.t === 'comp' && getComp(it.id); return c?.pins ? c : null; };
-// Layer order (REV-30): four small buttons, one row, on any selection of parts or wires.
+// Arrange (REV-30): four symbol buttons in one row, on any selection of parts or wires. An arrow
+// up or down moves one step; with a bar it goes all the way to the front or back.
+const arrangeIcon = (d) => `<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
 const ORDER_BTNS = [
-  ['z-back', 'To back', 'Send to back (Ctrl+Shift+[)'], ['z-backward', 'Backward', 'Send backward (Ctrl+[)'],
-  ['z-forward', 'Forward', 'Bring forward (Ctrl+])'], ['z-front', 'To front', 'Bring to front (Ctrl+Shift+])'],
+  ['z-back', 'M8 2.5v8M4.5 7 8 10.5 11.5 7M3.5 13.5h9', 'Send to back (Ctrl+Shift+[)'],
+  ['z-backward', 'M8 3v10M4.5 9.5 8 13l3.5-3.5', 'Send backward (Ctrl+[)'],
+  ['z-forward', 'M8 13V3M4.5 6.5 8 3l3.5 3.5', 'Bring forward (Ctrl+])'],
+  ['z-front', 'M8 13.5v-8M4.5 9 8 5.5 11.5 9M3.5 2.5h9', 'Bring to front (Ctrl+Shift+])'],
 ];
-const orderRow = () => `<div class="field"><span>Order</span><div class="insp-actions order-row">${ORDER_BTNS.map(([a, t, tip]) => `<button data-act="${a}" title="${tip}">${t}</button>`).join('')}</div></div>`;
+const orderRow = () => `<div class="field"><span>Arrange</span><div class="insp-actions order-row">${ORDER_BTNS.map(([a, d, tip]) => `<button data-act="${a}" title="${tip}" aria-label="${tip}">${arrangeIcon(d)}</button>`).join('')}</div></div>`;
 const INSPECTOR_ACTIONS = {
   'z-front'() { reorderSel('front'); },
   'z-forward'() { reorderSel('forward'); },

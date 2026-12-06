@@ -175,6 +175,8 @@ function tpFarText(doc, ref) {
   if (!c) return '?';
   const p = tpIsBox(c) ? c.pins.find((q) => q.id === ref.p) : null;
   if (p) return `${tpBoxName(c)} ${chkPinName(c, p)}`;
+  // a wire's free end is no splice: nothing is there (REV-35)
+  if (isPointish(c) && typeof looseEndOf === 'function' && looseEndOf(ref)) return 'Free wire end';
   return isPointish(c) ? chkCompName(c) : tpPartName(c, ref.p);
 }
 // Everything a pin, or any point, really connects to (REV-22): its far ends' names, by name.

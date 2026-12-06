@@ -303,27 +303,30 @@ function hitTest(w, mode = 'select') {
     const i = hitPoint(wire.pts, w, 0.3, (p) => p.splice); // a splice's point hides behind it: the splice is the handle
     if (i != null) return { t: 'cp', wire, i };
   }
-  const boxHit = hitBoxDel(w) || hitBoxLead(w) || hitPin(w, 'unselected') || hitBoxAdd(w) || hitCableLabel(w) || hitWireLabel(w);
+  const boxHit = hitBoxDel(w) || hitBoxLead(w) || hitPin(w, 'unselected') || hitBoxAdd(w);
   if (boxHit) return boxHit;
+  // Wires and cables are drawn above parts (REV-30), and an object always wins over a label
+  // (REV-32): a wire is hit before any part and before any label.
+  const wireHit = hitWireSeg(w) || hitCableBand(w);
+  if (wireHit) return wireHit;
 
+  // a part's own text (a box's pin numbers and functions, its name) is part of the part, but
+  // never takes a click meant for another part's body
   const mx = w.x * G, my = w.y * G;
+  const bodyOf = (pt) => { for (let i = doc.comps.length - 1; i >= 0; i--) if (inRect(pt.x, pt.y, worldBounds(doc.comps[i]), 0.15)) return doc.comps[i]; return null; };
+  const body = bodyOf(w);
   for (let i = doc.comps.length - 1; i >= 0; i--) {
     const c = doc.comps[i];
+    if (body && body !== c) continue;
     for (const it of compLabels(c)) {
       if (!it.text || it.type === 'ver' || it.type === 'hidden' || !inRect(mx, my, it.rect, 2)) continue;
       if (it.type === 'cnlabel') return { t: 'comp', comp: c };
       return { t: it.type === 'comp' ? 'clabel' : it.type === 'pin' ? 'plabel' : 'flabel', comp: c, pin: it.pin };
     }
   }
-  const wireHit = hitWireSeg(w) || hitCableBand(w);
-  for (let i = doc.comps.length - 1; i >= 0; i--) {
-    const c = doc.comps[i];
-    if (!inRect(w.x, w.y, worldBounds(c), 0.15)) continue;
-    // Wires drawn across a part's under-layer (alternator case) stay clickable.
-    if (wireHit && symbolFor(c).under) return wireHit;
-    return { t: 'comp', comp: c };
-  }
-  return wireHit;
+  if (body) return { t: 'comp', comp: body };
+  // labels of wires and cables: only where nothing else is
+  return hitCableLabel(w) || hitWireLabel(w);
 }
 
 // ---------- selection ----------
@@ -1061,7 +1064,7 @@ function applyMove(m, dx, dy) {
 // 'leave' (Shift) moves it alone and leaves a wire on each unwired connection point.
 // ---------- layer order (REV-30) ----------
 // Bring to front, bring forward, send backward, send to back: the selection moves within its own
-// list (parts among parts, wires among wires, cables among cables; wires stay under parts). What
+// list (parts among parts, wires among wires, cables among cables; wires are always above parts). What
 // is later in a list is drawn on top and hit first. One undo step; nothing if nothing moves.
 function restack(arr, isSel, how) {
   const out = arr.slice();
@@ -1498,7 +1501,10 @@ function positionEditor() {
     }
   }
   if (!L) return;
-  const sx = L.x * v.zoom + v.px, sy = L.y * v.zoom + v.py;
+  // the editor sits in the stage, and the canvas may not start at the stage's corner (the view
+  // tabs push it down): measure from the canvas (REV-34)
+  const cv = state.canvas;
+  const sx = L.x * v.zoom + v.px + cv.offsetLeft, sy = L.y * v.zoom + v.py + cv.offsetTop;
   const z = Math.max(v.zoom, 0.8);
   input.style.font = fontCss(font, z);
   input.placeholder = t.kind === 'bpin' ? (t.field === 'label' ? 'pin' : 'function') : t.kind === 'conn' ? 'connector' : 'label';
@@ -1558,6 +1564,10 @@ function updateCursor() {
   else if (state.tool === 'place') cur = 'copy';
   else if (state.tool === 'wire') cur = 'crosshair';
   else if (state.tool === 'conductor') cur = state.mouse.inside && condHit(state.mouse) === false ? 'not-allowed' : 'crosshair';
+  else if (state.tool === 'select' && state.mouse?.inside && h && END_PRESS_HITS.has(h.t) && !(h.t === 'pin' && h.comp?.host != null) && wireEndAt(state.mouse)) {
+    // over a wire's end (REV-31): Ctrl extends (plus), a plain or Shift drag moves (four-way)
+    cur = state.modCtrl ? 'crosshair' : 'move';
+  }
   else if (h && manySelected() && hitInSelection(h) && !state.spaceDown) cur = 'move'; // drags the selection
   else if (h) cur = HOVER_CURSORS[h.t] || 'move';
   state.canvas.style.cursor = cur;
@@ -1742,6 +1752,7 @@ function pressDown(e) {
 function onPointerMove(e) {
   const { sx, sy, w } = eventPos(e);
   state.mouse = { sx, sy, x: w.x, y: w.y, inside: true };
+  state.modCtrl = !!(e.ctrlKey || e.metaKey); state.modShift = !!e.shiftKey;
   const d = state.drag;
   if (!d) {
     state.hover = hoverAt(w);
@@ -1977,6 +1988,13 @@ function cancelDrag() {
 function onPointerUp(e) {
   let d = state.drag;
   state.drag = null;
+  // Shift-click on a selected wire's end pulls it off (REV-9); on an unselected wire it adds the
+  // wire to the selection, as any Shift-click does
+  if (d && d.kind === 'pendingGang') {
+    if (isWireSel(d.wire)) pullEndOff(d.wire, d.end);
+    else { clickSel({ t: 'wire', id: d.wire.id }, 'add'); emit(); invalidate(); }
+    return;
+  }
   // a press on a wire's end that didn't become a drag: the click it would have been (REV-8)
   if (d && (d.kind === 'pendingEnd' || d.kind === 'pendingGang') && d.fallback) d = d.fallback;
   const { w } = eventPos(e);
@@ -2129,6 +2147,23 @@ function endTargetAt(d, w) {
 // Shift-drag's drop (REV-8): onto a pin or shield end that already has wire ends on it, the two
 // sets swap (the ends that were there go back to where the drag started); anywhere else the ends
 // simply move there, together. Dropped on empty canvas they stay joined at a loose point.
+// Take a wire's end off what it is on and leave it loose, one grid step back along the wire so it
+// shows clear of the point it left (REV-9). A wire too short for that is left alone.
+function pullEndOff(wire, end) {
+  const path = wirePath(wire);
+  if (path.length < 2) { flash(); return; }
+  const P = end === 'a' ? path[0] : path[path.length - 1], Q = end === 'a' ? path[1] : path[path.length - 2];
+  const L = dist(P, Q);
+  if (L <= 1) { flash(); return; }
+  const at = { x: Math.round(P.x + (Q.x - P.x) / L), y: Math.round(P.y + (Q.y - P.y) / L) };
+  if (eqP(at, P)) { flash(); return; }
+  change(() => {
+    const n = addComp('N', at.x, at.y, { auto: true });
+    wire[end] = { c: n.id, p: '1' };
+    cleanupNodes();
+  });
+  emit(); invalidate();
+}
 function finishGangDrag(d, w) {
   const moving = new Set(d.ends.map((o) => o.wire));
   const { comps, wires } = state.doc;
@@ -2245,6 +2280,7 @@ function onDblClick(e) {
 // An arrow key as a one-grid step: [dx, dy].
 const arrowDelta = (k) => [k === 'ArrowLeft' ? -1 : k === 'ArrowRight' ? 1 : 0, k === 'ArrowUp' ? -1 : k === 'ArrowDown' ? 1 : 0];
 function onKeyDown(e) {
+  if (e.key === 'Control' || e.key === 'Meta' || e.key === 'Shift') trackMods(e);
   const tag = e.target.tagName;
   if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.target.isContentEditable) return;
   const k = e.key;
@@ -2296,6 +2332,15 @@ function onKeyDown(e) {
 }
 function onKeyUp(e) {
   if (e.key === ' ') { state.spaceDown = false; updateCursor(); }
+  if (e.key === 'Control' || e.key === 'Meta' || e.key === 'Shift') trackMods(e);
+}
+// Ctrl and Shift as they are now, so the cursor over a wire's end shows what a press would do
+// (REV-31), changing as the key goes down or up.
+function trackMods(e) {
+  const ctrl = !!(e.ctrlKey || e.metaKey), shift = !!e.shiftKey;
+  if (state.modCtrl === ctrl && state.modShift === shift) return;
+  state.modCtrl = ctrl; state.modShift = shift;
+  updateCursor();
 }
 
 function initInteraction(canvas, editorEl) {
@@ -2320,7 +2365,7 @@ function initInteraction(canvas, editorEl) {
   }, { passive: false });
   window.addEventListener('keydown', onKeyDown);
   window.addEventListener('keyup', onKeyUp);
-  window.addEventListener('blur', () => { state.spaceDown = false; });
+  window.addEventListener('blur', () => { state.spaceDown = false; state.modCtrl = state.modShift = false; });
   bindEditor(editorEl);
   state.afterRender = positionEditor;
 }
