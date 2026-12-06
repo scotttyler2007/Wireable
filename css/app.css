@@ -167,6 +167,8 @@ kbd {
 }
 .insp-actions button:hover { border-color: #c9c9c2; background: #f7f7f4; }
 .insp-actions button.danger { color: var(--danger); }
+#inspector .insp-actions.order-row { gap: 4px; flex-wrap: nowrap; }
+.insp-actions.order-row button { flex: 1 1 0; min-width: 0; padding-left: 2px; padding-right: 2px; font-size: 12px; white-space: nowrap; }
 
 /* ---------- help ---------- */
 #help { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; background: rgba(20, 24, 28, 0.32); }

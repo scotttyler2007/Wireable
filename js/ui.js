@@ -967,6 +967,7 @@ function lruPanelHtml(c, title, rot) {
     <label class="field"><span class="field-title">Configuration${infoTip('The configuration settings of this unit, as the installer enters them (LRU-4), one per line, for example <i>RS-232 1: MapMX</i>. They belong to this job, not the template.')}</span><textarea data-bind="config" rows="2" placeholder="e.g. RS-232 1: MapMX">${esc(c.config || '')}</textarea></label>
     <label class="field"><span class="field-title">Job notes${infoTip('Notes about this unit on this job: installation notes, configuration, mod level. They belong to the drawing, not the template, so other LRUs made from the same template do not get them. The template notes are under <b>Template notes</b>.')}</span><textarea data-bind="jobnotes" rows="2" placeholder="This unit on this job: installation notes, configuration, mod level">${esc(c.jobNotes || '')}</textarea></label>
     ${acts ? `<div class="insp-actions wrap">${acts}</div>` : ''}
+    ${orderRow()}
     <div class="insp-actions">${rot ? '<button data-act="rotate">Rotate</button><button data-act="mirror">Mirror</button>' : ''}<button data-act="delete" class="danger">Delete</button></div>`;
 }
 // ---- Compare with template (LRU-2) ----
@@ -1081,6 +1082,7 @@ function multiWireHtml(ws) {
     <div class="field"><span>${varTitle('color')}${color === MIXED ? mixed : ''}</span><div class="sw-grid">${swatches(color, 'icolor')}</div></div>
     <div class="field"><span>Tracer${tracer === MIXED ? mixed : ''}</span><div class="sw-grid">${swatches(tracer, 'itracer')}</div></div>
     ${shieldField(shield, 'wshield-toggle')}
+    ${orderRow()}
     <div class="insp-actions">${bundle ? '<button data-act="make-cable">Make cable</button>' : ''}<button data-act="delete" class="danger">Delete</button></div>`;
 }
 function refreshInspector() {
@@ -1101,13 +1103,15 @@ function refreshInspector() {
     const n = cableMembers(cbSel).length;
     html = `<div class="insp-title">Cable <span class="muted">${n} conductor${n > 1 ? 's' : ''}</span>${infoTip('Click a single conductor to change its color or label. Drag along the cable to add a route point.')}</div>
       ${cableFields(cbSel)}
-      <div class="insp-actions"><button data-act="add-cond">Add conductor</button><button data-act="delete" class="danger">Delete cable</button></div>`;
+      ${orderRow()}
+    <div class="insp-actions"><button data-act="add-cond">Add conductor</button><button data-act="delete" class="danger">Delete cable</button></div>`;
   } else if (items.length > 1 && items.every((it) => it.t === 'wire')) {
     html = multiWireHtml(items.map((it) => getWire(it.id)).filter(Boolean));
   } else if (items.length > 1) {
     const tip = infoTip('Drag any of them to move them all; the arrow keys step them. <kbd>Ctrl</kbd>-click adds or removes one, <kbd>Shift</kbd>-click adds one. <kbd>Ctrl</kbd>-drag moves them alone, off everything they are connected to; <kbd>Shift</kbd>-drag leaves a wire on each unwired pin. <kbd>Del</kbd> deletes them all; <kbd>Esc</kbd> clears the selection.');
     html = `<div class="insp-title">${items.length} items selected${tip}</div>
-      <div class="insp-actions"><button data-act="rotate">Rotate</button><button data-act="mirror">Mirror</button><button data-act="delete" class="danger">Delete</button></div>`;
+      ${orderRow()}
+    <div class="insp-actions"><button data-act="rotate">Rotate</button><button data-act="mirror">Mirror</button><button data-act="delete" class="danger">Delete</button></div>`;
   } else {
     const it = items[0];
     if (it.t === 'comp') {
@@ -1131,7 +1135,8 @@ function refreshInspector() {
         ${labelField('label', 'Label', c.label, 'comp', c, `e.g. ${r.kind === 'box' ? 'GTN 750' : 'SW1'}`, labelPosButton(c))}
         ${params}
         ${jointsHtml(c)}
-        <div class="insp-actions">${rot ? '<button data-act="rotate">Rotate</button><button data-act="mirror">Mirror</button>' : ''}<button data-act="delete" class="danger">Delete</button></div>`;
+        ${orderRow()}
+    <div class="insp-actions">${rot ? '<button data-act="rotate">Rotate</button><button data-act="mirror">Mirror</button>' : ''}<button data-act="delete" class="danger">Delete</button></div>`;
     } else if (it.t === 'wire') {
       const w = getWire(it.id);
       if (!w) { el.hidden = true; return; }
@@ -1139,7 +1144,7 @@ function refreshInspector() {
       const n = cb ? cableMembers(cb).length : 0;
       const solo = cb && n === 1; // a shielded wire: still just a wire, with a shield
       const tip = cb && !solo ? infoTip('One conductor of a cable: its own label, gauge, color, tracer and shield, like any wire. <b>Own shield</b> shields just this conductor, inside the cable\'s shield: it shows round its leads where they leave the cable, and wires connect to its outer ends. Wire onto a lead to splice into it. The cable label, gauge and shield are below, shared by every conductor. Drag along the conductor lead to bend it; drag along the cable band to add a route point. <b>Select whole cable</b> selects every conductor; <b>Add conductor</b> routes one more out of the cable.')
-        : infoTip('Drag a segment to bend it. Double-click a bend point to remove it. Drag the label along the wire. Drag a loose end (when selected) to reconnect it; dragging out of an end on a pin fans out a new wire from that pin, and ' + kbd('Ctrl') + '-drag reconnects it. New wires drawn with this wire selected copy all of it: color, tracer, gauge, label, label position and shield.');
+        : infoTip('Drag a segment to bend it. Double-click a bend point to remove it. Drag the label along the wire. Drag an end to move it, onto another pin, wire or empty spot. ' + kbd('Ctrl') + '-drag an end to extend: a new wire from that point. ' + kbd('Shift') + '-drag an end to move every wire end on that point together; dropped on a pin that has wires, the two sets swap. New wires drawn with this wire selected copy all of it: color, tracer, gauge, label, label position and shield.');
       html = `<div class="insp-title">${solo ? 'Shielded wire' : cb ? `Conductor ${w.ci + 1} <span class="muted">of ${n}</span>` : 'Wire'}${tip}</div>
         ${labelField('wlabel', 'Label', w.label, 'wire', w, 'e.g. 22 AWG WHT/BLU', wireLabelButtons(w))}
         ${stepField('Gauge', 'gauge', 'wgauge', w.gauge || '', cb && !solo ? (cb.gauge ? `${cb.gauge} (cable)` : 'as the cable') : 'e.g. 22', 'AWG')}
@@ -1147,7 +1152,8 @@ function refreshInspector() {
         <div class="field"><span>Tracer</span><div class="sw-grid">${swatches(w.tracer, 'itracer')}</div></div>
         ${shieldField(wireShielded(w), 'wshield-toggle', cb && !solo)}
         ${cb && !solo ? `<div class="insp-section">${cableFields(cb)}<button class="link" data-act="select-cable">Select whole cable</button></div>` : ''}
-        <div class="insp-actions">${cb && !solo ? '<button data-act="add-cond">Add conductor</button>' : ''}<button data-act="delete" class="danger">${cb && !solo ? 'Delete conductor' : 'Delete'}</button></div>`;
+        ${orderRow()}
+    <div class="insp-actions">${cb && !solo ? '<button data-act="add-cond">Add conductor</button>' : ''}<button data-act="delete" class="danger">${cb && !solo ? 'Delete conductor' : 'Delete'}</button></div>`;
     } else if (it.t === 'tp' || it.t === 'cp') {
       el.hidden = true; inspSig = ''; return; // nodes have no panel: double-click one to remove it
     } else if (it.t === 'bpin') {
@@ -1330,7 +1336,17 @@ function stepBound(bind, dir) {
 // ({ items, it: the first item }) and the button.
 // The LRU an inspector button acts on: the one selected box.
 const lruOf = (it) => { const c = it?.t === 'comp' && getComp(it.id); return c?.pins ? c : null; };
+// Layer order (REV-30): four small buttons, one row, on any selection of parts or wires.
+const ORDER_BTNS = [
+  ['z-back', 'To back', 'Send to back (Ctrl+Shift+[)'], ['z-backward', 'Backward', 'Send backward (Ctrl+[)'],
+  ['z-forward', 'Forward', 'Bring forward (Ctrl+])'], ['z-front', 'To front', 'Bring to front (Ctrl+Shift+])'],
+];
+const orderRow = () => `<div class="field"><span>Order</span><div class="insp-actions order-row">${ORDER_BTNS.map(([a, t, tip]) => `<button data-act="${a}" title="${tip}">${t}</button>`).join('')}</div></div>`;
 const INSPECTOR_ACTIONS = {
+  'z-front'() { reorderSel('front'); },
+  'z-forward'() { reorderSel('forward'); },
+  'z-backward'() { reorderSel('backward'); },
+  'z-back'() { reorderSel('back'); },
   'select-cable'({ it }) { const cb = selectedCable([it]); if (cb) { selectCable(cb); emit(); invalidate(); } },
   'shield-toggle'({ items, it }) {
     // a cable (or shielded wire) switches its shield; a plain wire becomes a shielded one
@@ -1838,7 +1854,10 @@ function buildHelp() {
       <div class="help-row"><span class="seq">drag any of a selection</span><span>Move the whole selection (beats a node's or wire's own drag)</span></div>
       <div class="help-row"><span class="seq">drag a wire</span><span>Pull out a bend point</span></div>
       <div class="help-row"><span class="seq">drag a cable</span><span>Pull out a route point</span></div>
-      <div class="help-row"><span class="seq">drag a selected wire's end</span><span>A loose end: move it. An end on a pin or point: fan out a new wire from there (${kbd('Ctrl')}-drag reconnects it)</span></div>
+      <div class="help-row"><span class="seq">drag a wire's end</span><span>Move that end (the selected wire's first, where ends stack)</span></div>
+      <div class="help-row"><span class="seq">${kbd('Ctrl')}-drag a wire's end</span><span>Extend: a new wire from that point</span></div>
+      <div class="help-row"><span class="seq">${kbd('Shift')}-drag a wire's end</span><span>Move every end on that point together; onto a pin with wires, swap them</span></div>
+      <div class="help-row"><span class="seq">${kbd('Ctrl')} ${kbd(']')} / ${kbd('Ctrl')} ${kbd('[')}</span><span>Bring forward / send backward; with ${kbd('Shift')}, to the front / back</span></div>
       <div class="help-row"><span class="seq">wire end on a wire's end</span><span>Joins whatever that end is on (never a splice)</span></div>
       <div class="help-row"><span class="seq">move a part</span><span>Each wire's end and its node nearest the part come along (a cable's end too), so wires stay square</span></div>
       <div class="help-row"><span class="seq">several wires selected</span><span>Edit them all at once: label, gauge, color, tracer, shield (<i>mixed</i> where they differ)</span></div>

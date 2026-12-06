@@ -123,7 +123,8 @@ function hitWireLabel(w) {
 // wire's shield, nor a drain's hook.
 function hitWireSeg(w, spliceable = false) {
   let best = null, bd = 0.3;
-  for (const wire of state.doc.wires) {
+  // top first (drawn last, REV-30): on a tie the wire on top wins
+  for (const wire of [...state.doc.wires].reverse()) {
     const path = wirePath(wire), hid = hiddenSeg(wire);
     const ends = [wire.a, wire.b].filter(shieldEndRef).map((r) => ({ p: pinWorld(r), R: shieldR(r) })).filter((e) => e.p);
     for (let i = 0; i < path.length - 1; i++) {
@@ -153,7 +154,7 @@ function hitWireSeg(w, spliceable = false) {
 // The wide bundle of a cable, along its route.
 function hitCableBand(w) {
   let best = null, bd = Infinity;
-  for (const cb of state.doc.cables) {
+  for (const cb of [...state.doc.cables].reverse()) { // top first (REV-30)
     if (isSolo(cb)) continue; // a shielded wire is hit as the wire itself
     const P = cableSpine(cb), lim = cableWidth(cb) / 2 + 0.15;
     for (let i = 0; i < P.length - 1; i++) {
@@ -1058,6 +1059,32 @@ function applyMove(m, dx, dy) {
 }
 // The arrow keys: one grid step. mode 'detach' (Ctrl) moves the selection alone, off everything;
 // 'leave' (Shift) moves it alone and leaves a wire on each unwired connection point.
+// ---------- layer order (REV-30) ----------
+// Bring to front, bring forward, send backward, send to back: the selection moves within its own
+// list (parts among parts, wires among wires, cables among cables; wires stay under parts). What
+// is later in a list is drawn on top and hit first. One undo step; nothing if nothing moves.
+function restack(arr, isSel, how) {
+  const out = arr.slice();
+  if (how === 'front') return [...out.filter((x) => !isSel(x)), ...out.filter(isSel)];
+  if (how === 'back') return [...out.filter(isSel), ...out.filter((x) => !isSel(x))];
+  if (how === 'forward') {
+    for (let i = out.length - 2; i >= 0; i--) if (isSel(out[i]) && !isSel(out[i + 1])) [out[i], out[i + 1]] = [out[i + 1], out[i]];
+  } else {
+    for (let i = 1; i < out.length; i++) if (isSel(out[i]) && !isSel(out[i - 1])) [out[i], out[i - 1]] = [out[i - 1], out[i]];
+  }
+  return out;
+}
+function reorderSel(how) {
+  if (typeof vw !== 'undefined' && vw.id) { if (typeof viewHint === 'function') viewHint('Layer order is set on the Master tab.'); return; }
+  const comps = new Set(selectedComps()), wires = new Set(selectedWires());
+  const cables = new Set([...wires].filter((w) => w.cable != null).map((w) => getCable(w.cable)).filter(Boolean));
+  if (!comps.size && !wires.size) { flash(); return; }
+  const doc = state.doc;
+  const next = { comps: restack(doc.comps, (c) => comps.has(c), how), wires: restack(doc.wires, (w) => wires.has(w), how), cables: restack(doc.cables, (c) => cables.has(c), how) };
+  if (['comps', 'wires', 'cables'].every((k) => next[k].every((x, i) => x === doc[k][i]))) return;
+  change(() => { doc.comps = next.comps; doc.wires = next.wires; doc.cables = next.cables; reindex(); });
+  emit(); invalidate();
+}
 function nudge(dx, dy, mode = null) {
   if (!state.sel.size) return;
   const snap = snapshot();
@@ -1544,7 +1571,53 @@ function eventPos(e) {
   return { sx, sy, w: toWorld(sx, sy) };
 }
 
+// A wire's end (REV-8; a cable's conductors are wires too): a plain drag moves that end, whatever
+// it is on; Ctrl-drag extends from it (a new wire from that point, or the same wire carried on
+// from its loose end); Shift-drag moves every end on that point together, swapping them with the
+// ends already on the point they're dropped on. A click without a drag does what it did before
+// (picks the pin, selects the part or wire). A splice isn't a wire end here: it drags as itself.
+// Where several ends share a point, the selected wire's wins, then the wire on top (drawn last).
+function wireEndAt(w) {
+  const reach = pinRadius();
+  let best = null;
+  state.doc.wires.forEach((wire, idx) => {
+    for (const end of ['a', 'b']) {
+      const p = wireEndSpot(wire, end), d = p && dist(p, w);
+      if (d == null || d >= reach) continue;
+      const r = wire[end], c = !isShieldPin(r) && getComp(r.c);
+      if (c && c.host != null) continue; // on a splice
+      const score = [isWireSel(wire) ? 0 : 1, Math.round(d * 100), -idx];
+      const lower = (a, b) => { for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return a[i] < b[i]; return false; };
+      if (!best || lower(score, best.score)) best = { wire, end, score };
+    }
+  });
+  return best;
+}
+// The connection point a wire end is on, as a hit (a pin, shield end, loose end or junction).
+function endPointHit(wire, end) {
+  const r = wire[end];
+  if (isShieldPin(r)) return getCable(r.c) ? { t: 'spin', cable: getCable(r.c), end: r.p.slice(7) } : { t: 'spin', wire: getWire(r.c), cable: null, end: r.p.slice(7) };
+  const c = getComp(r.c);
+  return c ? { t: 'pin', comp: c, pin: r.p } : null;
+}
+const END_PRESS_HITS = new Set(['pin', 'spin', 'wend', 'wire']);
+const END_PRESS_KINDS = new Set(['pendingPin', 'pendingEnd', 'pendingBend', 'pendingMove']);
 function onPointerDown(e) {
+  pressDown(e);
+  const d = state.drag, h = down?.hit;
+  if (state.tool !== 'select' || !down || !d || d !== state.drag || !END_PRESS_KINDS.has(d.kind)) return;
+  if (h ? !END_PRESS_HITS.has(h.t) || (h.t === 'pin' && h.comp?.host != null) : d.kind !== 'pendingEnd') return;
+  if (d.kind === 'pendingMove' && !(h && (h.t === 'pin' || h.t === 'spin' || h.t === 'wend'))) return;
+  const we = wireEndAt(down.w);
+  if (!we) return;
+  const fallback = d.kind === 'pendingEnd' ? null : d;
+  if (down.ctrl) {
+    const at = endPointHit(we.wire, we.end);
+    state.drag = at ? { kind: 'pendingPin', hit: at, keep: true, mod: { t: 'wire', id: we.wire.id } } : { kind: 'pendingEnd', wire: we.wire, end: we.end, mod: { t: 'wire', id: we.wire.id } };
+  } else if (down.shift) state.drag = { kind: 'pendingGang', wire: we.wire, end: we.end, fallback };
+  else state.drag = { kind: 'pendingEnd', wire: we.wire, end: we.end, fallback };
+}
+function pressDown(e) {
   const { sx, sy, w } = eventPos(e);
   if (typeof updatePinTip === 'function') updatePinTip(true); // a press hides the pin tooltip
   // Suppress the browser's own focus change so an inline editor opened by this click keeps focus.
@@ -1582,7 +1655,7 @@ function onPointerDown(e) {
   // an add-pin zone adds one pin (Ctrl-click too: it keeps the pin being typed and adds the next)
   if (h?.t === 'boxadd') { addBoxPin(h.comp, h.side, h.conn); return; }
   if (dragsSelection(h, e) && !down.ctrl) { state.drag = { kind: 'pendingMove', handle: h }; return; }
-  // Ctrl on any wire's end, selected or not, drags that end (off whatever it's on); Ctrl on a
+  // Ctrl on a wire's end extends from it (onPointerDown, REV-8); Ctrl on a
   // wire's body or a cable's band moves it whole (Ctrl-drag), its ends coming off what they're on.
   // A Ctrl-click on any of them, without a drag, toggles the wire or cable in the selection.
   if (down.ctrl) {
@@ -1621,9 +1694,8 @@ function onPointerDown(e) {
     return;
   }
   if (h.t === 'wend') {
-    // A selected wire's end on a connection point (a pin, a shield end, a splice or a point other
-    // wires share) is that point too: dragging out of it fans out a new wire from there, as from any
-    // pin (REV-5). Ctrl-drag reconnects the end instead (above). The wire's own loose end moves.
+    // A selected wire's end: a click keeps the wire selected. A drag is taken over by onPointerDown
+    // (REV-8): a plain drag moves the end, Ctrl-drag extends from it, Shift-drag moves every end there.
     const r = h.wire[h.end], le = looseEndOf(r), c = !isShieldPin(r) && getComp(r.c);
     const at = isShieldPin(r) ? (getCable(r.c) ? { t: 'spin', cable: getCable(r.c), end: r.p.slice(7) } : { t: 'spin', wire: getWire(r.c), cable: null, end: r.p.slice(7) })
       : c && !(le && le.wire === h.wire) ? { t: 'pin', comp: c, pin: r.p } : null;
@@ -1736,6 +1808,17 @@ function onPointerMove(e) {
       cleanupNodes();
       state.drag = { kind: 'wend', wire: d.wire, end: d.end, node, snap };
       touch();
+    } else if (d.kind === 'pendingGang') {
+      // every wire end on the point comes off it together, riding on one temporary end (REV-8)
+      const snap = snapshot(), src = { ...d.wire[d.end] }, srcPos = wireEndSpot(d.wire, d.end);
+      const ends = [];
+      for (const x of state.doc.wires) for (const e2 of ['a', 'b']) if (x[e2].c === src.c && x[e2].p === src.p) ends.push({ wire: x, end: e2 });
+      const P = snapP(w);
+      const node = addComp('N', P.x, P.y, { auto: true });
+      for (const o of ends) o.wire[o.end] = { c: node.id, p: '1' };
+      cleanupNodes();
+      state.drag = { kind: 'gang', ends, src, srcPos: { x: srcPos.x, y: srcPos.y }, node, snap, wire: null };
+      touch();
     } else if (d.kind === 'pendingCableLabel') {
       checkpoint();
       state.drag = { kind: 'cblabel', cable: d.cable };
@@ -1788,7 +1871,7 @@ function onPointerMove(e) {
     // is drawn from it.
     dd.target = dropTarget(dd, w);
     invalidate();
-  } else if (dd.kind === 'wend') {
+  } else if (dd.kind === 'wend' || dd.kind === 'gang') {
     const P = snapP(w);
     if (dd.node.x !== P.x || dd.node.y !== P.y) { dd.node.x = P.x; dd.node.y = P.y; touch(); }
     state.hover = endTargetAt(dd, w);
@@ -1892,8 +1975,10 @@ function cancelDrag() {
 }
 
 function onPointerUp(e) {
-  const d = state.drag;
+  let d = state.drag;
   state.drag = null;
+  // a press on a wire's end that didn't become a drag: the click it would have been (REV-8)
+  if (d && (d.kind === 'pendingEnd' || d.kind === 'pendingGang') && d.fallback) d = d.fallback;
   const { w } = eventPos(e);
   if (d) {
     if (d.kind === 'pinwire' && state.wire) {
@@ -1910,6 +1995,7 @@ function onPointerUp(e) {
       }
     }
     else if (d.kind === 'wend') { finishEndDrag(d, w); if (collapseNodes()) touch(); }
+    else if (d.kind === 'gang') { finishGangDrag(d, w); if (collapseNodes()) touch(); }
     else if (d.kind === 'move' && d.moved) { if (collapseNodes()) touch(); } // nodes dropped on each other become one
     else if (d.kind === 'reorder' || d.kind === 'cmove') {
       // the drop: the same move the preview showed, made for real as one undo step (none if it
@@ -1931,6 +2017,7 @@ function onPointerUp(e) {
       if (d.moved && state.wire && !eqP(last, snapP(w))) wireStep(w);
     }
     else if (d.kind === 'pendingEnd' && d.mod) modClick(d.mod, 'toggle'); // a Ctrl-click on a wire's end
+    else if (d.kind === 'pendingPin' && d.mod) modClick(d.mod, 'toggle'); // a Ctrl-click on a wire's end
     else if (d.kind === 'pendingPin' && d.keep) { /* a click on a selected wire's end: it stays selected */ }
     else if (d.kind === 'pendingPin' && d.hit.t === 'spin' && d.hit.wire) clickSel({ t: 'wire', id: d.hit.wire.id }, down?.mode);
     else if (d.kind === 'pendingPin' && d.hit.t === 'spin') { if (down?.mode) clickCable(d.hit.cable, down.mode); else selectCable(d.hit.cable); }
@@ -2039,6 +2126,46 @@ function endTargetAt(d, w) {
   state.doc.wires = wires.filter((x) => x !== d.wire);
   try { return hitTest(w, 'wire'); } finally { state.doc.comps = comps; state.doc.wires = wires; }
 }
+// Shift-drag's drop (REV-8): onto a pin or shield end that already has wire ends on it, the two
+// sets swap (the ends that were there go back to where the drag started); anywhere else the ends
+// simply move there, together. Dropped on empty canvas they stay joined at a loose point.
+function finishGangDrag(d, w) {
+  const moving = new Set(d.ends.map((o) => o.wire));
+  const { comps, wires } = state.doc;
+  state.doc.comps = comps.filter((c) => c !== d.node);
+  state.doc.wires = wires.filter((x) => !moving.has(x));
+  let h;
+  try { h = hitTest(w, 'wire'); } finally { state.doc.comps = comps; state.doc.wires = wires; }
+  const P = snapP(w);
+  let ref = null;
+  if (h && (h.t === 'pin' || h.t === 'spin')) ref = specFromHit(h, w).ref;
+  else if (h && h.t === 'wire') ref = spliceInto(h.wire, h.seg, P);
+  else {
+    const ex = state.doc.comps.find((c) => c !== d.node && isPointish(c) && c.x === P.x && c.y === P.y);
+    if (ex) ref = { c: ex.id, p: '1' };
+  }
+  if (ref && moving.has(getWire(ref.c))) ref = null; // not onto a moving wire's own shield
+  const same = ref && ref.c === d.src.c && ref.p === d.src.p;
+  if (!ref || same) {
+    if (same) { revertTo(d.snap); touch(); return; } // back where it started: nothing changes
+  } else {
+    // ends already on the target (other wires) go to where the drag started: a swap
+    if (h && (h.t === 'pin' || h.t === 'spin')) {
+      let back = d.src;
+      if (!isShieldPin(back) && !getComp(back.c)) back = { c: addComp('N', d.srcPos.x, d.srcPos.y, { auto: true }).id, p: '1' };
+      for (const x of state.doc.wires) {
+        if (moving.has(x)) continue;
+        for (const e2 of ['a', 'b']) if (x[e2].c === ref.c && x[e2].p === ref.p) x[e2] = { ...back };
+      }
+    }
+    for (const o of d.ends) o.wire[o.end] = { ...ref };
+  }
+  // a wire whose two ends now meet with no route between them would shrink to nothing
+  if (state.doc.wires.some((x) => x.a.c === x.b.c && x.a.p === x.b.p && !x.pts.length)) { revertTo(d.snap); touch(); return; }
+  cleanupNodes();
+  pushUndo(d.snap);
+  touch();
+}
 function finishEndDrag(d, w) {
   const h = endTargetAt(d, w), P = snapP(w);
   let ref = null;
@@ -2131,6 +2258,9 @@ function onKeyDown(e) {
     else if (kl === 'g') { e.preventDefault(); if (e.shiftKey) ungroupPicked(); else groupPicked(); }
     else if (kl === 'j' && !e.shiftKey) { e.preventDefault(); connectPicked(); }
     else if (k.startsWith('Arrow')) { e.preventDefault(); nudge(...arrowDelta(k), 'detach'); }
+    // layer order (REV-30): Ctrl ] forward, Ctrl [ backward; with Shift, to the front or back
+    else if (e.code === 'BracketRight') { e.preventDefault(); reorderSel(e.shiftKey ? 'front' : 'forward'); }
+    else if (e.code === 'BracketLeft') { e.preventDefault(); reorderSel(e.shiftKey ? 'back' : 'backward'); }
     return;
   }
   if (e.altKey) return;
