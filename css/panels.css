@@ -9,6 +9,8 @@
    its top row (the tool, its keys and its name) */
 #stage.tables-open #hud { bottom: calc(var(--tables-h) + 10px); gap: 0; padding-top: 6px; padding-bottom: 6px; }
 #stage.tables-open #hud:not(.placing) { display: none; }
+#stage.tables-open #hud .hud-swatches,
+#stage.tables-open #hud .hud-foot,
 #stage.tables-open #hud .hud-next,
 #stage.tables-open #hud .hud-colors,
 #stage.tables-open #hud .hud-hint { display: none; }

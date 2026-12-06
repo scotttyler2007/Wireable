@@ -160,11 +160,12 @@ function hudSpec() {
       ? [{ label: 'Colors', html: CABLE_COLORS.slice(0, n).map(([c, t], i) =>
         `<span class="cond"><span class="cond-sw" style="--c:${colorHex(c)};--t:${colorHex(t) || colorHex(c)}"></span>${i + 1}</span>`).join('')
         + `<span class="sep"></span>${shieldChip(state.cableShield, 'data-cshield="1"')}` }]
-      : [{ label: 'Color', html: swatches(state.wireColor, 'wcolor') }, { label: 'Tracer', html: swatches(state.wireTracer, 'wtracer') },
-        ...(copiedStyleText() ? [{ label: 'Copied', html: `<span class="muted">${esc(copiedStyleText())}</span>` }] : [])];
+      : [{ label: 'Color', html: swatches(state.wireColor, 'wcolor') }, { label: 'Tracer', html: swatches(state.wireTracer, 'wtracer') }];
+    // the style copied from the selected wire (REV-2) is a note on the bottom line, not a row of its own
+    const copied = !n && copiedStyleText();
     return { keys: n ? ['W', String(n)] : ['W'], name: n ? `${n}-conductor cable` : 'Wire', status,
       chips: [n ? stepper(mc, n, 2, 9, 'data-cstep') : mc], rows,
-      hints: [['2–9', 'conductors']], esc: state.wire ? 'finish here' : cd ? 'cancel' : 'done' };
+      note: copied ? `Copied: ${copied}` : '', esc: state.wire ? 'finish here' : cd ? 'cancel' : 'done' };
   }
   if (state.tool === 'conductor' && state.cond) {
     const cd = state.cond, cb = getCable(cd.cable);
@@ -204,11 +205,12 @@ function refreshHUD() {
     html += `<button class="hud-back" data-back="1" title="Back one step (⌫)" aria-label="Back">${BACK_ICON}</button>`;
     // each key pressed so far is a button that jumps back to that step
     const keys = m.keys.map((k, i) => `<button class="keystep${i === m.keys.length - 1 ? ' cur' : ''}" data-keystep="${i}" title="${i === m.keys.length - 1 ? 'This step' : 'Back to this step'}">${kbd(k)}</button>`).join('');
-    html += `<div class="hud-row">${m.keys.length ? `<span class="keys">${keys}</span>` : ''}<span class="name">${esc(m.name)}</span>${m.after || ''}${m.status ? `<span class="muted">${esc(m.status)}</span>` : ''}</div>`;
-    if (m.chips?.length) html += `<div class="hud-next">${m.chips.join('')}</div>`;
-    for (const r of m.rows || []) html += `<div class="hud-colors"><span class="muted">${esc(r.label)}</span>${r.html}</div>`;
+    // Three lines at most (REV-45): the mode and what to do (one line; the full text is its tooltip),
+    // the swatch rows side by side, then the chips, any note and the key hints together
+    html += `<div class="hud-row">${m.keys.length ? `<span class="keys">${keys}</span>` : ''}<span class="name">${esc(m.name)}</span>${m.after || ''}${m.status ? `<span class="muted status" title="${esc(m.status)}">${esc(m.status)}</span>` : ''}</div>`;
+    if (m.rows?.length) html += `<div class="hud-swatches">${m.rows.map((r) => `<div class="hud-colors"><span class="muted lbl">${esc(r.label)}</span>${r.html}</div>`).join('')}</div>`;
     const hints = [...(m.hints || []), ['Esc', m.esc || 'done']];
-    html += `<div class="hud-hint">${hints.map(([k, t]) => `${[].concat(k).map(kbd).join('')} ${esc(t)}`).join(' ')}</div>`;
+    html += `<div class="hud-foot">${m.chips?.length ? `<div class="hud-next">${m.chips.join('')}</div>` : ''}${m.note ? `<span class="hud-note muted" title="${esc(m.note)}">${esc(m.note)}</span>` : ''}<div class="hud-hint">${hints.map(([k, t]) => `${[].concat(k).map(kbd).join('')} ${esc(t)}`).join(' ')}</div></div>`;
   } else {
     // Each key carries its family name as a small caption underneath, like a keycap legend.
     const cap = (key, name, attr = `data-key="${key}"`) => `<button class="cap" ${attr}>${kbd(key)}<span>${esc(name)}</span></button>`;
