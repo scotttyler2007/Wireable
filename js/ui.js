@@ -614,6 +614,7 @@ function updatePinTip(hide = false) {
   let el = $('#pin-tip');
   let h = state.hover;
   // a wire's free end is hovered as the wire's end (REV-38): its tooltip is the free point's
+  if (h && h.t === 'splice') h = { t: 'pin', comp: h.comp, pin: '1' }; // a splice's tooltip is its point's
   if (h && h.t === 'wend') { const r = h.wire[h.end], fc = !isShieldPin(r) && getComp(r.c); h = isFreePoint(fc) ? { t: 'pin', comp: fc, pin: r.p } : null; }
   const on = !hide && h && h.t === 'pin' && h.comp && !state.drag && state.mouse.inside && (state.tool === 'select' || state.tool === 'wire');
   if (!on) { if (el) el.hidden = true; pinTipKey = ''; return; }
@@ -1143,6 +1144,14 @@ function refreshInspector() {
       if (r.kind === 'box' && pk && pk.comp === c) html = (c.edit ? editBarHtml(c) : '') + boxPickHtml(c, pk.pins);
       else if (r.kind === 'box') html = lruPanelHtml(c, tp ? title : title.replace(TIP_SLOT, tip), rot)
         + (typeof boxWarningsHtml === 'function' ? boxWarningsHtml(c) : ''); // LRU-150: this LRU's open warnings
+      else if (r.kind === 'node') {
+        // a splice (REV-41): its label, and Delete. It's part of its wire, so no layer order, no
+        // rotating or mirroring, and no letter code
+        const stip = infoTip('Drag the splice to move it along with its point on the wire. ' + kbd('Ctrl') + '-drag it to start a new wire from it. To take a wire off the splice, select that wire and drag its end away. Double-click the splice or its label to edit the label.');
+        html = `<div class="insp-title">${varTitle('part', 'Splice')}${stip}</div>
+        ${labelField('label', 'Label', c.label, 'comp', c, 'e.g. SP1', labelPosButton(c))}
+    <div class="insp-actions"><button data-act="delete" class="danger">Delete</button></div>`;
+      }
       else html = `<div class="insp-title">${title.replace(TIP_SLOT, tip)}</div>${tp ? templateKindHtml(c) : ''}
         ${labelField('label', 'Label', c.label, 'comp', c, `e.g. ${r.kind === 'box' ? 'GTN 750' : 'SW1'}`, labelPosButton(c))}
         ${params}
