@@ -399,6 +399,8 @@ function hitInSelection(h) {
   if (!h) return false;
   if (h.comp) return isCompSel(h.comp);
   if (h.cable && (h.t === 'cable' || h.t === 'tp' || h.t === 'cblabel' || h.t === 'spin')) return isCableSel(h.cable) || (h.t === 'tp' && state.sel.has(`q${h.cable.id}:${h.i}`));
+  // a wire's end counts when the free point it lies on is selected (a selection box takes those)
+  if (h.t === 'wend') { const r = h.wire[h.end], c = !isShieldPin(r) && getComp(r.c); if (c && isFreePoint(c) && isCompSel(c)) return true; }
   if (h.wire) return isWireSel(h.wire) || (h.t === 'cp' && state.sel.has(`p${h.wire.id}:${h.i}`));
   return false;
 }
@@ -1639,8 +1641,6 @@ function endPointHit(wire, end) {
   const c = getComp(r.c);
   return c ? { t: 'pin', comp: c, pin: r.p } : null;
 }
-// Is this ref on a splice? Ends there come off one at a time, from their selected wire (REV-41).
-const onSplice = (r) => { const c = !isShieldPin(r) && getComp(r.c); return !!c && c.host != null; };
 const END_PRESS_HITS = new Set(['pin', 'spin', 'wend', 'wire']);
 const END_PRESS_KINDS = new Set(['pendingPin', 'pendingEnd', 'pendingBend', 'pendingMove']);
 function onPointerDown(e) {
@@ -1649,13 +1649,14 @@ function onPointerDown(e) {
   if (state.tool !== 'select' || !down || !d || d !== state.drag || !END_PRESS_KINDS.has(d.kind)) return;
   if (h ? !END_PRESS_HITS.has(h.t) || (h.t === 'pin' && h.comp?.host != null) : d.kind !== 'pendingEnd') return;
   if (d.kind === 'pendingMove' && !(h && (h.t === 'pin' || h.t === 'spin' || h.t === 'wend'))) return;
+  if (d.kind === 'pendingMove' && d.handle) return; // a press on the selection drags the selection (REV-43)
   const we = wireEndAt(down.w);
   if (!we) return;
   const fallback = d.kind === 'pendingEnd' && !d.click ? null : d;
   if (down.ctrl) {
     const at = endPointHit(we.wire, we.end);
     state.drag = at ? { kind: 'pendingPin', hit: at, keep: true, mod: { t: 'wire', id: we.wire.id } } : { kind: 'pendingEnd', wire: we.wire, end: we.end, mod: { t: 'wire', id: we.wire.id } };
-  } else if (down.shift) state.drag = { kind: 'pendingGang', wire: we.wire, end: we.end, fallback, single: onSplice(we.wire[we.end]) };
+  } else if (down.shift) state.drag = { kind: 'pendingGang', wire: we.wire, end: we.end, fallback };
   else state.drag = { kind: 'pendingEnd', wire: we.wire, end: we.end, fallback };
 }
 function pressDown(e) {
@@ -1760,6 +1761,9 @@ function pressDown(e) {
   if (h.t === 'splice') {
     // A splice (REV-41): a click selects it, a drag moves it along with its point on the wire. A
     // drag never takes wires off it: a wire's end comes off a splice only with that wire selected.
+    // Shift-drag takes every wire off it together, as from any connection point (REV-8)
+    const br = down.shift && state.doc.wires.flatMap((x) => ['a', 'b'].filter((e2) => x[e2].c === h.comp.id).map((e2) => ({ wire: x, end: e2 })))[0];
+    if (br) { state.drag = { kind: 'pendingGang', wire: br.wire, end: br.end, splice: h.comp }; return; }
     if (!mode) { clickSel({ t: 'comp', id: h.comp.id }); emit(); invalidate(); }
     state.drag = { kind: 'pendingSplice', hit: h, mode };
     return;
@@ -1813,7 +1817,6 @@ function onPointerMove(e) {
   }
   if (d.kind.startsWith('pending')) {
     if (!down || Math.hypot(sx - down.sx, sy - down.sy) < 4) return; // not a drag yet
-    if (d.kind === 'pendingGang' && d.single) d.kind = 'pendingEnd'; // an end on a splice moves alone
     if (d.kind === 'pendingSplice') { const h = d.hit; d.kind = 'pendingNode'; d.hit = { t: 'cp', wire: h.wire, i: h.i }; }
     // connection status holds still for the whole drag (see connectionStatus)
     const conn = connectionStatus();
@@ -2031,6 +2034,7 @@ function onPointerUp(e) {
   state.drag = null;
   // Shift-click on a selected wire's end pulls it off (REV-9); on an unselected wire it adds the
   // wire to the selection, as any Shift-click does
+  if (d && d.kind === 'pendingGang' && d.splice) { clickSel({ t: 'comp', id: d.splice.id }, 'add'); emit(); invalidate(); return; }
   if (d && d.kind === 'pendingGang') {
     if (isWireSel(d.wire)) pullEndOff(d.wire, d.end);
     else { clickSel({ t: 'wire', id: d.wire.id }, 'add'); emit(); invalidate(); }
@@ -2223,6 +2227,7 @@ function finishGangDrag(d, w) {
     if (ex) ref = { c: ex.id, p: '1' };
   }
   if (ref && moving.has(getWire(ref.c))) ref = null; // not onto a moving wire's own shield
+  if (ref && d.ends.some((o) => selfJoin(o.wire, o.end, ref))) ref = null; // no wire onto its own other end (REV-44)
   const same = ref && ref.c === d.src.c && ref.p === d.src.p;
   if (!ref || same) {
     if (same) { revertTo(d.snap); touch(); return; } // back where it started: nothing changes
@@ -2254,9 +2259,10 @@ function finishEndDrag(d, w) {
     if (ex) ref = { c: ex.id, p: '1' };
   }
   if (ref && ref.c === d.wire.id) ref = null; // not onto its own shield
+  if (selfJoin(d.wire, d.end, ref)) ref = null; // nor onto its own other end: a wire never connects to itself (REV-44)
   if (ref) d.wire[d.end] = ref;
   const other = d.wire[d.end === 'a' ? 'b' : 'a'], mine = d.wire[d.end];
-  if (other.c === mine.c && other.p === mine.p && !d.wire.pts.length) { // shrank to nothing
+  if (!d.wire.pts.length && ((other.c === mine.c && other.p === mine.p) || eqP(pinWorld(other), pinWorld(mine)))) { // shrank to nothing
     revertTo(d.snap); touch();
     return;
   }

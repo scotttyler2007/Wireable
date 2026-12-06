@@ -1315,7 +1315,10 @@ function connectionStatus() {
   for (const c of doc.comps) {
     const sym = symbolFor(c);
     if (isPointish(c)) {
-      const n = (counts.get(`${c.id}:1`) || 0) + (c.host ? 1 : 0) + othersAt(c, xf(c, sym, 0, 0));
+      // a wire's two free ends lying on one spot aren't connected to each other (REV-44)
+      const sameWire = (o) => isFreePoint(c) && isFreePoint(o.c) && doc.wires.some((w) => (w.a.c === c.id && w.b.c === o.c.id) || (w.b.c === c.id && w.a.c === o.c.id));
+      const others = (spots.get(spotKey(xf(c, sym, 0, 0))) || []).filter((o) => o.c !== c && !sameWire(o)).length;
+      const n = (counts.get(`${c.id}:1`) || 0) + (c.host ? 1 : 0) + others;
       out.set(`${c.id}:1`, kindOf(c) === 'terminal' ? n >= 1 : n >= 2);
     } else {
       for (const p of sym.pins) out.set(`${c.id}:${p.id}`, othersAt(c, xf(c, sym, p.x, p.y)) > 0 || counts.has(`${c.id}:${p.id}`));
@@ -1504,6 +1507,8 @@ function seatLooseEnds() {
     const rank = (o) => (isFreePoint(o.c) ? 2 : o.c.host != null ? 1 : 0);
     const t = at.sort((x, y) => rank(x) - rank(y) || x.c.id - y.c.id)[0];
     if (isFreePoint(t.c) && t.c.id > n.id) continue; // two free points: the later one joins this one
+    // never a wire to itself (REV-44): a wire with one end here and the other on the target stays apart
+    if (doc.wires.some((w) => (w.a.c === n.id && w.b.c === t.c.id && w.b.p === t.pin) || (w.b.c === n.id && w.a.c === t.c.id && w.a.p === t.pin))) continue;
     for (const w of doc.wires) for (const e of ['a', 'b']) if (w[e].c === n.id) w[e] = { c: t.c.id, p: t.pin };
     any = true;
   }
@@ -1513,6 +1518,49 @@ function seatLooseEnds() {
   cleanupNodes();
   return true;
 }
+
+// Two wires whose ends meet on a free point, and nothing else does there, can be joined into one
+// (REV-44). Not cable conductors or shielded wires: they run in a cable's route. Returns where they
+// meet ({ ea, eb }: the end of each on that point), or null.
+function joinPoint(A, B) {
+  if (!A || !B || A === B || A.cable != null || B.cable != null) return null;
+  for (const ea of ['a', 'b']) for (const eb of ['a', 'b']) {
+    const r = A[ea], q = B[eb];
+    if (isShieldPin(r) || r.c !== q.c || r.p !== q.p || !isFreePoint(getComp(r.c))) continue;
+    const on = state.doc.wires.reduce((n, w) => n + (w.a.c === r.c) + (w.b.c === r.c), 0);
+    if (on === 2) return { ea, eb };
+  }
+  return null;
+}
+// Join B onto A where they meet: A keeps its id, style and label and runs on along B's route; B goes.
+// A wire never ends up connected to itself: if both its ends would land on one point (two wires
+// joined into a loop), the second end gets a free point of its own there (REV-44).
+function joinWires(A, B) {
+  const j = joinPoint(A, B);
+  if (!j) return false;
+  const at = getComp(A[j.ea].c), P = { x: at.x, y: at.y };
+  const aPts = j.ea === 'b' ? A.pts : [...A.pts].reverse(), aFar = A[j.ea === 'b' ? 'a' : 'b'];
+  const bPts = j.eb === 'a' ? B.pts : [...B.pts].reverse(), bFar = B[j.eb === 'a' ? 'b' : 'a'];
+  // the point where they met stays as a bend, unless the wire runs straight through it
+  const before = aPts.length ? aPts[aPts.length - 1] : pinWorld(aFar), after = bPts.length ? bPts[0] : pinWorld(bFar);
+  const straight = before && after && (after.x - before.x) * (P.y - before.y) === (after.y - before.y) * (P.x - before.x);
+  A.a = { ...aFar };
+  A.pts = [...aPts, ...(straight ? [] : [P]), ...bPts];
+  A.b = { ...bFar };
+  if (A.b.c === A.a.c && A.b.p === A.a.p) {
+    const p = pinWorld(A.a);
+    A.b = { c: addComp('N', p.x, p.y, { auto: true }).id, p: '1' };
+  }
+  A.labelSeg = 0; A.labelT = 0.5;
+  delete A.mid;
+  for (const c of state.doc.comps) if (c.host === B.id) c.host = A.id; // splices on B now sit on A
+  state.doc.wires = state.doc.wires.filter((w) => w !== B);
+  cleanupNodes();
+  collapseNodes();
+  return true;
+}
+// Would putting ref r on wire w's `end` connect the wire to itself?
+const selfJoin = (w, end, r) => { const o = w[end === 'a' ? 'b' : 'a']; return !!r && o.c === r.c && o.p === r.p; };
 
 // ---------- history ----------
 // Undo steps are whole-document JSON snapshots. An edit either calls checkpoint() before changing

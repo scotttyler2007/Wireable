@@ -1083,12 +1083,12 @@ function renderCompare() {
 // undo step). A field whose values differ shows "mixed".
 const wireVal = (ws, f) => { const v = ws.map(f); return v.every((x) => x === v[0]) ? v[0] : MIXED; };
 function multiWireHtml(ws) {
-  const n = ws.length, bundle = canBundle(ws);
+  const n = ws.length, bundle = canBundle(ws), join = n === 2 && !!joinPoint(ws[0], ws[1]);
   const label = wireVal(ws, (w) => w.label || ''), gauge = wireVal(ws, (w) => w.gauge || '');
   const color = wireVal(ws, (w) => w.color || null), tracer = wireVal(ws, (w) => w.tracer || null);
   const shield = wireVal(ws, wireShielded);
   const mixed = '<span class="muted"> mixed</span>';
-  const tip = infoTip(`Each field sets every selected wire, as one undo step; a field whose values differ shows <i>mixed</i> until you set it. The gauge arrows step each wire's own gauge.<br><br>Drag any of them to move them all; the arrow keys step them. ${kbd('Ctrl')}-click adds or removes one, ${kbd('Shift')}-click adds one. ${kbd('Ctrl')}-drag moves them alone, off everything they are connected to. ${kbd('Del')} deletes them all; ${kbd('Esc')} clears the selection.${bundle ? '<br><br><b>Make cable</b> bundles the selected wires into one multi-conductor cable. Each wire keeps its ends, color, tracer, gauge and label; its bend points give way to the route of the cable.' : ''}`);
+  const tip = infoTip(`Each field sets every selected wire, as one undo step; a field whose values differ shows <i>mixed</i> until you set it. The gauge arrows step each wire's own gauge.<br><br>Drag any of them to move them all; the arrow keys step them. ${kbd('Ctrl')}-click adds or removes one, ${kbd('Shift')}-click adds one. ${kbd('Ctrl')}-drag moves them alone, off everything they are connected to. ${kbd('Del')} deletes them all; ${kbd('Esc')} clears the selection.${bundle ? '<br><br><b>Make cable</b> bundles the selected wires into one multi-conductor cable. Each wire keeps its ends, color, tracer, gauge and label; its bend points give way to the route of the cable.' : ''}${join ? '<br><br><b>Join wires</b> makes the two wires one, through the free point where their ends meet. The joined wire keeps the label and style of the first. Two wires that make a loop become one wire whose ends lie on the same spot, not connected: a wire never connects to itself.' : ''}`);
   return `<div class="insp-title">${n} wires selected${tip}</div>
     ${labelField('wlabel', 'Label', label === MIXED ? '' : label, 'wire', ws[0], 'e.g. 22 AWG WHT/BLU', wireLabelButtons(ws[0]))}
     ${stepField('Gauge', 'gauge', 'wgauge', gauge === MIXED ? '' : gauge, 'e.g. 22', 'AWG')}
@@ -1096,7 +1096,7 @@ function multiWireHtml(ws) {
     <div class="field"><span>Tracer${tracer === MIXED ? mixed : ''}</span><div class="sw-grid">${swatches(tracer, 'itracer')}</div></div>
     ${shieldField(shield, 'wshield-toggle')}
     ${orderRow()}
-    <div class="insp-actions">${bundle ? '<button data-act="make-cable">Make cable</button>' : ''}<button data-act="delete" class="danger">Delete</button></div>`;
+    <div class="insp-actions">${join ? '<button data-act="join-wires">Join wires</button>' : ''}${bundle ? '<button data-act="make-cable">Make cable</button>' : ''}<button data-act="delete" class="danger">Delete</button></div>`;
 }
 function refreshInspector() {
   const el = $('#inspector');
@@ -1390,6 +1390,14 @@ const INSPECTOR_ACTIONS = {
     const on = !ws.every(wireShielded);
     change(() => { ws.forEach((w) => setWireShield(w, on)); cleanupNodes(); });
     state.canvas.focus();
+  },
+  // two wires meeting end to end on a free point become one (REV-44)
+  'join-wires'({ items }) {
+    const ws = items.filter((it) => it.t === 'wire').map((it) => getWire(it.id));
+    if (ws.length !== 2 || !joinPoint(ws[0], ws[1])) { flash(); return; }
+    change(() => { joinWires(ws[0], ws[1]); });
+    selectOnly({ t: 'wire', id: ws[0].id });
+    emit(); invalidate();
   },
   'make-cable'({ items }) {
     const ws = items.filter((it) => it.t === 'wire').map((it) => getWire(it.id));
