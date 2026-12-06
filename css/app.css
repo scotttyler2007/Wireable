@@ -113,7 +113,6 @@ kbd {
   border: 0; border-radius: 6px; background: transparent; cursor: pointer;
 }
 .cap span { font-size: 9.5px; line-height: 1.1; color: var(--muted); letter-spacing: 0.1px; }
-.cap .cap-keys { display: flex; gap: 2px; font-size: inherit; line-height: normal; }
 .cap:hover { background: var(--accent-soft); }
 .cap:hover kbd { border-color: var(--accent); color: var(--accent); }
 .cap:hover span { color: var(--accent); }
@@ -223,7 +222,13 @@ button.toggle.on { border-color: var(--accent); background: var(--accent-soft); 
 .chip-row .muted { font-size: 11.5px; }
 .field .chip-row { margin-bottom: 0; }
 #inspector button.toggle { min-width: max-content; }
-.insp-section { margin: 2px 0 10px; padding-top: 10px; border-top: 1px solid var(--border); }
+.insp-section { margin: 0 0 10px; padding-top: 10px; border-top: 1px solid var(--border); }
+/* One rhythm down the inspector (REV-71): 10px between blocks, none trailing inside a section, and a
+   row of buttons spaced like any field when something follows it */
+.insp-section > :last-child { margin-bottom: 0; }
+#inspector > .insp-actions:not(:last-child), .insp-section > .insp-actions:not(:last-child) { margin-bottom: 10px; }
+#inspector .insp-actions:empty { display: none; }
+#inspector > .check { margin-bottom: 10px; }
 .check { display: flex; align-items: center; gap: 7px; margin-bottom: 8px; font-size: 13px; cursor: pointer; }
 .check .muted { font-size: 11.5px; }
 button.link { padding: 0; border: 0; background: none; color: var(--accent); font-size: 12px; cursor: pointer; }
@@ -233,8 +238,7 @@ button.link:hover { text-decoration: underline; }
 .ver { font-size: 10.5px; font-weight: 500; color: #8a9099; }
 .src { font-size: 10px; font-weight: 600; padding: 1px 6px; border-radius: 9px; background: #eef0f2; color: var(--muted); white-space: nowrap; }
 .src.mine { background: #eaf6ee; color: #2d7a46; }
-.insp-kind { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: -4px 0 10px; font-size: 13px; font-weight: 600; color: var(--ink); }
-.insp-actions.notes-row { margin-bottom: 12px; }
+.insp-kind { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 10px; font-size: 13px; font-weight: 600; color: var(--ink); }
 #inspector .insp-actions button.notes-btn.on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
 #inspector .insp-actions button[aria-disabled="true"] { opacity: 0.45; cursor: default; background: #fff; border-color: var(--border); }
 /* Open source, with no link: the source document's details and the template notes (LRU-150) */

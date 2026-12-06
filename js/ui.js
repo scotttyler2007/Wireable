@@ -60,7 +60,7 @@ function buildToolbar() {
   }
 }
 function refreshToolbar() {
-  const fam = state.tool === 'place' ? state.place.seq[0] : null;
+  const fam = state.tool === 'place' ? state.place.seq[0] : state.tool === 'search' ? 'B' : null;
   document.querySelectorAll('#toolbar .tool').forEach((b) => {
     const id = b.dataset.id;
     const on = id === state.tool || (fam && id === `fam-${fam}`);
@@ -230,9 +230,8 @@ function refreshHUD() {
   } else {
     // Each key carries its family name as a small caption underneath, like a keycap legend.
     const cap = (key, name, attr = `data-key="${key}"`) => `<button class="cap" ${attr}>${kbd(key)}<span>${esc(name)}</span></button>`;
-    // B searches the templates for an LRU; B B (a second B straight away) is a plain black box
-    const plain = `<button class="cap" data-plainbox="1" title="A plain black box, to build an LRU from scratch"><span class="cap-keys">${kbd('B')}${kbd('B')}</span><span>Black box</span></button>`;
-    const groups = FAMILY_GROUPS.map((g) => g.map((f) => cap(f.key, f.name) + (f.key === 'B' ? plain : '')).join(''));
+    // B searches the templates for an LRU (its page offers the plain black box, B B: REV-73)
+    const groups = FAMILY_GROUPS.map((g) => g.map((f) => cap(f.key, f.name)).join(''));
     groups.push(cap('W', 'Wire', 'data-tool="wire"') + cap('?', 'All keys', 'data-help="1"'));
     html += `<div class="hud-row idle">${groups.map((g) => `<span class="cap-group">${g}</span>`).join('<span class="sep"></span>')}</div>`;
   }
@@ -255,7 +254,6 @@ function bindHUD() {
     else if (b.dataset.tool) setTool(b.dataset.tool);
     else if (b.dataset.help) { actions.help(); return; }
     else if (b.dataset.templates) { actions.templates(); return; }
-    else if (b.dataset.plainbox) enterPlace('B');
     else if (b.dataset.key) pressSeqKey(b.dataset.key);
     else if ('wcolor' in b.dataset) { state.wireColor = b.dataset.wcolor || null; emit(); }
     else if ('wtracer' in b.dataset) { state.wireTracer = b.dataset.wtracer || null; emit(); }
@@ -1235,9 +1233,16 @@ function refreshInspector() {
   const a = document.activeElement;
   const keep = el.contains(a) && a.matches('input[data-bind]') ? { bind: a.dataset.bind, s: a.selectionStart, e: a.selectionEnd } : null;
   // views.js: New view, Add to view, Remove from view (LRU-62 to 64)
-  // (an LRU's panel has a place for them, before its actions: REV-60)
+  // Views is a relationship, so it comes before the actions on every panel (REV-60, REV-72): in an
+  // LRU's own place for it, else in front of the panel's last run of buttons and Arrange.
   const views = typeof viewInspectorHtml === 'function' ? viewInspectorHtml(items) : '';
-  el.innerHTML = html.includes(VIEWS_SLOT) ? html.replace(VIEWS_SLOT, views) : html + views;
+  if (html.includes(VIEWS_SLOT)) el.innerHTML = html.replace(VIEWS_SLOT, views);
+  else {
+    el.innerHTML = html;
+    let at = null;
+    for (let n = el.lastElementChild; n && n.matches('.insp-actions, .order-field'); n = n.previousElementSibling) at = n;
+    if (views) { if (at) at.insertAdjacentHTML('beforebegin', views); else el.insertAdjacentHTML('beforeend', views); }
+  }
   fitInspector();
   // each field's own placeholder, for when it stops (or starts) being "mixed" (syncInspectorValues)
   el.querySelectorAll('[data-bind]').forEach((f) => { f.dataset.ph = f.dataset.placeholder ?? f.placeholder ?? ''; });
@@ -1416,7 +1421,7 @@ const ORDER_BTNS = [
   ['z-forward', 'M8 13V3M4.5 6.5 8 3l3.5 3.5', 'Bring forward (Ctrl+])'],
   ['z-front', 'M8 13.5v-8M4.5 9 8 5.5 11.5 9M3.5 2.5h9', 'Bring to front (Ctrl+Shift+])'],
 ];
-const orderRow = () => `<div class="field"><span class="field-title">Arrange${infoTip('Which parts draw on top where they overlap: send this to the very back, back one step, forward one step, or to the very front. A part on top hides everything of what is under it (REV-50). Wires always draw above parts.')}</span><div class="insp-actions order-row">${ORDER_BTNS.map(([a, d, tip]) => `<button data-act="${a}" title="${tip}" aria-label="${tip}">${arrangeIcon(d)}</button>`).join('')}</div></div>`;
+const orderRow = () => `<div class="field order-field"><span class="field-title">Arrange${infoTip('Which parts draw on top where they overlap: send this to the very back, back one step, forward one step, or to the very front. A part on top hides everything of what is under it (REV-50). Wires always draw above parts.')}</span><div class="insp-actions order-row">${ORDER_BTNS.map(([a, d, tip]) => `<button data-act="${a}" title="${tip}" aria-label="${tip}">${arrangeIcon(d)}</button>`).join('')}</div></div>`;
 const INSPECTOR_ACTIONS = {
   'z-front'() { reorderSel('front'); },
   'z-forward'() { reorderSel('forward'); },
@@ -2002,15 +2007,16 @@ function buildHelp() {
 // The search is one of the bar's pages, like any mode's: the B key and the field on its top row, the
 // matches under it, the choices (plain box, import) and the key hints at the bottom.
 // `opened`: when it last opened, for B B (a second B straight away picks up a plain box).
-const tplUI = { open: false, q: '', i: 0, results: [], opened: 0, fresh: false };
+// It is a tool like the wire or a family (state.tool 'search', REV-70): opening it ends any other tool
+// and closes the inspector, as every tool does; closing it goes back to Select.
+const tplUI = { get open() { return state.tool === 'search'; }, q: '', i: 0, results: [], opened: 0, fresh: false };
 const EXPORT_ICON = '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.5v7.5M4.8 7 8 10.2 11.2 7M3 13.5h10"/></svg>';
 const BB_MS = 600;
 function openTemplatePanel() {
   closeEditor();
   tplUI.opened = performance.now();
   tplUI.fresh = true;
-  tplUI.open = true;
-  refreshHUD();
+  setTool('search');
   const input = $('#tpl-q');
   input.value = tplUI.q;
   renderTemplateList();
@@ -2018,8 +2024,7 @@ function openTemplatePanel() {
 }
 function closeTemplatePanel() {
   if (!tplUI.open) return;
-  tplUI.open = false;
-  refreshHUD();
+  setTool('select');
   state.canvas.focus();
 }
 // The bar's search page: built once when it opens, so the field keeps its text, caret and focus.

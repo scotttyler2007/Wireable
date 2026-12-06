@@ -49,6 +49,4 @@ body.in-view #inspector [data-act="add-cond"],
 body.in-view #inspector [data-act="detach"],
 body.in-view #inspector [data-act="shield-toggle"] { display: none; }
 
-.view-sec-head { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; font-weight: 600; font-size: 12px; }
-.view-sec .insp-note { margin-bottom: 8px; }
 .view-acts { flex-wrap: wrap; }
