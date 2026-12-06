@@ -153,7 +153,7 @@ kbd {
    that corner too (.full, set by fitInspector in ui.js) (REV-48) */
 #inspector {
   position: absolute; top: var(--tabs-h, 0px); right: 0; z-index: 4; width: 252px; padding: 12px;
-  max-height: calc(100% - var(--tabs-h, 0px) - var(--tables-h, 0px)); overflow-y: auto; overscroll-behavior: contain; box-sizing: border-box;
+  max-height: calc(100% - var(--tabs-h, 0px)); overflow-y: auto; overscroll-behavior: contain; box-sizing: border-box;
   background: rgba(255, 255, 255, 0.97); border: 1px solid var(--border); border-top: 0; border-right: 0; border-radius: 0 0 0 12px;
   box-shadow: -4px 4px 18px rgba(20, 24, 28, 0.07);
 }
