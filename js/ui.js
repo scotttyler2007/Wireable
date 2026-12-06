@@ -206,11 +206,11 @@ function refreshHUD() {
     // each key pressed so far is a button that jumps back to that step
     const keys = m.keys.map((k, i) => `<button class="keystep${i === m.keys.length - 1 ? ' cur' : ''}" data-keystep="${i}" title="${i === m.keys.length - 1 ? 'This step' : 'Back to this step'}">${kbd(k)}</button>`).join('');
     // Four lines at most (REV-45): the mode and what to do (one line; the full text is its tooltip),
-    // the swatch rows side by side, the chips with any note, and the key hints on a row of their own
+    // the choices (chips) with any note, the swatch rows side by side, and the key hints on a row of their own
     html += `<div class="hud-row">${m.keys.length ? `<span class="keys">${keys}</span>` : ''}<span class="name">${esc(m.name)}</span>${m.after || ''}${m.status ? `<span class="muted status" title="${esc(m.status)}">${esc(m.status)}</span>` : ''}</div>`;
-    if (m.rows?.length) html += `<div class="hud-swatches">${m.rows.map((r) => `<div class="hud-colors"><span class="muted lbl">${esc(r.label)}</span>${r.html}</div>`).join('')}</div>`;
     const hints = [...(m.hints || []), ['Esc', m.esc || 'done']];
-    if (m.chips?.length || m.note) html += `<div class="hud-foot">${m.chips?.length ? `<div class="hud-next">${m.chips.join('')}</div>` : ''}${m.note ? `<span class="hud-note muted" title="${esc(m.note)}">${esc(m.note)}</span>` : ''}</div>`;
+    if (m.chips?.length || m.note) html += `<div class="hud-choices">${m.chips?.length ? `<div class="hud-next">${m.chips.join('')}</div>` : ''}${m.note ? `<span class="hud-note muted" title="${esc(m.note)}">${esc(m.note)}</span>` : ''}</div>`;
+    if (m.rows?.length) html += `<div class="hud-swatches">${m.rows.map((r) => `<div class="hud-colors"><span class="muted lbl">${esc(r.label)}</span>${r.html}</div>`).join('')}</div>`;
     html += `<div class="hud-hint">${hints.map(([k, t]) => `${[].concat(k).map(kbd).join('')} ${esc(t)}`).join(' ')}</div>`;
   } else {
     // Each key carries its family name as a small caption underneath, like a keycap legend.
