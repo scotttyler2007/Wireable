@@ -612,7 +612,9 @@ let pinTipKey = '';
 function updatePinTip(hide = false) {
   const stage = $('#stage');
   let el = $('#pin-tip');
-  const h = state.hover;
+  let h = state.hover;
+  // a wire's free end is hovered as the wire's end (REV-38): its tooltip is the free point's
+  if (h && h.t === 'wend') { const r = h.wire[h.end], fc = !isShieldPin(r) && getComp(r.c); h = isFreePoint(fc) ? { t: 'pin', comp: fc, pin: r.p } : null; }
   const on = !hide && h && h.t === 'pin' && h.comp && !state.drag && state.mouse.inside && (state.tool === 'select' || state.tool === 'wire');
   if (!on) { if (el) el.hidden = true; pinTipKey = ''; return; }
   if (!el) { el = document.createElement('div'); el.id = 'pin-tip'; el.setAttribute('role', 'tooltip'); stage.appendChild(el); }
@@ -632,7 +634,8 @@ function updatePinTip(hide = false) {
       const sig = p && optName(SIGNAL_TYPES, p.sig);
       head = `${end(self?.where || `${tpBoxName(c)} ${p ? tpPinNum(c, p) : h.pin}`, self?.fn || (p && tpPinFunc(c, p).text))}${sig ? `<div class="muted">${esc(sig)}</div>` : ''}`;
     } else head = end(tpPartName(c, h.pin));
-    el.innerHTML = `${head}<div class="pt-conn"><span class="muted">To</span> ${conn}</div>`;
+    // "To" only before something to go to (REV-40): an unconnected point just says so
+    el.innerHTML = `${head}<div class="pt-conn">${far.length ? `<span class="muted">To</span> ` : ''}${conn}</div>`;
   }
   el.hidden = false;
   // beside the pointer, kept inside the stage

@@ -71,6 +71,9 @@ function onRotatedLabel(L, w) {
 
 // Pin grab radius: at least ~9 screen px, but under half a grid so neighbouring pins never overlap.
 const pinRadius = () => clamp(9 / (G * state.view.zoom), 0.34, 0.45);
+// The grab radius of a connection point on part c: splices and terminals are small targets and get a
+// slightly bigger one. A wire end on that point has the same reach, so it has one hit area (REV-37).
+const pinReach = (c) => (c && isPointish(c) ? Math.max(0.45, pinRadius()) : pinRadius());
 // includePoints: true = splices and terminals count as pins; 'unselected' = only when not selected
 // (a selected splice or terminal is dragged to move it).
 function hitPin(w, includePoints) {
@@ -80,6 +83,8 @@ function hitPin(w, includePoints) {
     const c = comps[i];
     const pointish = isPointish(c);
     if (pointish && (!includePoints || (includePoints === 'unselected' && isCompSel(c)))) continue;
+    // a free point is its wires' ends (REV-38): the select tool hits it as a wire end, not a pin
+    if (includePoints === 'unselected' && isFreePoint(c)) continue;
     const sym = symbolFor(c);
     for (const p of sym.pins) {
       // a box pin's connection point is its tip, like any pin: the leader isn't part of it.
@@ -87,7 +92,7 @@ function hitPin(w, includePoints) {
       if (p.blank) continue;
       const d = dist(xf(c, sym, p.x, p.y), w);
       // splices and terminals are small targets: they get a slightly bigger grab radius
-      if (d < (pointish ? Math.max(0.45, bd) : bd)) { bd = d; best = { t: 'pin', comp: c, pin: p.id }; }
+      if (d < Math.max(pinReach(c), bd) && (!best || d < bd)) { bd = d; best = { t: 'pin', comp: c, pin: p.id }; }
     }
   }
   return best;
@@ -281,7 +286,7 @@ function hitTest(w, mode = 'select') {
   for (const wire of selectedWires()) {
     for (const end of ['a', 'b']) {
       const p = wireEndSpot(wire, end); // on a shield, where the wire is seen to meet it
-      if (p && dist(p, w) < pinRadius()) return { t: 'wend', wire, end };
+      if (p && dist(p, w) < endReach(wire[end])) return { t: 'wend', wire, end };
     }
     // and its control points, including one under a splice: moving it carries the splice along
     const i = hitPoint(wire.pts, w, 0.35);
@@ -305,6 +310,10 @@ function hitTest(w, mode = 'select') {
   }
   const boxHit = hitBoxDel(w) || hitBoxLead(w) || hitPin(w, 'unselected') || hitBoxAdd(w);
   if (boxHit) return boxHit;
+  // a wire's end on a free point (a loose end, or ends meeting on nothing) is hit as the wire's end,
+  // with the one hit area every wire end has (REV-37, REV-38)
+  const we = wireEndAt(w);
+  if (we) return { t: 'wend', wire: we.wire, end: we.end };
   // Wires and cables are drawn above parts (REV-30), and an object always wins over a label
   // (REV-32): a wire is hit before any part and before any label.
   const wireHit = hitWireSeg(w) || hitCableBand(w);
@@ -313,11 +322,12 @@ function hitTest(w, mode = 'select') {
   // a part's own text (a box's pin numbers and functions, its name) is part of the part, but
   // never takes a click meant for another part's body
   const mx = w.x * G, my = w.y * G;
-  const bodyOf = (pt) => { for (let i = doc.comps.length - 1; i >= 0; i--) if (inRect(pt.x, pt.y, worldBounds(doc.comps[i]), 0.15)) return doc.comps[i]; return null; };
+  // a free point has no body and no labels: it is its wires' ends (REV-38)
+  const bodyOf = (pt) => { for (let i = doc.comps.length - 1; i >= 0; i--) if (!isFreePoint(doc.comps[i]) && inRect(pt.x, pt.y, worldBounds(doc.comps[i]), 0.15)) return doc.comps[i]; return null; };
   const body = bodyOf(w);
   for (let i = doc.comps.length - 1; i >= 0; i--) {
     const c = doc.comps[i];
-    if (body && body !== c) continue;
+    if ((body && body !== c) || isFreePoint(c)) continue;
     for (const it of compLabels(c)) {
       if (!it.text || it.type === 'ver' || it.type === 'hidden' || !inRect(mx, my, it.rect, 2)) continue;
       if (it.type === 'cnlabel') return { t: 'comp', comp: c };
@@ -1587,13 +1597,15 @@ function eventPos(e) {
 // ends already on the point they're dropped on. A click without a drag does what it did before
 // (picks the pin, selects the part or wire). A splice isn't a wire end here: it drags as itself.
 // Where several ends share a point, the selected wire's wins, then the wire on top (drawn last).
+// A wire end's reach is the grab radius of the point it is on (REV-37): one hit area, whichever
+// way the pointer comes in.
+const endReach = (r) => (isShieldPin(r) ? pinRadius() : pinReach(getComp(r.c)));
 function wireEndAt(w) {
-  const reach = pinRadius();
   let best = null;
   state.doc.wires.forEach((wire, idx) => {
     for (const end of ['a', 'b']) {
       const p = wireEndSpot(wire, end), d = p && dist(p, w);
-      if (d == null || d >= reach) continue;
+      if (d == null || d >= endReach(wire[end])) continue;
       const r = wire[end], c = !isShieldPin(r) && getComp(r.c);
       if (c && c.host != null) continue; // on a splice
       const score = [isWireSel(wire) ? 0 : 1, Math.round(d * 100), -idx];
@@ -1620,7 +1632,7 @@ function onPointerDown(e) {
   if (d.kind === 'pendingMove' && !(h && (h.t === 'pin' || h.t === 'spin' || h.t === 'wend'))) return;
   const we = wireEndAt(down.w);
   if (!we) return;
-  const fallback = d.kind === 'pendingEnd' ? null : d;
+  const fallback = d.kind === 'pendingEnd' && !d.click ? null : d;
   if (down.ctrl) {
     const at = endPointHit(we.wire, we.end);
     state.drag = at ? { kind: 'pendingPin', hit: at, keep: true, mod: { t: 'wire', id: we.wire.id } } : { kind: 'pendingEnd', wire: we.wire, end: we.end, mod: { t: 'wire', id: we.wire.id } };
@@ -1709,6 +1721,8 @@ function pressDown(e) {
     const r = h.wire[h.end], le = looseEndOf(r), c = !isShieldPin(r) && getComp(r.c);
     const at = isShieldPin(r) ? (getCable(r.c) ? { t: 'spin', cable: getCable(r.c), end: r.p.slice(7) } : { t: 'spin', wire: getWire(r.c), cable: null, end: r.p.slice(7) })
       : c && !(le && le.wire === h.wire) ? { t: 'pin', comp: c, pin: r.p } : null;
+    // an unselected wire's end (on a free point, REV-38): a click selects the wire
+    if (!isWireSel(h.wire)) { state.drag = { kind: 'pendingEnd', wire: h.wire, end: h.end, click: { t: 'wire', id: h.wire.id }, mode }; return; }
     state.drag = at ? { kind: 'pendingPin', hit: at, keep: true } : { kind: 'pendingEnd', wire: h.wire, end: h.end };
     return;
   }
@@ -2035,6 +2049,7 @@ function onPointerUp(e) {
       if (d.moved && state.wire && !eqP(last, snapP(w))) wireStep(w);
     }
     else if (d.kind === 'pendingEnd' && d.mod) modClick(d.mod, 'toggle'); // a Ctrl-click on a wire's end
+    else if (d.kind === 'pendingEnd' && d.click) clickSel(d.click, d.mode); // a click on a free wire end selects its wire
     else if (d.kind === 'pendingPin' && d.mod) modClick(d.mod, 'toggle'); // a Ctrl-click on a wire's end
     else if (d.kind === 'pendingPin' && d.keep) { /* a click on a selected wire's end: it stays selected */ }
     else if (d.kind === 'pendingPin' && d.hit.t === 'spin' && d.hit.wire) clickSel({ t: 'wire', id: d.hit.wire.id }, down?.mode);
@@ -2257,6 +2272,8 @@ function onDblClick(e) {
     case 'cblabel': case 'cable': openEditor({ kind: 'cable', id: h.cable.id }); break;
     case 'chead': openEditor({ kind: 'conn', id: h.comp.id, conn: h.conn, side: h.side }); break;
     case 'pin': case 'plabel':
+      // a splice has no pin label of its own: its point edits the splice's name (REV-39)
+      if (kindOf(h.comp) === 'node') { if (!isFreePoint(h.comp)) openEditor({ kind: 'comp', id: h.comp.id }); break; }
       openEditor(isBox ? { kind: 'bpin', id: h.comp.id, pin: h.pin, field: 'label' } : { kind: 'pin', id: h.comp.id, pin: h.pin });
       break;
     case 'flabel': openEditor({ kind: 'bpin', id: h.comp.id, pin: h.pin, field: 'func' }); break;

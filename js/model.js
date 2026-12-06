@@ -103,6 +103,10 @@ const getCable = (id) => state.doc.cables.find((c) => c.id === id);
 const uid = () => state.doc.nextId++;
 const kindOf = (comp) => resolveSeq(comp.seq)?.kind;
 const isPointish = (comp) => { const k = kindOf(comp); return k === 'node' || k === 'terminal'; };
+// A free point: the automatic point a wire's loose end (or several wire ends meeting on nothing)
+// is stored on. It is part of its wires, not an object of its own (REV-38): it isn't hit, selected,
+// highlighted or labelled as a part. A splice (an automatic point with a host wire) is not one.
+const isFreePoint = (comp) => !!comp && !!comp.auto && comp.host == null && kindOf(comp) === 'node';
 const isShieldPin = (ref) => typeof ref.p === 'string' && ref.p.startsWith('shield:');
 // The connection a shield end hit ({ t: 'spin', end, cable } or, for a conductor's own shield, { wire }) is.
 const spinRef = (h) => ({ c: (h.wire || h.cable).id, p: `shield:${h.end}` });
@@ -1386,6 +1390,7 @@ function collapseNodes() {
     }
   }
   if (any) for (const [k, it] of state.sel) if (it.t === 'cp' || it.t === 'tp') state.sel.delete(k);
+  if (seatLooseEnds()) any = true; // and wire ends dropped on a point join it (REV-40)
   return any;
 }
 // Remove auto-created splices that nothing connects to any more, and tidy cables:
@@ -1481,6 +1486,30 @@ function loosenRefs(match) {
   state.doc.wires = state.doc.wires.filter((w) => !(w.a.c === w.b.c && w.a.p === w.b.p && !w.pts.length));
 }
 
+// Wire ends lying on a connection point without being on it (a part moved onto a free end, a free
+// end moved onto a pin, or a drawing saved that way) are put on that point (REV-40): a pin first,
+// then a splice, then another free point. Returns true if anything changed.
+function seatLooseEnds() {
+  const doc = state.doc;
+  let any = false;
+  for (const n of [...doc.comps]) {
+    if (!isFreePoint(n) || !doc.comps.includes(n)) continue;
+    const P = pinWorld({ c: n.id, p: '1' });
+    const at = P ? (pinSpots().get(spotKey(P)) || []).filter((o) => o.c !== n && !symbolFor(o.c).pinMap.get(o.pin)?.blank) : [];
+    if (!at.length) continue;
+    const rank = (o) => (isFreePoint(o.c) ? 2 : o.c.host != null ? 1 : 0);
+    const t = at.sort((x, y) => rank(x) - rank(y) || x.c.id - y.c.id)[0];
+    if (isFreePoint(t.c) && t.c.id > n.id) continue; // two free points: the later one joins this one
+    for (const w of doc.wires) for (const e of ['a', 'b']) if (w[e].c === n.id) w[e] = { c: t.c.id, p: t.pin };
+    any = true;
+  }
+  if (!any) return false;
+  // a wire left with both ends on one point and no route between them has nothing left to show
+  doc.wires = doc.wires.filter((w) => !(w.a.c === w.b.c && w.a.p === w.b.p && !w.pts.length));
+  cleanupNodes();
+  return true;
+}
+
 // ---------- history ----------
 // Undo steps are whole-document JSON snapshots. An edit either calls checkpoint() before changing
 // anything, or (when it may turn out to change nothing) takes a snapshot() first and hands it to
@@ -1547,6 +1576,7 @@ function adoptDoc(doc) {
   state.doc = normalizeDoc(doc);
   reindex();
   upgradeCables();
+  seatLooseEnds(); // ends saved lying on a pin are put on it (REV-40)
 }
 function loadDoc(doc, fileName) {
   if (doc?.app !== 'wireable' || !Array.isArray(doc.comps) || !Array.isArray(doc.wires)) throw new Error('Not a Wireable file');

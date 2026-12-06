@@ -42,7 +42,10 @@ function compLabels(comp) {
     out.push({ type, ...extra, text, font, align, x, y, w, rect: rectFor(x, y, w, lineH, align) });
     return a;
   };
-  for (const p of sym.pins) {
+  // a free point (a wire's loose end) has no labels at all, and a splice no pin label: it is a
+  // connection point itself, named by its own label only (REV-38, REV-39)
+  if (isFreePoint(comp)) return out;
+  for (const p of kindOf(comp) === 'node' ? [] : sym.pins) {
     const text = isBox ? p.label : (comp.pinLabels?.[p.id] ?? p.label ?? '');
     const a = add('pin', { pin: p.id }, p.la.x, p.la.y, text, FONTS.pin, 'center', 10, LINE_H.pin);
     if (text) top = Math.min(top, a.y - 0.35);
@@ -773,9 +776,13 @@ function drawOverlays(ctx) {
     ctx.restore();
   }
 
-  // hovered pin ring
+  // hovered pin ring; an unselected wire's free end shows the same ring (REV-38; a selected wire's
+  // ends have their own handles, above)
   if (hov && hov.t === 'pin') {
     const p = pinWorld({ c: hov.comp.id, p: hov.pin });
+    if (p) strokeCircle(ctx, p, 6, COLORS.accent, 2);
+  } else if (hov && hov.t === 'wend' && !isWireSel(hov.wire)) {
+    const p = wireEndSpot(hov.wire, hov.end);
     if (p) strokeCircle(ctx, p, 6, COLORS.accent, 2);
   }
   // split marker when wiring onto an existing wire
