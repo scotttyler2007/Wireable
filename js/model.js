@@ -114,6 +114,10 @@ const spinRef = (h) => ({ c: (h.wire || h.cable).id, p: `shield:${h.end}` });
 // ---------- selection queries ----------
 // state.sel maps a key (c12, w7, p7:2, q3:0, b12:pin) to { t, id, ... }; see selKey in interact.js.
 const selItems = () => [...state.sel.values()];
+// What the inspector counts (REV-42): the selection without wire ends and nodes. A selection box
+// takes those too, so a batch move carries them, but they never stop a set of wires from being
+// edited together: bend points, cable route points, and the free points wire ends lie on.
+const inspItems = () => selItems().filter((it) => it.t !== 'cp' && it.t !== 'tp' && !(it.t === 'comp' && isFreePoint(getComp(it.id))));
 const isWireSel = (w) => state.sel.has(`w${w.id}`);
 const isCompSel = (c) => state.sel.has(`c${c.id}`);
 // Every conductor of the cable is selected (the whole cable is).
