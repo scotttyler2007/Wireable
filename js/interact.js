@@ -83,8 +83,9 @@ function hitPin(w, includePoints) {
     const c = comps[i];
     const pointish = isPointish(c);
     if (pointish && (!includePoints || (includePoints === 'unselected' && isCompSel(c)))) continue;
-    // a free point is its wires' ends (REV-38): the select tool hits it as a wire end, not a pin
-    if (includePoints === 'unselected' && isFreePoint(c)) continue;
+    // in the select tool a splice is hit as itself (hitSplice) and a free point as its wires' ends
+    // (REV-38), never as a pin
+    if (includePoints === 'unselected' && kindOf(c) === 'node') continue;
     const sym = symbolFor(c);
     for (const p of sym.pins) {
       // a box pin's connection point is its tip, like any pin: the leader isn't part of it.
@@ -277,6 +278,18 @@ function hitPoint(pts, w, r, skip = () => false) {
   return i < 0 ? null : i;
 }
 
+// A splice, in the select tool (REV-41): one round hit area, the grab radius of its point. It sits on
+// its wire, so it is hit before the wire. { t: 'splice', comp, wire, i } (i: its point on the wire).
+function hitSplice(w) {
+  const comps = state.doc.comps;
+  for (let k = comps.length - 1; k >= 0; k--) {
+    const c = comps[k];
+    if (c.host == null || kindOf(c) !== 'node' || dist(c, w) >= pinReach(c)) continue;
+    const wire = getWire(c.host), i = wire ? wire.pts.findIndex((p) => p.splice === c.id) : -1;
+    if (i >= 0) return { t: 'splice', comp: c, wire, i };
+  }
+  return null;
+}
 // Hover priority (select tool): bend point > pin > box add-zone > wire label > text labels > component body > wire.
 function hitTest(w, mode = 'select') {
   const doc = state.doc;
@@ -288,8 +301,8 @@ function hitTest(w, mode = 'select') {
       const p = wireEndSpot(wire, end); // on a shield, where the wire is seen to meet it
       if (p && dist(p, w) < endReach(wire[end])) return { t: 'wend', wire, end };
     }
-    // and its control points, including one under a splice: moving it carries the splice along
-    const i = hitPoint(wire.pts, w, 0.35);
+    // and its control points; one under a splice hides behind it: the splice is hit as itself
+    const i = hitPoint(wire.pts, w, 0.35, (p) => p.splice && getComp(p.splice));
     if (i != null) return { t: 'cp', wire, i };
   }
 
@@ -310,6 +323,8 @@ function hitTest(w, mode = 'select') {
   }
   const boxHit = hitBoxDel(w) || hitBoxLead(w) || hitPin(w, 'unselected') || hitBoxAdd(w);
   if (boxHit) return boxHit;
+  const sp = hitSplice(w);
+  if (sp) return sp;
   // a wire's end on a free point (a loose end, or ends meeting on nothing) is hit as the wire's end,
   // with the one hit area every wire end has (REV-37, REV-38)
   const we = wireEndAt(w);
@@ -323,7 +338,7 @@ function hitTest(w, mode = 'select') {
   // never takes a click meant for another part's body
   const mx = w.x * G, my = w.y * G;
   // a free point has no body and no labels: it is its wires' ends (REV-38)
-  const bodyOf = (pt) => { for (let i = doc.comps.length - 1; i >= 0; i--) if (!isFreePoint(doc.comps[i]) && inRect(pt.x, pt.y, worldBounds(doc.comps[i]), 0.15)) return doc.comps[i]; return null; };
+  const bodyOf = (pt) => { for (let i = doc.comps.length - 1; i >= 0; i--) if (kindOf(doc.comps[i]) !== 'node' && inRect(pt.x, pt.y, worldBounds(doc.comps[i]), 0.15)) return doc.comps[i]; return null; };
   const body = bodyOf(w);
   for (let i = doc.comps.length - 1; i >= 0; i--) {
     const c = doc.comps[i];
@@ -1578,6 +1593,7 @@ function updateCursor() {
     // over a wire's end (REV-31): Ctrl extends (plus), a plain or Shift drag moves (four-way)
     cur = state.modCtrl ? 'crosshair' : 'move';
   }
+  else if (state.tool === 'select' && h?.t === 'splice') cur = state.modCtrl ? 'crosshair' : 'move'; // REV-41: Ctrl extends, a drag moves
   else if (h && manySelected() && hitInSelection(h) && !state.spaceDown) cur = 'move'; // drags the selection
   else if (h) cur = HOVER_CURSORS[h.t] || 'move';
   state.canvas.style.cursor = cur;
@@ -1607,7 +1623,8 @@ function wireEndAt(w) {
       const p = wireEndSpot(wire, end), d = p && dist(p, w);
       if (d == null || d >= endReach(wire[end])) continue;
       const r = wire[end], c = !isShieldPin(r) && getComp(r.c);
-      if (c && c.host != null) continue; // on a splice
+      // on a splice: only a selected wire's end (a press elsewhere on the splice moves the splice, REV-41)
+      if (c && c.host != null && !isWireSel(wire)) continue;
       const score = [isWireSel(wire) ? 0 : 1, Math.round(d * 100), -idx];
       const lower = (a, b) => { for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return a[i] < b[i]; return false; };
       if (!best || lower(score, best.score)) best = { wire, end, score };
@@ -1622,6 +1639,8 @@ function endPointHit(wire, end) {
   const c = getComp(r.c);
   return c ? { t: 'pin', comp: c, pin: r.p } : null;
 }
+// Is this ref on a splice? Ends there come off one at a time, from their selected wire (REV-41).
+const onSplice = (r) => { const c = !isShieldPin(r) && getComp(r.c); return !!c && c.host != null; };
 const END_PRESS_HITS = new Set(['pin', 'spin', 'wend', 'wire']);
 const END_PRESS_KINDS = new Set(['pendingPin', 'pendingEnd', 'pendingBend', 'pendingMove']);
 function onPointerDown(e) {
@@ -1636,7 +1655,7 @@ function onPointerDown(e) {
   if (down.ctrl) {
     const at = endPointHit(we.wire, we.end);
     state.drag = at ? { kind: 'pendingPin', hit: at, keep: true, mod: { t: 'wire', id: we.wire.id } } : { kind: 'pendingEnd', wire: we.wire, end: we.end, mod: { t: 'wire', id: we.wire.id } };
-  } else if (down.shift) state.drag = { kind: 'pendingGang', wire: we.wire, end: we.end, fallback };
+  } else if (down.shift) state.drag = { kind: 'pendingGang', wire: we.wire, end: we.end, fallback, single: onSplice(we.wire[we.end]) };
   else state.drag = { kind: 'pendingEnd', wire: we.wire, end: we.end, fallback };
 }
 function pressDown(e) {
@@ -1681,10 +1700,9 @@ function pressDown(e) {
   // wire's body or a cable's band moves it whole (Ctrl-drag), its ends coming off what they're on.
   // A Ctrl-click on any of them, without a drag, toggles the wire or cable in the selection.
   if (down.ctrl) {
-    // a splice comes off its wire whole, with its branches (LRU-103), rather than one branch's end
-    const sp = h?.t === 'pin' && h.comp?.host != null ? h.comp : null;
-    const sw = sp && getWire(sp.host), si = sw ? sw.pts.findIndex((p) => p.splice === sp.id) : -1;
-    if (si >= 0) { state.drag = { kind: 'pendingNode', hit: { t: 'cp', wire: sw, i: si } }; return; }
+    // Ctrl on a splice: a drag starts a new wire from it, as from any connection point; a click
+    // toggles the splice in the selection (REV-41)
+    if (h?.t === 'splice') { state.drag = { kind: 'pendingPin', hit: { t: 'pin', comp: h.comp, pin: '1' }, mod: { t: 'comp', id: h.comp.id } }; return; }
     const we = hitAnyWireEnd(w);
     if (we) { state.drag = { kind: 'pendingEnd', wire: we.wire, end: we.end, mod: { t: 'wire', id: we.wire.id } }; return; }
     if (h?.t === 'wire' && h.wire.cable == null) { state.drag = { kind: 'pendingMove', mod: { t: 'wire', id: h.wire.id } }; return; }
@@ -1739,6 +1757,13 @@ function pressDown(e) {
     state.drag = { kind: 'pendingRoute', cable: h.cable, seg: h.seg };
     return;
   }
+  if (h.t === 'splice') {
+    // A splice (REV-41): a click selects it, a drag moves it along with its point on the wire. A
+    // drag never takes wires off it: a wire's end comes off a splice only with that wire selected.
+    if (!mode) { clickSel({ t: 'comp', id: h.comp.id }); emit(); invalidate(); }
+    state.drag = { kind: 'pendingSplice', hit: h, mode };
+    return;
+  }
   if (h.t === 'cp' || h.t === 'tp') {
     // a wire's (or cable's) node isn't a selection of its own: pressing it selects the wire, and
     // dragging it moves just that node, leaving the wire selected
@@ -1788,6 +1813,8 @@ function onPointerMove(e) {
   }
   if (d.kind.startsWith('pending')) {
     if (!down || Math.hypot(sx - down.sx, sy - down.sy) < 4) return; // not a drag yet
+    if (d.kind === 'pendingGang' && d.single) d.kind = 'pendingEnd'; // an end on a splice moves alone
+    if (d.kind === 'pendingSplice') { const h = d.hit; d.kind = 'pendingNode'; d.hit = { t: 'cp', wire: h.wire, i: h.i }; }
     // connection status holds still for the whole drag (see connectionStatus)
     const conn = connectionStatus();
     // how things stood before the drag, so Esc can put them back with no undo step (cancelDrag)
@@ -2050,6 +2077,7 @@ function onPointerUp(e) {
     }
     else if (d.kind === 'pendingEnd' && d.mod) modClick(d.mod, 'toggle'); // a Ctrl-click on a wire's end
     else if (d.kind === 'pendingEnd' && d.click) clickSel(d.click, d.mode); // a click on a free wire end selects its wire
+    else if (d.kind === 'pendingSplice' && d.mode) clickSel({ t: 'comp', id: d.hit.comp.id }, d.mode); // Ctrl/Shift-click on a splice
     else if (d.kind === 'pendingPin' && d.mod) modClick(d.mod, 'toggle'); // a Ctrl-click on a wire's end
     else if (d.kind === 'pendingPin' && d.keep) { /* a click on a selected wire's end: it stays selected */ }
     else if (d.kind === 'pendingPin' && d.hit.t === 'spin' && d.hit.wire) clickSel({ t: 'wire', id: d.hit.wire.id }, down?.mode);
@@ -2279,6 +2307,7 @@ function onDblClick(e) {
     case 'flabel': openEditor({ kind: 'bpin', id: h.comp.id, pin: h.pin, field: 'func' }); break;
     case 'wire': openEditor({ kind: 'wire', id: h.wire.id, seg: h.seg }); break;
     case 'wlabel': openEditor({ kind: 'wire', id: h.wire.id }); break;
+    case 'splice': openEditor({ kind: 'comp', id: h.comp.id }); break;
     case 'comp': case 'clabel': {
       if (isBox && h.t === 'comp') {
         const sym = symbolFor(h.comp);
