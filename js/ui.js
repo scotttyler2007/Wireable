@@ -84,6 +84,7 @@ function optionChips(seq) {
   const out = [];
   for (let i = 0; i < opts.length; i++) {
     const o = opts[i];
+    if (SEQS.get(seq + o.key)?.viaToggle) continue; // offered as a toggle instead (REV-47)
     let j = i;
     // a run: consecutive digits that count the same thing ("2 poles", "3 poles", ...)
     const noun = (x) => (/^[0-9]+\s/.test(x.hint) ? rangeNoun(x.hint).toLowerCase().replace(/s$/, '') : null);
@@ -136,24 +137,27 @@ function shieldChip(on, attr) {
 function hudSpec() {
   if (state.tool === 'place' && state.place.template) {
     const t = state.place.template;
-    return { keys: ['B'], name: t.name, after: `<span class="ver">v${esc(t.version)}</span>`, status: 'templated LRU · click to place',
+    return { keys: ['B'], name: t.name, after: `<span class="ver">v${esc(t.version)}</span>`, status: 'click to place',
       hints: [['B', 'another template']], esc: 'cancel' };
   }
   if (state.tool === 'place') {
     const seq = state.place.seq, r = resolveSeq(seq), done = state.place.committed;
     const chips = [...countChip(seq), ...(done ? [] : optionChips(seq))];
+    // a part's on/off option (REV-47): a toggle chip, the same look as Shielded
+    if (r?.toggle) chips.push(`<button class="toggle${r.toggle.on ? ' on' : ''}" data-toggleseq="${esc(r.toggle.seq)}" aria-pressed="${r.toggle.on}">${r.toggle.on ? '✓ ' : ''}${esc(r.toggle.label)}</button>`);
     if (r?.kind === 'box' && !done) chips.push(`<button data-templates="1">${kbd('B')}From a template</button>`);
     // a plain black box is picked up with B B (a single B opens the template search)
-    return { keys: r?.kind === 'box' ? ['B', 'B'] : [...seq], name: r?.name, status: done ? 'placed · click to place another, or type a new key' : '',
+    return { keys: r?.kind === 'box' ? ['B', 'B'] : [...seq], name: r?.name, status: done ? 'placed · click for another' : '',
       chips, hints: r?.kind === 'box' ? [] : [['Tab', 'rotate'], [['Shift', 'Tab'], 'mirror']], esc: 'done' };
   }
   if (state.tool === 'wire') {
     const n = state.cableN, cd = state.cableDraft;
     let status;
-    if (!n) status = state.wire ? 'click empty canvas to place a point · click a connection to finish · Enter or double-click leaves the end loose' : 'click a pin, a wire, a loose end or the canvas to start · or drag out from it';
-    else if (!cd || cd.starts.length < n) status = `click where conductor ${(cd?.starts.length || 0) + 1} of ${n} starts`;
-    else if (!cd.ends.length && !cd.routeDone) status = 'click to route the cable · right-click or Enter to place the ends · or click a pin to start them';
-    else status = `click where conductor ${cd.ends.length + 1} of ${n} ends`;
+    // what to do next, in a few words (REV-46); the keys are on the hints row
+    if (!n) status = state.wire ? 'click to bend · click a connection to end' : 'click or drag from a point to start';
+    else if (!cd || cd.starts.length < n) status = `conductor ${(cd?.starts.length || 0) + 1} of ${n} · click its start`;
+    else if (!cd.ends.length && !cd.routeDone) status = 'click to route the cable';
+    else status = `conductor ${cd.ends.length + 1} of ${n} · click its end`;
     // the row says what's being drawn; the chips are only the other choices
     const mc = `<button data-cn="${n || 2}" class="${n ? 'on' : ''}">${kbd('2')}–${kbd('9')}Multi Conductor</button>`;
     const rows = n
@@ -165,13 +169,14 @@ function hudSpec() {
     const copied = !n && copiedStyleText();
     return { keys: n ? ['W', String(n)] : ['W'], name: n ? `${n}-conductor cable` : 'Wire', status,
       chips: [n ? stepper(mc, n, 2, 9, 'data-cstep') : mc], rows,
-      note: copied ? `Copied: ${copied}` : '', esc: state.wire ? 'finish here' : cd ? 'cancel' : 'done' };
+      note: copied ? `Copied: ${copied}` : '', esc: state.wire ? 'finish here' : cd ? 'cancel' : 'done',
+      hints: state.wire ? [['Enter', 'loose end']] : cd && !cd.ends.length && !cd.routeDone && cd.starts.length >= n ? [['Enter', 'place the ends']] : [] };
   }
   if (state.tool === 'conductor' && state.cond) {
     const cd = state.cond, cb = getCable(cd.cable);
-    const where = cd.phase === 1 && !cd.end ? 'whichever end of the cable is nearer' : `end ${cd.end} of the cable`;
+    const where = cd.phase === 1 && !cd.end ? 'the nearer cable end' : `cable end ${cd.end}`;
     return { keys: [], name: `Add conductor${cb ? ` ${cableMembers(cb).length + 1}` : ''}`, after: `<span class="phase">${cd.phase === 1 ? 'first end' : 'second end'}</span>`,
-      status: `route it out of ${where}: click to place points, click a connection to finish`,
+      status: `from ${where} · click to bend · click a connection to end`,
       hints: [['Enter', 'leave this end loose']], esc: cd.pts.length || cd.phase === 2 ? 'leave this end loose' : 'cancel' };
   }
   return null;
@@ -206,10 +211,12 @@ function refreshHUD() {
     // each key pressed so far is a button that jumps back to that step
     const keys = m.keys.map((k, i) => `<button class="keystep${i === m.keys.length - 1 ? ' cur' : ''}" data-keystep="${i}" title="${i === m.keys.length - 1 ? 'This step' : 'Back to this step'}">${kbd(k)}</button>`).join('');
     // Four lines at most (REV-45): the mode and what to do (one line; the full text is its tooltip),
-    // the choices (chips) with any note, the swatch rows side by side, and the key hints on a row of their own
-    html += `<div class="hud-row">${m.keys.length ? `<span class="keys">${keys}</span>` : ''}<span class="name">${esc(m.name)}</span>${m.after || ''}${m.status ? `<span class="muted status" title="${esc(m.status)}">${esc(m.status)}</span>` : ''}</div>`;
+    // the choices (chips), the swatch rows side by side, and the key hints on a row of their own
+    // the row: keys, name, anything beside it, the note (the copied style), then a separator and what
+    // to do next (REV-46)
+    html += `<div class="hud-row">${m.keys.length ? `<span class="keys">${keys}</span>` : ''}<span class="name">${esc(m.name)}</span>${m.after || ''}${m.note ? `<span class="hud-note" title="${esc(m.note)}">${esc(m.note)}</span>` : ''}${m.status ? `<span class="sep"></span><span class="muted status" title="${esc(m.status)}">${esc(m.status)}</span>` : ''}</div>`;
     const hints = [...(m.hints || []), ['Esc', m.esc || 'done']];
-    if (m.chips?.length || m.note) html += `<div class="hud-choices">${m.chips?.length ? `<div class="hud-next">${m.chips.join('')}</div>` : ''}${m.note ? `<span class="hud-note muted" title="${esc(m.note)}">${esc(m.note)}</span>` : ''}</div>`;
+    if (m.chips?.length) html += `<div class="hud-choices"><div class="hud-next">${m.chips.join('')}</div></div>`;
     if (m.rows?.length) html += `<div class="hud-swatches">${m.rows.map((r) => `<div class="hud-colors"><span class="muted lbl">${esc(r.label)}</span>${r.html}</div>`).join('')}</div>`;
     html += `<div class="hud-hint">${hints.map(([k, t]) => `${[].concat(k).map(kbd).join('')} ${esc(t)}`).join(' ')}</div>`;
   } else {
@@ -251,6 +258,7 @@ function bindHUD() {
       if (/[0-9]$/.test(p.seq) && d >= 0 && d <= 9 && resolveSeq(alt)) { p.seq = alt; p.committed = false; emit(); invalidate(); }
     }
     else if (b.dataset.cshield) { state.cableShield = !state.cableShield; emit(); }
+    else if (b.dataset.toggleseq && state.tool === 'place' && resolveSeq(b.dataset.toggleseq)) { state.place.seq = b.dataset.toggleseq; emit(); invalidate(); }
     focusCanvas();
   });
 }
