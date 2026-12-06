@@ -204,6 +204,13 @@ function hudJump(i) {
 const BACK_ICON = '<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 8H3.5M7.5 3.5 3 8l4.5 4.5"/></svg>';
 function refreshHUD() {
   const hud = $('#hud');
+  // the template search is a page of the bar; it is built once, so its field keeps what's typed
+  hud.classList.toggle('searching', tplUI.open);
+  if (tplUI.open) {
+    if (!$('#tpl-q')) hud.innerHTML = tplHudHtml();
+    hud.classList.add('placing', 'has-back');
+    return;
+  }
   const m = hudSpec();
   let html = '';
   if (m) {
@@ -238,6 +245,7 @@ function refreshHUD() {
 }
 function bindHUD() {
   $('#hud').addEventListener('click', (e) => {
+    if (onTemplateClick(e)) return;
     const b = e.target.closest('button');
     if (!b) return;
     if (b.dataset.back) stepBack();
@@ -264,7 +272,7 @@ function bindHUD() {
 }
 // Back to the canvas after a button, unless the button opened the template search (B): its search
 // field keeps the focus.
-function focusCanvas() { if ($('#tpl-panel')?.hidden !== false) state.canvas.focus(); }
+function focusCanvas() { if (!tplUI.open) state.canvas.focus(); }
 
 // ---------- notices ----------
 // A short message over the bottom bar that fades on its own (a click dismisses it). For things the
@@ -1952,29 +1960,43 @@ function buildHelp() {
     </div></section>`;
 }
 
-// ---------- template search panel (B) ----------
-// `opened`: when the panel last opened, for B B (a second B straight away picks up a plain box).
-const tplUI = { q: '', i: 0, results: [], opened: 0, fresh: false };
+// ---------- template search (B), a page of the bar (REV-52) ----------
+// The search is one of the bar's pages, like any mode's: the B key and the field on its top row, the
+// matches under it, the choices (plain box, import) and the key hints at the bottom.
+// `opened`: when it last opened, for B B (a second B straight away picks up a plain box).
+const tplUI = { open: false, q: '', i: 0, results: [], opened: 0, fresh: false };
 const EXPORT_ICON = '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.5v7.5M4.8 7 8 10.2 11.2 7M3 13.5h10"/></svg>';
 const BB_MS = 600;
 function openTemplatePanel() {
   closeEditor();
-  const p = $('#tpl-panel');
   tplUI.opened = performance.now();
   tplUI.fresh = true;
-  p.hidden = false;
+  tplUI.open = true;
+  refreshHUD();
   const input = $('#tpl-q');
   input.value = tplUI.q;
   renderTemplateList();
   input.focus(); input.select();
 }
 function closeTemplatePanel() {
-  $('#tpl-panel').hidden = true;
+  if (!tplUI.open) return;
+  tplUI.open = false;
+  refreshHUD();
   state.canvas.focus();
 }
+// The bar's search page: built once when it opens, so the field keeps its text, caret and focus.
+function tplHudHtml() {
+  return `<button class="hud-back" data-back="1" title="Back (Esc)" aria-label="Back">${BACK_ICON}</button>
+    <div class="hud-row tpl-head"><span class="keys"><span class="keystep cur">${kbd('B')}</span></span><span class="name">LRU</span><input id="tpl-q" spellcheck="false" autocomplete="off" placeholder="Search templates: name, maker, model…"><span class="sep"></span><span id="tpl-status" class="muted status"></span></div>
+    <div id="tpl-panel">
+      <div class="tpl-cols"><span>Template</span><span>Maker</span><span>Version</span><span>Source</span><span></span></div>
+      <div id="tpl-list"></div>
+    </div>
+    <div class="hud-choices"><div class="hud-next"><button data-act="plain" title="Build an LRU from scratch (press B twice)">${kbd('B')}${kbd('B')} Plain black box</button><button data-act="import" title="Add template files to My templates">Import template…</button></div></div>
+    <div class="hud-hint">${kbd('↑')}${kbd('↓')} choose ${kbd('Enter')} place ${kbd('Esc')} done</div>`;
+}
 function renderTemplateList() {
-  const p = $('#tpl-panel');
-  if (p.hidden) return;
+  if (!tplUI.open || !$('#tpl-list')) return;
   tplUI.results = searchTemplates(tplUI.q);
   tplUI.i = clamp(tplUI.i, 0, Math.max(0, tplUI.results.length - 1));
   const rows = tplUI.results.map((e, i) => `<div class="tpl-row${i === tplUI.i ? ' on' : ''}" data-i="${i}">
@@ -1987,10 +2009,12 @@ function renderTemplateList() {
   const empty = tplState.repoStatus === 'loading' ? 'Loading templates…'
     : tplUI.q ? 'No templates match.' : 'No templates yet. Import one, or save a box as a template.';
   $('#tpl-list').innerHTML = rows || `<div class="tpl-empty muted">${empty}</div>`;
-  $('#tpl-status').textContent = tplState.repoStatus === 'unavailable'
-    ? 'Repo templates could not be loaded (they need the app to be served, e.g. from GitHub Pages).'
-    : `${tplState.repo.length} in the repo · ${tplState.mine.length} in My templates`;
-  p.querySelector('.tpl-row.on')?.scrollIntoView({ block: 'nearest' });
+  const st = $('#tpl-status');
+  st.textContent = tplState.repoStatus === 'unavailable'
+    ? 'Repo templates could not be loaded (they need the app to be served)'
+    : `${tplState.repo.length} in the repo · ${tplState.mine.length} mine`;
+  st.title = tplState.repoStatus === 'unavailable' ? 'Repo templates could not be loaded (they need the app to be served, e.g. from GitHub Pages).' : `${tplState.repo.length} in the repo · ${tplState.mine.length} in My templates`;
+  $('#tpl-list .tpl-row.on')?.scrollIntoView({ block: 'nearest' });
   // fetch the highlighted repo template ahead of time, so it's ready to place when picked
   const cur = tplUI.results[tplUI.i];
   if (cur?.source === 'repo') getTemplate(cur).catch(() => {});
@@ -2001,40 +2025,42 @@ function pickTemplate(i) {
   closeTemplatePanel();
   startTemplatePlace(e);
 }
+// A click on the search page; true when it was one (the bar's own buttons are handled by bindHUD).
+function onTemplateClick(e) {
+  if (!tplUI.open) return false;
+  const input = $('#tpl-q');
+  const dl = e.target.closest('[data-dl]'), rm = e.target.closest('[data-rm]');
+  if (dl) { const en = tplUI.results[Number(dl.dataset.dl)]; if (en) exportTemplateEntry(en); input.focus(); return true; }
+  if (rm) { const en = tplUI.results[Number(rm.dataset.rm)]; if (en) deleteMine(en.id); input.focus(); return true; }
+  if (e.target.closest('[data-back]')) { closeTemplatePanel(); return true; }
+  if (e.target.closest('[data-act="import"]')) { $('#tpl-input').click(); return true; }
+  if (e.target.closest('[data-act="plain"]')) { closeTemplatePanel(); enterPlace('B'); return true; }
+  const row = e.target.closest('.tpl-row');
+  if (row) { pickTemplate(Number(row.dataset.i)); return true; }
+  if (e.target !== input) input.focus();
+  return true;
+}
 function bindTemplatePanel() {
-  const stage = $('#stage');
-  stage.insertAdjacentHTML('beforeend', `<div id="tpl-panel" hidden>
-    <div class="tpl-head"><span class="keys"><kbd>B</kbd></span><input id="tpl-q" spellcheck="false" autocomplete="off" placeholder="Search templates: name, maker, model…"></div>
-    <div class="tpl-cols"><span>Template</span><span>Maker</span><span>Version</span><span>Source</span><span></span></div>
-    <div id="tpl-list"></div>
-    <div class="tpl-foot"><span id="tpl-status" class="muted"></span><span class="spacer"></span><button data-act="plain" title="Build an LRU from scratch (press B twice)"><kbd>B</kbd><kbd>B</kbd> Plain black box</button><button data-act="import" title="Add template files to My templates">Import template…</button></div>
-  </div>`);
   document.body.insertAdjacentHTML('beforeend', '<input id="tpl-input" type="file" accept=".json,application/json" multiple hidden>');
-  const p = $('#tpl-panel'), input = $('#tpl-q');
-  input.addEventListener('input', () => { tplUI.fresh = false; tplUI.q = input.value; tplUI.i = 0; renderTemplateList(); });
-  const plainBox = () => { closeTemplatePanel(); enterPlace('B'); };
-  input.addEventListener('keydown', (e) => {
+  const hud = $('#hud');
+  hud.addEventListener('input', (e) => {
+    if (e.target.id !== 'tpl-q') return;
+    tplUI.fresh = false; tplUI.q = e.target.value; tplUI.i = 0; renderTemplateList();
+  });
+  hud.addEventListener('keydown', (e) => {
+    if (e.target.id !== 'tpl-q') return;
     e.stopPropagation();
-    // B B: a second B straight after the one that opened the panel, before anything is typed
+    // B B: a second B straight after the one that opened the search, before anything is typed
     if ((e.key === 'b' || e.key === 'B') && !e.ctrlKey && !e.metaKey && !e.altKey && !e.repeat && tplUI.fresh && performance.now() - tplUI.opened < BB_MS) {
-      e.preventDefault(); plainBox(); return;
+      e.preventDefault(); closeTemplatePanel(); enterPlace('B'); return;
     }
     if (e.key === 'Escape') { e.preventDefault(); closeTemplatePanel(); }
     else if (e.key === 'ArrowDown') { e.preventDefault(); tplUI.i++; renderTemplateList(); }
     else if (e.key === 'ArrowUp') { e.preventDefault(); tplUI.i = Math.max(0, tplUI.i - 1); renderTemplateList(); }
     else if (e.key === 'Enter') { e.preventDefault(); pickTemplate(tplUI.i); }
   });
-  p.addEventListener('click', (e) => {
-    const dl = e.target.closest('[data-dl]'), rm = e.target.closest('[data-rm]');
-    if (dl) { const en = tplUI.results[Number(dl.dataset.dl)]; if (en) exportTemplateEntry(en); input.focus(); return; }
-    if (rm) { const en = tplUI.results[Number(rm.dataset.rm)]; if (en) deleteMine(en.id); input.focus(); return; }
-    if (e.target.closest('[data-act="import"]')) { $('#tpl-input').click(); return; }
-    if (e.target.closest('[data-act="plain"]')) { plainBox(); return; }
-    const row = e.target.closest('.tpl-row');
-    if (row) pickTemplate(Number(row.dataset.i));
-  });
-  // clicking anywhere outside the panel closes it
-  document.addEventListener('pointerdown', (e) => { if (!p.hidden && !p.contains(e.target)) closeTemplatePanel(); }, true);
+  // pressing anywhere off the bar closes the search
+  document.addEventListener('pointerdown', (e) => { if (tplUI.open && !hud.contains(e.target)) closeTemplatePanel(); }, true);
   $('#tpl-input').addEventListener('change', async (e) => {
     const files = [...e.target.files];
     e.target.value = '';
