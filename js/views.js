@@ -976,6 +976,9 @@ function flipInView() {
 function viewInspectorSig() { return `${vw.id || ''}:${projectViews().length}`; }
 function viewInspectorHtml(items) {
   if (!items.length || state.tool !== 'select' || items.every((it) => it.t === 'cp' || it.t === 'tp')) return '';
+  // with an LRU's pins picked, a view can be made only of exactly one connector (a face) (REV-61)
+  const pk = typeof boxPicks === 'function' ? boxPicks() : null;
+  if (pk) { const pc = typeof pk.comp === 'object' ? pk.comp : getComp(pk.comp); if (!pc || !(pc.conns || []).some((k) => pickIsExactly(pc, pk.pins, 'conn', k.id))) return ''; }
   const v = activeView();
   const b = [`<button data-act="view-new" title="A new view of the selection (V)">${v ? 'New view from this' : 'New view'}</button>`];
   if (projectViews().some((x) => x.id !== vw.id)) b.push('<button data-act="view-add" title="Add the selection to another view">Add to view…</button>');

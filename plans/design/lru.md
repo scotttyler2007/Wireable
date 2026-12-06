@@ -632,3 +632,18 @@ Decisions with the fixes: a wire end counts as placed on another wire's end with
 | REV-52 | **The template search (B) is a page of the tool bar.** It opened as a panel of its own floating over the bar. It is one of the bar's pages now, like any mode's: a back button, the B key, the LRU name and the search field with the template count on the top row; the matches under it; the plain black box and import choices; then the key hints. The bar widens for the list. | Should |
 | REV-53 | **The template search is wide enough for the names.** Long template names (with their model numbers) were cut off. The search page is wider (up to 920px), the template column takes most of it, and each template's model (often a long description) sits on a smaller line of its own under the name, wrapping as needed, so nothing is cut off. | Should |
 | REV-54 | **Adding pins with Ctrl+Enter past the screen edge doesn't break the screen.** On a black box zoomed to fit, adding pin after pin with Ctrl+Enter broke the layout once the pins ran off the edge of the screen. | Must |
+| REV-55 | **The tool bar never covers the inspector.** Docked full height, the inspector's last rows sat under the tool bar where the two met at the bottom right. Where the bar reaches under the inspector, the inspector now stops above it. | Must |
+| REV-56 | **The inspector is solid.** Its slightly see-through background let the box's pin names show as ghost text behind its fields. | Must |
+| REV-57 | **Edit template shows the template's identity once.** The read-only name, version, make and source stayed above the form that edits the same fields; while editing, only the form shows. | Must |
+| REV-58 | **The LRU panel keeps its identity together** (part 10). Unit part number and mod level sit with the reference designator and label, before the Pins section, not after it. | Should |
+| REV-59 | **Template notes and Open source are actions,** with Compare with template and Edit template at the end of the LRU panel, not in its identity block. | Should |
+| REV-60 | **Checks and Views come before the actions** (part 10: relationships, then actions). They were after Delete. | Should |
+| REV-61 | **Views shows only for what a view can be made of.** With pins picked it shows only when they are exactly one connector (a connector face); any other pick hides it. | Should |
+| REV-62 | **Every inspector section has a help bubble** (8.5): the template block, Arrange, Checks, the connector's harness part numbers and a pin's function. | Should |
+| REV-63 | **Locked empty fields don't invite typing.** On a linked LRU an empty locked field shows a dash, not an example such as "e.g. 28 V". | Should |
+| REV-64 | **A linked pin's function and notes always show the template's value** (12.5, LRU-27), with Reset only once this job has changed it. | Should |
+| REV-65 | **A pin's links name the other pins in full:** connector, number and function, as far ends are named, not just a number. | Should |
+| REV-66 | **A single picked pin's connector, group and sub-group are links,** as they are with several pins picked: each picks all that part's pins. | Should |
+| REV-67 | **Ctrl+G isn't offered on a whole group.** Picking exactly a group's pins no longer offers to make them a sub-group of that same group. | Should |
+| REV-68 | **A black box has make and model fields** (LRU-1), before it is saved as a template; Save as template starts from them. | Should |
+| REV-69 | **The hidden pin count shows whenever pins are hidden** (LRU-150): by Hide unused pins, or by a hidden group, sub-group or connector. | Should |

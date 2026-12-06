@@ -16,7 +16,7 @@
 #stage.tables-open #hud .hud-hint { display: none; }
 #stage.tables-open #checks-panel,
 #stage.tables-open #notes-panel { max-height: calc(100% - 24px - var(--tables-h)); }
-#stage.tables-open #inspector { max-height: calc(100% - var(--tabs-h, 0px) - var(--tables-h)); }
+#stage.tables-open #inspector { max-height: min(calc(100% - var(--tabs-h, 0px) - var(--tables-h)), var(--hud-room, 100%)); }
 
 #tables-panel {
   position: absolute; left: 0; right: 0; bottom: 0; z-index: 6; height: var(--tables-h);
