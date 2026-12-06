@@ -5,8 +5,13 @@
 /* docked under the canvas: the canvas and everything floating over it keep clear of it */
 #stage { --tables-h: 0px; }
 #stage.tables-open #canvas { bottom: auto; height: calc(100% - var(--tables-h)); }
-/* the HUD makes way for the tables: there is not room for both (REV-23) */
-#stage.tables-open #hud { display: none; }
+/* the HUD condenses while the tables are open (REV-23): no key bar, and a tool's HUD shows only
+   its top row (the tool, its keys and its name) */
+#stage.tables-open #hud { bottom: calc(var(--tables-h) + 10px); gap: 0; padding-top: 6px; padding-bottom: 6px; }
+#stage.tables-open #hud:not(.placing) { display: none; }
+#stage.tables-open #hud .hud-next,
+#stage.tables-open #hud .hud-colors,
+#stage.tables-open #hud .hud-hint { display: none; }
 #stage.tables-open #inspector,
 #stage.tables-open #checks-panel,
 #stage.tables-open #notes-panel { max-height: calc(100% - 24px - var(--tables-h)); }
@@ -140,3 +145,4 @@
 .out-card footer button[hidden] { display: none; }
 .out-card footer button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
 .out-card footer button.primary:hover { background: #1d4fd8; border-color: #1d4fd8; }
+#stage.tables-open #hud .hud-back { top: 50%; transform: translateY(-50%); }

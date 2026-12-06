@@ -503,10 +503,9 @@ function drawScene(ctx, opts = {}) {
     }
   }
 
-  // component layers that sit beneath wires (e.g. an alternator's case)
-  for (const c of doc.comps) {
-    if (symbolFor(c).under) drawComp(ctx, c, compColor(c), 1, 'under');
-  }
+  // components, under every wire and cable (REV-30: wires are always above parts); splices and
+  // terminals are drawn by the connection rule below instead
+  for (const c of doc.comps) if (!isPointish(c)) drawComp(ctx, c, compColor(c), 1, 'all');
 
   // any of its conductors selected
   const cableSel = (cb) => !exp && cableMembers(cb).some(isWireSel);
@@ -561,8 +560,6 @@ function drawScene(ctx, opts = {}) {
   // connection dot, on the capsule's rim (shields joined where they touch share one)
   for (const { p } of contacts) fillCircle(ctx, p, PIN_DOT, COLORS.ink);
 
-  // components; splices and terminals are drawn by the connection rule below instead
-  for (const c of doc.comps) if (!isPointish(c)) drawComp(ctx, c, compColor(c), 1, symbolFor(c).under ? 'top' : 'all');
 
   // Design rule: a connection point with nothing connected is an empty circle; a connected one is
   // filled. A splice (placed, or the automatic point where wires meet or a wire ends) is connected
@@ -698,7 +695,8 @@ function drawOverlays(ctx) {
       ctx.fillStyle = s ? COLORS.accent : '#fff';
       ctx.strokeStyle = COLORS.accent; ctx.lineWidth = 1.5;
       const r = hot ? 4.5 : 3.5;
-      traceCircle(ctx, p, r); ctx.fill(); ctx.stroke(); // round, like a cable's route points
+      // a node is a small square with rounded corners (REV-33): circles are for connection points
+      ctx.beginPath(); roundRect(ctx, p.x * G - r, p.y * G - r, r * 2, r * 2, 1.5); ctx.fill(); ctx.stroke();
     });
   }
 
