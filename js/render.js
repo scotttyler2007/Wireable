@@ -781,8 +781,9 @@ function drawOverlays(ctx) {
   if (hov && hov.t === 'pin') {
     const p = pinWorld({ c: hov.comp.id, p: hov.pin });
     if (p) strokeCircle(ctx, p, 6, COLORS.accent, 2);
-  } else if (hov && hov.t === 'splice' && !isSelComp(hov.comp)) {
-    strokeCircle(ctx, hov.comp, 6, COLORS.accent, 2); // a splice's one round hit area (REV-41)
+  } else if (hov && hov.t === 'splice') {
+    // a splice shows the same ring as every connection point, selected or not (REV-41)
+    strokeCircle(ctx, hov.comp, 6, COLORS.accent, 2);
   } else if (hov && hov.t === 'wend' && !isWireSel(hov.wire)) {
     const p = wireEndSpot(hov.wire, hov.end);
     if (p) strokeCircle(ctx, p, 6, COLORS.accent, 2);
