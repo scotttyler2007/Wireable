@@ -605,7 +605,7 @@ function templateMeta(c) {
   };
 }
 // A blank form, for saving a box built from scratch.
-const blankMeta = (c) => ({ name: c.label || '', maker: '', model: '', partNumber: '', keywords: '', version: '1.0', notes: '', source: { title: '', document: '', revision: '', ref: '', url: '' } });
+const blankMeta = (c) => ({ name: c.label || '', maker: c.maker || '', model: c.model || '', partNumber: c.unitPn || '', keywords: '', version: '1.0', notes: '', source: { title: '', document: '', revision: '', ref: '', url: '' } });
 // The form's fields as a template's.
 function metaFields(m) {
   const source = {};

@@ -397,8 +397,8 @@ function boxWarningsHtml(c) {
 }
 function boxWarningsInner(c) {
   const ws = warningsFor(c);
-  if (!ws.length) return '<div class="insp-sub">Checks</div><p class="insp-note">No open warnings.</p>';
-  return `<div class="insp-sub">Checks <span class="chk-badge">${ws.length}</span></div><ul class="chk-list">${ws.map((w) => warningRowHtml(w, true)).join('')}</ul>`;
+  if (!ws.length) return `<div class="insp-sub">Checks${infoTip('The open warnings on this LRU from the checks: outputs wired together, power on ground, pairs split or reversed, a wire thinner than a pin wants, and so on. Click one to select what it is about; acknowledge it with a note in the Checks panel.')}</div><p class="insp-note">No open warnings.</p>`;
+  return `<div class="insp-sub">Checks <span class="chk-badge">${ws.length}</span>${infoTip('The open warnings on this LRU from the checks: outputs wired together, power on ground, pairs split or reversed, a wire thinner than a pin wants, and so on. Click one to select what it is about; acknowledge it with a note in the Checks panel.')}</div><ul class="chk-list">${ws.map((w) => warningRowHtml(w, true)).join('')}</ul>`;
 }
 
 function refreshChecksUI() {
