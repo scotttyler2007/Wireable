@@ -283,7 +283,7 @@ function lockHint(what = 'Its connectors, pins and groups') {
 let inspSig = '';
 let inspSnap = null;
 function selectionSig() {
-  const extra = selItems().map((it) => {
+  const extra = inspItems().map((it) => {
     const w = it.t === 'wire' ? getWire(it.id) : null;
     const cb = w?.cable != null ? getCable(w.cable) : it.t === 'tp' ? getCable(it.id) : null;
     const wl = w ? `${w.labelFlip ? 'f' : ''}${w.labelSide ?? ''}${w.shield ? 'S' : ''}/${w.color || ''}/${w.tracer || ''}` : '';
@@ -343,7 +343,7 @@ function tokValue(el) {
 }
 // What a label field labels: its kind (as label variables know it) and the thing itself.
 function labelOwner(bind) {
-  const items = selItems(), it = items[0];
+  const items = inspItems(), it = items[0];
   if (!it) return {};
   if (bind === 'label') return { kind: 'comp', obj: getComp(it.id) };
   if (bind === 'wlabel') return { kind: 'wire', obj: getWire(it.id) };
@@ -1100,7 +1100,7 @@ function multiWireHtml(ws) {
 }
 function refreshInspector() {
   const el = $('#inspector');
-  const items = selItems();
+  const items = inspItems();
   // the notes panel belongs to its box: it goes when the box is no longer what's selected
   if (tplNotesFor != null && (soleSel()?.t !== 'comp' || soleSel().id !== tplNotesFor || state.tool !== 'select')) closeNotes();
   if (!items.length || state.tool !== 'select') { el.hidden = true; inspSig = ''; return; }
@@ -1213,7 +1213,7 @@ function refreshInspector() {
 }
 // The value an inspector field (data-bind) edits on the selection: { get, set }, or null.
 function bound(input) {
-  const items = selItems(), it = items[0];
+  const items = inspItems(), it = items[0];
   if (!it) return null;
   const b = input.dataset.bind;
   if (b === 'label') { const c = getComp(it.id); return c && { get: () => c.label, set: (v) => { c.label = v; } }; }
@@ -1289,10 +1289,10 @@ function syncInspectorValues() {
   const fm = templateFormMeta();
   if (fm) document.querySelectorAll('#inspector [data-tm]').forEach((inp) => { if (inp !== document.activeElement) inp.value = metaGet(fm, inp.dataset.tm); });
   // a connector's or group's name, renamed on the canvas
-  const box = getComp(selItems()[0]?.id);
+  const box = getComp(inspItems()[0]?.id);
   if (box?.pins) {
     // an overridden text field shows the template's value beside it, with Reset
-    const pk = pickedPinsOf(selItems()[0]), p = pk.length === 1 ? pk[0] : null;
+    const pk = pickedPinsOf(inspItems()[0]), p = pk.length === 1 ? pk[0] : null;
     document.querySelectorAll('#inspector [data-ovfor]').forEach((el) => {
       const k = el.dataset.ovfor;
       el.hidden = k === 'label' ? (box.label || '') === (box.ref?.label || '') : !(p && pinOverrides(box, p)[k] !== undefined);
@@ -1305,7 +1305,7 @@ function syncInspectorValues() {
     const g = inp.dataset.cname ? boxConn(box, inp.dataset.cname) : inp.dataset.sname ? boxSub(box, inp.dataset.sname)?.sub : boxGroup(box, inp.dataset.gname);
     if (g) inp.value = g.name;
   });
-  const items = selItems(), it = items[0];
+  const items = inspItems(), it = items[0];
   if (it?.t === 'wire' && items.every((x) => x.t === 'wire')) {
     const ws = items.map((x) => getWire(x.id)).filter(Boolean);
     const color = ws.length ? wireVal(ws, (w) => w.color || null) : MIXED, tracer = ws.length ? wireVal(ws, (w) => w.tracer || null) : MIXED;
@@ -1341,7 +1341,7 @@ function caretRangeAt(x, y) {
 }
 // Step a number field up or down: a gauge through the AWG sizes, a part value through its steps.
 function stepBound(bind, dir) {
-  const items = selItems(), it = items[0];
+  const items = inspItems(), it = items[0];
   if (!it) return;
   change(() => {
     if (bind === 'wgauge') { for (const w of selectedWires()) w.gauge = stepGauge(w.gauge || wireGauge(w), dir); } // each its own size (REV-1)
@@ -1636,7 +1636,7 @@ function bindInspector() {
       return;
     }
     if (e.target.dataset.gname || e.target.dataset.cname || e.target.dataset.sname) {
-      const c = getComp(selItems()[0]?.id), d = e.target.dataset;
+      const c = getComp(inspItems()[0]?.id), d = e.target.dataset;
       const g = c && !lruLocked(c) && (d.gname ? boxGroup(c, d.gname) : d.sname ? boxSub(c, d.sname)?.sub : boxConn(c, d.cname));
       if (g) { g.name = e.target.value; touch(); }
       return;
@@ -1659,11 +1659,11 @@ function bindInspector() {
   el.addEventListener('toggle', (e) => { if (e.target.matches?.('details.pin-fields')) pinFieldsOpen = e.target.open; }, true);
   el.addEventListener('change', (e) => {
     if (e.target.dataset.pselect) {
-      const c = getComp(selItems()[0]?.id), key = e.target.dataset.pselect, v = e.target.value;
+      const c = getComp(inspItems()[0]?.id), key = e.target.dataset.pselect, v = e.target.value;
       if (c) change(() => { if (v) c[key] = v; else delete c[key]; });
       return;
     }
-    const d = e.target.dataset, c = getComp(selItems()[0]?.id);
+    const d = e.target.dataset, c = getComp(inspItems()[0]?.id);
     if (d.ghide || d.shide || d.chide) {
       // hide a group, a sub-group or a connector
       const g = c && (d.ghide ? boxGroup(c, d.ghide) : d.shide ? boxSub(c, d.shide)?.sub : boxConn(c, d.chide));
@@ -1674,7 +1674,7 @@ function bindInspector() {
     if (c && lruLocked(c) && (d.pfsel || 'pfreq' in d || d.cfsel || d.cfcount || d.lend)) { lockHint('Its pin properties, connectors and links'); inspSig = ''; refreshInspector(); return; }
     if (d.pfsel || 'pfreq' in d) {
       // a pin field from a dropdown or the Required box: set on every picked pin
-      const pins = pickedPinsOf(selItems()[0]), key = d.pfsel || 'req', v = d.pfsel ? e.target.value : e.target.checked;
+      const pins = pickedPinsOf(inspItems()[0]), key = d.pfsel || 'req', v = d.pfsel ? e.target.value : e.target.checked;
       if (pins.length) change(() => { for (const p of pins) { if (v) p[key] = v; else delete p[key]; } });
       return;
     }
@@ -1702,7 +1702,7 @@ function bindInspector() {
       return;
     }
     if ('hideunused' in e.target.dataset) {
-      const c = getComp(selItems()[0]?.id);
+      const c = getComp(inspItems()[0]?.id);
       if (c) change(() => { c.hideUnused = e.target.checked; });
       state.canvas.focus();
       return;
@@ -1741,7 +1741,7 @@ function bindInspector() {
   el.addEventListener('click', (e) => {
     const b = e.target.closest('button');
     if (!b) return;
-    const items = selItems(), sel = { items, it: items[0] };
+    const items = inspItems(), sel = { items, it: items[0] };
     const act = INSPECTOR_ACTIONS[b.dataset.act];
     if (act) act(sel, b); else inspectorValueButton(sel, b);
   });
