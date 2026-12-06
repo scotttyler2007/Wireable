@@ -157,7 +157,7 @@ kbd {
   box-shadow: -4px 4px 18px rgba(20, 24, 28, 0.07);
 }
 #inspector.full { border-radius: 0; border-bottom: 0; }
-.insp-title { display: flex; align-items: center; gap: 6px; font-weight: 600; margin-bottom: 10px; }
+.insp-title { display: flex; align-items: center; gap: 6px; font-weight: 600; }
 .insp-title .seq { display: flex; gap: 2px; margin-left: auto; }
 .insp-title .info-i { margin-left: 0; }
 .field { display: grid; gap: 4px; margin-bottom: 10px; }
@@ -222,13 +222,21 @@ button.toggle.on { border-color: var(--accent); background: var(--accent-soft); 
 .chip-row .muted { font-size: 11.5px; }
 .field .chip-row { margin-bottom: 0; }
 #inspector button.toggle { min-width: max-content; }
-.insp-section { margin: 0 0 10px; padding-top: 10px; border-top: 1px solid var(--border); }
-/* One rhythm down the inspector (REV-71): 10px between blocks, none trailing inside a section, and a
-   row of buttons spaced like any field when something follows it */
-.insp-section > :last-child { margin-bottom: 0; }
-#inspector > .insp-actions:not(:last-child), .insp-section > .insp-actions:not(:last-child) { margin-bottom: 10px; }
+/* The inspector is a column of sections (REV-74), and only sections space and separate: 12px and a
+   line between sections, 10px between the blocks inside one, 6px under a section's title and 4px
+   above a field's template line. Nothing else in the inspector carries a margin for this. */
+#inspector > .insp-section { display: flex; flex-direction: column; gap: 10px; }
+#inspector > .insp-section[hidden] { display: none; }
+#inspector > .insp-section + .insp-section { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); }
+#inspector > .insp-section > * { margin-top: 0; margin-bottom: 0; }
+#inspector > .insp-section > .insp-sub { margin-bottom: -4px; }
+#inspector > .insp-section > .ov-line { margin-top: -6px; }
+#inspector > .insp-section > button.link { align-self: flex-start; }
+#inspector .insp-body { display: flex; flex-direction: column; gap: 10px; margin-top: 6px; }
+#inspector .insp-body > * { margin-top: 0; margin-bottom: 0; }
+#inspector .field-pair > .field, #inspector .field-trio > .field { margin-bottom: 0; }
 #inspector .insp-actions:empty { display: none; }
-#inspector > .check { margin-bottom: 10px; }
+#inspector > .insp-section.tpl-edit-bar + .insp-section { border-top: 0; }
 .check { display: flex; align-items: center; gap: 7px; margin-bottom: 8px; font-size: 13px; cursor: pointer; }
 .check .muted { font-size: 11.5px; }
 button.link { padding: 0; border: 0; background: none; color: var(--accent); font-size: 12px; cursor: pointer; }
@@ -238,7 +246,7 @@ button.link:hover { text-decoration: underline; }
 .ver { font-size: 10.5px; font-weight: 500; color: #8a9099; }
 .src { font-size: 10px; font-weight: 600; padding: 1px 6px; border-radius: 9px; background: #eef0f2; color: var(--muted); white-space: nowrap; }
 .src.mine { background: #eaf6ee; color: #2d7a46; }
-.insp-kind { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 10px; font-size: 13px; font-weight: 600; color: var(--ink); }
+.insp-kind { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--ink); }
 #inspector .insp-actions button.notes-btn.on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
 #inspector .insp-actions button[aria-disabled="true"] { opacity: 0.45; cursor: default; background: #fff; border-color: var(--border); }
 /* Open source, with no link: the source document's details and the template notes (LRU-150) */
@@ -273,7 +281,7 @@ button.link:hover { text-decoration: underline; }
 .info-i {
   display: inline-grid; place-items: center; flex: none; width: 15px; height: 15px; margin-left: 6px; vertical-align: 1px;
   border: 1px solid #b9bec5; border-radius: 50%; color: var(--muted); background: #fff;
-  font: italic 600 10px/1 Georgia, serif; cursor: help; user-select: none;
+  font: italic 600 10px/1 Georgia, serif; text-transform: none; letter-spacing: 0; cursor: help; user-select: none; /* a lowercase i, in an uppercase title too */
 }
 .info-i:hover, .info-i.on, .info-i:focus-visible { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); outline: none; }
 #tip-bubble {
@@ -287,7 +295,7 @@ button.link:hover { text-decoration: underline; }
   padding: 6px 8px; font: 12.5px/1.4 var(--font); border: 1px solid var(--border); border-radius: 7px; background: #fff; resize: vertical;
 }
 .field textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
-.insp-sub { font-weight: 600; margin-bottom: 6px; }
+.insp-sub { font-weight: 600; }
 .insp-note.ok { color: #2d7a46; }
 button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
 /* the template search: a page of the bar (REV-52), wider than the others for its list */
@@ -395,12 +403,11 @@ button.primary { background: var(--accent); color: #fff; border-color: var(--acc
 .field-pair, .field-trio { display: grid; grid-template-columns: 1fr 1fr; gap: 0 8px; align-items: end; }
 .field-trio { grid-template-columns: 1fr 1fr 1fr; }
 .field-pair .field select, .field-trio .field input { width: 100%; }
-.field-check { margin-bottom: 16px; }
-.link-row { margin-bottom: 8px; font-size: 12.5px; }
+.field-check { margin-bottom: 6px; } /* level with the select beside it */
+.link-row { font-size: 12.5px; }
 .link-row .insp-actions { margin-top: 4px; }
 .link-row .field.inline { margin: 4px 0 0; }
-details.pin-fields > summary { cursor: pointer; list-style-position: inside; margin-bottom: 8px; }
-details.pin-fields[open] > summary { margin-bottom: 10px; }
+details.pin-fields > summary { cursor: pointer; list-style-position: inside; }
 
 /* a number field with up/down arrows */
 .step-field { display: flex; align-items: center; gap: 4px; height: 30px; border: 1px solid var(--border); border-radius: 7px; background: #fff; padding-left: 8px; }
@@ -436,16 +443,15 @@ details.pin-fields[open] > summary { margin-bottom: 10px; }
 .insp-note.lock { padding: 6px 9px; background: #f6f6f3; border-radius: 8px; color: #4d535a; }
 .insp-note.warn { color: #a15c00; }
 /* an overridden field: the template's value under it, with Reset */
-.ov-line { margin: -6px 0 10px; font-size: 11.5px; color: var(--ink); overflow-wrap: anywhere; }
+.ov-line { margin: 0; font-size: 11.5px; color: var(--ink); overflow-wrap: anywhere; }
 .ov-line[hidden] { display: none; }
 .ov-line .ov-ref { font-style: italic; }
 .ov-line button.link { font-size: 11.5px; margin-left: 4px; }
 .insp-actions.wrap { flex-wrap: wrap; }
 .insp-actions.wrap button { flex: 1 1 auto; padding: 0 10px; }
 /* the bar over an LRU whose template is being edited in place */
-.tpl-edit-bar { margin: -4px -4px 12px; padding: 9px 10px; border-radius: 10px; background: var(--accent-soft); box-shadow: inset 0 0 0 1.5px var(--accent); }
+.tpl-edit-bar { margin: -4px -4px 0; padding: 9px 10px; border-radius: 10px; background: var(--accent-soft); box-shadow: inset 0 0 0 1.5px var(--accent); }
 .tpl-edit-bar .kicker { font-size: 11px; font-weight: 600; color: var(--accent); text-transform: uppercase; letter-spacing: 0.4px; }
-.tpl-edit-bar .insp-actions { margin-top: 8px; }
 /* a notice over the bottom bar */
 #notice {
   position: absolute; left: 50%; bottom: 92px; z-index: 12; transform: translateX(-50%); max-width: min(560px, calc(100% - 40px));

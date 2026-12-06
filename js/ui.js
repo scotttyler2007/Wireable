@@ -481,7 +481,7 @@ function pinLinksHtml(c, p) {
     return `<div class="link-row"><div><b>${esc(k.name)}</b>${role ? ` <span class="muted">(${esc(role)})</span>` : ''} with ${others}</div>${end}
       ${locked ? '' : `<div class="insp-actions">${swap}<button data-lremove="${l.id}" title="Remove the link; the pins stay">Unlink</button></div>`}</div>`;
   }).join('');
-  return `<div class="insp-section"><div class="insp-sub">Links${infoTip('Twisted pairs and triples, a shield and its drain, and TX/RX complements, tying this pin to others. A small capsule on the box\'s leaders marks each one: solid for a twist, dashed for a shield, dotted for TX/RX. Make one by picking the pins and choosing it under <b>Link</b>. On a linked LRU links come from the template.')}</div>${rows}</div>`;
+  return sec(`${secHead('Links', infoTip('Twisted pairs and triples, a shield and its drain, and TX/RX complements, tying this pin to others. A small capsule on the box\'s leaders marks each one: solid for a twist, dashed for a shield, dotted for TX/RX. Make one by picking the pins and choosing it under <b>Link</b>. On a linked LRU links come from the template.'))}${rows}`);
 }
 // Link buttons for several picked pins (none on a linked LRU).
 function linkActionsHtml(n, c) {
@@ -494,6 +494,13 @@ function linkActionsHtml(n, c) {
 }
 
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+// The inspector is a column of sections (REV-74): every top-level block is an .insp-section, titled
+// by an .insp-sub (the first by the panel's .insp-title), and only sections space and separate
+// themselves. Arrange and the panel's buttons are sections too, always last.
+const sec = (body, cls = '') => `<section class="insp-section${cls ? ` ${cls}` : ''}">${body}</section>`;
+const secHead = (name, tip = '') => `<div class="insp-sub">${name}${tip}</div>`;
+const actsSec = (...rows) => { const r = rows.filter(Boolean); return r.length ? sec(r.join(''), 'acts-sec') : ''; };
+const actRow = (btns, cls = '') => (btns ? `<div class="insp-actions${cls ? ` ${cls}` : ''}">${btns}</div>` : '');
 // The LRU panel's pins section: counts, hide unused pins (an override on a linked LRU), and how to
 // pick. Connectors and groups aren't listed: picking a connector's or a group's pins (click its
 // header on the box) shows its own panel.
@@ -505,7 +512,7 @@ function boxPinsHtml(c) {
   const counts = `${plural(c.pins.length, 'pin')}${lay.hiddenCount ? ` (${lay.hiddenCount} hidden)` : ''}${nc ? ` · ${plural(nc, 'connector')}` : ''}${ng ? ` · ${plural(ng, 'group')}` : ''}`;
   const hideAll = `<label class="check"><input type="checkbox" data-hideunused ${c.hideUnused ? 'checked' : ''}> Hide unused pins</label>`;
   const ov = linked && !!c.hideUnused !== !!c.ref?.hideUnused ? ovLine(c.ref.hideUnused ? 'on' : 'off', { k: 'hideUnused' }) : '';
-  return `<div class="insp-section"><div class="insp-sub">Pins${pinsTip}</div><p class="insp-note">${counts}. Click a pin, a connector's name or a group's name to pick pins.</p>${hideAll}${ov}</div>`;
+  return sec(`${secHead('Pins', pinsTip)}<p class="insp-note">${counts}. Click a pin, a connector's name or a group's name to pick pins.</p>${hideAll}${ov}`);
 }
 // Are the picked pins exactly this connector's (key 'conn'), group's ('group') or sub-group's
 // ('sub') pins?
@@ -525,7 +532,7 @@ function connPanelHtml(c, conn, pins, back) {
   const t = connType(conn.type), face = connFace(conn);
   const tip = infoTip('A connector is a plug on the unit. Its pins sit together on each side of the box, inside an outline with its name. Drag its name to move it, including to the other side; double-click the name to rename it. Moving some of its pins to the other side splits it, with an outline on each side.<br><br><b>Type</b> sets the contact count and the face layout; every contact then exists as a pin, the ones nothing uses in the hidden <i>Unused</i> group. <b>Mounted</b> turns the face over for a connector fitted upside down. The mating plug, crimp contact and backshell are the harness side.<br><br><b>Hide</b> stops drawing its pins (a pin with a wire still shows). A connector is deleted only here, and its pins stay on the box. On a linked LRU a connector comes from the template: it can be hidden, moved and reset, and changes otherwise only through <b>Edit template</b>.');
   const ref = locked ? refConn(c, conn.id) : null;
-  return `<div class="insp-title">Connector${tip}</div>${back}${locked ? lockNote('Its fields') : ''}
+  const html = sec(`<div class="insp-title">Connector${tip}</div>${back}${locked ? lockNote('Its fields') : ''}
     <label class="field"><span>Name</span><input data-cname="${conn.id}" value="${esc(conn.name)}" placeholder="connector" aria-label="Connector name"${RO}></label>
     <div class="field-pair">${selField('Type', `data-cfsel="type" data-conn="${conn.id}"${L}`, CONN_TYPES.map((x) => [x.key, x.name]), conn.type || '', 'Not set')}
       ${selField('Gender', `data-cfsel="gender" data-conn="${conn.id}"${L}`, CONN_GENDERS, conn.gender || '', 'Not set')}</div>
@@ -533,13 +540,13 @@ function connPanelHtml(c, conn, pins, back) {
       ${selField('Mounted', `data-cfsel="rot" data-conn="${conn.id}"${L}`, [['180', 'Turned 180°']], conn.rot ? String(conn.rot) : '', 'Upright')}</div>
     ${face ? `<p class="insp-note">Face, mating side: ${face.map((r) => r.length).join(' / ')} contacts per row, ${esc(face[0][0])} at the wide row's left.</p>` : ''}
     <div class="field inline"><span>Pins</span><span class="val">${n}, ${used} used</span></div>
-    <div class="insp-sub">Harness side${infoTip('The parts that make up the harness end of this connector (LRU-14): the mating plug, the crimp contact for each wire, and the backshell, by part number, as the connector kit table in the manual gives them. They go into the tables and the parts list.')}</div>
+    ${hideRow('data-chide', conn.id, conn.hidden, ref ? ref.hidden : null, { k: 'hide', conn: conn.id }, "Don't draw this connector's pins (pins with a wire still show)")}`)
+    + sec(`${secHead('Harness side', infoTip('The parts that make up the harness end of this connector (LRU-14): the mating plug, the crimp contact for each wire, and the backshell, by part number, as the connector kit table in the manual gives them. They go into the tables and the parts list.'))}
     ${textField('Mating plug P/N', 'cf:plug', conn.plug || '', 'e.g. 330-00185-62', `data-conn="${conn.id}"${RO}`)}
     ${textField('Crimp contact P/N', 'cf:crimp', conn.crimp || '', 'e.g. 336-00021-00', `data-conn="${conn.id}"${RO}`)}
     ${textField('Backshell P/N', 'cf:backshell', conn.backshell || '', 'e.g. 125-00084-00', `data-conn="${conn.id}"${RO}`)}
-    ${conn.notes || !locked ? textField('Notes', 'cf:notes', conn.notes || '', 'kit, source', `data-conn="${conn.id}"${RO}`) : ''}
-    ${hideRow('data-chide', conn.id, conn.hidden, ref ? ref.hidden : null, { k: 'hide', conn: conn.id }, "Don't draw this connector's pins (pins with a wire still show)")}
-    <div class="insp-actions">${resetLayoutBtn(c, pins.map((p) => p.id))}${locked ? '' : `<button class="danger" data-cremove="${conn.id}" title="Delete the connector; its pins stay on the box">Delete connector</button>`}</div>`;
+    ${conn.notes || !locked ? textField('Notes', 'cf:notes', conn.notes || '', 'kit, source', `data-conn="${conn.id}"${RO}`) : ''}`);
+  return { html, btns: `${resetLayoutBtn(c, pins.map((p) => p.id))}${locked ? '' : `<button class="danger" data-cremove="${conn.id}" title="Delete the connector; its pins stay on the box">Delete connector</button>`}` };
 }
 // Color swatches for a group: none, then the group colors (shown, not buttons, when locked).
 function groupColorsHtml(g, locked = false) {
@@ -547,30 +554,30 @@ function groupColorsHtml(g, locked = false) {
   return `<div class="field"><span>Color</span><div class="sw-grid${locked ? ' locked' : ''}">${sw('', 'None', null)}${GROUP_COLORS.map(([v, n, h]) => sw(v, n, h)).join('')}</div></div>`;
 }
 // A group's own panel (LRU-152): name, color, pin count, hidden, and its sub-groups.
-function groupPanelHtml(c, group, n, sub) {
+function groupPanelHtml(c, group, n, sub, back) {
   const lay = boxLayout(c), hid = lay.hidden.get(group.id) || 0, locked = lruLocked(c);
   const tip = infoTip('A group gathers pins by what they do (power, RS-232, ARINC 429...), the way a manual\'s interconnect drawings do. Inside each connector a group\'s pins sit together, with a blank row before the next group, and a group can span connectors. Drag its name on the box to move it.<br><br>Its <b>color</b> is the only color an LRU uses: it colors its sub-groups\' bars. A <b>sub-group</b> (an RS-232 port, say) is pins inside the group that always stay together, tied by a bar; pick some of the group\'s pins and press <kbd>Ctrl</kbd><kbd>G</kbd> to make one.<br><br><b>Hide</b> stops drawing its pins, though a pin with a wire always shows. A template\'s <i>Unused</i> group starts hidden. Removing a group keeps its pins. On a linked LRU a group comes from the template: it can be hidden, moved and reset.');
   const subs = (group.subs || []).map((s) => `<button class="link" data-spick="${s.id}" title="Pick its pins">${esc(s.name)}</button> <span class="muted">${memberPins(c, 'sub', s.id).length}</span>`).join(' · ');
   const ref = locked ? refGroup(c, group.id) : null;
-  return `${sub}<div class="${sub ? 'insp-sub' : 'insp-title'}">Group${tip}</div>${locked && !sub ? lockNote('Its name, color and pins') : ''}
+  const html = sec(`${sub ? secHead('Group', tip) : `<div class="insp-title">Group${tip}</div>${back}`}${locked && !sub ? lockNote('Its name, color and pins') : ''}
     <label class="field"><span>Name</span><input data-gname="${group.id}" value="${esc(group.name)}" placeholder="group" aria-label="Group name"${locked ? ROLOCK : ''}></label>
     ${groupColorsHtml(group, locked)}
     <div class="field inline"><span>Pins</span><span class="val">${n}${hid ? `, ${hid} hidden` : ''}</span></div>
     ${subs ? `<div class="field"><span>Sub-groups</span><div>${subs}</div></div>` : ''}
-    ${hideRow('data-ghide', group.id, group.hidden, ref ? ref.hidden : null, { k: 'hide', group: group.id }, "Don't draw this group's pins (pins with a wire still show)")}
-    <div class="insp-actions">${resetLayoutBtn(c, memberPins(c, 'group', group.id))}${locked ? '' : `<button data-gremove="${group.id}" title="Remove the group; its pins stay, ungrouped">Remove group</button>`}</div>${sub ? '</div>' : ''}`;
+    ${hideRow('data-ghide', group.id, group.hidden, ref ? ref.hidden : null, { k: 'hide', group: group.id }, "Don't draw this group's pins (pins with a wire still show)")}`);
+  return { html, btns: `${resetLayoutBtn(c, memberPins(c, 'group', group.id))}${locked ? '' : `<button data-gremove="${group.id}" title="Remove the group; its pins stay, ungrouped">Remove group</button>`}` };
 }
 // A sub-group's own panel: name, its group, pin count, hidden.
-function subPanelHtml(c, s, g, n, sub) {
+function subPanelHtml(c, s, g, n, sub, back) {
   const locked = lruLocked(c);
   const tip = infoTip('A sub-group is pins inside a group that always stay together (LRU-36): they move as one, by drag, arrow keys or Other side, and a thin bar in the group\'s color ties them on the box. Its name sits by its bar while the LRU is selected; click it to pick its pins. <kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>G</kbd> takes picked pins out of it. A pin shared by several sub-groups belongs to the group itself, drawn after them.');
   const ref = locked ? refSub(c, s.id) : null;
-  return `${sub}<div class="${sub ? 'insp-sub' : 'insp-title'}">Sub-group${tip}</div>
+  const html = sec(`${sub ? secHead('Sub-group', tip) : `<div class="insp-title">Sub-group${tip}</div>${back}`}
     <p class="insp-note">In <button class="link" data-gpick="${g.id}" title="Pick all the group's pins">${esc(g.name)}</button></p>${locked && !sub ? lockNote('Its name and pins') : ''}
     <label class="field"><span>Name</span><input data-sname="${s.id}" value="${esc(s.name)}" placeholder="sub-group" aria-label="Sub-group name"${locked ? ROLOCK : ''}></label>
     <div class="field inline"><span>Pins</span><span class="val">${n}</span></div>
-    ${hideRow('data-shide', s.id, s.hidden, ref ? ref.hidden : null, { k: 'hide', sub: s.id }, "Don't draw its pins (pins with a wire still show)")}
-    <div class="insp-actions">${resetLayoutBtn(c, memberPins(c, 'sub', s.id))}${locked ? '' : `<button data-sremove="${s.id}" title="Remove the sub-group; its pins stay in the group">Remove sub-group</button>`}</div>${sub ? '</div>' : ''}`;
+    ${hideRow('data-shide', s.id, s.hidden, ref ? ref.hidden : null, { k: 'hide', sub: s.id }, "Don't draw its pins (pins with a wire still show)")}`);
+  return { html, btns: `${resetLayoutBtn(c, memberPins(c, 'sub', s.id))}${locked ? '' : `<button data-sremove="${s.id}" title="Remove the sub-group; its pins stay in the group">Remove sub-group</button>`}` };
 }
 // One pin's own fields (LRU-153): number, function, its configured function, then the shared ones.
 // On a linked LRU the function, notes and configured function are this job's (each with the
@@ -616,7 +623,7 @@ function pinWiringHtml(c, p) {
   const farRows = far.map((f) => `<div class="field inline far-end"><span>Far end</span><span class="val"><button class="link" data-farjump="${esc(refKey(f.ref))}" title="Jump to the far end">${esc(f.where)}</button>${f.fn ? ` <span class="muted">${esc(f.fn)}</span>` : ''}</span></div>`).join('');
   const body = wireRows || farRows ? wireRows + farRows : '<p class="insp-note">Not connected.</p>';
   const jump = far.length ? `<div class="insp-actions"><button data-farjump="${esc(refKey(far[0].ref))}" title="Select the far end and bring it into view">Jump to the far end</button></div>` : '';
-  return `<div class="insp-section"><div class="insp-sub">Wire and far end${tip}</div>${body}${jump}</div>`;
+  return sec(`${secHead('Wire and far end', tip)}${body}${jump}`);
 }
 // Select a far end and pan it into view: an LRU is selected with that pin picked; any other part is
 // selected. A far end outside the current view says so.
@@ -686,24 +693,25 @@ function boxPickHtml(c, picked) {
   const subHit = !group && (c.groups || []).flatMap((g) => (g.subs || []).map((s) => ({ s, g }))).find(({ s }) => pickIsExactly(c, picked, 'sub', s.id));
   const name = c.label || c.template?.name || 'Black box';
   const back = `<p class="insp-note">On <button class="link" data-act="pick-none" title="Back to the LRU (Esc)">${esc(name)}</button>. <kbd>Esc</kbd> clears the pick.</p>`;
-  let html = '';
-  if (conn) html += connPanelHtml(c, conn, pins, back);
-  const open = conn ? '<div class="insp-section">' : '';
-  if (group) html += groupPanelHtml(c, group, picked.length, open);
-  if (subHit) html += subPanelHtml(c, subHit.s, subHit.g, picked.length, open);
-  if (!conn && (group || subHit)) html = html.replace(/(<div class="insp-title">[\s\S]*?<\/div>)/, `$1${back}`);
+  let html = '', partBtns = '';
+  // the connector, group and sub-group the pick is exactly: each its own sections, their buttons
+  // with the pick's at the end
+  const add = (o) => { html += o.html; partBtns += o.btns; };
+  if (conn) add(connPanelHtml(c, conn, pins, back));
+  if (group) add(groupPanelHtml(c, group, picked.length, !!conn, back));
+  if (subHit) add(subPanelHtml(c, subHit.s, subHit.g, picked.length, !!conn, back));
   const exact = !!(conn || group || subHit);
   const actions = () => {
     const side = '<button data-act="p-side" title="Move the picked pins to the other side of the box. Pins in a connector stay in it, splitting it across the box. A sub-group moves whole.">Other side <kbd>←</kbd><kbd>→</kbd></button>';
     // on a linked LRU groups and connectors are the template's: only moves and Reset layout
-    if (locked) return `<div class="insp-actions wrap">${side}${exact ? '' : resetLayoutBtn(c, picked)}</div>`;
+    if (locked) return actsSec(actRow(`${side}${exact ? '' : resetLayoutBtn(c, picked)}`, 'wrap'), actRow(partBtns));
     const grouped = pins.some((p) => p.group);
     // Ctrl+G by context: pins sharing a group become a sub-group in it, others a new group
     const g = sharedGroup(c, picked);
     // (a whole group or sub-group picked: nothing to make of it, REV-67)
     const grp = subHit || group ? '' : `<button data-act="p-group" title="${g ? 'Make the picked pins a sub-group inside their group' : 'Make the picked pins a group'}">${g ? 'Sub-group' : 'Group'} <kbd>Ctrl</kbd><kbd>G</kbd></button>`;
     const ungrp = grouped && !exact ? '<button data-act="p-ungroup" title="Take the picked pins out one level: out of their sub-group, else out of their group">Ungroup <kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>G</kbd></button>' : '';
-    return `<div class="insp-actions wrap">${grp}${conn ? '' : '<button data-act="p-conn" title="Make the picked pins a connector">Connector <kbd>Ctrl</kbd><kbd>J</kbd></button>'}${ungrp}${side}${exact ? '' : resetLayoutBtn(c, picked)}</div>`;
+    return actsSec(actRow(`${grp}${conn ? '' : '<button data-act="p-conn" title="Make the picked pins a connector">Connector <kbd>Ctrl</kbd><kbd>J</kbd></button>'}${ungrp}${side}${exact ? '' : resetLayoutBtn(c, picked)}`, 'wrap'), actRow(partBtns));
   };
   if (pins.length === 1 && !exact) {
     const p = pins[0];
@@ -712,8 +720,8 @@ function boxPickHtml(c, picked) {
     const plink = (key, o) => `<button class="link" data-${key}pick="${o.id}" title="Pick all its pins">${esc(o.name)}</button>`;
     const where = [k && plink('c', k), g && plink('g', g), s && plink('s', s)].filter(Boolean).join(' › ');
     const tip = infoTip(`<kbd>↑</kbd><kbd>↓</kbd> move the pin up and down the box${locked ? ', within its connector' : ', in and out of connectors'}; <kbd>←</kbd><kbd>→</kbd> take it to the other side (a pin in a sub-group takes its sub-group along). <kbd>Enter</kbd> types its ${locked ? 'function' : 'number and function'} on the box${locked ? '' : ' (<kbd>Tab</kbd> switches between them)'}. The red <b>−</b> beside it on the box removes it: a linked LRU's pin is marked unused instead.<br><br><b>Signal type</b> is data for checks and tables: it never colors the drawing.${locked ? '<br><br>On a linked LRU the function, notes and configured function are this job\'s: each shows the template\'s value with <b>Reset</b> when changed. The rest comes from the template.' : ''}`);
-    html += `<div class="insp-title">Pin${where ? ` <span class="muted">in ${where}</span>` : ''}${tip}</div>${back}
-      ${onePinHtml(c, p)}
+    html += `${sec(`<div class="insp-title">Pin${where ? ` <span class="muted">in ${where}</span>` : ''}${tip}</div>${back}
+      ${onePinHtml(c, p)}`)}
       ${pinLinksHtml(c, p)}
       ${pinWiringHtml(c, p)}
       ${actions()}`;
@@ -722,7 +730,7 @@ function boxPickHtml(c, picked) {
   // several pins (or a whole connector or group): their shared fields, shown once
   const shared = pinFieldsHtml(pins, locked);
   if (exact) {
-    html += `<details class="insp-section pin-fields"${pinFieldsOpen ? ' open' : ''}><summary class="insp-sub">Its ${plural(pins.length, 'pin')}${infoTip('Setting a field here sets it on every one of these pins; <i>mixed</i> means their values differ.')}</summary>${shared}${linkActionsHtml(pins.length, c)}</details>${actions()}`;
+    html += `${sec(`<details class="pin-fields"${pinFieldsOpen ? ' open' : ''}><summary class="insp-sub">Its ${plural(pins.length, 'pin')}${infoTip('Setting a field here sets it on every one of these pins; <i>mixed</i> means their values differ.')}</summary><div class="insp-body">${shared}${linkActionsHtml(pins.length, c)}</div></details>`)}${actions()}`;
     return html;
   }
   // the closest common parents: the connector, group and sub-group every picked pin shares
@@ -733,7 +741,7 @@ function boxPickHtml(c, picked) {
   const parents = [k && link('c', k), g && link('g', g), s && link('s', s)].filter(Boolean);
   const where = parents.length ? parents.join(' › ') : `<button class="link" data-act="pick-all" title="Pick all its pins">${esc(name)}</button>`;
   const tip = infoTip('The fields these pins share show once, and <i>mixed</i> where their values differ. Setting one sets it on every picked pin. Click a name above to pick all of its pins.<br><br><kbd>↑</kbd><kbd>↓</kbd> step the picked pins through the box, <kbd>←</kbd><kbd>→</kbd> take them to the other side, and dragging any of them moves them all; a sub-group always moves whole. <kbd>Del</kbd> removes them, as their − buttons do.');
-  html += `<div class="insp-title">${plural(pins.length, 'pin')} in ${where}${tip}</div>${parents.length ? back : '<p class="insp-note"><kbd>Esc</kbd> clears the pick.</p>'}${shared}${linkActionsHtml(pins.length, c)}${actions()}`;
+  html += `${sec(`<div class="insp-title">${plural(pins.length, 'pin')} in ${where}${tip}</div>${parents.length ? back : '<p class="insp-note"><kbd>Esc</kbd> clears the pick.</p>'}${shared}${linkActionsHtml(pins.length, c)}`)}${actions()}`;
   return html;
 }
 
@@ -767,8 +775,8 @@ function wireLabelButtons(w, p = 'wl', noun = 'wire') {
 function jointsHtml(c) {
   const n = isPointish(c) ? 0 : jointsOf(c).size;
   if (!n) return '';
-  return `<div class="insp-section"><p class="insp-note">Attached pin to pin to ${n} part${n > 1 ? 's' : ''}.${infoTip('Attached parts move together. <kbd>Ctrl</kbd>-drag (or <kbd>Ctrl</kbd> and the arrows) moves just this one, off everything, its wires\' ends left loose behind; <kbd>Shift</kbd>-drag moves just this one and leaves a wire on each pin that had none. <b>Detach</b> pulls it off.')}</p>
-    <div class="insp-actions"><button data-act="detach">Detach</button></div></div>`;
+  return sec(`${secHead('Attached', infoTip('Attached parts move together. <kbd>Ctrl</kbd>-drag (or <kbd>Ctrl</kbd> and the arrows) moves just this one, off everything, its wires\' ends left loose behind; <kbd>Shift</kbd>-drag moves just this one and leaves a wire on each pin that had none. <b>Detach</b> pulls it off.'))}<p class="insp-note">Attached pin to pin to ${n} part${n > 1 ? 's' : ''}.</p>
+    <div class="insp-actions"><button data-act="detach">Detach</button></div>`);
 }
 
 // ---- help bubbles ----
@@ -897,7 +905,7 @@ let tplForm = null, tplDraft = null;
 let tplNotesFor = null;
 const sourceText = (s) => (s ? [s.title, s.document && `doc. ${s.document}`, s.revision && `rev. ${s.revision}`, s.ref].filter(Boolean).join(', ') : '');
 // A linked LRU's template: name, version and where it's kept, make and model, part number, source.
-function templateKindHtml(c, withButtons = true) {
+function templateKindHtml(c) {
   const tp = c.template;
   const mm = [tp.maker, tp.model && tp.model !== tp.name ? tp.model : ''].filter(Boolean).join(' · ');
   const src = sourceText(tp.ref);
@@ -906,8 +914,7 @@ function templateKindHtml(c, withButtons = true) {
   return `<div class="insp-kind">${varTitle('part', tp.name)} <span class="ver">v${esc(tp.version)}</span> <span class="src">${tp.source === 'repo' ? 'Repo' : 'My templates'}</span>${tip}</div>
     ${mm ? `<div class="field inline"><span>Make</span><span class="val">${esc(mm)}</span></div>` : ''}
     ${tp.partNumber ? `<div class="field inline"><span>Part number</span><span class="val">${esc(tp.partNumber)}</span></div>` : ''}
-    ${src ? `<div class="field inline"><span>Source</span><span class="val">${esc(src)}</span></div>` : ''}
-    ${withButtons && !c.edit ? `<div class="insp-actions notes-row">${templateNoteButtons(c)}</div>` : ''}`;
+    ${src ? `<div class="field inline"><span>Source</span><span class="val">${esc(src)}</span></div>` : ''}`;
 }
 // Template notes and Open source (LRU-150): actions on the template behind a linked LRU.
 function templateNoteButtons(c) {
@@ -961,18 +968,18 @@ function showSourceDialog(c) {
 }
 // The template-level fields (TPL-4): while a template is edited in place, or before a box built
 // from scratch is saved as one. `m` is c.edit.meta or the draft.
-function metaFormHtml(m) {
+function metaFormHtml(m, head, tail = '') {
   const f = (title, key, ph, v = m[key]) => `<label class="field"><span>${esc(title)}</span><input data-tm="${key}" value="${esc(v || '')}" placeholder="${esc(ph)}" autocomplete="off" spellcheck="false"></label>`;
   const s = m.source || {};
-  return `${f('Name', 'name', 'e.g. GTX 345')}
+  return sec(`${head}${f('Name', 'name', 'e.g. GTX 345')}
     <div class="field-pair">${f('Maker', 'maker', 'e.g. Garmin')}${f('Model', 'model', 'e.g. GTX 345R')}</div>
     <div class="field-pair">${f('Part number', 'partNumber', 'e.g. 011-03302-00')}${f('Version', 'version', '1.0')}</div>
-    ${f('Keywords', 'keywords', 'searched by B, comma separated')}
-    <div class="insp-sub">Source${infoTip('The manual the pinout came from (LRU-5). A wrong pin in a template becomes a wrong pin in every drawing made from it.<br><br><b>Link</b> (optional) is where the document is online: <b>Open source</b> on a placed LRU opens it.')}</div>
+    ${f('Keywords', 'keywords', 'searched by B, comma separated')}`, 'tpl-form')
+    + sec(`${secHead('Source', infoTip('The manual the pinout came from (LRU-5). A wrong pin in a template becomes a wrong pin in every drawing made from it.<br><br><b>Link</b> (optional) is where the document is online: <b>Open source</b> on a placed LRU opens it.'))}
     ${f('Manual title', 'source.title', 'e.g. GTX 345 Installation Manual', s.title)}
     <div class="field-trio">${f('Document', 'source.document', '190-01499-02', s.document)}${f('Revision', 'source.revision', 'e.g. 12', s.revision)}${f('Table or figure', 'source.ref', 'Table 4-2', s.ref)}</div>
-    ${f('Link', 'source.url', 'optional: https://… where it is online', s.url)}
-    <label class="field"><span>Template notes</span><textarea data-tm="notes" rows="3" placeholder="Caveats, what was checked, anything an installer should know">${esc(m.notes || '')}</textarea></label>`;
+    ${f('Link', 'source.url', 'optional: https://… where it is online', s.url)}`, 'tpl-form')
+    + sec(`${secHead('Template notes')}<label class="field"><textarea data-tm="notes" rows="3" aria-label="Template notes" placeholder="Caveats, what was checked, anything an installer should know">${esc(m.notes || '')}</textarea></label>${tail}`, 'tpl-form');
 }
 // The template form's fields: the selected box's template being edited (in the drawing, so undo
 // covers it), or the draft for saving a box built from scratch. Keys are paths ('source.title').
@@ -984,8 +991,8 @@ const metaGet = (m, path) => { const [a, b] = path.split('.'); return String((b 
 function metaSet(m, path, v) { const [a, b] = path.split('.'); if (b) m[a] = { ...(m[a] || {}), [b]: v }; else m[a] = v; }
 // The bar over a box whose template is being edited in place (TPL-3).
 function editBarHtml(c) {
-  return `<div class="tpl-edit-bar"><div><span class="kicker">Editing template</span> <b>${esc(c.edit.meta.name || c.template.name)}</b></div>
-    <div class="insp-actions"><button class="primary" data-act="tpl-edit-save" title="Write a new version of the template to My templates, and relink this LRU to it">Save template</button><button data-act="tpl-edit-cancel" title="Throw away the changes to the template">Cancel</button></div></div>`;
+  return sec(`<div><span class="kicker">Editing template</span> <b>${esc(c.edit.meta.name || c.template.name)}</b></div>
+    <div class="insp-actions"><button class="primary" data-act="tpl-edit-save" title="Write a new version of the template to My templates, and relink this LRU to it">Save template</button><button data-act="tpl-edit-cancel" title="Throw away the changes to the template">Cancel</button></div>`, 'tpl-edit-bar');
 }
 // The LRU's own panel, with no pins picked (LRU-150): reference designator, label and its position,
 // the template (make, model, version, source), pins and hide unused, job notes, then Compare with
@@ -1000,32 +1007,30 @@ function lruPanelHtml(c, title, rot) {
   const posOv = linked && c.labelPos && c.labelPos !== 'N' ? ovLine('above', { k: 'labelPos' }) : '';
   const lrTip = infoTip('An LRU: a black box for one unit, with its connectors, pins and groups.<br><br>A <b>linked LRU</b> was placed from a template (or saved as one). The template\'s data, its connectors, pin numbers, pin properties, groups and links, is locked. This job\'s own data can change: the label and reference designator, layout, hidden parts, a pin\'s function and notes, configured functions, and marking pins unused. Each change shows the template\'s value with <b>Reset</b>.<br><br><b>Edit template</b> unlocks the template\'s data on this LRU; <b>Save template</b> then writes a new version to My templates and relinks this LRU to it. Other LRUs keep their version until you take its changes with <b>Compare with template</b>.');
   let tplPart = '';
-  if (ed) tplPart = `<div class="insp-section tpl-form">${metaFormHtml(ed.meta)}</div>`;
+  if (ed) tplPart = metaFormHtml(ed.meta, secHead('Template', infoTip('The template being edited: its name, maker and model, part number, version and the keywords <kbd>B</kbd> searches. <b>Save template</b> writes them as a new version.')));
   else if (!tp && tplForm === c.id) {
-    tplPart = `<div class="insp-section tpl-form"><div class="insp-sub">Save as template${infoTip('Saved to My templates in this browser, where <kbd>B</kbd> finds it. The box then becomes a linked LRU: you are asked first.')}</div>
-      ${metaFormHtml(tplDraft)}
-      <div class="insp-actions"><button data-act="tpl-save" class="primary">Save template…</button><button data-act="tpl-cancel">Cancel</button></div></div>`;
+    tplPart = metaFormHtml(tplDraft, secHead('Save as template', infoTip('Saved to My templates in this browser, where <kbd>B</kbd> finds it. The box then becomes a linked LRU: you are asked first.')),
+      '<div class="insp-actions"><button data-act="tpl-save" class="primary">Save template…</button><button data-act="tpl-cancel">Cancel</button></div>');
   }
   // a black box's own make and model (LRU-1, REV-68); Save as template starts from them
   const makeModel = !tp && tplForm !== c.id ? `<div class="field-pair">${textField('Make', 'maker', c.maker || '', 'e.g. Garmin')}${textField('Model', 'model', c.model || '', 'e.g. GTN 750')}</div>` : '';
   const acts = linked
     ? `${templateNoteButtons(c)}<button data-act="tpl-compare" title="List this LRU's differences from its template, and a newer version's changes">Compare with template</button>${movedPins(c).size ? '<button data-act="layout-reset" title="Put every pin back where the template has it">Reset layout</button>' : ''}<button data-act="tpl-edit" title="Unlock the template's data on this LRU, to change the template itself">Edit template</button>`
     : !tp && tplForm !== c.id ? '<button data-act="tpl-open" title="Save this box to My templates; it becomes a linked LRU">Save as template…</button>' : '';
-  return `${ed ? editBarHtml(c) : ''}<div class="insp-title">${title.replace(TIP_SLOT, lrTip)}</div>${linked ? templateKindHtml(c, false) : ''}
+  return `${ed ? editBarHtml(c) : ''}${sec(`<div class="insp-title">${title.replace(TIP_SLOT, lrTip)}</div>${linked ? templateKindHtml(c) : ''}
     ${makeModel}
     ${textField('Reference designator', 'refdes', c.refdes || '', 'e.g. A12')}<p class="insp-note warn" data-refdup hidden>Another part in this drawing has the same reference designator.</p>
     ${labelField('label', 'Label', c.label, 'comp', c, 'e.g. GTN 750', labelPosButton(c))}${labelOv}${posOv}
-    <div class="field-pair">${textField('Unit part number', 'unitpn', c.unitPn || '', 'e.g. 011-03303-00')}${textField('Mod level', 'modlevel', c.modLevel || '', 'e.g. Mod 2')}</div>
+    <div class="field-pair">${textField('Unit part number', 'unitpn', c.unitPn || '', 'e.g. 011-03303-00')}${textField('Mod level', 'modlevel', c.modLevel || '', 'e.g. Mod 2')}</div>`)}
     ${tplPart}
     ${boxPinsHtml(c)}
-    <label class="field"><span class="field-title">Configuration${infoTip('The configuration settings of this unit, as the installer enters them (LRU-4), one per line, for example <i>RS-232 1: MapMX</i>. They belong to this job, not the template.')}</span><textarea data-bind="config" rows="2" placeholder="e.g. RS-232 1: MapMX">${esc(c.config || '')}</textarea></label>
-    <label class="field"><span class="field-title">Job notes${infoTip('Notes about this unit on this job: installation notes, configuration, mod level. They belong to the drawing, not the template, so other LRUs made from the same template do not get them. The template notes are under <b>Template notes</b>.')}</span><textarea data-bind="jobnotes" rows="2" placeholder="This unit on this job: installation notes, configuration, mod level">${esc(c.jobNotes || '')}</textarea></label>
+    ${sec(`${secHead('Configuration', infoTip('The configuration settings of this unit, as the installer enters them (LRU-4), one per line, for example <i>RS-232 1: MapMX</i>. They belong to this job, not the template.'))}<label class="field"><textarea data-bind="config" rows="2" aria-label="Configuration" placeholder="e.g. RS-232 1: MapMX">${esc(c.config || '')}</textarea></label>`)}
+    ${sec(`${secHead('Job notes', infoTip('Notes about this unit on this job: installation notes, configuration, mod level. They belong to the drawing, not the template, so other LRUs made from the same template do not get them. The template notes are under <b>Template notes</b>.'))}<label class="field"><textarea data-bind="jobnotes" rows="2" aria-label="Job notes" placeholder="This unit on this job: installation notes, configuration, mod level">${esc(c.jobNotes || '')}</textarea></label>`)}
     ${jointsHtml(c)}
     ${typeof boxWarningsHtml === 'function' ? boxWarningsHtml(c) : ''}
     ${VIEWS_SLOT}
-    ${acts ? `<div class="insp-actions wrap">${acts}</div>` : ''}
     ${orderRow()}
-    <div class="insp-actions">${rot ? '<button data-act="rotate">Rotate</button><button data-act="mirror">Mirror</button>' : ''}<button data-act="delete" class="danger">Delete</button></div>`;
+    ${actsSec(actRow(acts, 'wrap'), actRow(`${rot ? '<button data-act="rotate">Rotate</button><button data-act="mirror">Mirror</button>' : ''}<button data-act="delete" class="danger">Delete</button>`))}`;
 }
 // ---- Compare with template (LRU-2) ----
 // A dialog listing a linked LRU's differences from its template: this job's overrides, each with
@@ -1133,14 +1138,21 @@ function multiWireHtml(ws) {
   const shield = wireVal(ws, wireShielded);
   const mixed = '<span class="muted"> mixed</span>';
   const tip = infoTip(`Each field sets every selected wire, as one undo step; a field whose values differ shows <i>mixed</i> until you set it. The gauge arrows step each wire's own gauge.<br><br>Drag any of them to move them all; the arrow keys step them. ${kbd('Ctrl')}-click adds or removes one, ${kbd('Shift')}-click adds one. ${kbd('Ctrl')}-drag moves them alone, off everything they are connected to. ${kbd('Del')} deletes them all; ${kbd('Esc')} clears the selection.${bundle ? '<br><br><b>Make cable</b> bundles the selected wires into one multi-conductor cable. Each wire keeps its ends, color, tracer, gauge and label; its bend points give way to the route of the cable.' : ''}${join ? '<br><br><b>Join wires</b> makes the two wires one, through the free point where their ends meet. The joined wire keeps the label and style of the first. Two wires that make a loop become one wire whose ends lie on the same spot, not connected: a wire never connects to itself.' : ''}`);
-  return `<div class="insp-title">${n} wires selected${tip}</div>
+  return `${sec(`<div class="insp-title">${n} wires selected${tip}</div>
     ${labelField('wlabel', 'Label', label === MIXED ? '' : label, 'wire', ws[0], 'e.g. 22 AWG WHT/BLU', wireLabelButtons(ws[0]))}
     ${stepField('Gauge', 'gauge', 'wgauge', gauge === MIXED ? '' : gauge, 'e.g. 22', 'AWG')}
     <div class="field"><span>${varTitle('color')}${color === MIXED ? mixed : ''}</span><div class="sw-grid">${swatches(color, 'icolor')}</div></div>
     <div class="field"><span>Tracer${tracer === MIXED ? mixed : ''}</span><div class="sw-grid">${swatches(tracer, 'itracer')}</div></div>
-    ${shieldField(shield, 'wshield-toggle')}
+    ${shieldField(shield, 'wshield-toggle')}`)}
     ${orderRow()}
-    <div class="insp-actions">${join ? '<button data-act="join-wires">Join wires</button>' : ''}${bundle ? '<button data-act="make-cable">Make cable</button>' : ''}<button data-act="delete" class="danger">Delete</button></div>`;
+    ${actsSec(actRow(`${join ? '<button data-act="join-wires">Join wires</button>' : ''}${bundle ? '<button data-act="make-cable">Make cable</button>' : ''}<button data-act="delete" class="danger">Delete</button>`))}`;
+}
+// A section with nothing showing (its buttons all hidden in a view, say) goes, separator and all.
+function hideEmptySections(el) {
+  for (const s of el.querySelectorAll(':scope > .insp-section')) {
+    s.hidden = false;
+    s.hidden = ![...s.children].some((k) => k.offsetHeight > 0);
+  }
 }
 function refreshInspector() {
   const el = $('#inspector');
@@ -1158,17 +1170,17 @@ function refreshInspector() {
   const cbSel = selectedCable(items);
   if (cbSel && items.length > 1 && items.every((it) => it.t === 'wire') && items.length === cableMembers(cbSel).length) {
     const n = cableMembers(cbSel).length;
-    html = `<div class="insp-title">Cable <span class="muted">${n} conductor${n > 1 ? 's' : ''}</span>${infoTip('Click a single conductor to change its color or label. Drag along the cable to add a route point.')}</div>
-      ${cableFields(cbSel)}
+    html = `${sec(`<div class="insp-title">Cable <span class="muted">${n} conductor${n > 1 ? 's' : ''}</span>${infoTip('Click a single conductor to change its color or label. Drag along the cable to add a route point.')}</div>
+      ${cableFields(cbSel)}`)}
       ${orderRow()}
-    <div class="insp-actions"><button data-act="add-cond">Add conductor</button><button data-act="delete" class="danger">Delete cable</button></div>`;
+    ${actsSec(actRow('<button data-act="add-cond">Add conductor</button><button data-act="delete" class="danger">Delete cable</button>'))}`;
   } else if (items.length > 1 && items.every((it) => it.t === 'wire')) {
     html = multiWireHtml(items.map((it) => getWire(it.id)).filter(Boolean));
   } else if (items.length > 1) {
     const tip = infoTip('Drag any of them to move them all; the arrow keys step them. <kbd>Ctrl</kbd>-click adds or removes one, <kbd>Shift</kbd>-click adds one. <kbd>Ctrl</kbd>-drag moves them alone, off everything they are connected to; <kbd>Shift</kbd>-drag leaves a wire on each unwired pin. <kbd>Del</kbd> deletes them all; <kbd>Esc</kbd> clears the selection.');
-    html = `<div class="insp-title">${items.length} items selected${tip}</div>
+    html = `${sec(`<div class="insp-title">${items.length} items selected${tip}</div>`)}
       ${orderRow()}
-    <div class="insp-actions"><button data-act="rotate">Rotate</button><button data-act="mirror">Mirror</button><button data-act="delete" class="danger">Delete</button></div>`;
+    ${actsSec(actRow('<button data-act="rotate">Rotate</button><button data-act="mirror">Mirror</button><button data-act="delete" class="danger">Delete</button>'))}`;
   } else {
     const it = items[0];
     if (it.t === 'comp') {
@@ -1191,16 +1203,16 @@ function refreshInspector() {
         // a splice (REV-41): its label, and Delete. It's part of its wire, so no layer order, no
         // rotating or mirroring, and no letter code
         const stip = infoTip('Drag the splice to move it along with its point on the wire. ' + kbd('Ctrl') + '-drag it to start a new wire from it. To take a wire off the splice, select that wire and drag its end away. Double-click the splice or its label to edit the label.');
-        html = `<div class="insp-title">${varTitle('part', 'Splice')}${stip}</div>
-        ${labelField('label', 'Label', c.label, 'comp', c, 'e.g. SP1', labelPosButton(c))}
-    <div class="insp-actions"><button data-act="delete" class="danger">Delete</button></div>`;
+        html = `${sec(`<div class="insp-title">${varTitle('part', 'Splice')}${stip}</div>
+        ${labelField('label', 'Label', c.label, 'comp', c, 'e.g. SP1', labelPosButton(c))}`)}
+    ${actsSec(actRow('<button data-act="delete" class="danger">Delete</button>'))}`;
       }
-      else html = `<div class="insp-title">${title.replace(TIP_SLOT, tip)}</div>${tp ? templateKindHtml(c) : ''}
+      else html = `${sec(`<div class="insp-title">${title.replace(TIP_SLOT, tip)}</div>${tp ? templateKindHtml(c) : ''}
         ${labelField('label', 'Label', c.label, 'comp', c, `e.g. ${r.kind === 'box' ? 'GTN 750' : 'SW1'}`, labelPosButton(c))}
-        ${params}
+        ${params}`)}
         ${jointsHtml(c)}
         ${orderRow()}
-    <div class="insp-actions">${rot ? '<button data-act="rotate">Rotate</button><button data-act="mirror">Mirror</button>' : ''}<button data-act="delete" class="danger">Delete</button></div>`;
+    ${actsSec(actRow(tp && !c.edit ? templateNoteButtons(c) : '', 'wrap'), actRow(`${rot ? '<button data-act="rotate">Rotate</button><button data-act="mirror">Mirror</button>' : ''}<button data-act="delete" class="danger">Delete</button>`))}`;
     } else if (it.t === 'wire') {
       const w = getWire(it.id);
       if (!w) { el.hidden = true; return; }
@@ -1209,23 +1221,23 @@ function refreshInspector() {
       const solo = cb && n === 1; // a shielded wire: still just a wire, with a shield
       const tip = cb && !solo ? infoTip('One conductor of a cable: its own label, gauge, color, tracer and shield, like any wire. <b>Own shield</b> shields just this conductor, inside the cable\'s shield: it shows round its leads where they leave the cable, and wires connect to its outer ends. Wire onto a lead to splice into it. The cable label, gauge and shield are below, shared by every conductor. Drag along the conductor lead to bend it; drag along the cable band to add a route point. <b>Select whole cable</b> selects every conductor; <b>Add conductor</b> routes one more out of the cable.')
         : infoTip('Drag a segment to bend it. Double-click a bend point to remove it. Drag the label along the wire. Drag an end to move it, onto another pin, wire or empty spot. ' + kbd('Ctrl') + '-drag an end to extend: a new wire from that point. ' + kbd('Shift') + '-drag an end to move every wire end on that point together; dropped on a pin that has wires, the two sets swap. New wires drawn with this wire selected copy all of it: color, tracer, gauge, label, label position and shield.');
-      html = `<div class="insp-title">${solo ? 'Shielded wire' : cb ? `Conductor ${w.ci + 1} <span class="muted">of ${n}</span>` : 'Wire'}${tip}</div>
+      html = `${sec(`<div class="insp-title">${solo ? 'Shielded wire' : cb ? `Conductor ${w.ci + 1} <span class="muted">of ${n}</span>` : 'Wire'}${tip}</div>
         ${labelField('wlabel', 'Label', w.label, 'wire', w, 'e.g. 22 AWG WHT/BLU', wireLabelButtons(w))}
         ${stepField('Gauge', 'gauge', 'wgauge', w.gauge || '', cb && !solo ? (cb.gauge ? `${cb.gauge} (cable)` : 'as the cable') : 'e.g. 22', 'AWG')}
         <div class="field">${varTitle('color')}<div class="sw-grid">${swatches(w.color, 'icolor')}</div></div>
         <div class="field"><span>Tracer</span><div class="sw-grid">${swatches(w.tracer, 'itracer')}</div></div>
-        ${shieldField(wireShielded(w), 'wshield-toggle', cb && !solo)}
-        ${cb && !solo ? `<div class="insp-section">${cableFields(cb)}<button class="link" data-act="select-cable">Select whole cable</button></div>` : ''}
+        ${shieldField(wireShielded(w), 'wshield-toggle', cb && !solo)}`)}
+        ${cb && !solo ? sec(`${secHead('Cable', infoTip('The cable this conductor runs in: its label, gauge, color and shield, shared by every conductor.'))}${cableFields(cb)}<button class="link" data-act="select-cable">Select whole cable</button>`) : ''}
         ${orderRow()}
-    <div class="insp-actions">${cb && !solo ? '<button data-act="add-cond">Add conductor</button>' : ''}<button data-act="delete" class="danger">${cb && !solo ? 'Delete conductor' : 'Delete'}</button></div>`;
+    ${actsSec(actRow(`${cb && !solo ? '<button data-act="add-cond">Add conductor</button>' : ''}<button data-act="delete" class="danger">${cb && !solo ? 'Delete conductor' : 'Delete'}</button>`))}`;
     } else if (it.t === 'tp' || it.t === 'cp') {
       el.hidden = true; inspSig = ''; return; // nodes have no panel: double-click one to remove it
     } else if (it.t === 'bpin') {
       const c = getComp(it.id);
       const p = c?.pins.find((p) => p.id === it.pin);
       if (!p) { el.hidden = true; return; }
-      html = `<div class="insp-title">Connection point${infoTip('<kbd>↑</kbd><kbd>↓</kbd> move the pin up and down the box, in and out of connectors; <kbd>←</kbd><kbd>→</kbd> take it to that side.')}</div>
-        ${onePinHtml(c, p)}${pinLinksHtml(c, p)}`;
+      html = `${sec(`<div class="insp-title">Connection point${infoTip('<kbd>↑</kbd><kbd>↓</kbd> move the pin up and down the box, in and out of connectors; <kbd>←</kbd><kbd>→</kbd> take it to that side.')}</div>
+        ${onePinHtml(c, p)}`)}${pinLinksHtml(c, p)}`;
     }
   }
   // Rebuilding replaces every field, so a field being typed in or stepped keeps its focus and caret
@@ -1240,9 +1252,10 @@ function refreshInspector() {
   else {
     el.innerHTML = html;
     let at = null;
-    for (let n = el.lastElementChild; n && n.matches('.insp-actions, .order-field'); n = n.previousElementSibling) at = n;
+    for (let n = el.lastElementChild; n && n.matches('.order-sec, .acts-sec'); n = n.previousElementSibling) at = n;
     if (views) { if (at) at.insertAdjacentHTML('beforebegin', views); else el.insertAdjacentHTML('beforeend', views); }
   }
+  hideEmptySections(el);
   fitInspector();
   // each field's own placeholder, for when it stops (or starts) being "mixed" (syncInspectorValues)
   el.querySelectorAll('[data-bind]').forEach((f) => { f.dataset.ph = f.dataset.placeholder ?? f.placeholder ?? ''; });
@@ -1421,7 +1434,7 @@ const ORDER_BTNS = [
   ['z-forward', 'M8 13V3M4.5 6.5 8 3l3.5 3.5', 'Bring forward (Ctrl+])'],
   ['z-front', 'M8 13.5v-8M4.5 9 8 5.5 11.5 9M3.5 2.5h9', 'Bring to front (Ctrl+Shift+])'],
 ];
-const orderRow = () => `<div class="field order-field"><span class="field-title">Arrange${infoTip('Which parts draw on top where they overlap: send this to the very back, back one step, forward one step, or to the very front. A part on top hides everything of what is under it (REV-50). Wires always draw above parts.')}</span><div class="insp-actions order-row">${ORDER_BTNS.map(([a, d, tip]) => `<button data-act="${a}" title="${tip}" aria-label="${tip}">${arrangeIcon(d)}</button>`).join('')}</div></div>`;
+const orderRow = () => sec(`${secHead('Arrange', infoTip('Which parts draw on top where they overlap: send this to the very back, back one step, forward one step, or to the very front. A part on top hides everything of what is under it (REV-50). Wires always draw above parts.'))}<div class="insp-actions order-row">${ORDER_BTNS.map(([a, d, tip]) => `<button data-act="${a}" title="${tip}" aria-label="${tip}">${arrangeIcon(d)}</button>`).join('')}</div>`, 'order-sec');
 const INSPECTOR_ACTIONS = {
   'z-front'() { reorderSel('front'); },
   'z-forward'() { reorderSel('forward'); },
