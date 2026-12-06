@@ -647,3 +647,7 @@ Decisions with the fixes: a wire end counts as placed on another wire's end with
 | REV-67 | **Ctrl+G isn't offered on a whole group.** Picking exactly a group's pins no longer offers to make them a sub-group of that same group. | Should |
 | REV-68 | **A black box has make and model fields** (LRU-1), before it is saved as a template; Save as template starts from them. | Should |
 | REV-69 | **The hidden pin count shows whenever pins are hidden** (LRU-150): by Hide unused pins, or by a hidden group, sub-group or connector. | Should |
+| REV-70 | **The template search is a tool,** like the wire and every family: opening it ends any other tool and closes the inspector, and closing it goes back to Select. It no longer leaves the inspector open and shortened under the bar. | Must |
+| REV-71 | **One vertical rhythm in the inspector:** 10px between blocks (title, template line, fields, sections, button rows, Arrange), no trailing space inside a section. | Should |
+| REV-72 | **Views is a section like the others:** the same heading as Pins and Checks, and placed before the actions on every panel, not after them. | Should |
+| REV-73 | **The tool bar has no B B key:** B opens the search, whose page offers the plain black box. | Should |
