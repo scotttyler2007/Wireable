@@ -62,3 +62,23 @@ The parts list (`docs/parts-hierarchy.json`) now has a **Connectors** group with
 slot beside the audio jacks. In the app, connectors are the `J` family (`JA` audio jacks), so D-subs
 would go in as `JD`, with the pin count (9, 15, 25, 37, 50) as the next keys. Still to decide: the
 symbol (a numbered pin column in a D-shaped outline, or a plain connector strip) and male/female.
+
+## 4. Momentary switches, revised
+
+**Where it stands** (REV-47 in `plans/design/lru.md`, December 2026). The momentary (push button)
+family takes the switch family's keys: `S` `M`, then the throw (`1` single, `2` double), then the
+poles (`1`–`4`). A single throw part is normally open or normally closed, picked with a
+**Normally closed** toggle chip in the bar (the first part option shown as a toggle; `C` still
+types it, as `SMC…`). A double throw part has a normally closed and a normally open contact from
+one common, moved by one stem like the push to test lamp's switch (pins `C`, `NC`, `NO` per pole).
+Further poles are linked to the first, which carries the button, by a dashed line. Existing `SM`
+and `SMC` parts keep their pins (`1`, `2`) and look.
+
+**What's missing.** The user wants the family revised further; we'll come back to it. Points
+already known:
+- After `S` `M` the bar offers **2 Double throw** but no **1 Single throw** chip, so single throw
+  poles are reached only by typing `1` (the plain switches do the same).
+- Normally open / closed can't be changed once a part is placed: the toggle is only in the bar
+  while placing, not in the inspector.
+- The symbols (bar positions, the double throw's common branch, label places) haven't been
+  reviewed against a reference drawing.
