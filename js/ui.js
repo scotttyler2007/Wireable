@@ -2000,7 +2000,7 @@ function renderTemplateList() {
   tplUI.results = searchTemplates(tplUI.q);
   tplUI.i = clamp(tplUI.i, 0, Math.max(0, tplUI.results.length - 1));
   const rows = tplUI.results.map((e, i) => `<div class="tpl-row${i === tplUI.i ? ' on' : ''}" data-i="${i}">
-      <span class="tpl-name">${esc(e.name)}${e.model && e.model !== e.name ? ` <span class="muted">${esc(e.model)}</span>` : ''}</span>
+      <span class="tpl-name" title="${esc(e.model && e.model !== e.name ? `${e.name} · ${e.model}` : e.name)}">${esc(e.name)}${e.model && e.model !== e.name ? `<span class="muted tpl-model">${esc(e.model)}</span>` : ''}</span>
       <span class="tpl-maker">${esc(e.maker || '')}</span>
       <span class="ver">v${esc(e.version)}</span>
       <span class="src ${e.source}">${e.source === 'repo' ? 'Repo' : 'My templates'}</span>

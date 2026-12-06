@@ -1443,7 +1443,7 @@ function openEditor(target, snap) {
   input.value = targetText(target);
   input.style.display = 'block';
   positionEditor();
-  input.focus();
+  input.focus({ preventScroll: true }); // the stage never scrolls: the view pans instead (REV-54)
   input.select();
   invalidate(); emit();
 }
@@ -1509,6 +1509,21 @@ function editPickedPins() {
   return true;
 }
 
+// Pan so a point on the canvas (in canvas pixels) is in the part of it left clear by the inspector
+// and the tool bar. The text being typed always stays in sight, even as Ctrl+Enter adds pin after
+// pin past the edge (REV-54).
+function keepInView(x, y) {
+  const cv = state.canvas, v = state.view, cr = cv.getBoundingClientRect(), pad = 48;
+  let x1 = cr.width, y1 = cr.height;
+  const insp = $('#inspector'), hud = $('#hud');
+  if (insp && !insp.hidden) x1 = Math.min(x1, insp.getBoundingClientRect().left - cr.left);
+  if (hud && hud.offsetParent) y1 = Math.min(y1, hud.getBoundingClientRect().top - cr.top);
+  const dx = x < pad ? pad - x : x > x1 - pad ? x1 - pad - x : 0;
+  const dy = y < pad ? pad - y : y > y1 - pad ? y1 - pad - y : 0;
+  if (!dx && !dy) return;
+  v.px += dx; v.py += dy;
+  invalidate();
+}
 function positionEditor() {
   if (!ed) return;
   const input = state.editorEl, t = ed.target, v = state.view;
@@ -1534,6 +1549,7 @@ function positionEditor() {
   // the editor sits in the stage, and the canvas may not start at the stage's corner (the view
   // tabs push it down): measure from the canvas (REV-34)
   const cv = state.canvas;
+  keepInView(L.x * v.zoom + v.px, L.y * v.zoom + v.py);
   const sx = L.x * v.zoom + v.px + cv.offsetLeft, sy = L.y * v.zoom + v.py + cv.offsetTop;
   const z = Math.max(v.zoom, 0.8);
   input.style.font = fontCss(font, z);
