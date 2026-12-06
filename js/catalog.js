@@ -47,8 +47,28 @@ for (let n = 2; n <= 9; n++) {
 }
 Object.assign(SEQS.get('SR2'), { helpKeys: ['S', 'R', '2–9'], helpName: 'Rotary switch, 2–9 positions' });
 Object.assign(SEQS.get('SR22'), { helpKeys: ['S', 'R', 'n', '1–4'], helpName: 'Rotary switch, 1–4 layers' });
+// Momentary (push button) switches take the switch family's throws and poles (REV-47): SM, then the
+// throw (1 single, 2 double), then the poles (1–4). A single throw contact is normally open, or
+// normally closed (SMC…), picked with the Normally closed toggle in the bar rather than its own
+// chip (C still types it). A double throw one has both contacts, like the push to test lamp's.
+const pushName = (t, p, nc) => `Push button, ${poleName(p)}${t === 1 ? 'ST' : 'DT'}${t === 1 ? (nc ? ', normally closed' : ', normally open') : ''}`;
 def('SM', 'push', {}, 'Push button, normally open', 'Momentary');
+def('SM1', 'push', {}, 'Push button, normally open', 'Single throw', false);
+def('SM2', 'push', { t: 2 }, pushName(2, 1), 'Double throw');
 def('SMC', 'push', { nc: true }, 'Push button, normally closed', 'Norm. closed');
+def('SMC1', 'push', { nc: true }, 'Push button, normally closed', 'Single throw', false);
+for (const p of [1, 2, 3, 4]) {
+  def(`SM1${p}`, 'push', p > 1 ? { p } : {}, pushName(1, p), `${p} pole${p > 1 ? 's' : ''}`, p > 1);
+  def(`SMC1${p}`, 'push', p > 1 ? { nc: true, p } : { nc: true }, pushName(1, p, true), `${p} pole${p > 1 ? 's' : ''}`, false);
+  def(`SM2${p}`, 'push', p > 1 ? { t: 2, p } : { t: 2 }, pushName(2, p), `${p} pole${p > 1 ? 's' : ''}`, p > 1);
+}
+// The toggle between each normally open part and its normally closed twin (a toggle chip in the bar,
+// REV-47); the twin's key (C) is not offered as a chip of its own.
+for (const [no, nc] of [['SM', 'SMC'], ['SM1', 'SMC1'], ...[1, 2, 3, 4].map((p) => [`SM1${p}`, `SMC1${p}`])]) {
+  SEQS.get(no).toggle = { label: 'Normally closed', seq: nc, on: false };
+  SEQS.get(nc).toggle = { label: 'Normally closed', seq: no, on: true };
+}
+SEQS.get('SMC').viaToggle = true;
 
 // P = power sources
 def('P', 'source', { type: 'dc' }, 'DC power source', 'Power');

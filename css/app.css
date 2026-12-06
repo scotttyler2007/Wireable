@@ -133,9 +133,9 @@ kbd {
 /* the swatch rows sit side by side, and only stack when there isn't room (REV-45) */
 .hud-swatches { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 16px; max-width: 100%; }
 #hud .sw { width: 17px; height: 17px; }
-/* the choices line: chips and a note (the copied style); the key hints keep a row of their own */
+/* the choices line (chips); the key hints keep a row of their own */
 .hud-choices { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 12px; max-width: 100%; }
-.hud-note { font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 320px; }
+.hud-note { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 280px; min-width: 0; }
 .hud-choices .hud-next button { height: 24px; }
 
 .sw {

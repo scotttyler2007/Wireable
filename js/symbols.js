@@ -445,11 +445,40 @@ const BUILDERS = {
     }, { center: { x: 1, y: Math.round(last / 2) } });
   },
 
-  push: (p) => sym(twoPins(3), { x0: 0, y0: -0.95, x1: 3, y1: 0.25 }, (c) => S(c, (c) => {
-    L(c, 0, 0, 0.92, 0); O(c, 1, 0, 0.08); O(c, 2, 0, 0.08); L(c, 2.08, 0, 3, 0);
-    if (p.nc) { L(c, 0.8, 0.14, 2.2, 0.14); L(c, 1.5, 0.14, 1.5, -0.6); L(c, 1.25, -0.6, 1.75, -0.6); }
-    else { L(c, 0.8, -0.35, 2.2, -0.35); L(c, 1.5, -0.35, 1.5, -0.85); L(c, 1.25, -0.85, 1.75, -0.85); }
-  })),
+  // Momentary (push button) switch, with the switch family's throws and poles (REV-47). Single throw:
+  // two contacts bridged by a bar, above them when normally open, under them when normally closed.
+  // Double throw: the common feeds a normally closed contact (row 0, its bar under it) and a normally
+  // open one (row 1, its bar above it); one stem moves both bars, as in the push to test lamp. The
+  // button sits on the first pole; further poles are linked to it by a dashed line, as on a switch.
+  push: (p) => {
+    const t = p.t || 1, np = p.p || 1, pitch = t === 1 ? 2 : 3, one = t === 1 && np === 1;
+    const pins = [], bars = [];
+    for (let k = 0; k < np; k++) {
+      const oy = k * pitch, s = np > 1 ? String(k + 1) : '';
+      if (one) pins.push(...twoPins(3));
+      else if (t === 1) pins.push(pin(`A${k}`, 0, oy, '', 0.5, oy - 0.45), pin(`B${k}`, 3, oy, '', 2.5, oy - 0.45));
+      else pins.push(pin(`C${k}`, 0, oy, 'C' + s, 0.45, oy - 0.5), pin(`NC${k}`, 3, oy, 'NC' + s, 2.6, oy - 0.5), pin(`NO${k}`, 3, oy + 1, 'NO' + s, 2.6, oy + 1.5));
+      // where this pole's moving bar(s) are: [top, bottom]
+      bars.push(t === 2 ? [oy + 0.14, oy + 0.65] : p.nc ? [oy + 0.14, oy + 0.14] : [oy - 0.35, oy - 0.35]);
+    }
+    const last = (np - 1) * pitch, top = t === 1 && !p.nc ? -0.85 : -0.6;
+    const bounds = { x0: 0, y0: top - 0.1, x1: 3, y1: last + (t === 2 ? 1.6 : 0.25) };
+    const contact = (c, y) => { L(c, 0, y, 0.92, y); O(c, 1, y, 0.08); O(c, 2, y, 0.08); L(c, 2.08, y, 3, y); };
+    return sym(pins, bounds, (c) => {
+      S(c, (c) => {
+        for (let k = 0; k < np; k++) {
+          const oy = k * pitch, [b0, b1] = bars[k];
+          contact(c, oy);
+          if (t === 2) { L(c, 0.5, oy, 0.5, oy + 1, 0.92, oy + 1); O(c, 1, oy + 1, 0.08); O(c, 2, oy + 1, 0.08); L(c, 2.08, oy + 1, 3, oy + 1); }
+          L(c, 0.8, b0, 2.2, b0);
+          if (b1 !== b0) { L(c, 0.8, b1, 2.2, b1); L(c, 1.5, b0, 1.5, b1); }
+        }
+        // the button, on the first pole
+        L(c, 1.5, bars[0][0], 1.5, top); L(c, 1.25, top, 1.75, top);
+      });
+      if (np > 1) dash(c, (c) => L(c, 1.5, bars[0][1], 1.5, bars[np - 1][0]));
+    }, one ? {} : { center: { x: 1, y: Math.round(last / 2) } });
+  },
 
   relay: (p) => {
     const dt = (p.n || 5) === 5, cy = dt ? 3 : 2;
