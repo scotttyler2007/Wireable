@@ -264,6 +264,16 @@ function computeWarnings(doc = state.doc) {
     }
   }
 
+  // REV-51: two LRUs overlapping (one's body over the other, leaders included), which can hide pins
+  const boxes = doc.comps.filter((c) => symbolFor(c).box);
+  for (let i = 0; i < boxes.length; i++) {
+    for (let j = i + 1; j < boxes.length; j++) {
+      const a = boxes[i], b = boxes[j];
+      if (!rectsMeet(boxBody(a), worldBounds(b)) && !rectsMeet(boxBody(b), worldBounds(a))) continue;
+      add(`overlap:${a.id}:${b.id}`, 'overlap', `${chkCompName(a)} and ${chkCompName(b)} overlap.`, { comp: a.id });
+    }
+  }
+
   // LRU-84: a wire thinner than a pin's recommended gauge
   for (const w of doc.wires) {
     const g = wireGauge(w);

@@ -460,6 +460,16 @@ function drawComp(ctx, comp, color, alpha = 1, layer = 'all') {
   ctx.restore();
 }
 
+// Clip away the given box bodies (grid units), each in turn, so nothing drawn next shows on them.
+function clipOutBoxes(ctx, rects) {
+  for (const r of rects || []) {
+    ctx.beginPath();
+    ctx.rect(-1e7, -1e7, 2e7, 2e7);
+    ctx.rect(r.x0 * G, r.y0 * G, (r.x1 - r.x0) * G, (r.y1 - r.y0) * G);
+    ctx.clip('evenodd');
+  }
+}
+
 function roundRect(ctx, x, y, w, h, r) {
   ctx.beginPath();
   ctx.roundRect ? ctx.roundRect(x, y, w, h, r) : ctx.rect(x, y, w, h);
@@ -509,6 +519,8 @@ function drawScene(ctx, opts = {}) {
   // components, under every wire and cable (REV-30: wires are always above parts); splices and
   // terminals are drawn by the connection rule below instead
   for (const c of doc.comps) if (!isPointish(c)) drawComp(ctx, c, compColor(c), 1, 'all');
+  // the boxes over each part: its pin marks and labels, drawn later, stay hidden under them (REV-50)
+  const over = new Map(doc.comps.map((c) => [c, isFreePoint(c) ? [] : boxesOver(c, doc.comps)]));
 
   // any of its conductors selected
   const cableSel = (cb) => !exp && cableMembers(cb).some(isWireSel);
@@ -588,6 +600,7 @@ function drawScene(ctx, opts = {}) {
   for (const c of doc.comps) {
     if (isPointish(c)) continue;
     const sym = symbolFor(c);
+    ctx.save(); clipOutBoxes(ctx, over.get(c));
     for (const p of sym.pins) {
       if (p.blank) continue; // a blank box pin is a space, not a connection point
       const w = xf(c, sym, p.x, p.y);
@@ -596,6 +609,7 @@ function drawScene(ctx, opts = {}) {
       // always ink: a blue ring means a handle, never connection status (selection shows otherwise)
       connectionMark(ctx, w, on, { r: on ? PIN_DOT : PIN_RING, fill: COLORS.ink, ring: COLORS.ink, ringW: PIN_RING_W });
     }
+    ctx.restore();
   }
 
   // selected box pins
@@ -610,11 +624,13 @@ function drawScene(ctx, opts = {}) {
   // labels (always on top, with paper halo so symbols and wires never obscure them)
   for (const c of doc.comps) {
     const selected = isSelComp(c);
+    ctx.save(); clipOutBoxes(ctx, over.get(c));
     for (const it of compLabels(c)) {
       if (!it.text) continue;
       const color = it.type === 'comp' ? (selected ? COLORS.accent : COLORS.ink) : it.type === 'pin' ? COLORS.pinText : it.type === 'ver' || it.type === 'cfg' || it.type === 'hidden' ? COLORS.version : COLORS.ink;
       haloText(ctx, it.text, it.x, it.y, it.font, it.align, color);
     }
+    ctx.restore();
   }
   for (const cb of doc.cables) {
     const text = cableText(cb);
