@@ -1202,6 +1202,7 @@ function refreshInspector() {
   const keep = el.contains(a) && a.matches('input[data-bind]') ? { bind: a.dataset.bind, s: a.selectionStart, e: a.selectionEnd } : null;
   // views.js: New view, Add to view, Remove from view (LRU-62 to 64)
   el.innerHTML = html + (typeof viewInspectorHtml === 'function' ? viewInspectorHtml(items) : '');
+  fitInspector();
   // each field's own placeholder, for when it stops (or starts) being "mixed" (syncInspectorValues)
   el.querySelectorAll('[data-bind]').forEach((f) => { f.dataset.ph = f.dataset.placeholder ?? f.placeholder ?? ''; });
   syncMixed();
@@ -1580,7 +1581,14 @@ function inspectorValueButton({ items, it }, b) {
     });
   }
 }
+// The docked inspector (REV-48): while its content is taller than the canvas has room for, it
+// reaches the bottom edge and scrolls, and squares its last rounded corner (.full).
+function fitInspector() {
+  const el = $('#inspector');
+  if (el) el.classList.toggle('full', !el.hidden && el.scrollHeight > el.clientHeight + 1);
+}
 function bindInspector() {
+  if (typeof ResizeObserver === 'function') new ResizeObserver(fitInspector).observe($('#inspector'));
   const el = $('#inspector');
   // ---- variable chips: drag to move, drag out or double-click to remove; titles drag in ----
   let dragTok = null; // the chip being dragged, its field, and where it was dropped

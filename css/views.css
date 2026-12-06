@@ -3,10 +3,8 @@
 #stage.has-tabs { --tabs-h: 26px; } /* REV-36 */
 #stage.has-tabs #canvas { top: var(--tabs-h); height: calc(100% - var(--tabs-h)); }
 #stage.has-tabs.tables-open #canvas { height: calc(100% - var(--tables-h) - var(--tabs-h)); }
-#stage.has-tabs #inspector,
 #stage.has-tabs #checks-panel,
 #stage.has-tabs #notes-panel { top: calc(var(--tabs-h) + 12px); max-height: calc(100% - 24px - var(--tabs-h)); }
-#stage.has-tabs.tables-open #inspector,
 #stage.has-tabs.tables-open #checks-panel,
 #stage.has-tabs.tables-open #notes-panel { max-height: calc(100% - 24px - var(--tabs-h) - var(--tables-h)); }
 
