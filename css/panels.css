@@ -148,3 +148,4 @@
 .out-card footer button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
 .out-card footer button.primary:hover { background: #1d4fd8; border-color: #1d4fd8; }
 #stage.tables-open #hud .hud-back { top: 50%; transform: translateY(-50%); }
+#stage.tables-open #hud.searching .hud-back { top: 6px; transform: none; }

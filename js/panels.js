@@ -680,7 +680,7 @@ function initTables() {
   window.addEventListener('keydown', (e) => {
     const tag = e.target.tagName;
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.target.isContentEditable) return;
-    if (!document.getElementById('help')?.hidden || document.querySelector('#tpl-panel:not([hidden])')) return;
+    if (!document.getElementById('help')?.hidden || tplUI.open) return;
     if (e.key.toLowerCase() === TABLES_KEY && !e.ctrlKey && !e.metaKey && !e.altKey) {
       e.preventDefault(); e.stopImmediatePropagation();
       toggleTables();
