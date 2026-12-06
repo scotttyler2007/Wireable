@@ -1762,7 +1762,7 @@ function pressDown(e) {
     // A splice (REV-41): a click selects it, a drag moves it along with its point on the wire. A
     // drag never takes wires off it: a wire's end comes off a splice only with that wire selected.
     // Shift-drag takes every wire off it together, as from any connection point (REV-8)
-    const br = down.shift && state.doc.wires.flatMap((x) => ['a', 'b'].filter((e2) => x[e2].c === h.comp.id).map((e2) => ({ wire: x, end: e2 })))[0];
+    const br = down.shift && state.doc.wires.flatMap((x) => ['a', 'b'].filter((e2) => x[e2].c === h.comp.id).map((e2) => ({ wire: x, end: e2 }))).at(-1); // the top one
     if (br) { state.drag = { kind: 'pendingGang', wire: br.wire, end: br.end, splice: h.comp }; return; }
     if (!mode) { clickSel({ t: 'comp', id: h.comp.id }); emit(); invalidate(); }
     state.drag = { kind: 'pendingSplice', hit: h, mode };
@@ -2034,11 +2034,13 @@ function onPointerUp(e) {
   state.drag = null;
   // Shift-click on a selected wire's end pulls it off (REV-9); on an unselected wire it adds the
   // wire to the selection, as any Shift-click does
-  if (d && d.kind === 'pendingGang' && d.splice) { clickSel({ t: 'comp', id: d.splice.id }, 'add'); emit(); invalidate(); return; }
+  // Shift-click on a connection with wires on it (REV-9): with nothing selected it pulls the top
+  // wire's end off; once anything is selected, Shift-click adds to the selection instead, as it
+  // does everywhere (the splice, the part, or the wire whose end was clicked)
   if (d && d.kind === 'pendingGang') {
-    if (isWireSel(d.wire)) pullEndOff(d.wire, d.end);
-    else { clickSel({ t: 'wire', id: d.wire.id }, 'add'); emit(); invalidate(); }
-    return;
+    if (!state.sel.size) { pullEndOff(d.wire, d.end); return; }
+    if (d.splice) { clickSel({ t: 'comp', id: d.splice.id }, 'add'); emit(); invalidate(); return; }
+    if (!d.fallback) { clickSel({ t: 'wire', id: d.wire.id }, 'add'); emit(); invalidate(); return; }
   }
   // a press on a wire's end that didn't become a drag: the click it would have been (REV-8)
   if (d && (d.kind === 'pendingEnd' || d.kind === 'pendingGang') && d.fallback) d = d.fallback;
