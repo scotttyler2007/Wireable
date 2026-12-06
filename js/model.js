@@ -170,6 +170,25 @@ function worldBounds(comp) {
     x1: Math.max(pts[0].x, pts[1].x), y1: Math.max(pts[0].y, pts[1].y),
   };
 }
+// A box's body (its outline, without the leaders), in grid units; null for any other part.
+function boxBody(comp) {
+  const sym = symbolFor(comp);
+  if (!sym.box) return null;
+  const a = xf(comp, sym, 0, 0), b = xf(comp, sym, sym.box.inner, sym.box.H);
+  return { x0: Math.min(a.x, b.x), y0: Math.min(a.y, b.y), x1: Math.max(a.x, b.x), y1: Math.max(a.y, b.y) };
+}
+const rectsMeet = (a, b) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
+// The bodies of the boxes drawn over a part: those after it in the list that reach its bounds.
+// Whatever of the part lies under them is hidden and can't be clicked (REV-50).
+function boxesOver(comp, comps = state.doc.comps) {
+  const i = comps.indexOf(comp), wb = worldBounds(comp), out = [];
+  for (let j = i + 1; j < comps.length; j++) {
+    const r = boxBody(comps[j]);
+    if (r && rectsMeet(r, wb)) out.push(r);
+  }
+  return out;
+}
+const underBox = (pt, over) => over.some((r) => pt.x > r.x0 && pt.x < r.x1 && pt.y > r.y0 && pt.y < r.y1);
 function pinWorld(ref) {
   if (isShieldPin(ref)) {
     const cb = getCable(ref.c);

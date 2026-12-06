@@ -86,12 +86,15 @@ function hitPin(w, includePoints) {
     // in the select tool a splice is hit as itself (hitSplice) and a free point as its wires' ends
     // (REV-38), never as a pin
     if (includePoints === 'unselected' && kindOf(c) === 'node') continue;
-    const sym = symbolFor(c);
+    const sym = symbolFor(c), over = pointish ? [] : boxesOver(c, comps);
     for (const p of sym.pins) {
       // a box pin's connection point is its tip, like any pin: the leader isn't part of it.
-      // A blank pin (no name, no function) is a space, with no connection point.
+      // A blank pin (no name, no function) is a space, with no connection point. A pin hidden
+      // under another box's body isn't there to hit (REV-50).
       if (p.blank) continue;
-      const d = dist(xf(c, sym, p.x, p.y), w);
+      const at = xf(c, sym, p.x, p.y);
+      if (over.length && underBox(at, over)) continue;
+      const d = dist(at, w);
       // splices and terminals are small targets: they get a slightly bigger grab radius
       if (d < Math.max(pinReach(c), bd) && (!best || d < bd)) { bd = d; best = { t: 'pin', comp: c, pin: p.id }; }
     }
