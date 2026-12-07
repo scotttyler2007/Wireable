@@ -911,10 +911,10 @@ function condBack() {
 // ----- moving -----
 // What a move takes along: the selected parts, everything joined to them pin to pin (unless `solo`,
 // Ctrl-drag, which moves just the selection), and the bend points of wires between moving parts.
-// Unless `solo`, a wire with just one end on a moving part also brings its node nearest that part,
-// and a cable its end on that side, so wires squared up to the pins stay square (REV-6); see
-// nearestNodes.
-function collectMovable(solo = false) {
+// A plain move also brings, for a wire with just one end on a moving part, its node nearest that
+// part, and for a cable its end on that side, so wires squared up to the pins stay square (REV-6);
+// see nearestNodes. `noNodes` (Shift-drag, REV-93) leaves those nodes where they are.
+function collectMovable(solo = false, noNodes = false) {
   const comps = [], compIds = new Set(), pts = new Map();
   const picked = [];
   for (const it of selItems()) {
@@ -937,7 +937,7 @@ function collectMovable(solo = false) {
     if (it.t === 'cp') { const wire = getWire(it.id); if (wire && wire.pts[it.i]) add(`p${wire.id}:${it.i}`, wire.pts, it.i); }
     if (it.t === 'tp') { const cb = getCable(it.id); if (cb && cb.pts[it.i]) add(`q${cb.id}:${it.i}`, cb.pts, it.i); }
   }
-  if (!solo) nearestNodes(compIds, endsMove, add);
+  if (!solo && !noNodes) nearestNodes(compIds, endsMove, add);
   for (const o of [...comps]) {
     const w = o.c.host && getWire(o.c.host), i = w ? w.pts.findIndex((p) => p.splice === o.c.id) : -1;
     if (i >= 0) add(`p${w.id}:${i}`, w.pts, i);
@@ -976,32 +976,6 @@ function nearestNodes(compIds, endsMove, add) {
     for (const [end, i] of [['a', 0], ['b', cb.pts.length - 1]]) {
       const on = ms.filter((w) => onPart(w[end]));
       if (on.length && on.every((w) => moves(w[end]))) add(`q${cb.id}:${i}`, cb.pts, i);
-    }
-  }
-}
-// Shift-drag and Shift+arrows, just before the parts move: every visible connection point of the
-// moving parts with no wire on it gets a new wire, from the point (which moves) to where it is now
-// (left behind as a loose end). A point attached pin to pin to a part staying put is wired to that
-// part's pin instead. Points with a wire keep it (it stretches), hidden box pins get nothing, and
-// points joined to another moving part need nothing. Each new wire takes, in order: a pin's harness
-// color (the moving part's first), the selected wires' shared style, or the wire tool's color.
-function leaveWires(m) {
-  const moving = new Set(m.comps.map((o) => o.c));
-  const spots = pinSpots(), wired = new Set();
-  for (const w of state.doc.wires) for (const r of [w.a, w.b]) wired.add(`${r.c}:${r.p}`);
-  const style = { color: state.wireColor, tracer: state.wireTracer, ...selectedWireStyle() };
-  for (const c of moving) {
-    if (c.auto || c.host || kindOf(c) === 'node') continue; // splices and loose ends are wire, not parts
-    const sym = symbolFor(c);
-    for (const p of sym.pins) {
-      if (p.blank || wired.has(`${c.id}:${p.id}`)) continue;
-      const at = xf(c, sym, p.x, p.y), others = (spots.get(spotKey(at)) || []).filter((o) => o.c !== c);
-      if (others.some((o) => moving.has(o.c))) continue;
-      const a = { c: c.id, p: p.id }, joint = others.find((o) => !o.c.auto);
-      let b;
-      if (joint) b = { c: joint.c.id, p: joint.pin };
-      else { const P = snapP(at); b = { c: addComp('N', P.x, P.y, { auto: true }).id, p: '1' }; }
-      addWire(a, b, [], styledWire({ ...style, ...(pinWireStyle(a) || pinWireStyle(b)) }));
     }
   }
 }
@@ -1091,7 +1065,7 @@ function applyMove(m, dx, dy) {
   for (const o of m.pts) o.arr[o.i] = { ...o.arr[o.i], x: o.x + dx, y: o.y + dy };
 }
 // The arrow keys: one grid step. mode 'detach' (Ctrl) moves the selection alone, off everything;
-// 'leave' (Shift) moves it alone and leaves a wire on each unwired connection point.
+// 'nonodes' (Shift) moves it without the nearest wire and cable nodes (REV-93).
 // ---------- layer order (REV-30) ----------
 // Bring to front, bring forward, send backward, send to back: the selection moves within its own
 // list (parts among parts, wires among wires, cables among cables; wires are always above parts). What
@@ -1121,9 +1095,8 @@ function reorderSel(how) {
 function nudge(dx, dy, mode = null) {
   if (!state.sel.size) return;
   const snap = snapshot();
-  const m = mode === 'detach' ? detachSelection() : collectMovable(!!mode);
+  const m = mode === 'detach' ? detachSelection() : collectMovable(false, mode === 'nonodes');
   if (!m.comps.length && !m.pts.length) { revertTo(snap); return; }
-  if (mode === 'leave') leaveWires(m);
   applyMove(m, dx, dy);
   cleanupNodes();
   pushUndo(snap);
@@ -1804,7 +1777,7 @@ function pressDown(e) {
     return;
   }
   // A part with Ctrl or Shift held: a click toggles it (Ctrl) or adds it (Shift) when the button
-  // comes up; a drag moves it alone (Ctrl detaches it from everything, Shift leaves wires behind).
+  // comes up; a drag moves it alone (Ctrl detaches it from everything; Shift leaves the wires' nearest bend points).
   if (mode) { state.drag = { kind: 'pendingMove', mod: it }; return; }
   clickSel(it);
   emit(); invalidate();
@@ -1843,10 +1816,10 @@ function onPointerMove(e) {
     const pre = dragPre();
     if (d.kind === 'pendingMove') {
       // Ctrl moves just the selection, off everything it's connected to (detachSelection); Shift
-      // moves just the selection and leaves a wire on each unwired connection point (leaveWires).
+      // moves it without the nearest wire and cable nodes a plain drag takes along (REV-93).
       if (d.mod) modDragSel(d.mod);
-      const detach = down.ctrl, leave = down.shift && !down.ctrl;
-      state.drag = { kind: 'move', start: snapP(down.w), m: detach ? null : collectMovable(leave), moved: false, leave, detach };
+      const detach = down.ctrl, noNodes = down.shift && !down.ctrl;
+      state.drag = { kind: 'move', start: snapP(down.w), m: detach ? null : collectMovable(false, noNodes), moved: false, detach };
     } else if (d.kind === 'pendingNode') {
       const h = d.hit, arr = h.t === 'cp' ? h.wire.pts : h.cable.pts, p = arr[h.i];
       const s = p.splice && getComp(p.splice); // a splice on the node goes with it
@@ -1870,9 +1843,12 @@ function onPointerMove(e) {
       // a picked pin drags all the picked pins with it; a group's handle drags that run of the group
       const pk = boxPicks();
       const pins = d.run || withSubs(d.comp, pk && pk.comp === d.comp && pk.pins.includes(d.pin) ? pk.pins : [d.pin]);
-      state.drag = { kind: 'reorder', comp: d.comp, pin: d.pin, pins, sub: d.sub || null, origin: blockOrigin(d.comp, pins), snap: snapshot() };
+      const row = boxLayout(d.comp).rows.get(d.pin);
+      state.drag = { kind: 'reorder', comp: d.comp, pin: d.pin, pins, sub: d.sub || null, origin: blockOrigin(d.comp, pins), snap: snapshot(),
+        ...liveGrab(d.comp, row ?? 0, (d.comp.pins.find((p) => p.id === d.pin) || {}).side || 'L') };
     } else if (d.kind === 'pendingConn') {
-      state.drag = { kind: 'cmove', comp: d.comp, cid: d.cid, side: d.side, snap: snapshot() };
+      const h = boxLayout(d.comp).heads.find((x) => x.conn === d.cid && x.side === d.side);
+      state.drag = { kind: 'cmove', comp: d.comp, cid: d.cid, side: d.side, snap: snapshot(), ...liveGrab(d.comp, h ? h.row : 0, d.side) };
     } else if (d.kind === 'pendingEnd') {
       // pull the end off its connection: it rides on a temporary loose end until released
       const snap = snapshot();
@@ -1930,7 +1906,6 @@ function onPointerMove(e) {
       if (!dx && !dy) return;
       checkpoint(); dd.moved = true;
       if (dd.detach) dd.m = detachSelection();
-      else if (dd.leave) leaveWires(dd.m);
     }
     applyMove(dd.m, dx, dy);
     touch();
@@ -1940,11 +1915,8 @@ function onPointerMove(e) {
     const best = dd.kind === 'label' ? nearestSeg(wirePath(o), w, hiddenSeg(o)) : nearestSeg(cableSpine(o), w);
     if (best) { o.labelSeg = best.i; o.labelT = clamp(best.t, 0.08, 0.92); touch(); }
   } else if (dd.kind === 'reorder' || dd.kind === 'cmove') {
-    // Nothing moves until the drop (8.3): where the pins would land is worked out on a scratch copy
-    // of the box, and the preview (the dragged pins faded in place, an insertion line at the slot)
-    // is drawn from it.
-    dd.target = dropTarget(dd, w);
-    invalidate();
+    // the pins (or the connector) move with the pointer, snapping to each place they can go
+    liveDrag(dd, w);
   } else if (dd.kind === 'wend' || dd.kind === 'gang') {
     const P = snapP(w);
     if (dd.node.x !== P.x || dd.node.y !== P.y) { dd.node.x = P.x; dd.node.y = P.y; touch(); }
@@ -1959,67 +1931,28 @@ function onPointerMove(e) {
   }
 }
 
-// Where a pin (or connector) drag would drop, without moving anything: the pins go to the side the
-// pointer is on, at the row under it; a pin dropped inside a connector's outline joins that
-// connector, anywhere else it's in none. The move is tried on a scratch copy of the box. Returns
-// { side, y, changed, line } where `line` is the insertion line (local box coordinates:
-// { y, x0, x1 }), or null when the drop would change nothing.
-function dropTarget(dd, w) {
-  const c = dd.comp, sym = symbolFor(c), l = invXf(c, sym, w.x, w.y);
-  const side = l.x < sym.box.inner / 2 ? 'L' : 'R', Y = l.y - 1;
-  const ids = dd.kind === 'reorder' ? dd.pins : c.pins.filter((p) => p.conn === dd.cid && p.side === dd.side).map((p) => p.id);
-  // The pointer is over the box as drawn now, with the dragged pins still in place; the drop
-  // functions measure rows as if the pins were already out of the way and the pins' top went
-  // where the line is. So: below the pins (same side) the rows they take up don't count, and the
-  // line sits half a row above the block's first pin. Over the pins themselves they stay put.
-  const lay = boxLayout(c), rows = ids.map((id) => lay.rows.get(id)).filter((r) => r != null);
-  let y = Y;
-  if (dd.kind === 'reorder') {
-    const b0 = Math.min(...rows), b1 = Math.max(...rows), g = lay.rows.get(dd.pin) ?? b0;
-    const same = rows.length && c.pins.every((p) => !ids.includes(p.id) || p.side === side);
-    if (!rows.length) y = Y;
-    else if (same && Y >= b0 - 0.5 && Y <= b1 + 0.5) y = g;
-    else y = (same && Y > b1 ? Y - (b1 - b0 + 1) : Y) + 0.5 + (g - b0);
-  } else {
-    const h = lay.heads.find((x) => x.conn === dd.cid && x.side === dd.side);
-    y = (h && side === dd.side && Y > h.last ? Y - (h.last - h.row + 2) : Y) + 1;
-    if (h && side === dd.side && Y >= h.row - 0.5 && Y <= h.last + 0.5) y = h.row; // over itself: stays
-    if (side !== dd.side && lay.heads.some((x) => x.conn === dd.cid && x.side === side)) y = Y; // onto its other half's outline
-  }
-  const t = JSON.parse(JSON.stringify(c));
-  const changed = dd.kind === 'reorder' ? dropPins(t, dd.pins, dd.pin, side, y, dd.origin) : dropConn(t, dd.cid, dd.side, side, y);
-  return { side, y, changed, line: changed ? insertionLine(c, sym, t, ids) : null };
+// A pin, group or connector drag is live (REV-90): the box is moved as the pointer goes, each time
+// worked out afresh from the box as it was when the drag started (dd.base), so the result depends
+// only on where the pointer is, and what is shown on release is what stays.
+// liveGrab: where on the dragged thing it was grabbed, kept for the whole drag. `row` is the grabbed
+// pin's (or connector header's) display row and `side` its side; dy is the pointer's height above
+// that row, and dx its distance in from the box's edge on that side, so the block only goes to the
+// other side once it is dragged across the middle from where it was grabbed (REV-91).
+function liveGrab(c, row, side) {
+  const sym = symbolFor(c), l = invXf(c, sym, down.w.x, down.w.y);
+  return { base: JSON.stringify(c), dy: l.y - row, dx: side === 'L' ? Math.max(0, l.x) : Math.min(0, l.x - sym.box.inner), order: pinOrder(c) };
 }
-// The insertion line for a drop: on the side the pins land, between the pins (still drawn where
-// they are now) that will be either side of them. Inside a connector the line spans its outline;
-// between blocks it spans the pin's leader and into the box.
-function insertionLine(c, sym, t, ids) {
-  const moved = t.pins.filter((p) => ids.includes(p.id));
-  if (!moved.length) return null;
-  const S = moved[0].side, K = moved[0].conn || null;
-  const lay = boxLayout(c), shows = (p) => p && !ids.includes(p.id) && lay.rows.has(p.id);
-  const list = sidePins(t, S), i0 = list.findIndex((p) => ids.includes(p.id));
-  let i1 = i0;
-  while (i1 + 1 < list.length && ids.includes(list[i1 + 1].id)) i1++;
-  const orig = new Map(c.pins.map((p) => [p.id, p]));
-  let prev = null, next = null;
-  for (let i = i0 - 1; i >= 0 && !prev; i--) if (shows(orig.get(list[i].id))) prev = orig.get(list[i].id);
-  for (let i = i1 + 1; i < list.length && !next; i++) if (shows(orig.get(list[i].id))) next = orig.get(list[i].id);
-  const head = (p) => lay.heads.find((h) => h.conn === p.conn && h.side === p.side && lay.rows.get(p.id) >= h.row && lay.rows.get(p.id) <= h.last);
-  const row = (p) => lay.rows.get(p.id);
-  const bottom = (p) => (p.conn && p.conn !== K ? (head(p)?.last ?? row(p)) + 0.5 : row(p)); // past the end of its block
-  const top = (p) => (p.conn && p.conn !== K ? (head(p)?.row ?? row(p)) - 0.5 : row(p));
-  let r;
-  if (K && prev?.conn === K && next?.conn !== K) r = row(prev) + 0.5; // last in the connector
-  else if (K && next?.conn === K && prev?.conn !== K) r = row(next) - 0.5; // first in it
-  else if (prev && next) r = (bottom(prev) + top(next)) / 2;
-  else if (prev) r = bottom(prev) + 0.5;
-  else if (next) r = next.conn && next.conn !== K ? top(next) - 0.15 : row(next) - 0.5; // first on the side: between the box's top edge and the name
-  else r = -0.5;
-  const { LL, RL, inner } = sym.box;
-  const o = K && sym.box.outlines.find((x) => x.conn === K && x.side === S && r + 1 >= x.top - 0.01 && r + 1 <= x.bottom + 0.01);
-  const [x0, x1] = o ? [o.x0 + 0.15, o.x1 - 0.15] : S === 'L' ? [-LL + 0.15, inner / 2] : [inner / 2, inner + RL - 0.15];
-  return { y: r + 1, x0, x1 };
+function liveDrag(dd, w) {
+  const c = dd.comp, sym = symbolFor(c), l = invXf(c, sym, w.x, w.y);
+  const side = l.x - dd.dx < sym.box.inner / 2 ? 'L' : 'R', y = l.y - dd.dy;
+  const t = JSON.parse(dd.base);
+  if (dd.kind === 'reorder') dropPins(t, dd.pins, dd.pin, side, y, dd.origin);
+  else dropConn(t, dd.cid, dd.side, side, y);
+  const order = pinOrder(t);
+  if (order === dd.order) return;
+  dd.order = order;
+  for (const k of ['pins', 'conns', 'groups', 'links']) { if (t[k] === undefined) delete c[k]; else c[k] = t[k]; }
+  touch();
 }
 
 // What a drag may change, taken as it starts: the drawing (unless `doc` is false), the history and
@@ -2082,13 +2015,9 @@ function onPointerUp(e) {
     else if (d.kind === 'gang') { finishGangDrag(d, w); if (collapseNodes()) touch(); }
     else if (d.kind === 'move' && d.moved) { if (collapseNodes()) touch(); } // nodes dropped on each other become one
     else if (d.kind === 'reorder' || d.kind === 'cmove') {
-      // the drop: the same move the preview showed, made for real as one undo step (none if it
-      // would change nothing)
-      const t = d.target;
-      if (t?.changed) {
-        const moved = d.kind === 'reorder' ? dropPins(d.comp, d.pins, d.pin, t.side, t.y, d.origin) : dropConn(d.comp, d.cid, d.side, t.side, t.y);
-        if (moved) { pushUndoIfChanged(d.snap); touch(); }
-      }
+      // the drop: the box is already where the drag put it (REV-90); one undo step, none if it
+      // changed nothing
+      pushUndoIfChanged(d.snap);
     }
     // a click on a group's name picks the whole group, in every connector, hidden pins included;
     // a click on a connector's header picks all its pins, on both sides, hidden ones included
@@ -2395,8 +2324,8 @@ function onKeyDown(e) {
   if (k === '?' || (k === '/' && e.shiftKey)) { state.actions.help?.(); return; }
   if (k === '/') { e.preventDefault(); return; } // kept for a general part search, not built yet
   if (k === '+') { e.preventDefault(); addPinAtEnd(); return; }
-  // Shift+arrows move the selection alone, leaving a wire on each unwired connection point
-  if (k.startsWith('Arrow')) { e.preventDefault(); if (!arrowPins(k)) nudge(...arrowDelta(k), e.shiftKey ? 'leave' : null); return; }
+  // Shift+arrows move the selection without the nearest wire and cable nodes (REV-93)
+  if (k.startsWith('Arrow')) { e.preventDefault(); if (!arrowPins(k)) nudge(...arrowDelta(k), e.shiftKey ? 'nonodes' : null); return; }
   if (k.length === 1 && /[a-z0-9]/i.test(k)) {
     e.preventDefault();
     if (k.toLowerCase() === 'w') { setTool('wire'); return; }

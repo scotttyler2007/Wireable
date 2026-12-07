@@ -510,9 +510,10 @@ const ARROW_LEN = 0.42, ARROW_HALF = 0.19, PIN_TIP_GAP = 4 / G;
 const CFG_MARK = 'cfg';
 // Sub-group bars sit inside the box, just clear of its outline (LRU-37, REV-12, REV-88); with any
 // on the box, the function texts move in to make room. Link marks sit on the leaders outside the
-// outline (LRU-43, REV-13). A side with link marks has longer leaders, the extra length (LINK_ROOM)
-// by the box kept free of pin names so no name covers a mark.
-const SUB_BAR_X = 0.3, TEXT_IN = 0.35, TEXT_IN_SUBS = 0.65, LINK_X = 0.6, LINK_W = 0.13;
+// outline (LRU-43, REV-13), LINK_X from it, inside the middle of the connector's outline (REV-92).
+// Every side's leaders keep the room the marks take (LINK_ROOM, by the box, free of pin names),
+// marks or not, so a pin's number never moves when a link is made.
+const SUB_BAR_X = 0.3, TEXT_IN = 0.35, TEXT_IN_SUBS = 0.65, LINK_X = 0.9, LINK_W = 0.13;
 const LINK_ROOM = LINK_X + LINK_W + 0.2;
 // Which way a direction's arrow points: in (towards the box), out, or both.
 const DIR_ARROWS = { in: ['in'], pwrin: ['in'], out: ['out'], pwrout: ['out'], bidir: ['in', 'out'] };
@@ -531,16 +532,14 @@ function buildBox(comp) {
   const connName = (id) => conns.find((g) => g.id === id)?.name || '';
   const widest = (texts, font) => texts.reduce((m, t) => Math.max(m, measure(t || '', font)), 0);
   const onSide = (side) => shown.filter((p) => p.side === side);
-  // Which sides have link marks drawn on them (worked out in full with the marks, below).
-  const linkSides = new Set();
-  for (const l of comp.links || []) for (const id of [...l.pins, l.shield]) { const p = shown.find((q) => q.id === id); if (p) linkSides.add(p.side); }
-  const room = (side) => (linkSides.has(side) ? LINK_ROOM : 0);
-  // each side's leaders are long enough for its pin names and its connector names (and, with link
-  // marks, the room the marks take by the box)
+  // each side's leaders are long enough for its pin names, the room link marks take by the box
+  // (always kept, REV-92) and its connector names; and twice as long as the marks reach, so they
+  // stay inside the middle of the connector's outline
+  const room = () => LINK_ROOM;
+  const nameW = { L: widest(onSide('L').map((p) => p.label), FONTS.pin), R: widest(onSide('R').map((p) => p.label), FONTS.pin) };
   const leadLen = (side) => {
-    const names = widest(onSide(side).map((p) => p.label), FONTS.pin);
     const conns = widest(lay.heads.filter((h) => h.side === side).map((h) => connName(h.conn)), FONTS.conn);
-    return Math.max(1, Math.ceil(Math.max((names + 10) / G + room(side), (conns + 10) / G)));
+    return Math.max(Math.ceil(2 * (LINK_X + LINK_W) + 0.2), Math.ceil(Math.max((nameW[side] + 10) / G + room(side), (conns + 10) / G)));
   };
   const LL = leadLen('L'), RL = leadLen('R');
   // a configured pin shows its chosen function, and a mark saying so
@@ -572,23 +571,27 @@ function buildBox(comp) {
   // stays on the box, small and subdued, in a row of its own at the bottom (LRU-76).
   const hiddenN = lay.hiddenCount;
   const noteW = hiddenN ? measure(`+${hiddenN} hidden`, FONTS.ver) + 12 : 0;
-  // Group and sub-group headers (REV-10): a group's name sits in the free row above its run, near
-  // the box's edge. Sub-group names have a column of their own, further in, the same on every run
-  // of the side, so they all line up and none sits on its bar (REV-11): it starts past the widest
-  // group name on the side that has sub-groups. A sub-group that starts its run has its name on
-  // the group's row, in that column; the others sit just above their first pin, in the gap
-  // between that pin's text and the one above.
-  const GRIP_IN = 0.35, GRIP_GAP = 0.45, SUB_NAME_H = 0.22;
+  // Group and sub-group headers (REV-10, REV-91): a group's name sits in the free row above its run,
+  // by the box's edge, clear of the sub-group bars. Each sub-group's name sits by the edge too, by
+  // its bar: a sub-group that starts its run has its name on the group's row, after the group's
+  // name; the others sit just above their first pin, in the gap between that pin's text and the
+  // one above. (They had a column further in, which crowded the box and, dragged by, sent a
+  // sub-group across the box.)
+  const GRIP_IN = 0.5, GRIP_GAP = 0.45, SUB_NAME_H = 0.22;
   const groupName = (r) => groups.find((x) => x.id === r.group)?.name || 'group';
   const subName = (r, sid) => (groups.find((x) => x.id === r.group)?.subs || []).find((s) => s.id === sid)?.name || 'sub-group';
-  const subCol = {}, subW = {};
-  for (const side of ['L', 'R']) {
-    const rs = runs.filter((r) => r.side === side && r.subs.length);
-    subCol[side] = rs.reduce((m, r) => Math.max(m, GRIP_IN + measure(groupName(r), FONTS.grip) / G + GRIP_GAP), tin);
-    subW[side] = rs.reduce((m, r) => r.subs.reduce((m2, sid) => Math.max(m2, measure(subName(r, sid), FONTS.sub) / G), m), 0);
+  const subFirst = (r, sid) => Math.min(...byRow(r.side).filter((p) => p.sub === sid && p.group === r.group && (p.conn || null) === r.conn).map((p) => lay.rows.get(p.id)));
+  // how far in each side's names reach: a group's name, and a sub-group's on the same row
+  const span = { L: 0, R: 0 };
+  for (const r of runs) {
+    let w = GRIP_IN + measure(groupName(r), FONTS.grip) / G;
+    for (const sid of r.subs) {
+      const sw = measure(subName(r, sid), FONTS.sub) / G;
+      w = Math.max(w, subFirst(r, sid) === r.first ? w + GRIP_GAP + sw : GRIP_IN + sw);
+    }
+    span[r.side] = Math.max(span[r.side], w);
   }
-  const subSpan = (side) => (subW[side] ? subCol[side] + subW[side] : 0);
-  const inner = Math.max(4, Math.ceil(noteW / G), Math.ceil(subSpan('L') + subSpan('R') + 0.5),
+  const inner = Math.max(4, Math.ceil(noteW / G), Math.ceil(span.L + span.R + 0.5),
     Math.ceil((fl + fr + (fl && fr ? 24 : 0) + 16 + (subbed ? 2 * (tin - TEXT_IN) * G : 0)) / G));
   for (const r of runs) {
     const name = groupName(r);
@@ -598,9 +601,9 @@ function buildBox(comp) {
     const subs = r.subs.map((sid) => {
       const sname = subName(r, sid);
       const w = measure(sname, FONTS.sub) / G;
-      const first = Math.min(...byRow(r.side).filter((p) => p.sub === sid && p.group === r.group && (p.conn || null) === r.conn).map((p) => lay.rows.get(p.id)));
-      const sy = first === r.first ? y : first + 0.5;
-      const sx = r.side === 'L' ? subCol.L : inner - subCol.R - w;
+      const onRow = subFirst(r, sid) === r.first;
+      const sy = onRow ? y : subFirst(r, sid) + 0.5;
+      const sx = r.side === 'L' ? (onRow ? x0 + gw + GRIP_GAP : GRIP_IN) : (onRow ? x0 - GRIP_GAP - w : inner - GRIP_IN - w);
       return { id: sid, name: sname, x0: sx, x1: sx + w, y: sy, y0: sy - SUB_NAME_H, y1: sy + SUB_NAME_H };
     });
     r.handle = { name, x0, x1: x0 + gw, y, y0: y - 0.28, y1: y + 0.28, subs };
@@ -614,7 +617,10 @@ function buildBox(comp) {
     const y = lay.rows.get(p.id) + 1;
     const blank = !p.label && !funcText(p) && !wired.has(p.id);
     const dir = DIR_ARROWS[p.dir] ? p.dir : null;
-    const [x, lax] = p.side === 'L' ? [-LL, -(LL + room('L')) / 2] : [inner + RL, inner + (RL + room('R')) / 2];
+    // the number sits in a column measured from the pin tips, the connector's outer outline, so a
+    // long connector name that widens the outline doesn't pull it in (REV-92)
+    const col = (nameW[p.side] / 2 + 5) / G;
+    const [x, lax] = p.side === 'L' ? [-LL, -LL + col] : [inner + RL, inner + RL - col];
     return { id: p.id, x, y, label: p.label || '', la: { x: lax, y: y - 0.35 }, side: p.side, blank, dir };
   });
   const spinOf = new Map(spins.map((p) => [p.id, p]));
