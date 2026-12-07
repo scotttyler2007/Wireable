@@ -29,8 +29,8 @@ const FONTS = {
   cable: { weight: 600, size: 11 },
   ver: { weight: 500, size: 9 },
   conn: { weight: 700, size: 10 },
-  grip: { weight: 600, size: 11 },
-  sub: { weight: 600, size: 10 },
+  grip: { weight: 600, size: 9 },
+  sub: { weight: 500, size: 9 },
 };
 const fontCss = (f, scale = 1) => `${f.weight} ${f.size * scale}px ${FF}`;
 
@@ -566,41 +566,47 @@ function buildBox(comp) {
       if (run) runs.push(run);
     }
   }
-  const fl = onSide('L').reduce((m, p) => Math.max(m, funcW(p)), 0), fr = onSide('R').reduce((m, p) => Math.max(m, funcW(p)), 0);
+  let fl = onSide('L').reduce((m, p) => Math.max(m, funcW(p)), 0), fr = onSide('R').reduce((m, p) => Math.max(m, funcW(p)), 0);
   // A count of the pins hidden for any reason (hide unused, a hidden group, sub-group or connector)
   // stays on the box, small and subdued, in a row of its own at the bottom (LRU-76).
   const hiddenN = lay.hiddenCount;
   const noteW = hiddenN ? measure(`+${hiddenN} hidden`, FONTS.ver) + 12 : 0;
-  // Group and sub-group headers (REV-10, REV-103): a group's name sits in the free row above its
-  // run, by the box's edge. Each sub-group has a free row of its own above its first pin (the
-  // layout leaves it), and its name sits there, lined up with its pins' functions. A group that
-  // starts with a sub-group has its name in the middle of the row above the sub-group's.
-  const GRIP_IN = 0.5, GRIP_H = 0.4, SUB_NAME_H = 0.45;
+  // Group and sub-group headers (REV-10, REV-104): a group's name sits in the free row above its
+  // run, by the box's edge, clear of the sub-group bars. A sub-group's name sits in line with its
+  // pins' function texts, just past the longest of them (further into the box), centred on the
+  // sub-group's rows. (REV-91 had it by the edge, on the group's row or between two pins.)
+  const GRIP_IN = 0.5, SUB_GAP = 8, SUB_NAME_H = 0.22;
   const groupName = (r) => groups.find((x) => x.id === r.group)?.name || 'group';
   const subName = (r, sid) => (groups.find((x) => x.id === r.group)?.subs || []).find((s) => s.id === sid)?.name || 'sub-group';
-  const subFirst = (r, sid) => Math.min(...byRow(r.side).filter((p) => p.sub === sid && p.group === r.group && (p.conn || null) === r.conn).map((p) => lay.rows.get(p.id)));
-  // how far in each side's names reach: a group's name, and a sub-group's on the same row
+  const subPins = (r, sid) => byRow(r.side).filter((p) => p.sub === sid && p.group === r.group && (p.conn || null) === r.conn);
+  // where a sub-group's name starts, out from its pins' texts (px), and its width
+  const subAt = (r, sid) => subPins(r, sid).reduce((m, p) => Math.max(m, funcW(p)), 0) + SUB_GAP;
+  // how far in each side's names reach: a group's name; a sub-group's widens its side's texts
   const span = { L: 0, R: 0 };
   for (const r of runs) {
-    let w = GRIP_IN + measure(groupName(r), FONTS.grip) / G;
-    for (const sid of r.subs) w = Math.max(w, tin + measure(subName(r, sid), FONTS.sub) / G);
-    span[r.side] = Math.max(span[r.side], w);
+    span[r.side] = Math.max(span[r.side], GRIP_IN + measure(groupName(r), FONTS.grip) / G);
+    for (const sid of r.subs) {
+      const w = subAt(r, sid) + measure(subName(r, sid), FONTS.sub);
+      if (r.side === 'L') fl = Math.max(fl, w); else fr = Math.max(fr, w);
+    }
   }
   const inner = Math.max(4, Math.ceil(noteW / G), Math.ceil(span.L + span.R + 0.5),
     Math.ceil((fl + fr + (fl && fr ? 24 : 0) + 16 + (subbed ? 2 * (tin - TEXT_IN) * G : 0)) / G));
   for (const r of runs) {
     const name = groupName(r);
-    const y = r.subs.length && subFirst(r, r.subs[0]) === r.first ? r.first - 1 : r.first + 0.42;
+    const y = r.first + 0.42;
     const gw = measure(name, FONTS.grip) / G;
     const x0 = r.side === 'L' ? GRIP_IN : inner - GRIP_IN - gw;
     const subs = r.subs.map((sid) => {
       const sname = subName(r, sid);
       const w = measure(sname, FONTS.sub) / G;
-      const sy = subFirst(r, sid); // the middle of the free row above its first pin (REV-103)
-      const sx = r.side === 'L' ? tin : inner - tin - w; // lined up with its pins' functions
+      const rows = subPins(r, sid).map((p) => lay.rows.get(p.id));
+      const sy = (Math.min(...rows) + Math.max(...rows)) / 2 + 1; // centred on its pins (texts sit at row + 1)
+      const off = subAt(r, sid) / G;
+      const sx = r.side === 'L' ? tin + off : inner - tin - off - w;
       return { id: sid, name: sname, x0: sx, x1: sx + w, y: sy, y0: sy - SUB_NAME_H, y1: sy + SUB_NAME_H };
     });
-    r.handle = { name, x0, x1: x0 + gw, y, y0: y - GRIP_H, y1: y + GRIP_H, subs };
+    r.handle = { name, x0, x1: x0 + gw, y, y0: y - 0.28, y1: y + 0.28, subs };
   }
   const maxRow = Math.max(-1, lay.used.L - 1, lay.used.R - 1);
   const H = Math.max(2, maxRow + 2) + (hiddenN ? 1 : 0);
