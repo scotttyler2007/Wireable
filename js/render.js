@@ -820,6 +820,24 @@ function drawOverlays(ctx) {
     if (f) { ctx.fillStyle = color; roundRect(ctx, f.rect.x0 - 4, f.rect.y0 - 1, f.rect.x1 - f.rect.x0 + 8, f.rect.y1 - f.rect.y0 + 2, 6); ctx.fill(); }
     ctx.restore();
   };
+  // a pin drag's ghosts (LRU-202): where each dragged pin was, its leader and texts, faint
+  const gdr = state.drag?.kind === 'reorder' && state.drag.ghosts ? state.drag : null;
+  if (gdr) {
+    const c = gdr.comp, sym = symbolFor(c);
+    ctx.save(); ctx.globalAlpha = 0.28; ctx.strokeStyle = ctx.fillStyle = COLORS.ink; ctx.lineWidth = 1.3; ctx.lineCap = 'round';
+    ctx.textBaseline = 'middle';
+    for (const p of sym.pins) {
+      if (!p.id.startsWith('~g:')) continue;
+      const o = gdr.mv.byId.get(p.id.slice(3));
+      if (!o) continue;
+      tracePath(ctx, leaderEnds(c, sym, p)); ctx.stroke();
+      const at = (x, y) => { const a = xf(c, sym, x, y); return [a.x * G, a.y * G]; };
+      if (o.label) { ctx.font = fontCss(FONTS.pin); ctx.textAlign = 'center'; ctx.fillText(o.label, ...at(p.la.x, p.la.y)); }
+      const t = sym.texts.find((x) => x.pin === p.id), fn = o.cfg || o.func;
+      if (t && fn) { ctx.font = fontCss(FONTS.func); ctx.textAlign = t.align; ctx.fillText(fn, ...at(t.x, t.y)); }
+    }
+    ctx.restore();
+  }
   // a selected box's blank pins (spaces) show as a faint dashed leader, so they can be found,
   // dragged and removed
   for (const c of state.doc.comps) {
@@ -827,7 +845,7 @@ function drawOverlays(ctx) {
     const sym = symbolFor(c);
     if (!sym.box) continue;
     ctx.save(); ctx.strokeStyle = COLORS.accent; ctx.globalAlpha = 0.45; ctx.lineWidth = 1.5; ctx.setLineDash([3, 4]); ctx.lineCap = 'round';
-    for (const p of sym.pins) if (p.blank) { tracePath(ctx, leaderEnds(c, sym, p)); ctx.stroke(); }
+    for (const p of sym.pins) if (p.blank && !p.id.startsWith('~g:')) { tracePath(ctx, leaderEnds(c, sym, p)); ctx.stroke(); }
     ctx.restore();
     // each group's handle: its name, small, in the free row above its run of pins (hovered or being
     // dragged, on a soft pill)
@@ -866,7 +884,7 @@ function drawOverlays(ctx) {
   };
   // a pin, group or connector drag moves them live (REV-90): what is being dragged glows
   const rd = state.drag?.kind === 'reorder' ? state.drag : null;
-  const gd = state.drag?.kind === 'cmove' ? state.drag : null;
+  const gd = rd?.cid ? rd : null; // a connector dragged by its name: its outline glows too
   if (rd) for (const id of rd.pins) leadGlow(rd.comp, id, COLORS.accentSoft);
   if (gd) for (const side of ['L', 'R']) outlineGlow(gd.comp, gd.cid, side, COLORS.accentFaint);
   const picks = rd ? null : boxPicks();

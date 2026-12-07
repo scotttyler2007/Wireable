@@ -1237,15 +1237,16 @@ function selectedBoxPins() {
   const c = it?.t === 'bpin' && getComp(it.id);
   return c && c.pins.some((p) => p.id === it.pin) ? { comp: c, pins: [it.pin] } : null;
 }
-// With box pins selected the arrows move them, not the box: up and down step them through the
-// pins and connectors, left and right take them to that side. Returns false if no pins are selected.
-function arrowPins(k) {
+// With box pins selected the arrows move them, not the box (8.10): up and down reorder them one
+// place (with Ctrl, re-home them one place, LRU-210), left and right take them to that side.
+// Returns false if no pins are selected.
+function arrowPins(k, rehome = false) {
   const sp = selectedBoxPins();
   if (!sp) return false;
+  if (rehome && lruLocked(sp.comp)) { lockHint('What its pins belong to'); return true; }
   const snap = snapshot();
-  const ids = withSubs(sp.comp, sp.pins); // a sub-group moves as one
-  const moved = k === 'ArrowUp' || k === 'ArrowDown' ? stepPins(sp.comp, ids, k === 'ArrowUp' ? -1 : 1)
-    : sidePinsTo(sp.comp, ids, k === 'ArrowLeft' ? 'L' : 'R');
+  const moved = k === 'ArrowUp' || k === 'ArrowDown' ? stepMove(sp.comp, sp.pins, k === 'ArrowUp' ? -1 : 1, rehome)
+    : rehome ? false : sideMove(sp.comp, sp.pins, k === 'ArrowLeft' ? 'L' : 'R');
   if (moved) { pushUndo(snap); touch(); } else flash();
   return true;
 }
@@ -1268,7 +1269,18 @@ function ungroupPicked() {
   if (!pk) { flash(); return; }
   if (lruLocked(pk.comp)) { lockHint('Its groups and sub-groups'); return; }
   const snap = snapshot();
-  if (!ungroupOneLevel(pk.comp, pk.pins)) { flash(); return; }
+  if (!ungroupMove(pk.comp, pk.pins)) { flash(); return; }
+  pushUndo(snap);
+  touch();
+}
+// Ctrl+Shift+J (LRU-213): the picked pins come out of their connector; a whole connector picked
+// is removed, its pins staying where they are.
+function unconnectPicked() {
+  const pk = boxPicks();
+  if (!pk) { flash(); return; }
+  if (lruLocked(pk.comp)) { lockHint('Its connectors'); return; }
+  const snap = snapshot();
+  if (!unconnectMove(pk.comp, pk.pins)) { flash(); return; }
   pushUndo(snap);
   touch();
 }
@@ -1290,7 +1302,11 @@ function connectPicked() {
 // connector (or in none), hidden ones included, so they move with it. Given a sub-group, just its
 // pins in that run.
 function runPins(c, run, sub = null) {
-  return sidePins(c, run.side).filter((p) => p.group === run.group && (p.conn || null) === run.conn && (!sub || p.sub === sub)).map((p) => p.id);
+  // the group's block in the container holding the run's first pin (a group can have a block in
+  // several runs of pins in no connector on one side, 8.10)
+  const t = parseSide(c, run.side), k = t.items.find((x) => nodePins(x).some((p) => p.id === run.pin));
+  const gb = k?.bands.find((b) => b.kind === 'groups')?.items.find((x) => x.group === run.group);
+  return gb ? nodePins(gb).filter((p) => !sub || p.sub === sub).map((p) => p.id) : [];
 }
 function removeBoxPin(c, pinId) {
   loosenRefs((r) => r.c === c.id && r.p === pinId);
@@ -1578,7 +1594,7 @@ const HOVER_CURSORS = {
 function updateCursor() {
   const h = state.hover;
   let cur = 'default';
-  if (state.drag?.kind === 'pan' || state.drag?.kind === 'reorder' || state.drag?.kind === 'cmove') cur = 'grabbing';
+  if (state.drag?.kind === 'pan' || state.drag?.kind === 'reorder') cur = 'grabbing';
   else if (state.spaceDown) cur = 'grab';
   else if (state.tool === 'place') cur = 'copy';
   else if (state.tool === 'wire') cur = 'crosshair';
@@ -1838,17 +1854,20 @@ function onPointerMove(e) {
       setTool('wire');
       state.wire = ws;
       state.drag = { kind: 'pinwire' };
-    } else if (d.kind === 'pendingReorder') {
-      // where the pin started, so it can go back into its connector even if leaving emptied it
-      // a picked pin drags all the picked pins with it; a group's handle drags that run of the group
+    } else if (d.kind === 'pendingReorder' || d.kind === 'pendingConn') {
+      // what moves (8.10): a picked pin drags all the picked pins; a group's or sub-group's name
+      // drags its block; a connector's name its block on that side
       const pk = boxPicks();
-      const pins = d.run || withSubs(d.comp, pk && pk.comp === d.comp && pk.pins.includes(d.pin) ? pk.pins : [d.pin]);
-      const row = boxLayout(d.comp).rows.get(d.pin);
-      state.drag = { kind: 'reorder', comp: d.comp, pin: d.pin, pins, sub: d.sub || null, origin: blockOrigin(d.comp, pins), snap: snapshot(),
-        ...liveGrab(d.comp, row ?? 0, (d.comp.pins.find((p) => p.id === d.pin) || {}).side || 'L') };
-    } else if (d.kind === 'pendingConn') {
-      const h = boxLayout(d.comp).heads.find((x) => x.conn === d.cid && x.side === d.side);
-      state.drag = { kind: 'cmove', comp: d.comp, cid: d.cid, side: d.side, snap: snapshot(), ...liveGrab(d.comp, h ? h.row : 0, d.side) };
+      const pins = d.kind === 'pendingConn' ? sidePins(d.comp, d.side).filter((p) => p.conn === d.cid).map((p) => p.id)
+        : d.run || (pk && pk.comp === d.comp && pk.pins.includes(d.pin) ? pk.pins : [d.pin]);
+      const lay = boxLayout(d.comp);
+      const grab = d.kind === 'pendingConn' ? pins.find((id) => lay.rows.has(id)) : d.pin;
+      const mv = grab != null && pinMove(d.comp, pins, grab);
+      if (mv) {
+        const gp = d.comp.pins.find((p) => p.id === mv.grab);
+        state.drag = { kind: 'reorder', comp: d.comp, pin: mv.grab, pins: mv.unitPins.map((p) => p.id), sub: d.sub || null, cid: d.cid || null, mv, ghosts: true,
+          snap: snapshot(), ...liveGrab(d.comp, lay.rows.get(mv.grab) ?? 0, gp?.side || 'L') };
+      } else state.drag = { kind: 'none' };
     } else if (d.kind === 'pendingEnd') {
       // pull the end off its connection: it rides on a temporary loose end until released
       const snap = snapshot();
@@ -1914,8 +1933,8 @@ function onPointerMove(e) {
     const o = dd.kind === 'label' ? dd.wire : dd.cable;
     const best = dd.kind === 'label' ? nearestSeg(wirePath(o), w, hiddenSeg(o)) : nearestSeg(cableSpine(o), w);
     if (best) { o.labelSeg = best.i; o.labelT = clamp(best.t, 0.08, 0.92); touch(); }
-  } else if (dd.kind === 'reorder' || dd.kind === 'cmove') {
-    // the pins (or the connector) move with the pointer, snapping to each place they can go
+  } else if (dd.kind === 'reorder') {
+    // the pins (or the connector) show at the valid place nearest the pointer (LRU-203)
     liveDrag(dd, w);
   } else if (dd.kind === 'wend' || dd.kind === 'gang') {
     const P = snapP(w);
@@ -1931,28 +1950,43 @@ function onPointerMove(e) {
   }
 }
 
-// A pin, group or connector drag is live (REV-90): the box is moved as the pointer goes, each time
-// worked out afresh from the box as it was when the drag started (dd.base), so the result depends
-// only on where the pointer is, and what is shown on release is what stays.
+// A pin, group or connector drag (8.10): a ghost of what moves stays where it was, and it shows
+// put in at the valid place nearest the pointer, worked out afresh from the box as it was when the
+// drag started (mv), so the result depends only on where the pointer is. A plain drag reorders;
+// with Ctrl down it re-homes (LRU-204). The drop makes it final (dropMove).
 // liveGrab: where on the dragged thing it was grabbed, kept for the whole drag. `row` is the grabbed
-// pin's (or connector header's) display row and `side` its side; dy is the pointer's height above
-// that row, and dx its distance in from the box's edge on that side, so the block only goes to the
-// other side once it is dragged across the middle from where it was grabbed (REV-91).
+// pin's display row and `side` its side; dy is the pointer's height above that row, and dx its
+// distance in from the box's edge on that side, so the block only goes to the other side once it
+// is dragged across the middle from where it was grabbed (REV-91).
 function liveGrab(c, row, side) {
   const sym = symbolFor(c), l = invXf(c, sym, down.w.x, down.w.y);
-  return { base: JSON.stringify(c), dy: l.y - row, dx: side === 'L' ? Math.max(0, l.x) : Math.min(0, l.x - sym.box.inner), order: pinOrder(c) };
+  return { dy: l.y - row, dx: side === 'L' ? Math.max(0, l.x) : Math.min(0, l.x - sym.box.inner), geo: { ...sym.box } };
 }
 function liveDrag(dd, w) {
-  const c = dd.comp, sym = symbolFor(c), l = invXf(c, sym, w.x, w.y);
-  const side = l.x - dd.dx < sym.box.inner / 2 ? 'L' : 'R', y = l.y - dd.dy;
-  const t = JSON.parse(dd.base);
-  if (dd.kind === 'reorder') dropPins(t, dd.pins, dd.pin, side, y, dd.origin);
-  else dropConn(t, dd.cid, dd.side, side, y);
-  const order = pinOrder(t);
-  if (order === dd.order) return;
-  dd.order = order;
-  for (const k of ['pins', 'conns', 'groups', 'links']) { if (t[k] === undefined) delete c[k]; else c[k] = t[k]; }
+  const c = dd.comp, mv = dd.mv, sym = symbolFor(c), l = invXf(c, sym, w.x, w.y), g = dd.geo;
+  const side = l.x - dd.dx < g.inner / 2 ? 'L' : 'R', y = l.y - dd.dy;
+  // how deep the pointer asks for (LRU-205): over the box, a sub-group; on the leaders' inner half,
+  // a group; their outer half, a connector; past the pin tips, out of the connector
+  const out = side === 'L' ? -l.x : l.x - g.inner, lead = side === 'L' ? g.LL : g.RL;
+  const depth = out < 0 ? 3 : out < lead / 2 ? 2 : out <= lead ? 1 : 0;
+  const rehome = !!state.modCtrl && !lruLocked(c);
+  const best = nearestSlot(mv, rehome, side, y, depth);
+  const key = best ? JSON.stringify(best.slot) : 'home';
+  if (key === dd.key) return;
+  dd.key = key; dd.slot = best ? best.slot : null;
+  if (best) { c.pins = best.placed.pins; c.groups = best.placed.groups; c.conns = best.placed.conns; } else restoreMove(mv);
   touch();
+}
+// The drop: the move made final (no ghosts), as one undo step, none if it changed nothing. Parts
+// that a plain drag can't move together say how to.
+function dropMove(d) {
+  const mv = d.mv;
+  if (d.slot) commitMove(mv, d.slot); else restoreMove(mv);
+  d.ghosts = false;
+  touch();
+  if (!d.slot && !mv.kind) notify('These are different kinds of parts: pick pins, sub-groups or groups alone to move them.');
+  else if (!d.slot && (!mv.shared || mv.sides.size > 1) && !state.modCtrl) notify('These pins are in different places: hold Ctrl to move them all to one place.');
+  pushUndoIfChanged(d.snap);
 }
 
 // What a drag may change, taken as it starts: the drawing (unless `doc` is false), the history and
@@ -2014,11 +2048,7 @@ function onPointerUp(e) {
     else if (d.kind === 'wend') { finishEndDrag(d, w); if (collapseNodes()) touch(); }
     else if (d.kind === 'gang') { finishGangDrag(d, w); if (collapseNodes()) touch(); }
     else if (d.kind === 'move' && d.moved) { if (collapseNodes()) touch(); } // nodes dropped on each other become one
-    else if (d.kind === 'reorder' || d.kind === 'cmove') {
-      // the drop: the box is already where the drag put it (REV-90); one undo step, none if it
-      // changed nothing
-      pushUndoIfChanged(d.snap);
-    }
+    else if (d.kind === 'reorder') dropMove(d);
     // a click on a group's name picks the whole group, in every connector, hidden pins included;
     // a click on a connector's header picks all its pins, on both sides, hidden ones included
     else if (d.kind === 'pendingReorder' && d.run) pickPins(d.comp, d.sub ? memberPins(d.comp, 'sub', d.sub) : memberPins(d.comp, 'group', d.group), d.mode);
@@ -2294,8 +2324,9 @@ function onKeyDown(e) {
     else if (kl === 'o') { e.preventDefault(); state.actions.open?.(); }
     else if (kl === 'a') { e.preventDefault(); selectAll(); }
     else if (kl === 'g') { e.preventDefault(); if (e.shiftKey) ungroupPicked(); else groupPicked(); }
-    else if (kl === 'j' && !e.shiftKey) { e.preventDefault(); connectPicked(); }
-    else if (k.startsWith('Arrow')) { e.preventDefault(); nudge(...arrowDelta(k), 'detach'); }
+    else if (kl === 'j') { e.preventDefault(); if (e.shiftKey) unconnectPicked(); else connectPicked(); }
+    // Ctrl + arrows: picked pins re-home one place (LRU-210); anything else moves alone, detached
+    else if (k.startsWith('Arrow')) { e.preventDefault(); if (!arrowPins(k, true)) nudge(...arrowDelta(k), 'detach'); }
     // layer order (REV-30): Ctrl ] forward, Ctrl [ backward; with Shift, to the front or back
     else if (e.code === 'BracketRight') { e.preventDefault(); reorderSel(e.shiftKey ? 'front' : 'forward'); }
     else if (e.code === 'BracketLeft') { e.preventDefault(); reorderSel(e.shiftKey ? 'back' : 'backward'); }
@@ -2343,6 +2374,8 @@ function trackMods(e) {
   if (state.modCtrl === ctrl && state.modShift === shift) return;
   state.modCtrl = ctrl; state.modShift = shift;
   updateCursor();
+  // Ctrl down or up mid-drag switches a pin drag between reorder and re-home at once
+  if (state.drag?.kind === 'reorder' && state.mouse) liveDrag(state.drag, { x: state.mouse.x, y: state.mouse.y });
 }
 
 function initInteraction(canvas, editorEl) {

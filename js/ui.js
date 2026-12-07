@@ -647,7 +647,7 @@ function groupPanelHtml(c, group, n, sub, back) {
 // A sub-group's own panel: name, its group, pin count, hidden.
 function subPanelHtml(c, s, g, n, sub, back) {
   const locked = lruLocked(c);
-  const tip = infoTip('A sub-group is pins inside a group that always stay together (LRU-36): they move as one, by drag, arrow keys or Other side, and a thin bar in the group\'s color ties them on the box. Its name sits by its bar while the LRU is selected; click it to pick its pins. <kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>G</kbd> takes picked pins out of it. A pin shared by several sub-groups belongs to the group itself, drawn after them.');
+  const tip = infoTip('A sub-group is pins inside a group that always stay together (LRU-36), tied by a thin bar in the group\'s color. With all its pins picked it moves as one, by drag, arrow keys or Other side, and <kbd>Ctrl</kbd>-drag takes it to another group; its pins moved on their own reorder inside it. Its name sits by its bar while the LRU is selected; click it to pick its pins, or drag it. <kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>G</kbd> takes picked pins out of it. A pin shared by several sub-groups belongs to the group itself, drawn after them.');
   const ref = locked ? refSub(c, s.id) : null;
   const glink = `<button class="link" data-gpick="${g.id}" title="Pick all the group's pins">${esc(g.name)}</button>`;
   const name = `<label class="field"><span>Name</span><input data-sname="${s.id}" value="${esc(s.name)}" placeholder="sub-group" aria-label="Sub-group name"${locked ? ROLOCK : ''}></label>`;
@@ -1614,11 +1614,11 @@ const INSPECTOR_ACTIONS = {
     const pk = boxPicks();
     if (!pk) return;
     const snap = snapshot();
-    const ids = withSubs(pk.comp, pk.pins); // a sub-group moves whole
-    const on = (side) => pk.comp.pins.filter((p) => ids.includes(p.id) && p.side === side).map((p) => p.id);
+    // (each side's picked pins on their own, keeping what they belong to: 8.10, LRU-211)
+    const on = (side) => pk.comp.pins.filter((p) => pk.pins.includes(p.id) && p.side === side).map((p) => p.id);
     const left = on('L'), right = on('R');
-    const a = left.length ? sidePinsTo(pk.comp, left, 'R') : false;
-    const b = right.length ? sidePinsTo(pk.comp, right, 'L') : false;
+    const a = left.length ? sideMove(pk.comp, left, 'R') : false;
+    const b = right.length ? sideMove(pk.comp, right, 'L') : false;
     if (a || b) { pushUndo(snap); touch(); } else flash();
     state.canvas.focus();
   },
@@ -2088,19 +2088,20 @@ function buildHelp() {
       <div class="help-row"><span class="seq">wire onto a wire</span><span>Splice: joins it there, a cable conductor's lead too (drag the splice to move that point)</span></div>
       <div class="help-row"><span class="seq">${kbd('B')}</span><span>LRU from a template: search repo and My templates</span></div>
       <div class="help-row"><span class="seq">${kbd('B')}${kbd('B')}</span><span>Plain black box, to build an LRU from scratch (press B twice quickly)</span></div>
-      <div class="help-row"><span class="seq">box selected</span><span>Click a side's <b>+</b> or press ${kbd('+')} to add one pin; drag a leader to reorder (a line shows where it will land; it moves when you let go, ${kbd('Esc')} cancels)</span></div>
+      <div class="help-row"><span class="seq">box selected</span><span>Click a side's <b>+</b> or press ${kbd('+')} to add one pin; drag a leader to reorder: a faint ghost stays where it was and it shows where it will land; ${kbd('Ctrl')}-drag moves it into another sub-group, group or connector, or out of one; ${kbd('Esc')} cancels</span></div>
       <div class="help-row"><span class="seq">red − on a pin · ${kbd('Del')}</span><span>Remove the pin (or the picked pins); on a linked LRU it is marked unused instead (Reset in the pin's panel undoes that)</span></div>
       <div class="help-row"><span class="seq">typing a new pin</span><span>${kbd('Tab')} number / function · ${kbd('Enter')} keep · ${kbd('Ctrl')}${kbd('Enter')} keep and add the next · ${kbd('Esc')} stop</span></div>
       <div class="help-row"><span class="seq">click / box-select leaders</span><span>Pick a box's pins: ${kbd('Ctrl')}-click toggles one, ${kbd('Shift')}-click picks the run from the last picked pin</span></div>
       <div class="help-row"><span class="seq">hover a connection mark</span><span>Tooltip: pin number, function, signal type and what it connects to</span></div>
       <div class="help-row"><span class="seq">click a connector's or group's name</span><span>Pick all its pins, on both sides, hidden ones too</span></div>
       <div class="help-row"><span class="seq">${kbd('Ctrl')}${kbd('G')}</span><span>Group the picked pins: a sub-group if they share a group, else a new group (not on a linked LRU)</span></div>
-      <div class="help-row"><span class="seq">${kbd('Ctrl')}${kbd('Shift')}${kbd('G')}</span><span>Take the picked pins out one level: out of their sub-group, else their group (not on a linked LRU)</span></div>
+      <div class="help-row"><span class="seq">${kbd('Ctrl')}${kbd('Shift')}${kbd('G')}</span><span>Take the picked pins out one level: out of their sub-group, else their group; a whole sub-group or group picked is removed (not on a linked LRU)</span></div>
       <div class="help-row"><span class="seq">${kbd('Ctrl')}${kbd('J')}</span><span>Make the picked pins a connector (not on a linked LRU)</span></div>
+      <div class="help-row"><span class="seq">${kbd('Ctrl')}${kbd('Shift')}${kbd('J')}</span><span>Take the picked pins out of their connector; a whole connector picked is removed (not on a linked LRU)</span></div>
       <div class="help-row"><span class="seq">linked LRU</span><span>Placed from a template, or saved as one: its connectors, pin numbers and properties, groups and links are locked; label, layout, hiding, a pin's function and notes are this job's, each with Reset</span></div>
       <div class="help-row"><span class="seq">LRU panel</span><span>Template notes · Open source (its link, or the manual's number, revision and table) · Compare with template · Reset layout · Edit template, then Save template (a new version) or Cancel · Save as template on a box built from scratch</span></div>
-      <div class="help-row"><span class="seq">drag a group's name</span><span>Move the group, or a sub-group by its name (box selected)</span></div>
-      <div class="help-row"><span class="seq">${kbd('←')}${kbd('→')} on picked pins</span><span>Other side, keeping the connector (splits it)</span></div>
+      <div class="help-row"><span class="seq">drag a group's name</span><span>Move the group, or a sub-group by its name (box selected); with ${kbd('Ctrl')}, into another connector, or the sub-group into another group</span></div>
+      <div class="help-row"><span class="seq">${kbd('↑')}${kbd('↓')} ${kbd('←')}${kbd('→')} on picked pins</span><span>Up and down: one place within their group or band (with ${kbd('Ctrl')}: one place at a time into and out of sub-groups, groups and connectors). Left and right: other side, keeping the connector (splits it)</span></div>
       <div class="help-row"><span class="seq">drag ↓</span><span>Select what's fully inside, plus bend points</span></div>
       <div class="help-row"><span class="seq">drag ↑</span><span>Select anything the box touches (dashed)</span></div>
       <div class="help-row"><span class="seq">double-click</span><span>Edit a label, or remove a bend point</span></div>
