@@ -6,7 +6,7 @@
 // where.comp is the LRU the warning is about (if any), where.pins that LRU's pin ids, where.wires
 // the wires involved, and where.refs every pin involved as { c, p } (on any part).
 //
-// The rest of the file is the warnings panel, the canvas marks and the LRU inspector section. It
+// The rest of the file is the warnings panel and the canvas marks (REV-84: not in the inspector). It
 // loads after main.js and starts itself.
 
 const CHECK_KINDS = {
@@ -270,7 +270,7 @@ function computeWarnings(doc = state.doc) {
     for (let j = i + 1; j < boxes.length; j++) {
       const a = boxes[i], b = boxes[j];
       if (!rectsMeet(boxBody(a), worldBounds(b)) && !rectsMeet(boxBody(b), worldBounds(a))) continue;
-      add(`overlap:${a.id}:${b.id}`, 'overlap', `${chkCompName(a)} and ${chkCompName(b)} overlap.`, { comp: a.id });
+      add(`overlap:${a.id}:${b.id}`, 'overlap', `${chkCompName(a)} and ${chkCompName(b)} overlap.`, { comp: a.id, comps: [b.id] });
     }
   }
 
@@ -339,26 +339,37 @@ function focusWarning(w) {
   } else {
     for (const id of w.where.wires) if (getWire(id)) state.sel.set(`w${id}`, { t: 'wire', id });
   }
-  // bring it into view: the LRU, the pins and wires around it
+  // the inspector and the panels take their new size first, so the free canvas is known
+  emit();
+  // bring the problem itself into view (REV-85): the pins it is about, else its wires, else its
+  // parts (both of an overlap)
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   const addP = (p) => { if (!p) return; x0 = Math.min(x0, p.x); y0 = Math.min(y0, p.y); x1 = Math.max(x1, p.x); y1 = Math.max(y1, p.y); };
-  if (c) { const b = worldBounds(c); addP({ x: b.x0, y: b.y0 }); addP({ x: b.x1, y: b.y1 }); }
   for (const r of w.where.refs) addP(pinWorld(r));
-  if (!c) for (const id of w.where.wires) { const wr = getWire(id); if (wr) wirePath(wr).forEach(addP); }
+  if (x0 === Infinity) for (const id of w.where.wires) { const wr = getWire(id); if (wr) wirePath(wr).forEach(addP); }
+  if (x0 === Infinity) {
+    for (const id of [w.where.comp, ...(w.where.comps || [])]) {
+      const p = id != null && getComp(id);
+      if (p) { const b = worldBounds(p); addP({ x: b.x0, y: b.y0 }); addP({ x: b.x1, y: b.y1 }); }
+    }
+  }
   if (x0 < Infinity) {
-    // centre it in the canvas left free by this panel (left) and the inspector (right)
-    const cv = state.canvas, v = state.view, H = cv.clientHeight, pad = 3, cr = cv.getBoundingClientRect();
-    const panel = document.getElementById('checks-panel');
-    const L = checks.panel && panel && !panel.hidden ? panel.getBoundingClientRect().right - cr.left : 0;
-    const R = cr.width - (cr.width > 700 ? 276 : 0);
-    const W = Math.max(200, R - L);
+    // centre it in the canvas left free by this panel (left), the inspector (right) and the key
+    // bar (below), as they are now
+    const cv = state.canvas, v = state.view, pad = 3, cr = cv.getBoundingClientRect();
+    const box = (id) => { const e = document.getElementById(id); return e && !e.hidden && e.offsetWidth ? e.getBoundingClientRect() : null; };
+    const panel = checks.panel ? box('checks-panel') : null, insp = box('inspector'), hud = box('hud');
+    const L = panel ? Math.max(0, panel.right - cr.left) : 0;
+    const R = insp && insp.left < cr.right ? insp.left - cr.left : cr.width;
+    const B = hud && hud.top < cr.bottom && hud.top > cr.top + cr.height / 2 ? hud.top - cr.top : cr.height;
+    const W = Math.max(200, R - L), H = Math.max(150, B);
     const fit = Math.min(W / ((x1 - x0 + pad * 2) * G), H / ((y1 - y0 + pad * 2) * G));
     v.zoom = clamp(Math.min(Math.max(v.zoom, 1), fit), ZMIN, ZMAX);
     v.px = L + W / 2 - ((x0 + x1) / 2) * G * v.zoom;
     v.py = H / 2 - ((y0 + y1) / 2) * G * v.zoom;
     clampView();
   }
-  emit(); invalidate();
+  invalidate();
 }
 
 // ---------- the panel (LRU-86) ----------
@@ -392,15 +403,6 @@ function checksPanelHtml() {
     ${acked.length ? `<details class="chk-acked"${checks.showAcked ? ' open' : ''}><summary>Acknowledged (${acked.length})</summary><ul class="chk-list">${acked.map((w) => warningRowHtml(w)).join('')}</ul></details>` : ''}</div>`;
 }
 // The LRU inspector's section (LRU-150): this LRU's open warnings.
-function boxWarningsHtml(c) {
-  return `<div class="insp-section chk-insp" data-chk-comp="${c.id}">${boxWarningsInner(c)}</div>`;
-}
-function boxWarningsInner(c) {
-  const ws = warningsFor(c);
-  if (!ws.length) return `<div class="insp-sub">Checks${infoTip('The open warnings on this LRU from the checks: outputs wired together, power on ground, pairs split or reversed, a wire thinner than a pin wants, and so on. Click one to select what it is about; acknowledge it with a note in the Checks panel.')}</div><p class="insp-note">No open warnings.</p>`;
-  return `<div class="insp-sub">Checks <span class="chk-badge">${ws.length}</span>${infoTip('The open warnings on this LRU from the checks: outputs wired together, power on ground, pairs split or reversed, a wire thinner than a pin wants, and so on. Click one to select what it is about; acknowledge it with a note in the Checks panel.')}</div><ul class="chk-list">${ws.map((w) => warningRowHtml(w, true)).join('')}</ul>`;
-}
-
 function refreshChecksUI() {
   const btn = document.getElementById('btn-checks');
   if (btn) {
@@ -417,19 +419,10 @@ function refreshChecksUI() {
     // a note being typed is left alone
     if (checks.panel && !(checks.ackFor && panel.contains(document.activeElement))) panel.innerHTML = checksPanelHtml();
   }
-  for (const el of document.querySelectorAll('#inspector .chk-insp')) {
-    if (checks.ackFor && el.contains(document.activeElement)) continue;
-    const c = getComp(Number(el.dataset.chkComp));
-    if (c) el.innerHTML = boxWarningsInner(c);
-  }
 }
 function rerenderChecks() {
   const panel = document.getElementById('checks-panel');
   if (panel && checks.panel) panel.innerHTML = checksPanelHtml();
-  for (const el of document.querySelectorAll('#inspector .chk-insp')) {
-    const c = getComp(Number(el.dataset.chkComp));
-    if (c) el.innerHTML = boxWarningsInner(c);
-  }
   const f = checks.ackFor && document.querySelector(`[data-chk-note="${CSS.escape(checks.ackFor)}"]`);
   if (f) f.focus();
 }
@@ -440,7 +433,7 @@ function toggleChecksPanel(on = !checks.panel) {
   if (on) rerenderChecks();
 }
 
-// Clicks in the panel and in the inspector section.
+// Clicks in the panel.
 function onChecksClick(e) {
   const t = e.target.closest('[data-chk-go],[data-chk-ack],[data-chk-save],[data-chk-cancel],[data-chk-reopen],[data-chk-close]');
   if (!t) return;
@@ -519,9 +512,6 @@ function initChecks() {
     p.addEventListener('keydown', onChecksKey);
     p.addEventListener('toggle', (e) => { if (e.target.matches('details.chk-acked')) checks.showAcked = e.target.open; }, true);
   }
-  const insp = document.getElementById('inspector');
-  insp.addEventListener('click', (e) => { if (e.target.closest('.chk-insp')) onChecksClick(e); }, true);
-  insp.addEventListener('keydown', (e) => { if (e.target.closest('.chk-insp')) onChecksKey(e); }, true);
   const prev = state.afterRender;
   state.afterRender = () => { prev && prev(); drawCheckMarks(); };
   subscribe(scheduleChecks);

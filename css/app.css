@@ -361,7 +361,16 @@ button.primary { background: var(--accent); color: #fff; border-color: var(--acc
    width, so a text box beside buttons would overflow; let them shrink, and wrap long text. */
 #inspector * { min-width: 0; }
 #inspector .field-row input { width: 0; flex: 1 1 auto; }
-#inspector .insp-title { flex-wrap: wrap; overflow-wrap: anywhere; }
+/* the title and its help i share one line, always (REV-83); a long name is cut short */
+#inspector .insp-title { flex-wrap: nowrap; }
+#inspector .insp-title > .var-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#inspector .insp-title > .info-i, #inspector .insp-title > .seq, #inspector .insp-title > .ver, #inspector .insp-title > .src { flex: none; }
+/* a pick's path under the title: each part stays whole and wraps alone */
+#inspector .insp-crumbs { margin-top: -4px; font-size: 12px; line-height: 1.5; color: var(--muted); }
+#inspector .insp-crumbs .crumb { white-space: nowrap; }
+#inspector .insp-crumbs .crumb:first-child { color: var(--ink); }
+#inspector .insp-crumbs .sep { color: var(--muted); }
+#inspector .insp-crumbs button.link { font-size: 12px; }
 #inspector .insp-note, #inspector .check { overflow-wrap: anywhere; }
 
 /* demos menu */

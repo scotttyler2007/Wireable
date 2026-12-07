@@ -5,7 +5,7 @@
   display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; box-sizing: border-box;
   font: 600 11px/1 var(--font); border-radius: 9px; background: #eef0ec; color: var(--muted);
 }
-#btn-checks.has .chk-badge, .chk-insp .chk-badge { background: #fbefc9; color: #7a5800; }
+#btn-checks.has .chk-badge { background: #fbefc9; color: #7a5800; }
 
 #checks-panel {
   position: absolute; left: 12px; top: 12px; z-index: 5; width: 330px;
@@ -58,6 +58,3 @@
 .chk-row.acked .chk-go, .chk-row.acked .chk-note { opacity: 0.6; }
 .chk-row.acked .chk-dot { background: #c9ccc6; }
 /* in the LRU inspector */
-.chk-insp .chk-list { gap: 2px; }
-.chk-insp .chk-go { padding: 3px 2px; }
-.chk-insp .chk-btns, .chk-insp .chk-ackform { margin-left: 18px; }
