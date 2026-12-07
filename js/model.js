@@ -138,11 +138,13 @@ function touch() {
 // ---------- symbols & transforms ----------
 function symbolFor(comp) {
   // a part's values that change its drawing (a lamp's light color) are part of the cache key
-  const key = `${comp.seq}|${comp.light || ''}`;
+  const key = `${comp.seq}|${comp.light || ''}|${comp.text ?? ''}|${comp.size ?? ''}`;
   let s = symCache.get(comp);
   if (s && s._seq === key) return s;
   const r = resolveSeq(comp.seq);
-  s = r.kind === 'box' ? buildBox(comp) : buildSymbol(r.kind, comp.light ? { ...r.params, light: comp.light } : r.params);
+  s = r.kind === 'box' ? buildBox(comp)
+    : r.kind === 'text' ? buildSymbol('text', { text: comp.text, size: comp.size })
+    : buildSymbol(r.kind, comp.light ? { ...r.params, light: comp.light } : r.params);
   s._seq = key;
   s.pinMap = new Map(s.pins.map((p) => [p.id, p]));
   symCache.set(comp, s);
@@ -321,7 +323,9 @@ const LIGHT_COLORS = [
 ];
 const lightLetter = (v) => LIGHT_COLORS.find((o) => o.v === v)?.letter || '';
 const LIGHT = { key: 'light', title: 'Light color', type: 'select', options: LIGHT_COLORS };
-const PART_PARAMS = { fuse: [RATING], breaker: [RATING], fuselink: [RATING], limiter: [RATING], lamp: [LIGHT], pttlamp: [LIGHT] };
+// a text label's size (REV-105)
+const TEXT_SIZE_P = { key: 'size', title: 'Text size', unit: 'px', steps: [8, 9, 10, 11, 12, 14, 16, 18, 20, 24, 28, 32, 40, 48, 64, 80, 96], from: 12 };
+const PART_PARAMS = { fuse: [RATING], breaker: [RATING], fuselink: [RATING], limiter: [RATING], lamp: [LIGHT], pttlamp: [LIGHT], text: [TEXT_SIZE_P] };
 const partParams = (c) => PART_PARAMS[kindOf(c)] || [];
 function stepNumber(v, dir, steps, from) {
   if (!(v > 0)) return from;

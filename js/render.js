@@ -31,6 +31,7 @@ function rectFor(x, y, w, h, align) {
 // Every text a part shows: pin names, connector names, box pin functions, its label and version.
 // Each item: { type, text, font, align, x, y (world px), w, rect, pin?/conn? }.
 function compLabels(comp) {
+  if (kindOf(comp) === 'text') return []; // a text label is its own text (REV-105)
   const sym = symbolFor(comp);
   const out = [];
   const isBox = !!sym.box;
