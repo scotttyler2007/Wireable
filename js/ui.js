@@ -483,16 +483,24 @@ function pinLinksHtml(c, p) {
     return `<div class="link-row"><div><b>${esc(k.name)}</b>${role ? ` <span class="muted">(${esc(role)})</span>` : ''} with ${others}</div>${end}
       ${locked ? '' : `<div class="insp-actions">${swap}<button data-lremove="${l.id}" title="Remove the link; the pins stay">Unlink</button></div>`}</div>`;
   }).join('');
-  return sec(`${secHead('Links', infoTip('Twisted pairs and triples, a shield and its drain, and TX/RX complements, tying this pin to others. A small capsule on the box\'s leaders marks each one: solid for a twist, dashed for a shield, dotted for TX/RX. Make one by picking the pins and choosing it under <b>Link</b>. On a linked LRU links come from the template.'))}${rows}`);
+  return sec(`${secHead('Links', infoTip('Twisted pairs and triples, a shield and its drain, and TX/RX complements, tying this pin to others. A small capsule on the box\'s leaders marks each one: solid for a twist, dashed for a shield, dotted for TX/RX. Make one by picking the pins and choosing it under <b>Link</b>; click it there again, or <b>Unlink</b> here, to undo it. On a linked LRU links come from the template.'))}${rows}`);
 }
 // Link buttons for several picked pins (none on a linked LRU).
-function linkActionsHtml(n, c) {
-  if (c && lruLocked(c)) return '';
-  const b = (kind, ok, title) => (ok ? `<button data-link="${kind}" title="${esc(title)}">${esc(LINK_KINDS[kind].name)}</button>` : '');
+// Its own section (REV-87), each button a toggle (REV-86): pressed when the picked pins are exactly
+// that link, and a click then unlinks them.
+function linkSecHtml(c, ids) {
+  const n = ids.length;
+  if (!c || lruLocked(c) || n < 2) return '';
+  const b = (kind, ok, make) => {
+    const on = !!exactLink(c, kind, ids);
+    if (!ok && !on) return '';
+    return `<button class="toggle${on ? ' on' : ''}" data-link="${kind}" aria-pressed="${on}" title="${esc(on ? 'Linked: click to unlink these pins' : make)}">${esc(LINK_KINDS[kind].name)}</button>`;
+  };
   const btns = b('pair', n === 2, 'Make the two picked pins a twisted pair, A then B in drawn order') + b('triple', n === 3, 'Make the three picked pins a twisted triple')
     + b('shield', n >= 2, 'Tie the picked signal pins to a shield: the pin whose signal type is shield, or whose function says SHIELD or DRAIN, else the last one, is the drain')
     + b('txrx', n === 2, 'Mark the two picked pins as TX and RX complements, in drawn order');
-  return btns ? `<div class="field"><span>Link</span><div class="insp-actions wrap">${btns}</div></div>` : '';
+  const tip = infoTip('Links tie picked pins together: pick two pins for a <b>twisted pair</b> (or TX/RX), three for a <b>twisted triple</b>, or signal pins and their drain for a <b>shield</b>. A capsule across the pins\' leaders on the box marks each link: solid for a twist, dashed for a shield, dotted for TX/RX.<br><br>A button shows pressed when the picked pins are exactly that link; click it again to unlink them. Linking pins already in a link of the same kind takes them out of it.');
+  return btns ? sec(`${secHead('Link', tip)}<div class="insp-actions">${btns}</div>`) : '';
 }
 
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
@@ -777,7 +785,7 @@ function boxPickHtml(c, picked) {
   // several pins (or a whole connector or group): their shared fields, shown once
   const shared = pinFieldsHtml(pins, locked);
   if (exact) {
-    html += `${sec(`<details class="pin-fields"${pinFieldsOpen ? ' open' : ''}><summary class="insp-sub">Its ${plural(pins.length, 'pin')}${infoTip('Setting a field here sets it on every one of these pins; <i>mixed</i> means their values differ.')}</summary><div class="insp-body">${shared}${linkActionsHtml(pins.length, c)}</div></details>`)}${actions()}`;
+    html += `${sec(`<details class="pin-fields"${pinFieldsOpen ? ' open' : ''}><summary class="insp-sub">Its ${plural(pins.length, 'pin')}${infoTip('Setting a field here sets it on every one of these pins; <i>mixed</i> means their values differ.')}</summary><div class="insp-body">${shared}</div></details>`)}${linkSecHtml(c, picked)}${actions()}`;
     return html;
   }
   // the closest common parents: the connector, group and sub-group every picked pin shares
@@ -787,7 +795,7 @@ function boxPickHtml(c, picked) {
   const link = (key, o) => `<button class="link" data-${key}pick="${o.id}" title="Pick all its pins">${esc(o.name)}</button>`;
   const path = [s && link('s', s), g && link('g', g), k && link('c', k), back];
   const tip = infoTip('The fields these pins share show once, and <i>mixed</i> where their values differ. Setting one sets it on every picked pin. Click a name above to pick all of its pins.<br><br><kbd>↑</kbd><kbd>↓</kbd> step the picked pins through the box, <kbd>←</kbd><kbd>→</kbd> take them to the other side, and dragging any of them moves them all; a sub-group always moves whole. <kbd>Del</kbd> removes them, as their − buttons do.');
-  html += `${titleSec(`Pins${tip}`, crumbLine(plural(pins.length, 'pin'), path))}${sec(`${secHead('Properties')}${shared}${linkActionsHtml(pins.length, c)}`)}${actions()}`;
+  html += `${titleSec(`Pins${tip}`, crumbLine(plural(pins.length, 'pin'), path))}${sec(`${secHead('Properties')}${shared}`)}${linkSecHtml(c, picked)}${actions()}`;
   return html;
 }
 
@@ -1646,7 +1654,10 @@ function inspectorValueButton({ items, it }, b) {
     const pk = boxPicks();
     if (!c || !pk) return;
     const snap = snapshot();
-    if (linkPins(c, d.link, pk.pins)) { pushUndo(snap); touch(); } else flash();
+    // a toggle (REV-86): the picked pins already that link, so unlink them
+    const on = exactLink(c, d.link, pk.pins);
+    if (on) { c.links = c.links.filter((x) => x !== on); packBox(c); pushUndo(snap); touch(); inspSig = ''; return; }
+    if (linkPins(c, d.link, pk.pins)) { pushUndo(snap); touch(); inspSig = ''; } else flash();
     return;
   }
   if (d.lremove || d.lswap) {
