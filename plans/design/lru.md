@@ -221,7 +221,7 @@ What is under the pointer decides what a press does. When targets overlap, the o
 | LRU-127 | Move handle | `Ctrl`-click | Adds the LRU to the selection, or removes it (the shared rule: `Ctrl` toggles). |
 | LRU-102 | Move handle | Drag | Moves the LRU, or the whole selection if the LRU is part of one. Attached wires follow. |
 | LRU-103 | Move handle | `Ctrl`-drag | Moves only this LRU and detaches **every** connection from it: parts attached pin to pin, and the ends of wires and cables, which stay where they were. The same for every kind of object (part 10). *(Today: only pin-to-pin attachments are detached.)* |
-| LRU-104 | Move handle | `Shift`-drag | Moves only this LRU and leaves a new wire on every visible pin that has none: each new wire runs from where the pin was to where it is, so its far end is left loose at the old place. Pins that already have a wire keep it, and it stretches along. Hidden pins get nothing. *(Today: only pins attached pin to pin get a wire.)* Its main use is to pull the wires for a small LRU, such as a configuration module for a GTX 345 or an indicator for a GNS 530W, ready to connect. |
+| LRU-104 | Move handle | `Shift`-drag | Moves the LRU (with any part attached pin to pin) without taking the nearest wire and cable nodes along: only the wire ends on its pins move, and the wires stretch to them (REV-93). *(Was: moved it alone and left a new wire on every unwired pin; removed.)* |
 | LRU-105 | Label | Double-click | Edits the label in place. |
 | LRU-106 | Connection mark | Drag, or click with the wire tool | Starts a wire from that pin. |
 | LRU-107 | Connection mark | Hover | Glows the pin and shows a tooltip: number, function, signal type, connection. |
@@ -245,7 +245,7 @@ What is under the pointer decides what a press does. When targets overlap, the o
 | LRU-124 | Empty canvas | Click | Clears the selection. |
 | LRU-126 | Anywhere | Right-click | Cancels or continues the current action, as today: for example, ends a wire or cancels a placement. With nothing in progress, it clears the selection, as it does today. There is no context menu (I3). |
 
-Every drag shows where things will land before you release (a ghost and an insertion line), and a drag that would change nothing does nothing. `Esc` during a drag cancels it.
+A drag moves what is dragged live, snapping to each place it can go as the pointer passes it; releasing keeps it where it is, with nothing moving after the release (REV-90). A drag that changes nothing adds no undo step. `Esc` during a drag cancels it.
 
 ### 8.4 Keyboard
 
@@ -253,7 +253,7 @@ Every drag shows where things will land before you release (a ghost and an inser
 |---|---|---|---|
 | LRU-130 | Selected | `←` `→` `↑` `↓` | Nudges the LRU one grid step. |
 | LRU-131 | Selected | `Ctrl` + arrows | Nudges only this LRU and detaches every connection from it, as `Ctrl`-drag does (LRU-103). |
-| LRU-146 | Selected | `Shift` + arrows | Nudges only this LRU and leaves a new wire on each visible unwired pin, as `Shift`-drag does (LRU-104). |
+| LRU-146 | Selected | `Shift` + arrows | Nudges the LRU without the nearest wire and cable nodes, as `Shift`-drag does (LRU-104, REV-93). |
 | LRU-132 | Selected | `Enter` | Edits the label. |
 | LRU-133 | Selected | `Del` | Deletes the LRU and the wire ends on it. |
 | LRU-134 | Selected | `+` | Adds one pin at the end of the last connector, picked and open for typing (8.9). |
@@ -354,7 +354,7 @@ These start with LRUs and later apply everywhere.
 - **One inspector layout:** identity, then properties, then relationships, then actions, in the same order for every kind of object.
 - **Selection:** click selects, a box selection selects, and `Esc` clears. Modifiers mean the same everywhere: `Ctrl`-click toggles one item, and `Shift`-click extends. On the canvas, extending adds the object. In anything ordered (an LRU's pins, a table, the outliner), it picks the run from the last picked item. A drag is not a click, so `Ctrl`-drag can still detach.
 - **Move handle:** any space within an object's primary bounds that holds no other handle or interactive element. For an LRU, that is the box outline plus its label; its connector outlines are not part of it (8.2).
-- **Movement:** dragging moves and arrow keys step. `Ctrl`-drag (and `Ctrl` + arrows) moves an object alone and detaches every connection from it, wires and cables included. `Shift`-drag (and `Shift` + arrows) moves it alone and leaves a new wire on each unwired connection point (LRU-104, LRU-146).
+- **Movement:** dragging moves and arrow keys step. `Ctrl`-drag (and `Ctrl` + arrows) moves an object alone and detaches every connection from it, wires and cables included. `Shift`-drag (and `Shift` + arrows) moves it without the nearest wire and cable nodes, which a plain drag takes along (REV-6, REV-93).
 - **The inspector shows only what the selection needs.** One selected thing shows its own fields. Several selected things show a count and the actions that apply to all of them.
 - **Interacting selects.** Pressing, dragging or editing an object selects it.
 - **New objects are selected once placed:** parts, LRUs, wires, cables, an LRU's new pins (picked), and anything else that can be selected. *(Today a wire is not selected when you finish drawing it.)*
@@ -666,3 +666,8 @@ Decisions with the fixes: a wire end counts as placed on another wire's end with
 | REV-86 | **The Link buttons are toggles:** with pins picked, Twisted pair, Twisted triple, Shield and TX/RX each show pressed when the picked pins are exactly that link, and a click on a pressed one unlinks them. Found: they only ever made links, so clicking Shield again stacked a second shield link and left the first behind with no signal pins; the only way back was Unlink on one pin's panel. Making a link now also drops any link of the same kind it takes every pin from, and a shield link whose drain is taken. | Must |
 | REV-87 | **Link is a section of its own** on every pick of two or more pins of a black box (or a template being edited), not a row hidden in the collapsed "Its N pins" fields of a connector's, group's or sub-group's panel. Its help says how a link is made and how it shows on the box. | Should |
 | REV-88 | **Sub-group bars hug the outline:** a sub-group's bar sits just inside the box's outline (0.3 grid from it, was 0.6), and the function texts beside it move out with it, so the bar reads as part of the box edge, not a mark in the middle of the box. The link capsules outside the box stay where they are. | Should |
+| REV-89 | **A group lands where it is put:** a group (or sub-group) moved by its name, by the arrow keys, or as its whole picked pins stays in its connector, going above or below the other groups there; it never drops out of the connector. Only single pins and partial picks move in and out of connectors. A drag lands the group where the point it was grabbed by is, not its first pin. Found: every move took whichever place put its first pin nearest, and just outside the connector was often nearer than below the next group, so a group at a connector's foot fell out of it, and a drop by the name (above the first pin) landed a row off, so the foot of a connector was hard to reach. | Must |
+| REV-90 | **Drags are live:** pins, groups, sub-groups and connectors move with the pointer while dragged, snapping to each place they can go; on release they stay exactly where they are and nothing moves afterwards. The faded pins and the blue insertion line are gone. (Reverses the drop preview of the first design review, 8.3.) | Must |
+| REV-91 | **Group and sub-group names by the box's edge:** a sub-group's name sits by its bar at the box's edge, like the group's name, not in a column further into the box: the first sub-group of a run after the group's name on the group's row, each other one just above its first pin. A pin, group or sub-group dragged by its name only goes to the other side once it is dragged across the middle from where it was grabbed, so a name further in no longer sends it across. | Should |
+| REV-92 | **Pin numbers stay put; link marks further out:** every side's leaders keep the room link marks take, whether or not there are any, so a pin's number never moves when a link is made. The number is placed from the connector's outer outline (the pin tips), so a long connector name that widens the outline doesn't pull it in. Link marks sit further from the box (0.9 grid from its outline), still inside the middle of the connector's outline. | Should |
+| REV-93 | **`Shift`-drag no longer leaves wires:** a plain drag moves the selection with the nearest wire and cable nodes (REV-6); `Ctrl`-drag moves it alone, off everything; `Shift`-drag moves it without those nodes, only the wire ends on its pins following. The same with the arrow keys. Leaving a new wire on each unwired pin (LRU-104, LRU-146) is removed. | Must |

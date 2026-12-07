@@ -829,7 +829,7 @@ function wireLabelButtons(w, p = 'wl', noun = 'wire') {
 function jointsHtml(c) {
   const n = isPointish(c) ? 0 : jointsOf(c).size;
   if (!n) return '';
-  return sec(`${secHead('Attached', infoTip('Attached parts move together. <kbd>Ctrl</kbd>-drag (or <kbd>Ctrl</kbd> and the arrows) moves just this one, off everything, its wires\' ends left loose behind; <kbd>Shift</kbd>-drag moves just this one and leaves a wire on each pin that had none. <b>Detach</b> pulls it off.'))}<p class="insp-note">Attached pin to pin to ${n} part${n > 1 ? 's' : ''}.</p>
+  return sec(`${secHead('Attached', infoTip('Attached parts move together. <kbd>Ctrl</kbd>-drag (or <kbd>Ctrl</kbd> and the arrows) moves just this one, off everything, its wires\' ends left loose behind; <kbd>Shift</kbd>-drag moves them without the nearest bend points of their wires. <b>Detach</b> pulls it off.'))}<p class="insp-note">Attached pin to pin to ${n} part${n > 1 ? 's' : ''}.</p>
     <div class="insp-actions"><button data-act="detach">Detach</button></div>`);
 }
 
@@ -1235,7 +1235,7 @@ function refreshInspector() {
   } else if (items.length > 1 && items.every((it) => it.t === 'wire')) {
     html = multiWireHtml(items.map((it) => getWire(it.id)).filter(Boolean));
   } else if (items.length > 1) {
-    const tip = infoTip('Drag any of them to move them all; the arrow keys step them. <kbd>Ctrl</kbd>-click adds or removes one, <kbd>Shift</kbd>-click adds one. <kbd>Ctrl</kbd>-drag moves them alone, off everything they are connected to; <kbd>Shift</kbd>-drag leaves a wire on each unwired pin. <kbd>Del</kbd> deletes them all; <kbd>Esc</kbd> clears the selection.');
+    const tip = infoTip('Drag any of them to move them all; the arrow keys step them. <kbd>Ctrl</kbd>-click adds or removes one, <kbd>Shift</kbd>-click adds one. <kbd>Ctrl</kbd>-drag moves them alone, off everything they are connected to; <kbd>Shift</kbd>-drag moves them without the nearest bend points of their wires. <kbd>Del</kbd> deletes them all; <kbd>Esc</kbd> clears the selection.');
     html = `${titleSec(`${items.length} items selected${tip}`)}
       ${orderRow()}
     ${actsSec(actRow('<button data-act="rotate">Rotate</button><button data-act="mirror">Mirror</button><button data-act="delete" class="danger">Delete</button>'))}`;
@@ -2037,7 +2037,7 @@ function buildHelp() {
       <div class="help-row"><span class="seq">several wires selected</span><span>Edit them all at once: label, gauge, color, tracer, shield (<i>mixed</i> where they differ)</span></div>
       <div class="help-row"><span class="seq">pin on pin</span><span>Attach parts with no wire; they move together</span></div>
       <div class="help-row"><span class="seq">${kbd('Ctrl')}+drag · ${kbd('Ctrl')}+arrows</span><span>Move just the selection, off everything: attached parts stay, wire and cable ends stay behind, loose</span></div>
-      <div class="help-row"><span class="seq">${kbd('Shift')}+drag · ${kbd('Shift')}+arrows</span><span>Move just the selection, leaving a new wire on each visible pin with none (its far end loose where the pin was)</span></div>
+      <div class="help-row"><span class="seq">${kbd('Shift')}+drag · ${kbd('Shift')}+arrows</span><span>Move the selection without the wires' and cables' nearest bend points: only the wire ends on its pins follow</span></div>
       <div class="help-row"><span class="seq">select a wire, ${kbd('W')}</span><span>New wires copy all of it: color, tracer, gauge, label, label position, shield</span></div>
       <div class="help-row"><span class="seq">wire onto a wire</span><span>Splice: joins it there, a cable conductor's lead too (drag the splice to move that point)</span></div>
       <div class="help-row"><span class="seq">${kbd('B')}</span><span>LRU from a template: search repo and My templates</span></div>

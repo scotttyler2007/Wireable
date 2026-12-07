@@ -1005,9 +1005,27 @@ function trialPlace(c, block, side, at, conn, conns = c.conns) {
   return others(trial.pins) === before ? trial : null;
 }
 
+// Whole groups or sub-groups in one connector (REV-89): pins on one side, all in connector K, each
+// in a group, with every drawn pin of each one's sub-group (or, for a pin in none, of its group)
+// in K on that side among them. Such a block moves as groups do: it stays in K. Returns
+// { conn: K, ids } with the hidden pins of those groups and sub-groups added, or null.
+function wholeRuns(c, ids) {
+  const block = pinBlock(c, ids);
+  if (!block.length) return null;
+  const side = block[0].side, K = block[0].conn;
+  if (!K || block.some((p) => p.side !== side || p.conn !== K || !p.group)) return null;
+  const drawn = boxLayout(c).rows, has = new Set(ids);
+  const mates = c.pins.filter((p) => p.side === side && p.conn === K && block.some((b) => (b.sub ? p.sub === b.sub : p.group === b.group)));
+  if (mates.some((p) => drawn.has(p.id) && !has.has(p.id))) return null;
+  return { conn: K, ids: mates.map((p) => p.id) };
+}
+
 // Move pins `ids` (kept together, in order, in one connector or none) so that pin `grab` is drawn
-// where the pointer is: display row `y` on `side`. Same rules as for one pin.
+// where the pointer is: display row `y` on `side`. Same rules as for one pin; whole groups and
+// sub-groups stay in their connector (wholeRuns).
 function dropPins(c, ids, grab, side, y, origin = null) {
+  const runs = wholeRuns(c, ids);
+  if (runs) ids = runs.ids;
   const block = pinBlock(c, ids), pin = block.find((p) => p.id === grab);
   if (!pin) return false;
   // On a linked LRU a pin's connector is reference data: the pins only move within their own
@@ -1041,7 +1059,7 @@ function dropPins(c, ids, grab, side, y, origin = null) {
     // (only places near the pointer are tried, except across the box, where the only places that
     // fit may be beside the connector's other half)
     if (!across && !(near(prev) || near(next) || at === 0 || at === list.length)) continue;
-    const conns = across ? [origin.conn || null] : fixed ? [blockConn(block)] : [null, prev?.conn || null, next?.conn || null];
+    const conns = across ? [origin.conn || null] : fixed || runs ? [blockConn(block)] : [null, prev?.conn || null, next?.conn || null];
     for (const g of new Set(conns)) consider(at, g);
   }
   // back where they started, in their own connector (which moving them out may have emptied)
@@ -1067,7 +1085,9 @@ function stepPins(c, ids, dir) {
     for (const part of parts.values()) any = stepWithin(c, part, dir) || any;
     return any;
   }
-  // on a linked LRU the pins stay in their connector (see dropPins)
+  // whole groups and sub-groups stay in their connector (REV-89), as pins on a linked LRU do
+  const runs = wholeRuns(c, ids);
+  if (runs) return stepBlock(c, pinBlock(c, runs.ids), dir, runs.conn);
   return stepBlock(c, block, dir, typeof lruLocked === 'function' && lruLocked(c) ? block[0].conn || null : undefined);
 }
 // Step pins that share a connector (or none) one place, keeping them in it.
@@ -1143,11 +1163,20 @@ function dropConn(c, cid, from, side, y) {
     const other = boxLayout(c).heads.find((h) => h.conn === cid && h.side === side);
     if (other && !(y >= other.row - 0.5 && y <= other.last + 0.5)) return false;
   }
-  const rest = { ...c, pins: c.pins.filter((p) => !block.includes(p)) };
-  const lay = boxLayout(rest);
-  const list = sidePins(rest, side);
-  const i = list.findIndex((_, i) => { const ref = blockRow(list, lay, i); return ref != null && y < ref + 0.5; });
-  insertPins(c, list, i >= 0 ? i : list.length, block, side);
+  // every place between blocks is tried, and the one that draws the connector's header nearest row
+  // `y` wins (REV-90: the connector follows the pointer while it's dragged)
+  const ids = new Set(block.map((p) => p.id));
+  const list = sidePins(c, side).filter((p) => !ids.has(p.id));
+  let best = null;
+  for (let i = 0; i <= list.length; i++) {
+    if (i > 0 && i < list.length && list[i].conn && list[i].conn === list[i - 1].conn) continue; // inside another connector
+    const t = JSON.parse(JSON.stringify(c));
+    insertPins(t, sidePins(t, side).filter((p) => !ids.has(p.id)), i, pinBlock(t, [...ids]), side);
+    const h = boxLayout(t).heads.find((x) => x.conn === cid && x.side === side);
+    const d = h ? Math.abs(h.row - y) : 1e9;
+    if (!best || d < best.d) best = { d, i };
+  }
+  insertPins(c, list, best ? best.i : list.length, block, side);
   return pinOrder(c) !== before;
 }
 
