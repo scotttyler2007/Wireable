@@ -502,7 +502,11 @@ const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 // the selection's own sections in the order written, then Views, Arrange and the actions.
 const sec = (body, cls = '') => `<section class="insp-section${cls ? ` ${cls}` : ''}">${body}</section>`;
 const secHead = (name, tip = '') => `<div class="insp-sub">${name}${tip}</div>`;
-const titleSec = (inner) => sec(`<div class="insp-title">${inner}</div>`, 'title-sec');
+// The title and its help i on one line; a pick adds a second, crumbLine (REV-83).
+const titleSec = (inner, crumbs = '') => sec(`<div class="insp-title">${inner}</div>${crumbs}`, 'title-sec');
+// "{what is picked} in {path}", the path from the lowest part to the highest (the LRU), each part a
+// link. Each part keeps its separator and stays whole, so a long path wraps one part at a time.
+const crumbLine = (lead, path) => `<div class="insp-crumbs"><span class="crumb">${lead} in</span> ${path.filter(Boolean).map((x, i) => `<span class="crumb">${i ? '<span class="sep">‹</span> ' : ''}${x}</span>`).join(' ')}</div>`;
 const labelSec = (body) => sec(body, 'label-sec');
 const SEC_RANK = [['title-sec', 0], ['label-sec', 1], ['view-sec', 3], ['order-sec', 4], ['acts-sec', 5]];
 const secRank = (s) => SEC_RANK.find(([c]) => s.classList.contains(c))?.[1] ?? 2;
@@ -548,9 +552,11 @@ function boxPinsHtml(c) {
 }
 // Are the picked pins exactly this connector's (key 'conn'), group's ('group') or sub-group's
 // ('sub') pins?
+// Its hidden pins don't count against it (REV-82): a hand pick can only take the drawn ones, and
+// picking those by hand must show the same panel as clicking the part's name.
 function pickIsExactly(c, picked, key, id) {
-  const ids = memberPins(c, key, id);
-  return ids.length === picked.length && ids.every((x) => picked.includes(x));
+  const ids = memberPins(c, key, id), drawn = boxLayout(c).rows;
+  return ids.length > 0 && picked.every((x) => ids.includes(x)) && ids.every((x) => picked.includes(x) || !drawn.has(x));
 }
 // A part's Hide box, with the template's value beside it on a linked LRU when it differs.
 function hideRow(attr, id, hidden, refHidden, reset, title) {
@@ -564,7 +570,7 @@ function connPanelHtml(c, conn, pins, back) {
   const t = connType(conn.type), face = connFace(conn);
   const tip = infoTip('A connector is a plug on the unit. Its pins sit together on each side of the box, inside an outline with its name. Drag its name to move it, including to the other side; double-click the name to rename it. Moving some of its pins to the other side splits it, with an outline on each side.<br><br><b>Type</b> sets the contact count and the face layout; every contact then exists as a pin, the ones nothing uses in the hidden <i>Unused</i> group. <b>Mounted</b> turns the face over for a connector fitted upside down. The mating plug, crimp contact and backshell are the harness side.<br><br><b>Hide</b> stops drawing its pins (a pin with a wire still shows). A connector is deleted only here, and its pins stay on the box. On a linked LRU a connector comes from the template: it can be hidden, moved and reset, and changes otherwise only through <b>Edit template</b>.');
   const ref = locked ? refConn(c, conn.id) : null;
-  const html = titleSec(`Connector <span class="muted">on ${back}</span>${tip}`)
+  const html = titleSec(`Connector${tip}`, crumbLine(esc(conn.name || 'Connector'), [back]))
     + labelSec(`<label class="field"><span>Name</span><input data-cname="${conn.id}" value="${esc(conn.name)}" placeholder="connector" aria-label="Connector name"${RO}></label>`)
     + sec(`${secHead('Properties')}${locked ? lockNote('Its fields') : ''}
     <div class="field-pair">${selField('Type', `data-cfsel="type" data-conn="${conn.id}"${L}`, CONN_TYPES.map((x) => [x.key, x.name]), conn.type || '', 'Not set')}
@@ -594,7 +600,7 @@ function groupPanelHtml(c, group, n, sub, back) {
   const ref = locked ? refGroup(c, group.id) : null;
   const name = `<label class="field"><span>Name</span><input data-gname="${group.id}" value="${esc(group.name)}" placeholder="group" aria-label="Group name"${locked ? ROLOCK : ''}></label>`;
   // inside a connector's panel it's one section; picked alone it has the title and label sections
-  const html = (sub ? '' : titleSec(`Group <span class="muted">on ${back}</span>${tip}`) + labelSec(name))
+  const html = (sub ? '' : titleSec(`Group${tip}`, crumbLine(esc(group.name || 'Group'), [back])) + labelSec(name))
     + sec(`${sub ? secHead('Group', tip) : secHead('Properties')}${locked && !sub ? lockNote('Its name, color and pins') : ''}
     ${sub ? name : ''}
     ${groupColorsHtml(group, locked)}
@@ -610,7 +616,7 @@ function subPanelHtml(c, s, g, n, sub, back) {
   const ref = locked ? refSub(c, s.id) : null;
   const glink = `<button class="link" data-gpick="${g.id}" title="Pick all the group's pins">${esc(g.name)}</button>`;
   const name = `<label class="field"><span>Name</span><input data-sname="${s.id}" value="${esc(s.name)}" placeholder="sub-group" aria-label="Sub-group name"${locked ? ROLOCK : ''}></label>`;
-  const html = (sub ? '' : titleSec(`Sub-group <span class="muted">in ${back} › ${glink}</span>${tip}`) + labelSec(name))
+  const html = (sub ? '' : titleSec(`Sub-group${tip}`, crumbLine(esc(s.name || 'Sub-group'), [glink, back])) + labelSec(name))
     + sec(`${sub ? secHead('Sub-group', tip) : secHead('Properties')}${sub ? `<p class="insp-note">In ${glink}</p>` : ''}${locked && !sub ? lockNote('Its name and pins') : ''}
     ${sub ? name : ''}
     <div class="field inline"><span>Pins</span><span class="val">${n}</span></div>
@@ -731,15 +737,16 @@ function boxPickHtml(c, picked) {
   const group = (c.groups || []).find((g) => pickIsExactly(c, picked, 'group', g.id));
   const subHit = !group && (c.groups || []).flatMap((g) => (g.subs || []).map((s) => ({ s, g }))).find(({ s }) => pickIsExactly(c, picked, 'sub', s.id));
   const name = c.label || c.template?.name || 'Black box';
-  // the title's path starts with the LRU's name, a link back to it (REV-77)
+  // the title's path ends with the LRU's name, a link back to it (REV-77, REV-83)
   const back = `<button class="link" data-act="pick-none" title="Back to the LRU (Esc)">${esc(name)}</button>`;
   let html = '', partBtns = '';
   // the connector, group and sub-group the pick is exactly: each its own sections, their buttons
   // with the pick's at the end
   const add = (o) => { html += o.html; partBtns += o.btns; };
   if (conn) add(connPanelHtml(c, conn, pins, back));
-  if (group) add(groupPanelHtml(c, group, picked.length, !!conn, back));
-  if (subHit) add(subPanelHtml(c, subHit.s, subHit.g, picked.length, !!conn, back));
+  // (counts are the part's, hidden pins too: a hand pick holds only the drawn ones)
+  if (group) add(groupPanelHtml(c, group, memberPins(c, 'group', group.id).length, !!conn, back));
+  if (subHit) add(subPanelHtml(c, subHit.s, subHit.g, memberPins(c, 'sub', subHit.s.id).length, !!conn, back));
   const exact = !!(conn || group || subHit);
   const actions = () => {
     const side = '<button data-act="p-side" title="Move the picked pins to the other side of the box. Pins in a connector stay in it, splitting it across the box. A sub-group moves whole.">Other side <kbd>←</kbd><kbd>→</kbd></button>';
@@ -758,9 +765,9 @@ function boxPickHtml(c, picked) {
     const s = pinSub(c, p), g = boxGroup(c, p.group), k = boxConn(c, p.conn);
     // each one picks all its pins, as with several pins picked (REV-66)
     const plink = (key, o) => `<button class="link" data-${key}pick="${o.id}" title="Pick all its pins">${esc(o.name)}</button>`;
-    const where = [k && plink('c', k), g && plink('g', g), s && plink('s', s)].filter(Boolean).join(' › ');
+    const path = [s && plink('s', s), g && plink('g', g), k && plink('c', k), back];
     const tip = infoTip(`<kbd>↑</kbd><kbd>↓</kbd> move the pin up and down the box${locked ? ', within its connector' : ', in and out of connectors'}; <kbd>←</kbd><kbd>→</kbd> take it to the other side (a pin in a sub-group takes its sub-group along). <kbd>Enter</kbd> types its ${locked ? 'function' : 'number and function'} on the box${locked ? '' : ' (<kbd>Tab</kbd> switches between them)'}. The red <b>−</b> beside it on the box removes it: a linked LRU's pin is marked unused instead.<br><br><b>Signal type</b> is data for checks and tables: it never colors the drawing.${locked ? '<br><br>On a linked LRU the function, notes and configured function are this job\'s: each shows the template\'s value with <b>Reset</b> when changed. The rest comes from the template.' : ''}`);
-    html += `${titleSec(`Pin <span class="muted">in ${[back, where].filter(Boolean).join(' › ')}</span>${tip}`)}
+    html += `${titleSec(`Pin${tip}`, crumbLine(esc(p.label || p.func || 'Pin'), path))}
       ${onePinHtml(c, p)}
       ${pinLinksHtml(c, p)}
       ${pinWiringHtml(c, p)}
@@ -778,10 +785,9 @@ function boxPickHtml(c, picked) {
   const s = g && pins.every((p) => p.sub && p.sub === pins[0].sub) ? pinSub(c, pins[0]) : null;
   const k = pins.every((p) => p.conn && p.conn === pins[0].conn) ? boxConn(c, pins[0].conn) : null;
   const link = (key, o) => `<button class="link" data-${key}pick="${o.id}" title="Pick all its pins">${esc(o.name)}</button>`;
-  const parents = [k && link('c', k), g && link('g', g), s && link('s', s)].filter(Boolean);
-  const where = [back, ...parents].join(' › ');
+  const path = [s && link('s', s), g && link('g', g), k && link('c', k), back];
   const tip = infoTip('The fields these pins share show once, and <i>mixed</i> where their values differ. Setting one sets it on every picked pin. Click a name above to pick all of its pins.<br><br><kbd>↑</kbd><kbd>↓</kbd> step the picked pins through the box, <kbd>←</kbd><kbd>→</kbd> take them to the other side, and dragging any of them moves them all; a sub-group always moves whole. <kbd>Del</kbd> removes them, as their − buttons do.');
-  html += `${titleSec(`${plural(pins.length, 'pin')} <span class="muted">in ${where}</span>${tip}`)}${sec(`${secHead('Properties')}${shared}${linkActionsHtml(pins.length, c)}`)}${actions()}`;
+  html += `${titleSec(`Pins${tip}`, crumbLine(plural(pins.length, 'pin'), path))}${sec(`${secHead('Properties')}${shared}${linkActionsHtml(pins.length, c)}`)}${actions()}`;
   return html;
 }
 
@@ -1071,7 +1077,6 @@ function lruPanelHtml(c, title, rot) {
     ${sec(`${secHead('Configuration', infoTip('The configuration settings of this unit, as the installer enters them (LRU-4), one per line, for example <i>RS-232 1: MapMX</i>. They belong to this job, not the template.'))}<label class="field"><textarea data-bind="config" rows="2" aria-label="Configuration" placeholder="e.g. RS-232 1: MapMX">${esc(c.config || '')}</textarea></label>`)}
     ${sec(`${secHead('Job notes', infoTip('Notes about this unit on this job: installation notes, configuration, mod level. They belong to the drawing, not the template, so other LRUs made from the same template do not get them. The template notes are under <b>Template notes</b>.'))}<label class="field"><textarea data-bind="jobnotes" rows="2" aria-label="Job notes" placeholder="This unit on this job: installation notes, configuration, mod level">${esc(c.jobNotes || '')}</textarea></label>`)}
     ${jointsHtml(c)}
-    ${typeof boxWarningsHtml === 'function' ? boxWarningsHtml(c) : ''}
     ${orderRow()}
     ${actsSec(actRow(acts, 'wrap'), actRow(`${rot ? '<button data-act="rotate">Rotate</button><button data-act="mirror">Mirror</button>' : ''}<button data-act="delete" class="danger">Delete</button>`))}`;
 }
