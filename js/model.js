@@ -138,12 +138,13 @@ function touch() {
 // ---------- symbols & transforms ----------
 function symbolFor(comp) {
   // a part's values that change its drawing (a lamp's light color) are part of the cache key
-  const key = `${comp.seq}|${comp.light || ''}|${comp.text ?? ''}|${comp.size ?? ''}`;
+  const tx = comp.text != null ? textLabelText(comp.text) : '';
+  const key = `${comp.seq}|${comp.light || ''}|${tx}|${comp.size ?? ''}|${comp.align || ''}${comp.bold ? 'b' : ''}${comp.italic ? 'i' : ''}${comp.frame ? 'f' : ''}`;
   let s = symCache.get(comp);
   if (s && s._seq === key) return s;
   const r = resolveSeq(comp.seq);
   s = r.kind === 'box' ? buildBox(comp)
-    : r.kind === 'text' ? buildSymbol('text', { text: comp.text, size: comp.size })
+    : r.kind === 'text' ? buildSymbol('text', { text: tx, size: comp.size, align: comp.align, bold: comp.bold, italic: comp.italic, frame: comp.frame })
     : buildSymbol(r.kind, comp.light ? { ...r.params, light: comp.light } : r.params);
   s._seq = key;
   s.pinMap = new Map(s.pins.map((p) => [p.id, p]));
@@ -294,6 +295,18 @@ function labelText(raw, kind, obj) {
   const s = raw.replace(/\{(\w+)\}/g, (m, name) => { const v = varValue(name, kind, obj); if (v === undefined) return m; used = true; return v; });
   return used ? s.replace(/[ \t]{2,}/g, ' ').trim() : s;
 }
+// A text label's drawing-wide variables (REV-110): the drawing's name, today's date (as the printed
+// title block writes it) and the drawing's revision. Unknown {words} stay as typed, and nothing else
+// is tidied, so a label's spacing and lines stay as typed.
+const TEXT_VARS = {
+  file: { title: 'Drawing name', value: () => state.fileName || '' },
+  date: { title: 'Date', value: () => new Date().toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) },
+  rev: { title: 'Revision', value: () => state.doc.rev || '' },
+};
+const textLabelText = (raw) => String(raw ?? '').replace(/\{(\w+)\}/g, (m, n) => (TEXT_VARS[n] ? TEXT_VARS[n].value() : m));
+// A text label's colors (REV-111): its text, frame and leader. The first is the default.
+const TEXT_COLORS = [['', 'Black', '#1d2125'], ['muted', 'Grey', '#7a8089'], ['red', 'Red', '#c8423b'], ['blue', 'Blue', '#1c64d8'], ['green', 'Green', '#2f9e44']];
+const textInk = (c) => (TEXT_COLORS.find((t) => t[0] === (c.color || '')) || TEXT_COLORS[0])[2];
 const wireText = (w) => labelText(w.label, 'wire', w);
 const cableText = (cb) => labelText(cb.label, 'cable', cb);
 const compText = (c) => labelText(c.label, 'comp', c);

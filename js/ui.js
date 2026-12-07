@@ -319,7 +319,7 @@ function selectionSig() {
     (box.groups || []).map((g) => [g.id, g.hidden, g.color, (g.subs || []).map((s) => [s.id, s.hidden])]),
     box.pins.map((p) => [p.id, p.dir || '', p.conn || '', p.group || '', p.sub || '', p.sig || '', p.state || '', !!p.req, p.opts || '', !!p.cfg]),
     box.links || [], [...boxLayout(box).hidden], [...boxWiredPins(box)]]) : '';
-  const joints = (box && !isPointish(box) ? jointsOf(box).size : 0) + (box ? labelSide(box) : '') + (box && kindOf(box) === 'text' ? `t${box.rot || 0}` : ''); // a text label's turn button shows its direction
+  const joints = (box && !isPointish(box) ? jointsOf(box).size : 0) + (box ? labelSide(box) : '') + (box && kindOf(box) === 'text' ? `t${box.rot || 0}${box.align || ''}${box.bold ? 'b' : ''}${box.italic ? 'i' : ''}${box.frame ? 'f' : ''}${box.leader ? 'l' : ''}${box.color || ''}` : ''); // a text label's turn button shows its direction
   // a linked LRU: its template, whether it's being edited, and what's moved from the template's order
   const lru = box?.pins ? JSON.stringify([box.template?.id, box.template?.version, box.template?.name, !!box.edit, box.edit?.meta.name, movedPins(box).size, box.labelPos || '']) : '';
   const views = typeof viewInspectorSig === 'function' ? viewInspectorSig() : '';
@@ -847,6 +847,27 @@ function textTurnButton(c) {
   </button>`;
 }
 
+// A text label's style (REV-106 to REV-109, REV-111): alignment, bold, italic, color, frame and
+// leader, all one click each.
+const ALIGN_ICON = (a) => `<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">${[[2, 14], [a === 'left' ? 2 : a === 'right' ? 6 : 4, a === 'left' ? 10 : a === 'right' ? 14 : 12], [2, 14], [a === 'left' ? 2 : a === 'right' ? 8 : 5, a === 'left' ? 8 : a === 'right' ? 14 : 11]].map(([x0, x1], i) => `<path d="M${x0} ${3.5 + i * 3}H${x1}"/>`).join('')}</svg>`;
+const ALIGN_NAMES = { left: 'Left', center: 'Centred', right: 'Right' };
+function textStyleHtml(c) {
+  const al = c.align || 'left';
+  const aligns = Object.keys(ALIGN_NAMES).map((a) => `<button class="icon lpos${al === a ? ' on' : ''}" data-act="talign" data-v="${a}" title="${ALIGN_NAMES[a]}-aligned lines" aria-label="${ALIGN_NAMES[a]}" aria-pressed="${al === a}">${ALIGN_ICON(a)}</button>`).join('');
+  const tog = (act, on, label, title) => `<button class="toggle${on ? ' on' : ''}" data-act="${act}" aria-pressed="${!!on}" title="${title}">${label}</button>`;
+  const colors = TEXT_COLORS.map(([v, name, hex]) => `<button class="sw${(c.color || '') === v ? ' on' : ''}" style="--c:${hex}" data-act="tcolor" data-v="${v}" title="${name}" aria-label="${name}"></button>`).join('');
+  return `${secHead('Style')}
+    <div class="chip-row">${aligns}${tog('tbold', c.bold, '<b>B</b>', 'Bold')}${tog('titalic', c.italic, '<i>I</i>', 'Italic')}</div>
+    <div class="chip-row">${colors}</div>
+    <div class="chip-row">${tog('tframe', c.frame, `${c.frame ? '✓ ' : ''}Frame`, 'A rounded box round the text')}${tog('tleader', c.leader, `${c.leader ? '✓ ' : ''}Leader`, 'A line from the label to a dot; select the label and drag the dot to aim it')}</div>`;
+}
+// The drawing-wide variables a text label can hold (REV-110): a click inserts one at the caret.
+function textVarsHtml() {
+  const btns = Object.entries(TEXT_VARS).map(([k, v]) => `<button class="toggle" data-act="tvar" data-v="${k}" title="Insert {${k}}: ${esc(v.value() || v.title)}">${esc(v.title)}</button>`).join('');
+  return `<div class="field"><span>Insert</span><div class="chip-row">${btns}</div></div>
+    <label class="field"><span>Drawing revision</span><input data-bind="docrev" value="${esc(state.doc.rev || '')}" placeholder="e.g. A" autocomplete="off" spellcheck="false"></label>`;
+}
+
 // A wire's (or cable's) label buttons: turn the text over, and move it above, below or onto the line.
 // `p` prefixes the actions: wl for a wire, cl for a cable.
 function wireLabelButtons(w, p = 'wl', noun = 'wire') {
@@ -1313,7 +1334,8 @@ function refreshInspector() {
         // a free text label (REV-105): its text, which way it reads, its size; no label of its own
         const ttip = infoTip(`Type the text; ${kbd('Enter')} starts a new line, ${kbd('Esc')} leaves the field. ${kbd('Tab')} (or the turn button) turns it a quarter, through all four directions. Drag it like any part; double-click it to edit its text.`);
         html = `${titleSec(`Text label${ttip}`)}
-        ${sec(`<div class="field"><span>Text</span><div class="field-row"><textarea data-bind="ctext" rows="${Math.min(8, Math.max(2, String(c.text ?? '').split('\n').length))}" aria-label="Text" spellcheck="true" placeholder="Text">${esc(c.text ?? '')}</textarea>${textTurnButton(c)}</div></div>${params}`)}
+        ${sec(`<div class="field"><span>Text</span><div class="field-row"><textarea data-bind="ctext" rows="${Math.min(8, Math.max(2, String(c.text ?? '').split('\n').length))}" aria-label="Text" spellcheck="true" placeholder="Text">${esc(c.text ?? '')}</textarea>${textTurnButton(c)}</div></div>${textVarsHtml()}${params}`)}
+        ${sec(textStyleHtml(c))}
         ${orderRow()}
     ${actsSec(actRow('<button data-act="delete" class="danger">Delete</button>'))}`;
       }
@@ -1393,6 +1415,7 @@ function bound(input) {
   if (!it) return null;
   const b = input.dataset.bind;
   if (b === 'label') { const c = getComp(it.id); return c && { get: () => c.label, set: (v) => { c.label = v; } }; }
+  if (b === 'docrev') return { get: () => state.doc.rev || '', set: (v) => { state.doc.rev = v; } };
   if (b === 'ctext') { const c = getComp(it.id); return c && { get: () => c.text ?? '', set: (v) => { c.text = v; } }; }
   // an LRU's reference designator, part number, mod level, configuration and job notes (LRU-4):
   // this job's, never the template's
@@ -1615,6 +1638,21 @@ const INSPECTOR_ACTIONS = {
     if (ws.length) change(() => { const v = s === 0 ? -1 : s === -1 ? 1 : 0; ws.forEach((w) => { w.labelSide = v; }); });
   },
   'cl-side'({ items }) { cycleLabelSide(selectedCable(items)); },
+  // a text label's style (REV-106 to REV-111)
+  talign({ it }, b) { const c = getComp(it.id); if (c) change(() => { if (b.dataset.v === 'left') delete c.align; else c.align = b.dataset.v; }); },
+  tbold({ it }) { const c = getComp(it.id); if (c) change(() => { c.bold = !c.bold || undefined; }); },
+  titalic({ it }) { const c = getComp(it.id); if (c) change(() => { c.italic = !c.italic || undefined; }); },
+  tframe({ it }) { const c = getComp(it.id); if (c) change(() => { c.frame = !c.frame || undefined; }); },
+  tcolor({ it }, b) { const c = getComp(it.id); if (c) change(() => { if (b.dataset.v) c.color = b.dataset.v; else delete c.color; }); },
+  // a new leader points down and to the left of the label, away from its text
+  tleader({ it }) { const c = getComp(it.id); if (c) change(() => { if (c.leader) delete c.leader; else c.leader = { dx: -2, dy: 2 }; }); },
+  tvar({ it }, b) {
+    const c = getComp(it.id), ta = document.querySelector('#inspector textarea[data-bind="ctext"]');
+    if (!c) return;
+    const v = ta ? ta.value : c.text ?? '', i = ta ? ta.selectionStart : v.length, j = ta ? ta.selectionEnd : v.length, tok = `{${b.dataset.v}}`;
+    change(() => { c.text = v.slice(0, i) + tok + v.slice(j); });
+    requestAnimationFrame(() => { const t = document.querySelector('#inspector textarea[data-bind="ctext"]'); if (t) { t.value = c.text; t.focus(); t.setSelectionRange(i + tok.length, i + tok.length); } });
+  },
   labelpos({ it }) {
     const c = getComp(it.id);
     if (c) change(() => { c.labelPos = LABEL_SIDES[(LABEL_SIDES.indexOf(labelSide(c)) + 1) % 4]; });
