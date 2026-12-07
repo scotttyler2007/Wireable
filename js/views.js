@@ -988,6 +988,8 @@ function viewInspectorHtml(items) {
   const tip = infoTip(v
     ? `<b>${esc(VIEW_TYPES[v.type].name)}</b>: ${esc(VIEW_TYPES[v.type].about)}.<br><br>Moving units and bending wires changes this view only. Text and pin data you change here (labels, functions, pin and connector fields, groups) change the master. Parts, wires, pins and connections are added, deleted and connected on the <b>Master</b> tab.<br><br>The selection is shared with the master and every view.`
     : 'A view is a picture of part of the master, saved in the project as a tab: an <b>interconnect diagram</b> of LRUs, a <b>connector face</b> or a <b>power and ground map</b>. Select LRUs, a connector (click its name to pick its pins) or wires, then <b>New view</b> (<kbd>V</kbd>). It always shows the master as it is now, in its own arrangement.');
+  // outside a view its buttons join the actions, with no section of their own (REV-97)
+  if (!v) return `<section class="insp-section acts-sec view-acts">${b.join('')}</section>`;
   return `<div class="insp-section view-sec"><div class="insp-sub">${v ? 'In this view' : 'Views'}${tip}</div>
     ${v ? '<p class="insp-note">Moves stay in this view; text and pin data go to the master.</p>' : ''}
     <div class="insp-actions view-acts">${b.join('')}</div></div>`;

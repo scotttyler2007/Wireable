@@ -323,7 +323,7 @@ function selectionSig() {
   // a linked LRU: its template, whether it's being edited, and what's moved from the template's order
   const lru = box?.pins ? JSON.stringify([box.template?.id, box.template?.version, box.template?.name, !!box.edit, box.edit?.meta.name, movedPins(box).size, box.labelPos || '']) : '';
   const views = typeof viewInspectorSig === 'function' ? viewInspectorSig() : '';
-  return [...state.sel.keys()].join(',') + '|' + state.tool + '|' + extra + '|' + tplForm + '|' + grp + '|' + joints + '|' + lru + '|' + views;
+  return [...state.sel.keys()].join(',') + '|' + state.tool + '|' + extra + '|' + tplForm + '|' + grp + '|' + joints + '|' + lru + '|' + views + (arrangeApplies() ? '|A' : ''); // Arrange comes and goes with overlaps (REV-97)
 }
 // The cable the selection belongs to, if every selected item is part of one cable.
 function selectedCable(items) {
@@ -452,6 +452,9 @@ function resetLayoutBtn(c, ids) {
 // The fields every picked pin has (LRU-20 to 28): shown once, "mixed" where they differ, and set on
 // every picked pin (Q17). On a linked LRU only the notes can change here (12.5).
 function pinFieldsHtml(pins, locked = false) {
+  // on a linked LRU (REV-99, REV-100): one pin's template values as a short list of the filled-in
+  // ones, then Notes, the only field this job sets; several pins, only Notes
+  if (locked) return `${pins.length === 1 ? pinPropsList(pins[0]) : ''}${textField('Notes', 'pf:notes', sharedVal(pins, 'notes'), 'e.g. active low')}`;
   const req = sharedVal(pins, 'req', false), L = locked ? LOCK : '', RO = locked ? ROLOCK : '';
   return `<div class="field-pair">${selField('Direction', `data-pfsel="dir"${L}`, PIN_DIRS, sharedVal(pins, 'dir'), 'Not set')}
       ${selField('Signal type', `data-pfsel="sig"${L}`, SIGNAL_TYPES, sharedVal(pins, 'sig'), 'Not set')}</div>
@@ -461,6 +464,12 @@ function pinFieldsHtml(pins, locked = false) {
     ${textField('Lead color', 'pf:lead', sharedVal(pins, 'lead'), 'flying lead, e.g. WHT/BLU', locked ? ROLOCK : 'title="The color of the unit\'s flying lead on this pin. A wire drawn from the pin takes it."')}
     ${textField('Notes', 'pf:notes', sharedVal(pins, 'notes'), 'e.g. active low')}`;
 }
+// Read-only rows for what is filled in, from [title, value] pairs; '' when none are.
+const roList = (rows) => rows.filter(([, v]) => (v || v === 0) && String(v).trim() !== '').map(([k, v]) => `<div class="field inline"><span>${esc(k)}</span><span class="val">${esc(v)}</span></div>`).join('');
+// A linked pin's template properties, only those filled in (REV-99).
+const pinPropsList = (p) => roList([['Direction', p.dir && optName(PIN_DIRS, p.dir)], ['Signal type', p.sig && optName(SIGNAL_TYPES, p.sig)],
+  ['State', p.state && p.state !== 'used' && optName(PIN_STATES, p.state)], ['Required', p.req ? 'Yes' : ''], ['Voltage', p.volt], ['Current', p.amp],
+  ['Gauge', p.gauge], ['Lead color', p.lead]]);
 // A pin as text, for naming it in a link: its connector and number, or its function.
 // (connector, number and function, as far ends are named: REV-65)
 const pinRefText = (c, id) => {
@@ -556,7 +565,7 @@ function boxPinsHtml(c) {
   const counts = `${plural(c.pins.length, 'pin')}${lay.hiddenCount ? ` (${lay.hiddenCount} hidden)` : ''}${nc ? ` · ${plural(nc, 'connector')}` : ''}${ng ? ` · ${plural(ng, 'group')}` : ''}`;
   const hideAll = `<label class="check"><input type="checkbox" data-hideunused ${c.hideUnused ? 'checked' : ''}> Hide unused pins</label>`;
   const ov = linked && !!c.hideUnused !== !!c.ref?.hideUnused ? ovLine(c.ref.hideUnused ? 'on' : 'off', { k: 'hideUnused' }) : '';
-  return sec(`${secHead('Pins', pinsTip)}<p class="insp-note">${counts}. Click a pin, a connector's name or a group's name to pick pins.</p>${hideAll}${ov}`);
+  return sec(`${secHead('Pins', pinsTip)}<p class="insp-note">${counts}</p>${hideAll}${ov}`);
 }
 // Are the picked pins exactly this connector's (key 'conn'), group's ('group') or sub-group's
 // ('sub') pins?
@@ -578,16 +587,29 @@ function connPanelHtml(c, conn, pins, back) {
   const t = connType(conn.type), face = connFace(conn);
   const tip = infoTip('A connector is a plug on the unit. Its pins sit together on each side of the box, inside an outline with its name. Drag its name to move it, including to the other side; double-click the name to rename it. Moving some of its pins to the other side splits it, with an outline on each side.<br><br><b>Type</b> sets the contact count and the face layout; every contact then exists as a pin, the ones nothing uses in the hidden <i>Unused</i> group. <b>Mounted</b> turns the face over for a connector fitted upside down. The mating plug, crimp contact and backshell are the harness side.<br><br><b>Hide</b> stops drawing its pins (a pin with a wire still shows). A connector is deleted only here, and its pins stay on the box. On a linked LRU a connector comes from the template: it can be hidden, moved and reset, and changes otherwise only through <b>Edit template</b>.');
   const ref = locked ? refConn(c, conn.id) : null;
-  const html = titleSec(`Connector${tip}`, crumbLine(esc(conn.name || 'Connector'), [back]))
+  const pinsRow = `<div class="field inline"><span>Pins</span><span class="val">${n}, ${used} used</span></div>`;
+  const hide = hideRow('data-chide', conn.id, conn.hidden, ref ? ref.hidden : null, { k: 'hide', conn: conn.id }, "Don't draw this connector's pins (pins with a wire still show)");
+  const faceText = face ? `${face.map((r) => r.length).join(' / ')} contacts per row, ${face[0][0]} at the wide row's left` : '';
+  const title = titleSec(`Connector${tip}`, crumbLine(esc(conn.name || 'Connector'), [back]));
+  // on a linked LRU (REV-100): the template's values as a short list of the filled-in ones, no fields
+  if (locked) {
+    const harness = roList([['Mating plug', conn.plug], ['Crimp contact', conn.crimp], ['Backshell', conn.backshell], ['Notes', conn.notes]]);
+    const html = title + labelSec(`<label class="field"><span>Name</span><input data-cname="${conn.id}" value="${esc(conn.name)}" aria-label="Connector name"${RO}></label>`)
+      + sec(`${secHead('Properties')}${roList([['Type', conn.type && optName(CONN_TYPES.map((x) => [x.key, x.name]), conn.type)], ['Gender', conn.gender && optName(CONN_GENDERS, conn.gender)],
+        ['Contacts', !t?.contacts && conn.contacts], ['Mounted', conn.rot ? 'Turned 180°' : ''], ['Face', faceText]])}${pinsRow}${hide}`)
+      + (harness ? sec(`${secHead('Harness side')}${harness}`) : '');
+    return { html, btns: resetLayoutBtn(c, pins.map((p) => p.id)) };
+  }
+  const html = title
     + labelSec(`<label class="field"><span>Name</span><input data-cname="${conn.id}" value="${esc(conn.name)}" placeholder="connector" aria-label="Connector name"${RO}></label>`)
-    + sec(`${secHead('Properties')}${locked ? lockNote('Its fields') : ''}
+    + sec(`${secHead('Properties')}
     <div class="field-pair">${selField('Type', `data-cfsel="type" data-conn="${conn.id}"${L}`, CONN_TYPES.map((x) => [x.key, x.name]), conn.type || '', 'Not set')}
       ${selField('Gender', `data-cfsel="gender" data-conn="${conn.id}"${L}`, CONN_GENDERS, conn.gender || '', 'Not set')}</div>
     <div class="field-pair"><label class="field"><span>Contacts</span><input data-cfcount="${conn.id}" value="${esc(conn.contacts || '')}" placeholder="${t?.contacts || 'count'}" inputmode="numeric" ${t?.contacts || locked ? `disabled title="${locked ? 'From the template' : 'Set by the type'}"` : ''}></label>
       ${selField('Mounted', `data-cfsel="rot" data-conn="${conn.id}"${L}`, [['180', 'Turned 180°']], conn.rot ? String(conn.rot) : '', 'Upright')}</div>
     ${face ? `<p class="insp-note">Face, mating side: ${face.map((r) => r.length).join(' / ')} contacts per row, ${esc(face[0][0])} at the wide row's left.</p>` : ''}
-    <div class="field inline"><span>Pins</span><span class="val">${n}, ${used} used</span></div>
-    ${hideRow('data-chide', conn.id, conn.hidden, ref ? ref.hidden : null, { k: 'hide', conn: conn.id }, "Don't draw this connector's pins (pins with a wire still show)")}`)
+    ${pinsRow}
+    ${hide}`)
     + sec(`${secHead('Harness side', infoTip('The parts that make up the harness end of this connector (LRU-14): the mating plug, the crimp contact for each wire, and the backshell, by part number, as the connector kit table in the manual gives them. They go into the tables and the parts list.'))}
     ${textField('Mating plug P/N', 'cf:plug', conn.plug || '', 'e.g. 330-00185-62', `data-conn="${conn.id}"${RO}`)}
     ${textField('Crimp contact P/N', 'cf:crimp', conn.crimp || '', 'e.g. 336-00021-00', `data-conn="${conn.id}"${RO}`)}
@@ -600,6 +622,11 @@ function groupColorsHtml(g, locked = false) {
   const sw = (v, name, hex) => `<button class="sw${(g.color || '') === v ? ' on' : ''}" data-gcolor="${esc(v)}" data-gid="${g.id}" title="${esc(name)}" style="background:${hex || '#fff'}"${locked ? ' disabled' : ''}>${v ? '' : '<span class="none"></span>'}</button>`;
   return `<div class="field"><span>Color</span><div class="sw-grid${locked ? ' locked' : ''}">${sw('', 'None', null)}${GROUP_COLORS.map(([v, n, h]) => sw(v, n, h)).join('')}</div></div>`;
 }
+// A linked group's color, as a chip (REV-100), or nothing when it has none.
+function groupChipHtml(g) {
+  const c = GROUP_COLORS.find(([v]) => v === g.color);
+  return c ? `<div class="field inline"><span>Color</span><span class="val"><span class="sw-chip" style="background:${c[2]}"></span> ${esc(c[1])}</span></div>` : '';
+}
 // A group's own panel (LRU-152): name, color, pin count, hidden, and its sub-groups.
 function groupPanelHtml(c, group, n, sub, back) {
   const lay = boxLayout(c), hid = lay.hidden.get(group.id) || 0, locked = lruLocked(c);
@@ -609,9 +636,9 @@ function groupPanelHtml(c, group, n, sub, back) {
   const name = `<label class="field"><span>Name</span><input data-gname="${group.id}" value="${esc(group.name)}" placeholder="group" aria-label="Group name"${locked ? ROLOCK : ''}></label>`;
   // inside a connector's panel it's one section; picked alone it has the title and label sections
   const html = (sub ? '' : titleSec(`Group${tip}`, crumbLine(esc(group.name || 'Group'), [back])) + labelSec(name))
-    + sec(`${sub ? secHead('Group', tip) : secHead('Properties')}${locked && !sub ? lockNote('Its name, color and pins') : ''}
+    + sec(`${sub ? secHead('Group', tip) : secHead('Properties')}
     ${sub ? name : ''}
-    ${groupColorsHtml(group, locked)}
+    ${locked ? groupChipHtml(group) : groupColorsHtml(group)}
     <div class="field inline"><span>Pins</span><span class="val">${n}${hid ? `, ${hid} hidden` : ''}</span></div>
     ${subs ? `<div class="field"><span>Sub-groups</span><div>${subs}</div></div>` : ''}
     ${hideRow('data-ghide', group.id, group.hidden, ref ? ref.hidden : null, { k: 'hide', group: group.id }, "Don't draw this group's pins (pins with a wire still show)")}`);
@@ -625,7 +652,7 @@ function subPanelHtml(c, s, g, n, sub, back) {
   const glink = `<button class="link" data-gpick="${g.id}" title="Pick all the group's pins">${esc(g.name)}</button>`;
   const name = `<label class="field"><span>Name</span><input data-sname="${s.id}" value="${esc(s.name)}" placeholder="sub-group" aria-label="Sub-group name"${locked ? ROLOCK : ''}></label>`;
   const html = (sub ? '' : titleSec(`Sub-group${tip}`, crumbLine(esc(s.name || 'Sub-group'), [glink, back])) + labelSec(name))
-    + sec(`${sub ? secHead('Sub-group', tip) : secHead('Properties')}${sub ? `<p class="insp-note">In ${glink}</p>` : ''}${locked && !sub ? lockNote('Its name and pins') : ''}
+    + sec(`${sub ? secHead('Sub-group', tip) : secHead('Properties')}${sub ? `<p class="insp-note">In ${glink}</p>` : ''}
     ${sub ? name : ''}
     <div class="field inline"><span>Pins</span><span class="val">${n}</span></div>
     ${hideRow('data-shide', s.id, s.hidden, ref ? ref.hidden : null, { k: 'hide', sub: s.id }, "Don't draw its pins (pins with a wire still show)")}`);
@@ -640,15 +667,16 @@ function onePinHtml(c, p) {
   const listId = `cfg-opts-${c.id}`;
   const o = r ? pinOverrides(c, p) : {};
   const stateLine = r && o.state !== undefined ? ovLine(optName(PIN_STATES, o.state || 'used'), { k: 'state', pin: p.id }) : '';
-  return labelSec(`<label class="field"><span>Number</span><input data-bind="pinlabel" value="${esc(p.label)}" placeholder="${locked ? '—' : 'e.g. 12'}"${locked ? ROLOCK : ''}></label>
+  // (a linked pin's number is the template's, named in the title's path: no field for it, REV-99)
+  return labelSec(`${locked ? '' : `<label class="field"><span>Number</span><input data-bind="pinlabel" value="${esc(p.label)}" placeholder="e.g. 12"></label>`}
     <label class="field"><span class="field-title">Function${infoTip('The function of the pin as the manual writes it, for example <i>RS-232 OUT 1</i>; the box shows it beside the pin. On a linked LRU this job can change it: the function from the template stays below it, with <b>Reset</b> once changed.')}</span><input data-bind="pinfunc" value="${esc(p.func)}" placeholder="e.g. 28V PWR"></label>
-    ${r ? ovLine(r.func || '', { k: 'func', pin: p.id }, 'func', o.func !== undefined, true) : ''}`)
+    ${r ? ovLine(r.func || '', { k: 'func', pin: p.id }, 'func', o.func !== undefined) : ''}`)
     + sec(`${secHead('Properties')}
     ${opts.length || p.cfg || p.state === 'config' ? `<label class="field"><span class="field-title">Configured as${cfgTip}</span><input data-bind="pincfg" list="${listId}" value="${esc(p.cfg || '')}" placeholder="not set: shows ${esc(p.func || 'the function')}" autocomplete="off"><datalist id="${listId}">${opts.map((x) => `<option value="${esc(x)}">`).join('')}</datalist></label>
     ${r ? ovLine('not set', { k: 'cfg', pin: p.id }, 'cfg', !!p.cfg) : ''}
-    ${textField('Possible functions', 'pinopts', opts.join('; '), 'from the manual, separated by ;', locked ? ROLOCK : '')}` : ''}
+    ${locked ? '' : textField('Possible functions', 'pinopts', opts.join('; '), 'from the manual, separated by ;')}` : ''}
     ${pinFieldsHtml([p], locked)}
-    ${r ? ovLine(r.notes || '', { k: 'notes', pin: p.id }, 'notes', o.notes !== undefined, true) : ''}
+    ${r ? ovLine(r.notes || '', { k: 'notes', pin: p.id }, 'notes', o.notes !== undefined) : ''}
     ${stateLine}`);
 }
 // What a pin is wired to (LRU-153, LRU-107): its wires, and every far end (LRU, connector, pin,
@@ -671,12 +699,11 @@ const refKey = (r) => `${r.c}:${r.p}`;
 // The one-pin panel's wiring: each wire (number, gauge, color) and each far end, with a jump to it.
 function pinWiringHtml(c, p) {
   const { wires, far } = pinWiring(c, p.id);
-  const tip = infoTip('The wires on this pin, and what they reach at the far end: another LRU\'s pin (its connector, number and function) or another part. Splices and junctions are followed through. <b>Jump to the far end</b> selects it, picking the pin on an LRU, and brings it into view.');
+  const tip = infoTip('The wires on this pin, and what they reach at the far end: another LRU\'s pin (its connector, number and function) or another part. Splices and junctions are followed through. Click the far end to select it, picking the pin on an LRU, and bring it into view.');
   const wireRows = wires.map((wi) => `<div class="field inline"><span>Wire</span><span class="val">${esc(tpWireText(wi) || 'no number')}</span></div>`).join('');
   const farRows = far.map((f) => `<div class="field inline far-end"><span>Far end</span><span class="val"><button class="link" data-farjump="${esc(refKey(f.ref))}" title="Jump to the far end">${esc(f.where)}</button>${f.fn ? ` <span class="muted">${esc(f.fn)}</span>` : ''}</span></div>`).join('');
   const body = wireRows || farRows ? wireRows + farRows : '<p class="insp-note">Not connected.</p>';
-  const jump = far.length ? `<div class="insp-actions"><button data-farjump="${esc(refKey(far[0].ref))}" title="Select the far end and bring it into view">Jump to the far end</button></div>` : '';
-  return sec(`${secHead('Wire and far end', tip)}${body}${jump}`);
+  return sec(`${secHead('Wire and far end', tip)}${body}`);
 }
 // Select a far end and pan it into view: an LRU is selected with that pin picked; any other part is
 // selected. A far end outside the current view says so.
@@ -973,17 +1000,24 @@ function templateInfoSec(c) {
     ${tp.partNumber ? `<div class="field inline"><span>Part number</span><span class="val">${esc(tp.partNumber)}</span></div>` : ''}
     ${src ? `<div class="field inline"><span>Source</span><span class="val">${esc(src)}</span></div>` : ''}`);
 }
+// The template's maker and model, a muted line under a linked LRU's title (REV-96).
+function templateMakeLine(c) {
+  const tp = c.template;
+  const mm = [tp.maker, tp.model && tp.model !== tp.name ? tp.model : ''].filter(Boolean).join(' ');
+  return mm ? `<div class="insp-crumbs muted" title="The template's maker and model">${esc(mm)}</div>` : '';
+}
 // Template notes and Open source (LRU-150): actions on the template behind a linked LRU.
 function templateNoteButtons(c) {
   const tp = c.template, open = tplNotesFor === c.id, has = !!templateNotes(c).trim();
-  return `<button class="notes-btn${open ? ' on' : ''}" data-act="tpl-notes" aria-pressed="${open}" title="${has ? 'The template\'s notes: its source and anything to know (read only on a linked LRU)' : 'The template has no notes'}">Template notes${has ? '' : ' <span class="muted">(none)</span>'}</button>${openSourceButton(tp)}`;
+  // each only when the template has something for it (REV-96)
+  return `${has ? `<button class="notes-btn${open ? ' on' : ''}" data-act="tpl-notes" aria-pressed="${open}" title="The template's notes: its source and anything to know (read only on a linked LRU)">Template notes</button>` : ''}${openSourceButton(tp)}`;
 }
 // Open source (LRU-150): the source document online when the template links to it, else a dialog
 // with the source's details to look it up by. Disabled when the template names no source.
 function openSourceButton(tp) {
   const s = tp.ref || {}, url = sourceUrl(s), any = SOURCE_KEYS.some((k) => String(s[k] || '').trim());
   const title = url ? `Open the source document in a new tab: ${url}` : any ? 'Show the source document\'s title, number, revision and table, to look it up' : 'The template names no source document';
-  return `<button data-act="tpl-source" title="${esc(title)}"${any ? '' : ' aria-disabled="true"'}>Open source</button>`;
+  return any ? `<button data-act="tpl-source" title="${esc(title)}">Open source</button>` : '';
 }
 function openSource(c) {
   const s = c.template?.ref;
@@ -1068,21 +1102,21 @@ function lruPanelHtml(c, title, rot) {
     tplPart = metaFormHtml(tplDraft, secHead('Save as template', infoTip('Saved to My templates in this browser, where <kbd>B</kbd> finds it. The box then becomes a linked LRU: you are asked first.')),
       '<div class="insp-actions"><button data-act="tpl-save" class="primary">Save template…</button><button data-act="tpl-cancel">Cancel</button></div>');
   }
-  // a black box's own make and model (LRU-1, REV-68); Save as template starts from them
-  const makeModel = !tp && tplForm !== c.id ? `<div class="field-pair">${textField('Make', 'maker', c.maker || '', 'e.g. Garmin')}${textField('Model', 'model', c.model || '', 'e.g. GTN 750')}</div>` : '';
+  // (a black box's make and model are in the Save as template form, REV-98)
+  // Configuration only for a unit with configurable pins, or with some already (REV-96)
+  const cfgable = !!(c.config || '').trim() || c.pins.some((p) => (p.opts || []).length || p.cfg || p.state === 'config');
   const acts = linked
     ? `${templateNoteButtons(c)}<button data-act="tpl-compare" title="List this LRU's differences from its template, and a newer version's changes">Compare with template</button>${movedPins(c).size ? '<button data-act="layout-reset" title="Put every pin back where the template has it">Reset layout</button>' : ''}<button data-act="tpl-edit" title="Unlock the template's data on this LRU, to change the template itself">Edit template</button>`
     : !tp && tplForm !== c.id ? '<button data-act="tpl-open" title="Save this box to My templates; it becomes a linked LRU">Save as template…</button>' : '';
-  return `${titleSec(title.replace(TIP_SLOT, lrTip))}
+  return `${titleSec(title.replace(TIP_SLOT, lrTip), linked ? templateMakeLine(c) : '')}
     ${labelSec(`${labelField('label', 'Label', c.label, 'comp', c, 'e.g. GTN 750', labelPosButton(c))}${labelOv}${posOv}`)}
     ${ed ? editBarHtml(c) : ''}
-    ${linked ? templateInfoSec(c) : ''}
-    ${sec(`${secHead('Unit', infoTip('This unit on this job: its reference designator in the drawing, and the part number and mod level of the unit fitted.'))}${makeModel}
+    ${sec(`${secHead('Unit', infoTip(`This unit on this job: its reference designator in the drawing, and the part number and mod level of the unit fitted.${linked && tp.partNumber ? ' The template part number shows in the field until one is written in.' : ''}`))}
     ${textField('Reference designator', 'refdes', c.refdes || '', 'e.g. A12')}<p class="insp-note warn" data-refdup hidden>Another part in this drawing has the same reference designator.</p>
-    <div class="field-pair">${textField('Unit part number', 'unitpn', c.unitPn || '', 'e.g. 011-03303-00')}${textField('Mod level', 'modlevel', c.modLevel || '', 'e.g. Mod 2')}</div>`)}
+    <div class="field-pair">${textField('Unit part number', 'unitpn', c.unitPn || '', linked && tp.partNumber ? tp.partNumber : 'e.g. 011-03303-00')}${textField('Mod level', 'modlevel', c.modLevel || '', 'e.g. Mod 2')}</div>`)}
     ${tplPart}
     ${boxPinsHtml(c)}
-    ${sec(`${secHead('Configuration', infoTip('The configuration settings of this unit, as the installer enters them (LRU-4), one per line, for example <i>RS-232 1: MapMX</i>. They belong to this job, not the template.'))}<label class="field"><textarea data-bind="config" rows="2" aria-label="Configuration" placeholder="e.g. RS-232 1: MapMX">${esc(c.config || '')}</textarea></label>`)}
+    ${cfgable ? sec(`${secHead('Configuration', infoTip('The configuration settings of this unit, as the installer enters them (LRU-4), one per line, for example <i>RS-232 1: MapMX</i>. They belong to this job, not the template.'))}<label class="field"><textarea data-bind="config" rows="2" aria-label="Configuration" placeholder="e.g. RS-232 1: MapMX">${esc(c.config || '')}</textarea></label>`) : ''}
     ${sec(`${secHead('Job notes', infoTip('Notes about this unit on this job: installation notes, configuration, mod level. They belong to the drawing, not the template, so other LRUs made from the same template do not get them. The template notes are under <b>Template notes</b>.'))}<label class="field"><textarea data-bind="jobnotes" rows="2" aria-label="Job notes" placeholder="This unit on this job: installation notes, configuration, mod level">${esc(c.jobNotes || '')}</textarea></label>`)}
     ${jointsHtml(c)}
     ${orderRow()}
@@ -1308,6 +1342,9 @@ function refreshInspector() {
   // the sections take their places by role (REV-77 to REV-79): Views, Arrange and the actions last
   const views = typeof viewInspectorHtml === 'function' ? viewInspectorHtml(items) : '';
   el.innerHTML = html + views;
+  // the view buttons outside a view (REV-97) go into the panel's actions, before Delete
+  const acts = el.querySelectorAll(':scope > .acts-sec');
+  if (acts.length > 1) for (const x of [...acts].slice(1)) { acts[0].append(...x.querySelectorAll('button')); x.remove(); }
   orderSections(el);
   layoutActions(el);
   hideEmptySections(el);
@@ -1489,7 +1526,16 @@ const ORDER_BTNS = [
   ['z-forward', 'M8 13V3M4.5 6.5 8 3l3.5 3.5', 'Bring forward (Ctrl+])'],
   ['z-front', 'M8 13.5v-8M4.5 9 8 5.5 11.5 9M3.5 2.5h9', 'Bring to front (Ctrl+Shift+])'],
 ];
-const orderRow = () => sec(`${secHead('Arrange', infoTip('Which parts draw on top where they overlap: send this to the very back, back one step, forward one step, or to the very front. A part on top hides everything of what is under it (REV-50). Wires always draw above parts.'))}<div class="insp-actions order-row">${ORDER_BTNS.map(([a, d, tip]) => `<button data-act="${a}" title="${tip}" aria-label="${tip}">${arrangeIcon(d)}</button>`).join('')}</div>`, 'order-sec');
+// Arrange only matters where something overlaps (REV-97): a selected part over or under another
+// part, or wires (which stack among themselves). Layer order is the master's, so not in a view.
+function arrangeApplies() {
+  if (typeof vw !== 'undefined' && vw.id) return false;
+  if (selectedWires().length) return true;
+  const cs = selectedComps();
+  const hit = (a, b) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
+  return cs.some((c) => { const a = worldBounds(c); return state.doc.comps.some((o) => !cs.includes(o) && hit(a, worldBounds(o))); });
+}
+const orderRow = () => (arrangeApplies() ? sec(`${secHead('Arrange', infoTip('Which parts draw on top where they overlap: send this to the very back, back one step, forward one step, or to the very front. A part on top hides everything of what is under it (REV-50). Wires always draw above parts.'))}<div class="insp-actions order-row">${ORDER_BTNS.map(([a, d, tip]) => `<button data-act="${a}" title="${tip}" aria-label="${tip}">${arrangeIcon(d)}</button>`).join('')}</div>`, 'order-sec') : '');
 const INSPECTOR_ACTIONS = {
   'z-front'() { reorderSel('front'); },
   'z-forward'() { reorderSel('forward'); },

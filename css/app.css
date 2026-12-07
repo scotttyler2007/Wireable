@@ -171,6 +171,8 @@ kbd {
 }
 .field select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 .sw-grid { display: flex; flex-wrap: wrap; gap: 5px; }
+/* a linked group's color, read only (REV-100) */
+.sw-chip { display: inline-block; width: 12px; height: 12px; border-radius: 3px; border: 1px solid var(--border); vertical-align: -2px; }
 .insp-note { margin: 0 0 10px; color: var(--muted); font-size: 12px; }
 .insp-note kbd { height: 17px; min-width: 17px; font-size: 10px; }
 .insp-actions { display: flex; gap: 6px; }
