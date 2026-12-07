@@ -963,8 +963,8 @@ const pinOrder = (c) => JSON.stringify(c.pins.map((p) => [p.side, p.row, p.conn 
 // Move a pin to where the pointer is: display row `y` (grid units, may be fractional) on `side`.
 // Every nearby place it could go is tried (each gap between pins, in or out of the connectors on
 // either side of the gap) and the one that draws the pin nearest the pointer wins, so the pin
-// follows the pointer into a connector, out of it, above it or below it. A pin keeps its group:
-// inside a connector it can only go where its group's pins are (or between groups).
+// follows the pointer into a connector, out of it, above it or below it. Over its own group
+// a pin stays in it; dragged clear of its sub-group or group it leaves it (REV-95).
 // `origin` (from the drag's start: { side, at, conn, conns }) lets a pin go back into the
 // connector it came from even if moving it out emptied that connector. Returns true if anything
 // changed.
