@@ -99,7 +99,7 @@ All four uses are in scope:
 | LRU-33 | An "Unused" group starts hidden, and there is a per-unit "hide unused pins" toggle. *(Kept.)* | Must |
 | LRU-34 | **Sub-groups** (Q4): a group can hold sub-groups, one level deep, for example RS-232 → Port 1, Port 2. | Must |
 | LRU-35 | A group's color shows on its sub-group bars and on the connector face (LRU-53). It is the only color a box uses (Q7). | Must |
-| LRU-36 | A sub-group's pins are always adjacent and move as one, like a single pin. They can't be separated by a drag or an arrow key; to split them, take a pin out of the sub-group first. | Must |
+| LRU-36 | A sub-group's pins are always adjacent. With all its pins picked it moves as one; a pin of it moved alone reorders inside it, and is never separated from it by a plain drag or an arrow key (8.10, REV-101). | Must |
 | LRU-37 | On the box, pins keep the manual's function text (for example "RS-232 IN 1", "RS-232 OUT 1", "RS-232 GND 1"). A single thin, rounded bar, in the group's color, ties the sub-group together. It sits near the box's outer edge, between the outline and the function texts. The sub-group's name is shown with the group handles while the LRU is selected (8.2). | Must |
 | LRU-38 | A pin shared by several sub-groups, like a legacy RS-232 common ground, belongs to the parent group, outside any sub-group. It is drawn right after the sub-groups. A pin is in at most one sub-group. | Must |
 
@@ -228,16 +228,16 @@ What is under the pointer decides what a press does. When targets overlap, the o
 | LRU-108 | Pin leader or texts | Click | Picks that pin only. |
 | LRU-109 | Pin leader or texts | `Ctrl`-click | Adds the pin to the picked pins, or removes it (I4). |
 | LRU-125 | Pin leader or texts | `Shift`-click | Picks every pin from the last picked one to this one, in drawn order (I4). |
-| LRU-110 | Pin leader or texts | Drag | Moves the picked pins, or this pin if it isn't picked. A sub-group always moves whole (LRU-36). Up and down reorders. Across the box moves them to the other side and keeps their connector, which splits it. |
+| LRU-110 | Pin leader or texts | Drag | Moves the picked pins, or this pin if it isn't picked, by the rules in 8.10: a plain drag reorders, a `Ctrl`-drag re-homes. Pins of a sub-group reorder inside it; the whole sub-group moves when all its pins are picked. |
 | LRU-111 | Pin number | Double-click | Edits the pin number (for a pin built from scratch; a templated pin's number is fixed, see LRU-20). |
 | LRU-112 | Function text | Double-click | Edits the function text, stored as an override on a templated pin (LRU-27). |
 | LRU-113 | Pin remove button | Click | On a templated pin, marks it unused: it moves to the Unused group and hides while "hide unused" is on. On a pin built from scratch, deletes it (I1). This button is the only way to remove a pin. |
 | LRU-114 | Connector header | Click | Picks all the connector's pins, on both sides, hidden ones included (LRU-175). |
-| LRU-115 | Connector header | Drag | Moves the connector's block up, down or to the other side. |
+| LRU-115 | Connector header | Drag | Moves the connector's block among the side's blocks and runs, or to the other side (8.10). |
 | LRU-116 | Connector name | Double-click | Renames the connector. |
 | LRU-117 | Connector | — | Nothing on the drawing removes a connector. That is done in the inspector (LRU-153, I2). |
 | LRU-118 | Group or sub-group handle | Click | Picks all its pins, hidden ones included (LRU-175). |
-| LRU-119 | Group or sub-group handle | Drag | Moves it up, down or to the other side. A sub-group moves only within its group. |
+| LRU-119 | Group or sub-group handle | Drag | Moves it by the rules in 8.10: a plain drag reorders it in its band, a `Ctrl`-drag re-homes it (a group to another connector, a sub-group to another group). |
 | LRU-120 | Add-pin zone | Hover | Shows the new pin's place, and the connector outline grown around it. |
 | LRU-121 | Add-pin zone | Click | Adds one pin there, inheriting the connector and the group of the pin above (unless that group is hidden). The new pin is picked, like any newly placed object, and its text opens for typing (8.9). `Ctrl`-click on an add-pin zone while a new pin's text is open keeps that pin and adds the next one there. |
 | LRU-122 | Empty canvas | Drag down-right | Selects objects fully inside the box. With an LRU selected and the box only over its leaders, picks those pins. |
@@ -259,10 +259,10 @@ A drag moves what is dragged live, snapping to each place it can go as the point
 | LRU-134 | Selected | `+` | Adds one pin at the end of the last connector, picked and open for typing (8.9). |
 | LRU-135 | Selected | `Esc` | Clears the selection. |
 | LRU-136 | Selected | `Ctrl` `A` | Picks all the LRU's pins. *(Proposed; today it selects the whole drawing.)* |
-| LRU-137 | Pins picked | `↑` `↓` | Steps the picked pins past the next pin, keeping their group together. |
+| LRU-137 | Pins picked | `↑` `↓` | Reorders the picked pins one place (8.10, LRU-209). `Ctrl` + `↑` `↓` re-homes them one place (LRU-210). |
 | LRU-138 | Pins picked | `←` `→` | Moves the picked pins to the other side, keeping their connector. |
 | LRU-139 | Pins picked | `Ctrl` `G` | If the picked pins already share one group, makes them a sub-group inside it. Otherwise makes them a new group. Either way, puts the cursor in its name. |
-| LRU-140 | Pins picked | `Ctrl` `Shift` `G` | Takes the picked pins out one level: out of their sub-group if they're in one, otherwise out of their group. |
+| LRU-140 | Pins picked | `Ctrl` `Shift` `G` | Takes the picked pins out one level: out of their sub-group if they're in one, otherwise out of their group. With all of a sub-group's or group's pins picked, removes it (LRU-212). `Ctrl` `Shift` `J` does the same for a connector (LRU-213). |
 | LRU-141 | Pins picked | `Ctrl` `J` | Makes the picked pins a new connector. |
 | LRU-142 | Pins picked | `Del` | Does the same as each picked pin's − button: marks templated pins unused and deletes pins built from scratch (I1). |
 | LRU-143 | Pins picked | `Enter` | Edits the first picked pin's text. `Tab` moves between its number and function; `Ctrl` `Enter` keeps it and moves on to the next picked pin (8.9). |
@@ -332,6 +332,82 @@ A pin is created one at a time. Adding several in a row is possible, but only wi
 | Right-click | The same as `Esc`: cancels. |
 
 Editing the text of existing pins follows the same keys: `Tab` cycles the fields, `Enter` stops, and `Ctrl` `Enter` moves on to the next picked pin.
+
+### 8.10 Pin movement and order (REV-101)
+
+This part replaces every earlier rule on moving pins, groups and connectors (REV-89, REV-94, REV-95 and the drop rules in LRU-110, 115, 119, 137 and 138). A move never guesses what a pin belongs to from where it is dropped: what something belongs to changes only when you ask for it.
+
+**The tree.** Each side of the box is a tree, and its order is kept at every level:
+
+| Level | Holds, in order |
+|---|---|
+| Side (left or right) | Connector blocks and runs of pins in no connector, in any order: a run can sit above, below or between connectors. Two runs with nothing between them are one run. |
+| Connector block, or a run in no connector | Two bands: its group blocks, and its ungrouped pins. |
+| Group block | Two bands: its sub-groups, and its free pins (in no sub-group). |
+| Sub-group | Its pins. |
+
+A **block** is the part of a connector or group in one place. A connector split across the box has a block on each side; a group spread over two connectors has a block in each. A **band** is all of one kind together: the groups in one band, the ungrouped pins in another. Which band comes first in its container is up to you, and so is the order inside each band.
+
+**Rules that always hold**
+
+| ID | Rule |
+|---|---|
+| LRU-190 | A sub-group never splits: it is one unbroken run in one group block, on one side. |
+| LRU-191 | A group has at most one block in each connector block or run. Two blocks of the same group in one container join into one. |
+| LRU-192 | A connector has at most one block on each side. Two blocks on one side join into one. |
+| LRU-193 | Bands stay whole: nothing sits inside another band. |
+| LRU-194 | Connectors never nest, and there is only one level of sub-group. |
+| LRU-195 | Spacing, headers and rows are worked out from the tree. Nothing is stored as a row number. |
+
+**Two kinds of move**
+
+| ID | Move | What changes | How |
+|---|---|---|---|
+| LRU-196 | **Reorder** | Position only: a place in its own band, or its band's place in its container. Across the box it goes to the same container's block on the other side, made if there is none (that splits a connector). | Plain drag, `↑` `↓`, `←` `→` |
+| LRU-197 | **Re-home** | What it belongs to: sub-group, group or connector. | `Ctrl`-drag, `Ctrl` + `↑` `↓`, or a command |
+
+**What can go where when re-homed**
+
+| ID | Moving | Valid places |
+|---|---|---|
+| LRU-198 | Pins | A sub-group, a group's free pins, a connector's or run's ungrouped pins, or a new run in no connector above, below or between connectors. |
+| LRU-199 | A whole sub-group | The sub-group band of any group block, its own group's or another's: it moves whole, with no ungroup and regroup. Nowhere outside a group: a sub-group is a part of a group. |
+| LRU-200 | A whole group block | The group band of any connector block or run, on either side. It joins that group's block there if one exists. |
+| LRU-201 | A connector block | Its place among the side's connector blocks and runs, or the other side, where it joins its other block. |
+
+**Dragging**
+
+| ID | Requirement |
+|---|---|
+| LRU-202 | When a drag starts, a ghost of the selection stays at its source, so the box does not close up and nothing jumps under the pointer. |
+| LRU-203 | While dragging, the selection is shown inserted at the valid place nearest the pointer. This is display only. Releasing makes it final, as one undo step; `Esc` puts everything back. There are no placeholder rows for places that could take it. |
+| LRU-204 | A plain drag offers only reorder places (LRU-196). A `Ctrl`-drag offers every valid re-home place (LRU-198 to 201). |
+| LRU-205 | Where two places draw the selection at the same height (the end of a sub-group and the start of the free pins below it, say), the pointer's distance out from the box picks the level, as drawn: over the sub-group bars it goes into the sub-group, inside the connector outline to the group level, outside the outline out of the connector. |
+
+**Picks**
+
+| ID | Requirement |
+|---|---|
+| LRU-206 | A pick is first read as its largest whole parts: every pin of a sub-group is that sub-group, every pin of a group block is that group block, and so on. A sub-group's name is its drag handle, and clicking it picks all its pins. |
+| LRU-207 | Pins of a sub-group picked without the rest reorder inside the sub-group; a sub-group moves only when all its pins are picked. |
+| LRU-208 | Parts that share one parent move as one block, gathered at the part grabbed. Parts with different parents: a plain drag is refused with a hint, `↑` `↓` step each within its own parent, and a `Ctrl`-drag re-homes them all to the destination if every one may go there. |
+
+**Keyboard**
+
+| ID | Keys | Result |
+|---|---|---|
+| LRU-209 | `↑` `↓` | Reorder one place within the band, or the band one place within its container. At the end it stops, with a flash. |
+| LRU-210 | `Ctrl` + `↑` `↓` | Re-home one place at a time, through the same places a `Ctrl`-drag offers. |
+| LRU-211 | `←` `→` | Other side, keeping what it belongs to. |
+| LRU-212 | `Ctrl` `Shift` `G` | One level out of a group: pins in a sub-group become free pins in the group, at the top of the free pins; free pins become ungrouped pins at the top of the connector's ungrouped pins. With every pin of a sub-group or group picked, it removes that sub-group or group, and its pins stay where they are drawn. |
+| LRU-213 | `Ctrl` `Shift` `J` | Out of the connector: the picked pins become a run in no connector just below the connector block. With every pin of a connector picked, it removes the connector, and its pins stay where they are drawn. |
+
+**Linked LRUs and hidden pins**
+
+| ID | Requirement |
+|---|---|
+| LRU-214 | On a linked LRU what a pin belongs to is template data: only reorders and Other side, which are layout overrides (Reset layout returns them). Re-homing says to use Edit template. |
+| LRU-215 | Hidden pins keep their place in the tree and move with their container. Dropped between two drawn pins, the selection goes right after the upper one. |
 
 ## 9. Checks
 
@@ -678,3 +754,4 @@ Decisions with the fixes: a wire end counts as placed on another wire's end with
 | REV-98 | **A black box's make and model are in Save as template:** the Unit section no longer has them; the Save as template form's Maker and Model fields hold them (replacing REV-68). The title keeps its `B` `B` keys, as the title rule (REV-77) asks. | Should |
 | REV-99 | **A linked pin shows only what it has:** no Number field (the number is in the title's path); the template's pin properties are a short read-only list of the filled-in ones, the full fields only in Edit template; Possible functions only in Edit template; the "Template:" line under a field only once this job changed it (replacing REV-64); and one Jump to the far end, the far end's link. | Should |
 | REV-100 | **Linked connectors and groups show only what they have:** no locked-fields note; a connector's type, gender, contacts, mounting, face and harness side part numbers are a short read-only list without the empty ones; a group shows its color as a chip; several pins picked on a linked LRU show only Notes. The full fields only in Edit template. | Should |
+| REV-101 | **Pin movement starts again from rules (8.10):** each side of the box is a tree of connector blocks, runs in no connector, groups, sub-groups and pins, with its order kept at every level. A plain move only reorders; only `Ctrl`-drag, `Ctrl` + arrows and the commands change what a pin belongs to. A drag leaves a ghost at the source and shows the selection inserted at the nearest valid place until it is dropped. A sub-group's pins reorder inside it, and a whole sub-group can move to another group. `Ctrl` `Shift` `G` and `Ctrl` `Shift` `J` remove a whole sub-group, group or connector picked. Replaces REV-89, REV-94 and REV-95. Found: dropping by nearest row guessed wrongly what pins belonged to at every boundary. | Must |
