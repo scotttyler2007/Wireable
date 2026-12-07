@@ -471,6 +471,20 @@ function clipOutBoxes(ctx, rects) {
   }
 }
 
+// A text label's leader (REV-109): a line from the nearest edge of the label (or its frame) to a
+// filled dot. A selected label's dot gets a blue ring: it's a handle.
+function leaderEnd(c) { return { x: c.x + c.leader.dx, y: c.y + c.leader.dy }; }
+function drawLeader(ctx, c, color, sel) {
+  const e = leaderEnd(c), b = worldBounds(c);
+  const s = { x: clamp(e.x, b.x0, b.x1), y: clamp(e.y, b.y0, b.y1) };
+  ctx.save();
+  ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = 1.5; ctx.lineCap = 'round';
+  if (dist(s, e) > 0.05) { ctx.beginPath(); ctx.moveTo(s.x * G, s.y * G); ctx.lineTo(e.x * G, e.y * G); ctx.stroke(); }
+  ctx.beginPath(); ctx.arc(e.x * G, e.y * G, 3, 0, Math.PI * 2); ctx.fill();
+  if (sel) { ctx.strokeStyle = COLORS.accent; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(e.x * G, e.y * G, 6.5, 0, Math.PI * 2); ctx.stroke(); }
+  ctx.restore();
+}
+
 function roundRect(ctx, x, y, w, h, r) {
   ctx.beginPath();
   ctx.roundRect ? ctx.roundRect(x, y, w, h, r) : ctx.rect(x, y, w, h);
@@ -484,7 +498,7 @@ function drawScene(ctx, opts = {}) {
   // an export shows no selection
   const isSelComp = (c) => !exp && isCompSel(c);
   const isSelWire = (w) => !exp && isWireSel(w);
-  const compColor = (c) => (isSelComp(c) ? COLORS.accent : COLORS.ink);
+  const compColor = (c) => (isSelComp(c) ? COLORS.accent : kindOf(c) === 'text' ? textInk(c) : COLORS.ink);
 
   // wire counts per pin (for the pin connection marks)
   const counts = new Map();
@@ -520,6 +534,8 @@ function drawScene(ctx, opts = {}) {
   // components, under every wire and cable (REV-30: wires are always above parts); splices and
   // terminals are drawn by the connection rule below instead
   for (const c of doc.comps) if (!isPointish(c)) drawComp(ctx, c, compColor(c), 1, 'all');
+  // text labels' leaders (REV-109), and a selected one's end as a blue ring, to drag
+  for (const c of doc.comps) if (c.leader && kindOf(c) === 'text') drawLeader(ctx, c, compColor(c), isSelComp(c));
   // the boxes over each part: its pin marks and labels, drawn later, stay hidden under them (REV-50)
   const over = new Map(doc.comps.map((c) => [c, isFreePoint(c) ? [] : boxesOver(c, doc.comps)]));
 

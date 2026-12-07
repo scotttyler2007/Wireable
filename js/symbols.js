@@ -418,17 +418,25 @@ const BUILDERS = {
     S(c, (c) => O(c, 0, 0, 0.2));
   }, { center: { x: 0, y: 0 } }),
 
-  // A free text label (REV-105): its lines, left-aligned, the first line's middle-left at the
-  // part's point. No connection points. Drawn in screen pixels so small sizes stay crisp; it turns
-  // with the part like any symbol.
+  // A free text label (REV-105): its lines, the first line's middle at the part's point, lined up
+  // left, centred or right within the widest line (REV-106), bold and/or italic (REV-107), with an
+  // optional rounded frame (REV-108). No connection points. Drawn in screen pixels so small sizes
+  // stay crisp; it turns with the part like any symbol. Its color comes from the part (REV-111).
   text: (p) => {
-    const size = p.size > 0 ? p.size : TEXT_SIZE, font = { weight: 500, size };
+    const size = p.size > 0 ? p.size : TEXT_SIZE;
+    const css = `${p.italic ? 'italic ' : ''}${p.bold ? 700 : 500} ${size}px ${FF}`;
     const lines = String(p.text ?? 'Text').split('\n');
-    const lh = (size * 1.25) / G, w = Math.max(G * 0.5, ...lines.map((t) => measure(t, font))) / G;
-    return sym([], { x0: -0.15, y0: -lh / 2, x1: w + 0.15, y1: (lines.length - 0.5) * lh }, (c) => {
+    mctx.font = css;
+    const ws = lines.map((t) => mctx.measureText(t).width);
+    const lh = (size * 1.25) / G, w = Math.max(G * 0.5, ...ws) / G;
+    const al = p.align === 'center' ? 0.5 : p.align === 'right' ? 1 : 0;
+    const pad = p.frame ? 0.35 : 0.15;
+    const b = { x0: -pad, y0: -lh / 2 - (p.frame ? 0.2 : 0), x1: w + pad, y1: (lines.length - 0.5) * lh + (p.frame ? 0.2 : 0) };
+    return sym([], b, (c) => {
+      if (p.frame) { c.save(); c.lineWidth = 1.5 / G; roundRect(c, b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0, 0.3); c.stroke(); c.restore(); }
       c.save(); c.scale(1 / G, 1 / G);
-      c.font = fontCss(font); c.textAlign = 'left'; c.textBaseline = 'middle';
-      lines.forEach((t, i) => c.fillText(t, 0, i * lh * G));
+      c.font = css; c.textAlign = 'left'; c.textBaseline = 'middle';
+      lines.forEach((t, i) => c.fillText(t, (w * G - ws[i]) * al, i * lh * G));
       c.restore();
     }, { center: { x: 0, y: 0 } });
   },

@@ -309,6 +309,9 @@ function hitTest(w, mode = 'select') {
     if (i != null) return { t: 'cp', wire, i };
   }
 
+  // a selected text label's leader dot (REV-109) can be dragged
+  for (const c of selectedComps()) if (c.leader && kindOf(c) === 'text' && dist(leaderEnd(c), w) < 0.4) return { t: 'leader', comp: c };
+
   // a shield contact dot selects the wire attached there (all that shows of a jumper between touching shields)
   for (const wire of doc.wires) {
     if (drawnPath(wire).contacts.some((c) => dist(c.p, w) < 0.22)) return { t: 'wire', wire, seg: 0, segT: 0 };
@@ -1603,7 +1606,7 @@ const PLUS_CURSOR = `url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="h
 const HOVER_CURSORS = {
   pin: 'crosshair', spin: 'crosshair',
   boxadd: PLUS_CURSOR, boxdel: 'pointer', wire: 'pointer', cable: 'pointer',
-  blead: 'grab', chead: 'grab', grun: 'grab',
+  blead: 'grab', chead: 'grab', grun: 'grab', leader: 'grab',
   cblabel: 'ew-resize', wlabel: 'ew-resize',
 };
 function updateCursor() {
@@ -1769,6 +1772,7 @@ function pressDown(e) {
     return;
   }
   if (h.t === 'pin' || h.t === 'spin') { state.drag = { kind: 'pendingPin', hit: h }; return; }
+  if (h.t === 'leader') { state.drag = { kind: 'pendingLeader', comp: h.comp }; return; }
   if (h.t === 'cblabel') {
     clickCable(h.cable, mode);
     emit(); invalidate();
@@ -1903,6 +1907,9 @@ function onPointerMove(e) {
       cleanupNodes();
       state.drag = { kind: 'gang', ends, src, srcPos: { x: srcPos.x, y: srcPos.y }, node, snap, wire: null };
       touch();
+    } else if (d.kind === 'pendingLeader') {
+      checkpoint();
+      state.drag = { kind: 'leader', comp: d.comp };
     } else if (d.kind === 'pendingCableLabel') {
       checkpoint();
       state.drag = { kind: 'cblabel', cable: d.cable };
@@ -1943,6 +1950,10 @@ function onPointerMove(e) {
     }
     applyMove(dd.m, dx, dy);
     touch();
+  } else if (dd.kind === 'leader') {
+    // a leader's dot snaps to half a grid step (REV-109)
+    const c = dd.comp, dx = Math.round(w.x * 2) / 2 - c.x, dy = Math.round(w.y * 2) / 2 - c.y;
+    if (dx !== c.leader.dx || dy !== c.leader.dy) { c.leader = { dx, dy }; touch(); }
   } else if (dd.kind === 'label' || dd.kind === 'cblabel') {
     // a label slides along its wire (or cable), onto whichever stretch the pointer is nearest
     const o = dd.kind === 'label' ? dd.wire : dd.cable;
