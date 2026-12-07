@@ -236,7 +236,10 @@ button.toggle.on { border-color: var(--accent); background: var(--accent-soft); 
 #inspector .insp-body > * { margin-top: 0; margin-bottom: 0; }
 #inspector .field-pair > .field, #inspector .field-trio > .field { margin-bottom: 0; }
 #inspector .insp-actions:empty { display: none; }
-#inspector > .insp-section.tpl-edit-bar + .insp-section { border-top: 0; }
+/* the actions (REV-80, REV-81): rows of at most two buttons at equal width, one alone full width */
+#inspector > .acts-sec { gap: 6px; }
+#inspector .insp-actions.acts-row { flex-wrap: nowrap; }
+#inspector .insp-actions.acts-row button { flex: 1 1 0; min-width: 0; padding: 0 6px; overflow: hidden; text-overflow: ellipsis; }
 .check { display: flex; align-items: center; gap: 7px; margin-bottom: 8px; font-size: 13px; cursor: pointer; }
 .check .muted { font-size: 11.5px; }
 button.link { padding: 0; border: 0; background: none; color: var(--accent); font-size: 12px; cursor: pointer; }
@@ -246,7 +249,6 @@ button.link:hover { text-decoration: underline; }
 .ver { font-size: 10.5px; font-weight: 500; color: #8a9099; }
 .src { font-size: 10px; font-weight: 600; padding: 1px 6px; border-radius: 9px; background: #eef0f2; color: var(--muted); white-space: nowrap; }
 .src.mine { background: #eaf6ee; color: #2d7a46; }
-.insp-kind { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--ink); }
 #inspector .insp-actions button.notes-btn.on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
 #inspector .insp-actions button[aria-disabled="true"] { opacity: 0.45; cursor: default; background: #fff; border-color: var(--border); }
 /* Open source, with no link: the source document's details and the template notes (LRU-150) */
@@ -451,6 +453,8 @@ details.pin-fields > summary { cursor: pointer; list-style-position: inside; }
 .insp-actions.wrap button { flex: 1 1 auto; padding: 0 10px; }
 /* the bar over an LRU whose template is being edited in place */
 .tpl-edit-bar { margin: -4px -4px 0; padding: 9px 10px; border-radius: 10px; background: var(--accent-soft); box-shadow: inset 0 0 0 1.5px var(--accent); }
+/* a banner among the sections: no line over it, its own padding */
+#inspector > .insp-section.tpl-edit-bar { margin-top: 12px; padding: 9px 10px; border-top: 0; }
 .tpl-edit-bar .kicker { font-size: 11px; font-weight: 600; color: var(--accent); text-transform: uppercase; letter-spacing: 0.4px; }
 /* a notice over the bottom bar */
 #notice {
