@@ -29,8 +29,8 @@ const FONTS = {
   cable: { weight: 600, size: 11 },
   ver: { weight: 500, size: 9 },
   conn: { weight: 700, size: 10 },
-  grip: { weight: 600, size: 9 },
-  sub: { weight: 500, size: 9 },
+  grip: { weight: 600, size: 11 },
+  sub: { weight: 600, size: 10 },
 };
 const fontCss = (f, scale = 1) => `${f.weight} ${f.size * scale}px ${FF}`;
 
@@ -571,13 +571,11 @@ function buildBox(comp) {
   // stays on the box, small and subdued, in a row of its own at the bottom (LRU-76).
   const hiddenN = lay.hiddenCount;
   const noteW = hiddenN ? measure(`+${hiddenN} hidden`, FONTS.ver) + 12 : 0;
-  // Group and sub-group headers (REV-10, REV-91): a group's name sits in the free row above its run,
-  // by the box's edge, clear of the sub-group bars. Each sub-group's name sits by the edge too, by
-  // its bar: a sub-group that starts its run has its name on the group's row, after the group's
-  // name; the others sit just above their first pin, in the gap between that pin's text and the
-  // one above. (They had a column further in, which crowded the box and, dragged by, sent a
-  // sub-group across the box.)
-  const GRIP_IN = 0.5, GRIP_GAP = 0.45, SUB_NAME_H = 0.22;
+  // Group and sub-group headers (REV-10, REV-103): a group's name sits in the free row above its
+  // run, by the box's edge. Each sub-group has a free row of its own above its first pin (the
+  // layout leaves it), and its name sits there, lined up with its pins' functions. A group that
+  // starts with a sub-group has its name in the middle of the row above the sub-group's.
+  const GRIP_IN = 0.5, GRIP_H = 0.4, SUB_NAME_H = 0.45;
   const groupName = (r) => groups.find((x) => x.id === r.group)?.name || 'group';
   const subName = (r, sid) => (groups.find((x) => x.id === r.group)?.subs || []).find((s) => s.id === sid)?.name || 'sub-group';
   const subFirst = (r, sid) => Math.min(...byRow(r.side).filter((p) => p.sub === sid && p.group === r.group && (p.conn || null) === r.conn).map((p) => lay.rows.get(p.id)));
@@ -585,28 +583,24 @@ function buildBox(comp) {
   const span = { L: 0, R: 0 };
   for (const r of runs) {
     let w = GRIP_IN + measure(groupName(r), FONTS.grip) / G;
-    for (const sid of r.subs) {
-      const sw = measure(subName(r, sid), FONTS.sub) / G;
-      w = Math.max(w, subFirst(r, sid) === r.first ? w + GRIP_GAP + sw : GRIP_IN + sw);
-    }
+    for (const sid of r.subs) w = Math.max(w, tin + measure(subName(r, sid), FONTS.sub) / G);
     span[r.side] = Math.max(span[r.side], w);
   }
   const inner = Math.max(4, Math.ceil(noteW / G), Math.ceil(span.L + span.R + 0.5),
     Math.ceil((fl + fr + (fl && fr ? 24 : 0) + 16 + (subbed ? 2 * (tin - TEXT_IN) * G : 0)) / G));
   for (const r of runs) {
     const name = groupName(r);
-    const y = r.first + 0.42;
+    const y = r.subs.length && subFirst(r, r.subs[0]) === r.first ? r.first - 1 : r.first + 0.42;
     const gw = measure(name, FONTS.grip) / G;
     const x0 = r.side === 'L' ? GRIP_IN : inner - GRIP_IN - gw;
     const subs = r.subs.map((sid) => {
       const sname = subName(r, sid);
       const w = measure(sname, FONTS.sub) / G;
-      const onRow = subFirst(r, sid) === r.first;
-      const sy = onRow ? y : subFirst(r, sid) + 0.5;
-      const sx = r.side === 'L' ? (onRow ? x0 + gw + GRIP_GAP : GRIP_IN) : (onRow ? x0 - GRIP_GAP - w : inner - GRIP_IN - w);
+      const sy = subFirst(r, sid); // the middle of the free row above its first pin (REV-103)
+      const sx = r.side === 'L' ? tin : inner - tin - w; // lined up with its pins' functions
       return { id: sid, name: sname, x0: sx, x1: sx + w, y: sy, y0: sy - SUB_NAME_H, y1: sy + SUB_NAME_H };
     });
-    r.handle = { name, x0, x1: x0 + gw, y, y0: y - 0.28, y1: y + 0.28, subs };
+    r.handle = { name, x0, x1: x0 + gw, y, y0: y - GRIP_H, y1: y + GRIP_H, subs };
   }
   const maxRow = Math.max(-1, lay.used.L - 1, lay.used.R - 1);
   const H = Math.max(2, maxRow + 2) + (hiddenN ? 1 : 0);
