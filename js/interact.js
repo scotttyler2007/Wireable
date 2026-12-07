@@ -594,6 +594,15 @@ function placeAt(w) {
     return;
   }
   const isBox = r.kind === 'box';
+  if (r.kind === 'text') {
+    // a text label: placed, selected, its text ready to type (REV-105)
+    const c = addComp('A', Math.round(w.x), Math.round(w.y), { rot: state.place.rot || 0, text: 'Text', size: TEXT_SIZE });
+    setTool('select');
+    selectOnly({ t: 'comp', id: c.id });
+    touch();
+    focusLabelText();
+    return;
+  }
   const c = addComp(state.place.seq, Math.round(w.x), Math.round(w.y), { rot: isBox ? 0 : state.place.rot, mir: isBox ? false : state.place.mir });
   state.place.committed = true;
   selectOnly({ t: 'comp', id: c.id });
@@ -1105,13 +1114,18 @@ function nudge(dx, dy, mode = null) {
 
 // ----- edit operations -----
 // Rotate or mirror: the part being placed, else the selected parts that can turn.
-function transformSel(fn) {
-  if (state.tool === 'place') { fn(state.place); invalidate(); emit(); return; }
-  const comps = selectedComps().filter((c) => symbolFor(c).rotatable);
+function transformSel(fn, mirror = false) {
+  if (state.tool === 'place') { if (!(mirror && resolveSeq(state.place.seq)?.kind === 'text')) fn(state.place); invalidate(); emit(); return; }
+  // a text label turns but is never mirrored: it would read backwards (REV-105)
+  const comps = selectedComps().filter((c) => symbolFor(c).rotatable && !(mirror && kindOf(c) === 'text'));
   if (comps.length) change(() => comps.forEach(fn));
 }
 const rotateSel = (dir = 1) => transformSel((c) => { c.rot = ((c.rot || 0) + dir + 4) % 4; });
-const mirrorSel = () => transformSel((c) => { c.mir = !c.mir; });
+const mirrorSel = () => transformSel((c) => { c.mir = !c.mir; }, true);
+// Put the caret in the selected text label's text field, its text selected, ready to type over.
+function focusLabelText() {
+  requestAnimationFrame(() => { const ta = document.querySelector('#inspector textarea[data-bind="ctext"]'); if (ta) { ta.focus(); ta.select(); } });
+}
 // Remove the picked pins of the selected box, as their − buttons do (see removePins).
 function deletePickedPins() {
   const pk = boxPicks();
@@ -1165,7 +1179,8 @@ function editSelected() {
   if (editPickedPins()) return;
   const it = soleSel();
   if (!it) return;
-  if (it.t === 'comp') openEditor({ kind: 'comp', id: it.id });
+  if (it.t === 'comp' && kindOf(getComp(it.id)) === 'text') focusLabelText();
+  else if (it.t === 'comp') openEditor({ kind: 'comp', id: it.id });
   else if (it.t === 'wire') openEditor({ kind: 'wire', id: it.id, seg: getWire(it.id)?.labelSeg ?? 0 });
   else if (it.t === 'bpin') openEditor({ kind: 'bpin', id: it.id, pin: it.pin, field: 'label' });
 }
@@ -2295,6 +2310,7 @@ function onDblClick(e) {
     case 'wlabel': openEditor({ kind: 'wire', id: h.wire.id }); break;
     case 'splice': openEditor({ kind: 'comp', id: h.comp.id }); break;
     case 'comp': case 'clabel': {
+      if (kindOf(h.comp) === 'text') { focusLabelText(); break; }
       if (isBox && h.t === 'comp') {
         const sym = symbolFor(h.comp);
         const l = invXf(h.comp, sym, w.x, w.y);

@@ -32,6 +32,7 @@ const FONTS = {
   grip: { weight: 600, size: 9 },
   sub: { weight: 500, size: 9 },
 };
+const TEXT_SIZE = 12; // a text label's size (px) until one is set
 const fontCss = (f, scale = 1) => `${f.weight} ${f.size * scale}px ${FF}`;
 
 // Standard wire color abbreviations.
@@ -416,6 +417,21 @@ const BUILDERS = {
     fillWith(c, COLORS.paper, (c) => O(c, 0, 0, 0.2));
     S(c, (c) => O(c, 0, 0, 0.2));
   }, { center: { x: 0, y: 0 } }),
+
+  // A free text label (REV-105): its lines, left-aligned, the first line's middle-left at the
+  // part's point. No connection points. Drawn in screen pixels so small sizes stay crisp; it turns
+  // with the part like any symbol.
+  text: (p) => {
+    const size = p.size > 0 ? p.size : TEXT_SIZE, font = { weight: 500, size };
+    const lines = String(p.text ?? 'Text').split('\n');
+    const lh = (size * 1.25) / G, w = Math.max(G * 0.5, ...lines.map((t) => measure(t, font))) / G;
+    return sym([], { x0: -0.15, y0: -lh / 2, x1: w + 0.15, y1: (lines.length - 0.5) * lh }, (c) => {
+      c.save(); c.scale(1 / G, 1 / G);
+      c.font = fontCss(font); c.textAlign = 'left'; c.textBaseline = 'middle';
+      lines.forEach((t, i) => c.fillText(t, 0, i * lh * G));
+      c.restore();
+    }, { center: { x: 0, y: 0 } });
+  },
 
   // Terminal strip and terminal block: a rectangle with its connection points inside, one pole per
   // cell (cells two grid steps tall, split by horizontal lines), the pole number above its point(s).

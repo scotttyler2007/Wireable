@@ -126,6 +126,9 @@ Object.assign(SEQS.get('TB2'), { helpKeys: ['T', 'B', '2–9'], helpName: 'Termi
 def('B', 'box', {}, 'Black box (LRU)', 'Black box');
 Object.assign(SEQS.get('B'), { helpKeys: ['B', 'B'], helpName: 'Black box (LRU), plain: build it from scratch' });
 
+// A = a free text label (annotation, REV-105): a part with no connection points
+def('A', 'text', {}, 'Text label', 'Text');
+
 const resolveSeq = (seq) => SEQS.get(seq) || null;
 
 // Keys that would extend the current sequence, for the HUD.
@@ -144,6 +147,7 @@ const FAMILY_GROUPS = [
   [{ key: 'H', name: 'Lamp', title: 'Lamps & signals' }, { key: 'J', name: 'Connector', title: 'Connectors (audio jacks)' }, { key: 'M', name: 'Motor', title: 'Motors & generators' }],
   [{ key: 'R', name: 'Resistor', title: 'Resistors' }, { key: 'F', name: 'Capacitor', title: 'Capacitors' }, { key: 'L', name: 'Inductor', title: 'Inductor / solenoid' }, { key: 'D', name: 'Diode', title: 'Diodes' }],
   [{ key: 'B', name: 'LRU', title: 'LRU: search the templates (B B: a plain black box)' }, { key: 'T', name: 'Terminal', title: 'Terminal (digit: terminal strip)' }],
+  [{ key: 'A', name: 'Text', title: 'Text label' }],
 ];
 
 // Documents saved before the key remap (version 1) used other sequences.

@@ -319,7 +319,7 @@ function selectionSig() {
     (box.groups || []).map((g) => [g.id, g.hidden, g.color, (g.subs || []).map((s) => [s.id, s.hidden])]),
     box.pins.map((p) => [p.id, p.dir || '', p.conn || '', p.group || '', p.sub || '', p.sig || '', p.state || '', !!p.req, p.opts || '', !!p.cfg]),
     box.links || [], [...boxLayout(box).hidden], [...boxWiredPins(box)]]) : '';
-  const joints = (box && !isPointish(box) ? jointsOf(box).size : 0) + (box ? labelSide(box) : '');
+  const joints = (box && !isPointish(box) ? jointsOf(box).size : 0) + (box ? labelSide(box) : '') + (box && kindOf(box) === 'text' ? `t${box.rot || 0}` : ''); // a text label's turn button shows its direction
   // a linked LRU: its template, whether it's being edited, and what's moved from the template's order
   const lru = box?.pins ? JSON.stringify([box.template?.id, box.template?.version, box.template?.name, !!box.edit, box.edit?.meta.name, movedPins(box).size, box.labelPos || '']) : '';
   const views = typeof viewInspectorSig === 'function' ? viewInspectorSig() : '';
@@ -837,6 +837,16 @@ function labelPosButton(c) {
   </button>`;
 }
 
+// A text label's turn button: an arrow along the way it reads; a click turns it a quarter,
+// clockwise (REV-105).
+const TURN_NAMES = ['left to right', 'top to bottom', 'upside down', 'bottom to top'];
+function textTurnButton(c) {
+  const r = c.rot || 0;
+  return `<button class="icon lpos" data-act="rotate" title="Reads ${TURN_NAMES[r]} (click to turn it)" aria-label="Text direction: ${TURN_NAMES[r]}">
+    <svg viewBox="0 0 16 16" width="16" height="16" style="transform:rotate(${r * 90}deg)"><path d="M2 8h11M9.6 4.6 13 8l-3.4 3.4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  </button>`;
+}
+
 // A wire's (or cable's) label buttons: turn the text over, and move it above, below or onto the line.
 // `p` prefixes the actions: wl for a wire, cl for a cable.
 function wireLabelButtons(w, p = 'wl', noun = 'wire') {
@@ -1299,6 +1309,14 @@ function refreshInspector() {
         ${labelSec(labelField('label', 'Label', c.label, 'comp', c, 'e.g. SP1', labelPosButton(c)))}
     ${actsSec(actRow('<button data-act="delete" class="danger">Delete</button>'))}`;
       }
+      else if (r.kind === 'text') {
+        // a free text label (REV-105): its text, which way it reads, its size; no label of its own
+        const ttip = infoTip(`Type the text; ${kbd('Enter')} starts a new line, ${kbd('Esc')} leaves the field. ${kbd('Tab')} (or the turn button) turns it a quarter, through all four directions. Drag it like any part; double-click it to edit its text.`);
+        html = `${titleSec(`Text label${ttip}`)}
+        ${sec(`<div class="field"><span>Text</span><div class="field-row"><textarea data-bind="ctext" rows="${Math.min(8, Math.max(2, String(c.text ?? '').split('\n').length))}" aria-label="Text" spellcheck="true" placeholder="Text">${esc(c.text ?? '')}</textarea>${textTurnButton(c)}</div></div>${params}`)}
+        ${orderRow()}
+    ${actsSec(actRow('<button data-act="delete" class="danger">Delete</button>'))}`;
+      }
       else html = `${titleSec(title.replace(TIP_SLOT, tip))}
         ${labelSec(labelField('label', 'Label', c.label, 'comp', c, `e.g. ${r.kind === 'box' ? 'GTN 750' : 'SW1'}`, labelPosButton(c)))}
         ${tp ? templateInfoSec(c) : ''}
@@ -1375,6 +1393,7 @@ function bound(input) {
   if (!it) return null;
   const b = input.dataset.bind;
   if (b === 'label') { const c = getComp(it.id); return c && { get: () => c.label, set: (v) => { c.label = v; } }; }
+  if (b === 'ctext') { const c = getComp(it.id); return c && { get: () => c.text ?? '', set: (v) => { c.text = v; } }; }
   // an LRU's reference designator, part number, mod level, configuration and job notes (LRU-4):
   // this job's, never the template's
   const JOB_KEYS = { refdes: 'refdes', jobnotes: 'jobNotes', unitpn: 'unitPn', modlevel: 'modLevel', config: 'config', maker: 'maker', model: 'model' };
@@ -1915,6 +1934,8 @@ function bindInspector() {
       e.target.value = bound(e.target)?.get() || '';
       return;
     }
+    // a text label's text: Enter is a new line; Ctrl Enter or Esc leaves it (REV-105)
+    if (e.target.dataset.bind === 'ctext' && e.key === 'Enter' && !(e.ctrlKey || e.metaKey)) { e.stopPropagation(); return; }
     if (e.key === 'Enter' || e.key === 'Escape') { e.preventDefault(); e.target.blur(); state.canvas.focus(); }
     e.stopPropagation();
   });
