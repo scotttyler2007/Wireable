@@ -889,7 +889,7 @@ function boxLayout(c) {
   const wired = boxHides(c) ? boxWiredPins(c) : null;
   let hiddenCount = 0;
   for (const side of ['L', 'R']) {
-    let r = 0, prev = undefined, any = false, head = null, lastG = undefined;
+    let r = 0, prev = undefined, any = false, head = null, lastG = undefined, lastS = '';
     // a hidden connector with nothing showing on this side draws nothing there, not even its header
     const shows = new Set(wired ? sidePins(c, side).filter((p) => p.conn && !pinHidden(c, p, wired)).map((p) => p.conn) : []);
     for (const p of sidePins(c, side)) {
@@ -902,12 +902,16 @@ function boxLayout(c) {
       if (cn !== prev) {
         if (any && (cn || prev)) r++; // a blank row on either side of a connector
         if (cn) { head = { conn: cn, side, row: r, last: r }; heads.push(head); r++; any = true; }
-        prev = cn; lastG = undefined;
+        prev = cn; lastG = undefined; lastS = '';
       }
       const g = p.group && boxGroup(c, p.group) ? p.group : '';
       if (wired && pinHidden(c, p, wired)) { hidden.set(g, (hidden.get(g) || 0) + 1); hiddenCount++; continue; }
-      if (lastG !== undefined && g !== lastG) r++; // a blank row between groups
-      lastG = g;
+      if (lastG !== undefined && g !== lastG) { r++; lastS = ''; } // a blank row between groups
+      // a free row above each sub-group, where its name sits (REV-103)
+      const s = g && p.sub ? p.sub : '';
+      if (s && s !== lastS) r++;
+      if (s && g !== lastG && !any) r++; // and one for its group's name, at the top of the side
+      lastG = g; lastS = s;
       rows.set(p.id, r);
       if (cn) head.last = r;
       r++; any = true;
