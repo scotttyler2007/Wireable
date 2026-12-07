@@ -508,11 +508,11 @@ function buildSymbol(kind, params = {}) {
 const ARROW_LEN = 0.42, ARROW_HALF = 0.19, PIN_TIP_GAP = 4 / G;
 // A configured pin's mark, after its chosen function (LRU-28).
 const CFG_MARK = 'cfg';
-// Sub-group bars sit inside the box, clear of its outline (LRU-37, REV-12); with any on the box,
-// the function texts move in to make room. Link marks mirror them: on the leaders, the same
-// distance outside the outline (LRU-43, REV-13). A side with link marks has longer leaders, the
-// extra length (LINK_ROOM) by the box kept free of pin names so no name covers a mark.
-const SUB_BAR_X = 0.6, TEXT_IN = 0.35, TEXT_IN_SUBS = 0.95, LINK_X = SUB_BAR_X, LINK_W = 0.13;
+// Sub-group bars sit inside the box, just clear of its outline (LRU-37, REV-12, REV-88); with any
+// on the box, the function texts move in to make room. Link marks sit on the leaders outside the
+// outline (LRU-43, REV-13). A side with link marks has longer leaders, the extra length (LINK_ROOM)
+// by the box kept free of pin names so no name covers a mark.
+const SUB_BAR_X = 0.3, TEXT_IN = 0.35, TEXT_IN_SUBS = 0.65, LINK_X = 0.6, LINK_W = 0.13;
 const LINK_ROOM = LINK_X + LINK_W + 0.2;
 // Which way a direction's arrow points: in (towards the box), out, or both.
 const DIR_ARROWS = { in: ['in'], pwrin: ['in'], out: ['out'], pwrout: ['out'], bidir: ['in', 'out'] };

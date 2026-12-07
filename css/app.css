@@ -249,7 +249,7 @@ button.link:hover { text-decoration: underline; }
 .ver { font-size: 10.5px; font-weight: 500; color: #8a9099; }
 .src { font-size: 10px; font-weight: 600; padding: 1px 6px; border-radius: 9px; background: #eef0f2; color: var(--muted); white-space: nowrap; }
 .src.mine { background: #eaf6ee; color: #2d7a46; }
-#inspector .insp-actions button.notes-btn.on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+#inspector .insp-actions button.toggle.on, #inspector .insp-actions button.notes-btn.on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
 #inspector .insp-actions button[aria-disabled="true"] { opacity: 0.45; cursor: default; background: #fff; border-color: var(--border); }
 /* Open source, with no link: the source document's details and the template notes (LRU-150) */
 .src-head { display: flex; align-items: center; gap: 6px; font-size: 14px; }

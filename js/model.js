@@ -1273,13 +1273,26 @@ function linkPins(c, kind, pinIds) {
     pins = pins.filter((id) => id !== shield);
   }
   if (pins.length < k.min || pins.length > k.max || (kind === 'shield' && !shield)) return null;
-  // a pin is in at most one link of each kind
-  c.links = (c.links || []).map((l) => (l.kind === kind ? { ...l, pins: l.pins.filter((id) => !pinIds.includes(id)) } : l));
+  // a pin is in at most one link of each kind: links of this kind give up the pins it takes, and
+  // one left too short to be a link, or whose drain it takes, goes (REV-86)
+  const taken = new Set([...pins, ...(shield ? [shield] : [])]);
+  c.links = (c.links || []).map((l) => (l.kind === kind ? { ...l, pins: l.pins.filter((id) => !taken.has(id)) } : l))
+    .filter((l) => l.kind !== kind || (l.pins.length >= k.min && !(l.shield && taken.has(l.shield))));
   const l = { id: `l${uid()}`, kind, pins };
   if (kind === 'shield') { l.shield = shield; l.end = ''; }
   c.links.push(l);
   packBox(c);
   return l;
+}
+// The link of this kind whose pins (and drain) are exactly these pins, if any: its Link button
+// shows pressed, and a click unlinks it (REV-86).
+function exactLink(c, kind, pinIds) {
+  const ids = new Set(pinIds);
+  return (c.links || []).find((l) => {
+    if (l.kind !== kind) return false;
+    const all = [...l.pins, ...(l.shield ? [l.shield] : [])];
+    return all.length === ids.size && all.every((id) => ids.has(id));
+  }) || null;
 }
 const pinLinks = (c, pid) => (c.links || []).filter((l) => l.pins.includes(pid) || l.shield === pid);
 // Format 2 boxes (document version 4): a pin's "color" is the color of its flying lead: "lead".
