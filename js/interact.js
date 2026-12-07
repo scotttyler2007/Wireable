@@ -244,8 +244,8 @@ function hitBoxLead(w) {
   for (const r of sym.box.runs) {
     const hd = r.handle;
     // each sub-group's name sits by its own bar (or after the group's name, on its row)
-    for (const s of hd.subs) if (l.y >= s.y0 && l.y <= s.y1 && l.x >= s.x0 - 0.2 && l.x <= s.x1 + 0.2) return { t: 'grun', comp: c, run: r, sub: s.id };
-    if (l.y >= hd.y0 && l.y <= hd.y1 && l.x >= hd.x0 - 0.2 && l.x <= hd.x1 + 0.2) return { t: 'grun', comp: c, run: r };
+    for (const s of hd.subs) if (l.y >= s.y0 && l.y <= s.y1 && l.x >= s.x0 - 0.1 && l.x <= s.x1 + 0.1) return { t: 'grun', comp: c, run: r, sub: s.id };
+    if (l.y >= hd.y0 && l.y <= hd.y1 && l.x >= hd.x0 - 0.15 && l.x <= hd.x1 + 0.15) return { t: 'grun', comp: c, run: r };
   }
   for (const it of labels) {
     if (it.type === 'cnlabel' && inRect(mx, my, it.rect, 2)) return { t: 'chead', comp: c, conn: it.conn, side: it.side };
