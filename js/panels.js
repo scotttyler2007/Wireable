@@ -16,9 +16,13 @@
 
 const TABLES_KEY = 'e'; // the key that opens and closes the panel (no part's key sequence uses E)
 const TP_HEIGHT_KEY = 'wireable.tables.h';
+const TP_LRU_KEY = 'wireable.tables.lruOnly';
 const tp = {
   open: false,
   tab: 'pins', // pins | wires
+  // the interconnect table lists only connections that start at an LRU (on, the default), or all the
+  // wiring between parts (off) (REV-131)
+  lruOnly: localStorage.getItem(TP_LRU_KEY) !== '0',
   collapsed: new Set(), // section keys: L<comp>, L<comp>/K<conn>, .../G<group>, .../S<sub>
   dataSig: '', selSig: '', timer: 0,
   pins: null, wires: null, // the last built data
@@ -278,23 +282,31 @@ function tpEndInfo(doc, nets, ref, other) {
 // real far end its wiring leads to through splices, nodes and stacked ends. A wire that fans out
 // gives a row per destination, each with the LRU-side wire. Wiring that touches no LRU is not
 // listed. Rows follow the LRUs (by name) and each box's drawn pin order; a connection between two
-// LRUs is listed once, from the first of them. [{ w, key, from, to, wire }]
-function wireTableData(subject = panelSubject()) { return withMaster(() => wireTableRows(subject)); }
-function wireTableRows(subject) {
+// LRUs is listed once, from the first of them.
+// With `lruOnly` off (REV-131) every part is a start, after the LRUs: all the wiring between real
+// ends is listed, each connection once. [{ w, key, from, to, wire }]
+function wireTableData(subject = panelSubject(), lruOnly = tp.lruOnly) { return withMaster(() => wireTableRows(subject, lruOnly)); }
+function wireTableRows(subject, lruOnly = true) {
   const doc = state.doc, nets = buildNets(doc), rt = tpRouting(doc, nets);
   const inView = new Set(subject.wires.map((w) => w.id)), byPin = tpWiresByPin(doc.wires);
   const lrus = subject.comps.filter(tpIsBox).sort((a, b) => tpNat(tpBoxName(a), tpBoxName(b)));
+  const others = lruOnly ? [] : subject.comps.filter((c) => !tpIsBox(c) && !isPointish(c) && kindOf(c) !== 'text')
+    .sort((a, b) => tpNat(chkCompName(a), chkCompName(b)));
+  // a part's pins that have wires, in order (an LRU's in its drawn order)
+  const pinsOf = (c) => tpIsBox(c) ? [...c.pins].sort(tpDrawn).map((p) => p.id)
+    : [...new Set(doc.wires.flatMap((w) => [w.a, w.b]).filter((r) => r.c === c.id).map((r) => r.p))].sort((a, b) => tpNat(String(a), String(b)));
   const rows = [], pairs = new Set();
-  for (const c of lrus) {
-    for (const p of [...c.pins].sort(tpDrawn)) {
-      const ref = { c: c.id, p: p.id }, pk = `${c.id}:${p.id}`;
+  for (const c of [...lrus, ...others]) {
+    for (const pid of pinsOf(c)) {
+      const ref = { c: c.id, p: pid }, pk = `${c.id}:${pid}`;
       const wires = (byPin.get(pk) || []).filter((w) => inView.has(w.id));
       if (!wires.length) continue;
       const from = tpEndInfo(doc, nets, ref, null);
       for (const w of wires) {
         for (const d of rt.along(ref, w)) {
           const dk = `${d.ref.c}:${d.ref.p}`;
-          if (tpIsBox(getComp(d.ref.c))) {
+          const dc = getComp(d.ref.c);
+          if (tpIsBox(dc) || (!lruOnly && dc && !isPointish(dc))) {
             const pair = [pk, dk].sort().join('|');
             if (pairs.has(pair)) continue;
             pairs.add(pair);
@@ -366,7 +378,7 @@ function wireTableHtml(data) {
   const end = (e) => `<td class="tp-e1">${tpEsc(e.lru)}</td><td>${tpEsc(e.conn)}</td><td class="tp-num">${tpEsc(e.pin)}</td><td class="tp-efn${e.splice ? ' muted' : ''}">${tpEsc(e.fn)}</td>`;
   const rows = data.map((r) => `<tr class="tp-wire" data-wire="${r.w.id}">${end(r.from)}<td class="tp-w1">${tpEsc(r.wire.num)}</td><td>${tpEsc(r.wire.gauge && `${r.wire.gauge} AWG`)}</td><td>${tpEsc(r.wire.color)}</td><td>${tpEsc(r.wire.extra)}</td>${end(r.to)}</tr>`).join('');
   const groups = '<tr class="tp-cols"><th colspan="4" class="tp-e1">From</th><th colspan="4" class="tp-w1">Wire</th><th colspan="4" class="tp-e1">To</th></tr>';
-  return `<table class="tp-table tp-wires"><thead>${groups}<tr>${WIRE_COLS.map(([h, part]) => `<th class="${part === 'wire' && h === 'Wire' ? 'tp-w1' : (h === 'LRU' ? 'tp-e1' : '')}">${h}</th>`).join('')}</tr></thead><tbody>${rows || `<tr><td colspan="12" class="tp-empty">No connections from LRUs in this view.</td></tr>`}</tbody></table>`;
+  return `<table class="tp-table tp-wires"><thead>${groups}<tr>${WIRE_COLS.map(([h, part]) => `<th class="${part === 'wire' && h === 'Wire' ? 'tp-w1' : (h === 'LRU' ? 'tp-e1' : '')}">${h}</th>`).join('')}</tr></thead><tbody>${rows || `<tr><td colspan="12" class="tp-empty">${tp.lruOnly ? 'No connections from LRUs in this view. Turn off <b>LRUs only</b> to list all the wiring.' : 'No connections in this view.'}</td></tr>`}</tbody></table>`;
 }
 
 // ---------- the panel ----------
@@ -423,6 +435,9 @@ function tpRebuild(force = false) {
   sc.scrollTop = top;
   for (const b of el.querySelectorAll('[data-tp-tab]')) b.classList.toggle('on', b.dataset.tpTab === tp.tab);
   for (const b of el.querySelectorAll('[data-tp-pinsonly]')) b.hidden = tp.tab !== 'pins';
+  for (const b of el.querySelectorAll('[data-tp-wiresonly]')) b.hidden = tp.tab !== 'wires';
+  const lb = el.querySelector('[data-tp="lru"]');
+  if (lb) { lb.classList.toggle('on', tp.lruOnly); lb.setAttribute('aria-pressed', tp.lruOnly); }
   const nL = subj.comps.filter(tpIsBox).length;
   el.querySelector('.tp-subject').textContent = `${subj.name} · ${tp.tab === 'pins' ? tpPlural(nL, 'LRU') : tpPlural(tp.wires?.length || 0, 'connection')}`;
   tp.selSig = '';
@@ -597,6 +612,7 @@ function onTablesClick(e) {
       tpRebuild(true);
       return;
     }
+    if (d.tp === 'lru') { tp.lruOnly = !tp.lruOnly; localStorage.setItem(TP_LRU_KEY, tp.lruOnly ? '1' : '0'); tp.dataSig = ''; tpRebuild(); return; }
     if (d.tp === 'csv') { exportTableCsv(tp.tab); return; }
     if (d.tp === 'print') { openOutputDialog(tp.tab); return; }
     return;
@@ -658,11 +674,12 @@ function initTables() {
   p.innerHTML = `<div class="tp-resize" title="Drag to resize"></div>
     <header class="tp-head">
       <div class="tp-tabs" role="tablist"><button data-tp-tab="pins" role="tab">Pins</button><button data-tp-tab="wires" role="tab">Interconnect</button></div>
-      ${typeof infoTip === 'function' ? infoTip('<b>Pins</b>: every pin of each LRU, in the order the box draws them (left side top to bottom, then the right), under its connector, group and sub-group. Reorder pins on the canvas and the table follows.<br><br><b>Interconnect</b>: one row per connection from an LRU pin: the pin, the wire on it, and where the wiring really goes. Splices, nodes and stacked wire ends are followed through to the far end (another LRU\'s pin, a breaker, a bus, a ground); a wire that branches gives a row per destination. Wiring that touches no LRU is not listed.<br><br>Click a row to select it on the canvas.') : ''}
+      ${typeof infoTip === 'function' ? infoTip('<b>Pins</b>: every pin of each LRU, in the order the box draws them (left side top to bottom, then the right), under its connector, group and sub-group. Reorder pins on the canvas and the table follows.<br><br><b>Interconnect</b>: one row per connection from an LRU pin: the pin, the wire on it, and where the wiring really goes. Splices, nodes and stacked wire ends are followed through to the far end (another LRU\'s pin, a breaker, a bus, a ground); a wire that branches gives a row per destination. With <b>LRUs only</b> off, the connections of every part are listed, LRU or not, each once.<br><br>Click a row to select it on the canvas.') : ''}
       <span class="tp-subject muted"></span>
       <span class="tp-spacer"></span>
       <button data-tp="expand" data-tp-pinsonly title="Open every section">Expand all</button>
       <button data-tp="collapse" data-tp-pinsonly title="Close every LRU and connector">Collapse all</button>
+      <button class="tp-toggle" data-tp="lru" data-tp-wiresonly aria-pressed="true" title="On: only connections from LRUs (to anything). Off: all the wiring between parts">LRUs only</button>
       <span class="tp-sep"></span>
       <button data-tp="csv" title="Download this table as CSV (opens in Excel)">CSV</button>
       <button data-tp="print" title="Print this table, or export it as PDF (Ctrl+P)">Print or PDF</button>

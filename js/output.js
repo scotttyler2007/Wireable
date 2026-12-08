@@ -1,5 +1,5 @@
 // Output (design 6.4, LRU-56 to 58): print the drawing or a table on Letter (8.5 × 11 in), export
-// the same layout as PDF through the browser's own Save as PDF (no libraries, no server), and
+// the same layout as a PDF file opened in a new tab (js/pdf.js, no libraries, no server), and
 // export each table as CSV (Excel opens it).
 //
 // Printing builds a separate document in a hidden frame and prints that, so the app's own page is
@@ -28,6 +28,11 @@ const outCssStr = (s) => `"${String(s).replace(/\\/g, '\\\\').replace(/"/g, '\\"
 // ---------- the drawing ----------
 // The drawing rendered for paper: no selection or editing marks, sized for `wIn` × `hIn` inches.
 function outDrawingImage(wIn, hIn) {
+  const d = outDrawingCanvas(wIn, hIn);
+  return d && { url: d.cv.toDataURL('image/png'), aspect: d.aspect };
+}
+// The same, as a canvas (the PDF export takes its pixels, js/pdf.js).
+function outDrawingCanvas(wIn, hIn) {
   const b = printBounds();
   if (!b) return null;
   const pad = 1.5;
@@ -40,7 +45,7 @@ function outDrawingImage(wIn, hIn) {
   ctx.fillRect(0, 0, cv.width, cv.height);
   ctx.setTransform(scale, 0, 0, scale, -(b.x0 - pad) * G * scale, -(b.y0 - pad) * G * scale);
   drawScene(ctx, { export: true });
-  return { url: cv.toDataURL('image/png'), aspect: w / h };
+  return { cv, aspect: w / h };
 }
 function drawingPrintHtml(orient) {
   const b = printBounds();
@@ -219,7 +224,7 @@ function outRender() {
     <div class="out-field"><span>What</span>${seg('what', OUT_WHAT, outState.what)}</div>
     <div class="out-field"><span>Orientation</span>${seg('orient', OUT_ORIENT, outState.orient)}</div>
     <p class="out-about">Letter, 8.5 × 11 in. ${about}</p>
-    <p class="out-pdf"><b>Export PDF</b> opens this same layout in the browser's print window: choose <b>Save as PDF</b> as the printer (on a phone or tablet, use Share or Print, then save). Nothing is uploaded.</p>`;
+    <p class="out-pdf"><b>Export PDF</b> makes a PDF of this same layout and opens it in a new tab, to save or share. Nothing is uploaded.</p>`;
   outEl().querySelector('[data-out="csv"]').hidden = !isTable;
 }
 function onOutputClick(e) {
@@ -231,7 +236,8 @@ function onOutputClick(e) {
   if (d.outOrient) { outState.orient = d.outOrient; outRender(); return; }
   if (d.out === 'close') { closeOutputDialog(); return; }
   if (d.out === 'csv') { exportTableCsv(outState.what); return; }
-  if (d.out === 'print' || d.out === 'pdf') { outEl().hidden = true; printOutput(); }
+  if (d.out === 'pdf') { outEl().hidden = true; exportPdf(); return; }
+  if (d.out === 'print') { outEl().hidden = true; printOutput(); }
 }
 
 // ---------- start ----------
@@ -253,7 +259,7 @@ function initOutput() {
     <header><h2 id="out-h">Print and export</h2><button class="close" data-out="close" title="Close (Esc)">×</button></header>
     <div class="out-body"></div>
     <footer><button data-out="csv" title="Download the table as CSV (opens in Excel)">Download CSV</button><span class="out-spacer"></span>
-      <button data-out="pdf" title="The print layout, saved through the browser's Save as PDF">Export PDF</button>
+      <button data-out="pdf" title="A PDF of this layout, opened in a new tab">Export PDF</button>
       <button class="primary" data-out="print">Print</button></footer></div>`;
   document.body.appendChild(d);
   d.addEventListener('click', onOutputClick);

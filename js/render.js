@@ -418,7 +418,9 @@ function drawWire(ctx, wire, pts) {
   const tr = colorHex(wire.tracer);
   if (tr) {
     ctx.save();
-    ctx.setLineDash([6, 6]); ctx.lineCap = 'butt';
+    // the wire's own color shows in long dashes, the tracer in short ones, so they can't be
+    // mistaken for each other (REV-132)
+    ctx.setLineDash([4, 12]); ctx.lineDashOffset = -10; ctx.lineCap = 'butt';
     ctx.strokeStyle = tr; ctx.lineWidth = W.fill; ctx.stroke();
     ctx.restore();
   }
