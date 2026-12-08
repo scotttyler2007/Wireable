@@ -967,13 +967,14 @@ function bindTips() {
 }
 
 // ---- template notes panel ----
-// A templated box's notes open in their own panel, docked to the inspector's left along the top of
-// the canvas: wide enough to read, and editable (the box keeps its own copy). It closes when its
-// text loses focus (Tab, a click anywhere else, Esc).
+// A templated box's notes open in their own panel, docked beside the inspector along the top of the
+// canvas: wide enough to read, and editable (the box keeps its own copy). It stays open until its
+// close button, the inspector's Notes button, or the Checks panel opening (REV-126); opening it
+// closes Checks. Each spell of typing in it is one undo step.
 let notesSnap = null;
 function openNotes(c) {
+  if (typeof checks !== 'undefined' && checks.panel) toggleChecksPanel(false);
   tplNotesFor = c.id;
-  notesSnap = snapshot();
   const p = $('#notes-panel');
   const tp = c.template || {};
   p.querySelector('.notes-title').textContent = [tp.maker, tp.name].filter(Boolean).join(' ') || 'Template';
@@ -983,11 +984,19 @@ function openNotes(c) {
   ta.readOnly = lruLocked(c);
   p.querySelector('.notes-kicker').textContent = ta.readOnly ? 'Template notes (read only)' : 'Notes';
   p.hidden = false;
+  notesSnap = snapshot();
   placeNotes();
   ta.focus();
   ta.setSelectionRange(0, 0);
   ta.scrollTop = 0;
   inspSig = ''; refreshInspector();
+}
+function syncNotes() {
+  const c = getComp(tplNotesFor), p = $('#notes-panel'), ta = p.querySelector('textarea');
+  if (!c?.template) { closeNotes(); return; }
+  ta.readOnly = lruLocked(c);
+  p.querySelector('.notes-kicker').textContent = ta.readOnly ? 'Template notes (read only)' : 'Notes';
+  if (document.activeElement !== ta && ta.value !== templateNotes(c)) ta.value = templateNotes(c);
 }
 function closeNotes() {
   if (tplNotesFor == null) return;
@@ -995,6 +1004,7 @@ function closeNotes() {
   $('#notes-panel').hidden = true;
   if (notesSnap) pushUndoIfChanged(notesSnap);
   notesSnap = null;
+  if (document.activeElement?.closest?.('#notes-panel')) state.canvas.focus();
   inspSig = ''; refreshInspector();
 }
 // The side panels dock by one rule (REV-119, REV-124): in this order, the ones showing sit flush at
@@ -1004,7 +1014,7 @@ function closeNotes() {
 // faces the canvas, and a corner rounded only where it floats over the canvas, not where it meets
 // the screen's edge, the top, the bottom of the canvas (or the Tables panel) or a taller neighbour.
 const DOCK_ORDER = ['inspector', 'notes-panel', 'checks-panel'];
-const DOCK_R = '12px';
+const DOCK_R = '12px', DOCK_GAP = 8; // a gap between neighbours (REV-126)
 const dockWatched = new WeakSet();
 function dockPanels() {
   const stage = $('#stage');
@@ -1024,28 +1034,23 @@ function dockPanels() {
     if (p.id !== 'inspector') {
       p.style.left = 'auto';
       p.style.top = 'var(--tabs-h, 0px)';
-      p.style.right = prev ? `${sr.right - prev.getBoundingClientRect().left}px` : '0px';
+      p.style.right = prev ? `${sr.right - prev.getBoundingClientRect().left + DOCK_GAP}px` : '0px';
       p.style.maxHeight = `calc(100% - var(--tabs-h, 0px)${tables})`;
-      if (p.id === 'notes-panel') p.style.width = `${Math.max(280, Math.min(680, (prev ? prev.getBoundingClientRect().left : sr.right) - sr.left - 70))}px`;
+      if (p.id === 'notes-panel') p.style.width = `${Math.max(280, Math.min(680, (prev ? prev.getBoundingClientRect().left - DOCK_GAP : sr.right) - sr.left - 70))}px`;
     }
     prev = p;
   }
   // the canvas's bottom: the Tables panel's top when it's open
   const tp = document.getElementById('tables-panel');
   const floor = tp && !tp.hidden && tp.offsetHeight ? tp.getBoundingClientRect().top : sr.bottom;
-  const rects = shown.map((p) => p.getBoundingClientRect());
+  // a corner is square only against the screen's edge, the top or the floor (REV-126); every side
+  // that faces the canvas has its border
   shown.forEach((p, i) => {
-    const r = rects[i], right = rects[i - 1], left = rects[i + 1];
-    const onFloor = r.bottom >= floor - 1;
-    // a corner is square where something is beside it: the right one against the edge or a taller
-    // panel to the right, the left one against the floor or a taller panel to the left
-    const br = !right || right.bottom >= r.bottom - 1 || onFloor ? '0' : DOCK_R;
-    const bl = onFloor || (left && left.bottom >= r.bottom - 1) ? '0' : DOCK_R;
-    p.style.borderRadius = `0 0 ${br} ${bl}`;
-    // the line between two neighbours is drawn once, by the taller (the right one if they're level)
+    const r = p.getBoundingClientRect(), onFloor = r.bottom >= floor - 1, edge = i === 0;
+    p.style.borderRadius = `0 0 ${edge || onFloor ? '0' : DOCK_R} ${onFloor ? '0' : DOCK_R}`;
     p.style.borderTop = '0';
-    p.style.borderRight = !right || right.bottom >= r.bottom - 1 ? '0' : '';
-    p.style.borderLeft = left && left.bottom > r.bottom + 1 ? '0' : '';
+    p.style.borderRight = edge ? '0' : '';
+    p.style.borderLeft = '';
     p.style.borderBottom = onFloor ? '0' : '';
   });
 }
@@ -1058,7 +1063,10 @@ function bindNotes() {
     c.template.notes = ta.value;
     touch();
   });
-  ta.addEventListener('blur', () => closeNotes());
+  // typing in it is one undo step from focus to blur; leaving it doesn't close it (REV-126)
+  ta.addEventListener('focus', () => { notesSnap = snapshot(); });
+  ta.addEventListener('blur', () => { if (notesSnap) pushUndoIfChanged(notesSnap); notesSnap = null; });
+  p.querySelector('.notes-close').addEventListener('click', () => closeNotes());
   ta.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); state.canvas.focus(); }
   });
@@ -1339,7 +1347,9 @@ function refreshInspector() {
   const el = $('#inspector');
   const items = inspItems();
   // the notes panel belongs to its box: it goes when the box is no longer what's selected
-  if (tplNotesFor != null && (soleSel()?.t !== 'comp' || soleSel().id !== tplNotesFor || state.tool !== 'select')) closeNotes();
+  // the notes stay open whatever is selected (REV-126); they go only with their box, and follow it
+  // otherwise (undo, a linked LRU locked or opened for editing)
+  if (tplNotesFor != null) syncNotes();
   if (!items.length || state.tool !== 'select') { el.hidden = true; inspSig = ''; return; }
   // mid-drag the panel holds still (attachments and the like are only settled on the drop)
   if (state.drag?.conn && !el.hidden && inspSig) { syncInspectorValues(); return; }
@@ -1840,7 +1850,7 @@ const INSPECTOR_ACTIONS = {
     if (c?.template) openNotes(c);
   },
   // Edit template in place, then Save template (a new version) or Cancel (TPL-3)
-  'tpl-edit'({ it }) { const c = lruOf(it); if (c) { closeNotes(); startEditTemplate(c); } state.canvas.focus(); },
+  'tpl-edit'({ it }) { const c = lruOf(it); if (c) startEditTemplate(c); state.canvas.focus(); },
   'tpl-edit-cancel'({ it }) { const c = lruOf(it); if (c) cancelEditTemplate(c); state.canvas.focus(); },
   'tpl-edit-save'({ it }) {
     const c = lruOf(it);

@@ -429,6 +429,7 @@ function rerenderChecks() {
 }
 function toggleChecksPanel(on = !checks.panel) {
   checks.panel = on;
+  if (on && typeof closeNotes === 'function') closeNotes(); // panels dismiss each other (REV-126)
   checks.ackFor = null;
   refreshChecksUI();
   if (on) rerenderChecks();
