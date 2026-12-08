@@ -801,3 +801,60 @@ Decisions with the fixes: a wire end counts as placed on another wire's end with
 | REV-145 | **A cable with a label and under two route points throws:** cableLabelLayout fails on every draw and hover. The UI can't make such a cable, but a script or an edited file can; it should draw without the label instead. | Should |
 | REV-146 | **Conductor leads fan out diagonally:** a cable's conductors run straight from their pins to the cable's end; drawing them square, as manuals do, takes hand-placed bend points on every conductor (the user's edit of the H-19 example). A square default, or a one-click tidy, would save that. | Should |
 | REV-147 | **Esc throws away a wire being drawn:** a wire started by accident had to be finished and then deleted. Now `Esc` cancels the wire (or a new cable conductor) being drawn, adding nothing; `Enter`, a double-click or a right-click still end it loose where it is. | Must |
+| REV-148 | **Notes tool (design):** a numbered notes block with flags that point at the drawing, replacing free-text notes (REV-137, REV-144). Design in part 17; not built yet. | Must |
+
+## 17. Notes and flags (REV-148)
+
+Agreed with the user 2026-12-07. Not built yet: the open questions in 17.8 come first.
+
+### 17.1 Parts
+
+- **Notes block:** a canvas object listing numbered notes, like an LRU lists its pins. Each note has an id, its text and a flag shape. The block is the first resizable object in the app (17.6).
+- **Flag:** a separate canvas object that stores the id of its note; its number is computed, never stored. A flag is a small shape with the note number inside, plus any extra label text.
+- Several blocks can exist. They share one counter, so numbers run on from one block to the next.
+- Tool: a sub-option of the Text tool, keys `A` `N` (as `G` `C` is chassis ground). Nothing else uses `A N`.
+
+### 17.2 Numbering
+
+- Automatic, in list order. Reordering notes renumbers them and every flag follows.
+- A note with flags shows its number in its flag shape (△ 1); a note with none shows a plain "1.".
+- Flag shapes: triangle, circle or square, chosen per block.
+
+### 17.3 Editing notes
+
+- Double-click a note on the canvas to edit its text in place (notes can be long, so not in the inspector).
+- `Esc`, `Enter` or a right-click leaves the editor. `Tab` goes to the next note; `Ctrl+Enter` adds a new note after this one.
+- Chips ({file}, {date}, {rev}) work in note text, as in text labels.
+- Reorder notes like LRU pins: drag a note with the mouse, or the up and down arrow keys. No move buttons in the inspector.
+
+### 17.4 Inspector
+
+- **Block:** Add note, Remove note, Add flag, flag shape, and per note a flag count with "select its flags".
+- **Flag:** a label field holding a permanent chip with the note number; the user can type extra text after it. A flag can't be moved to another note.
+- Removing a note removes its flags (asks first if it has any). Deleting a block removes all its flags.
+
+### 17.5 Placing flags
+
+- Add flag places several flags in a row, one per click. A right-click, `Esc` or `Enter` stops.
+- Flags stay where they are put; they are not attached to wires or parts (for now).
+- Selecting a note highlights its flags, and selecting a flag highlights its note.
+
+### 17.6 Resizing (generalized)
+
+The notes block is the first resizable part, but the mechanism is general so later parts use it without much fuss:
+
+- A part type declares that it resizes, with its minimum size and which edges move (here: width only, or width and height).
+- Selecting such a part shows resize handles (blue rings, per the handle rule); dragging one changes the part's stored size, snapped to the grid, with undo.
+- Drawing, hit testing, the inspector and the PDF all read the stored size, not a fixed one.
+- The notes block wraps its text to its width; its height follows the text unless set.
+
+### 17.7 Views and checks
+
+- Notes and flags are drawing-wide. A flag shows in a view whose area it falls in; a block shows in a view if added to it.
+- Checks: a flag whose note is gone (orphan); an empty note.
+- First test: redo the H-19 example's △ text labels as a real block and flags.
+
+### 17.8 Open questions
+
+1. A new line inside a note, since `Enter` leaves the editor: `Shift+Enter`?
+2. Which block numbers first when there are several: creation order, or position on the sheet (top to bottom, left to right)?
