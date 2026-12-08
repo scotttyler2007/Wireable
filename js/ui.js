@@ -997,43 +997,57 @@ function closeNotes() {
   notesSnap = null;
   inspSig = ''; refreshInspector();
 }
-// The side panels dock by one rule (REV-119): in this order, the first one showing docks to the
-// canvas's right edge (flush with it and the top, like the inspector); each next one attaches to the
-// left of the one before it, its top level with that panel's. The inspector's place is its own CSS
-// (it's always first when shown); the others get theirs here.
+// The side panels dock by one rule (REV-119, REV-124): in this order, the ones showing sit flush at
+// the top of the canvas (under the top bar or the views bar), side by side with no gap, the first
+// against the right edge. The inspector's place is its own CSS (it's always first when shown); the
+// others get theirs here. Then every docked panel gets the same edges: a border only on a side that
+// faces the canvas, and a corner rounded only where it floats over the canvas, not where it meets
+// the screen's edge, the top, the bottom of the canvas (or the Tables panel) or a taller neighbour.
 const DOCK_ORDER = ['inspector', 'notes-panel', 'checks-panel'];
+const DOCK_R = '12px';
 const dockWatched = new WeakSet();
 function dockPanels() {
   const stage = $('#stage');
   if (!stage) return;
-  // any of them showing or hiding (or the stage's tabs or tables coming and going) docks them again
+  // any of them showing, hiding or changing size (or the stage's tabs or tables coming and going)
+  // docks them again
   for (const e of [stage, ...DOCK_ORDER.map((id) => document.getElementById(id))]) {
     if (!e || dockWatched.has(e)) continue;
     dockWatched.add(e);
     new MutationObserver(() => dockPanels()).observe(e, { attributes: true, attributeFilter: e === stage ? ['class'] : ['hidden'] });
+    if (e !== stage && typeof ResizeObserver === 'function') new ResizeObserver(() => dockPanels()).observe(e);
   }
   const sr = stage.getBoundingClientRect(), tables = stage.classList.contains('tables-open') ? ' - var(--tables-h, 0px)' : '';
+  const shown = DOCK_ORDER.map((id) => document.getElementById(id)).filter((p) => p && !p.hidden);
   let prev = null;
-  for (const id of DOCK_ORDER) {
-    const p = document.getElementById(id);
-    if (!p || p.hidden) continue;
-    if (id !== 'inspector') {
-      p.classList.toggle('dock-edge', !prev);
+  for (const p of shown) {
+    if (p.id !== 'inspector') {
       p.style.left = 'auto';
-      if (!prev) {
-        p.style.right = '0px';
-        p.style.top = 'var(--tabs-h, 0px)';
-        p.style.maxHeight = `calc(100% - var(--tabs-h, 0px)${tables})`;
-      } else {
-        const r = prev.getBoundingClientRect();
-        p.style.right = `${sr.right - r.left + 8}px`;
-        p.style.top = prev.id === 'inspector' ? 'calc(var(--tabs-h, 0px) + 12px)' : `${r.top - sr.top}px`;
-        p.style.maxHeight = `calc(100% - 24px - var(--tabs-h, 0px)${tables})`;
-      }
-      if (id === 'notes-panel') p.style.width = `${Math.max(280, Math.min(680, (prev ? prev.getBoundingClientRect().left : sr.right) - sr.left - 78))}px`;
+      p.style.top = 'var(--tabs-h, 0px)';
+      p.style.right = prev ? `${sr.right - prev.getBoundingClientRect().left}px` : '0px';
+      p.style.maxHeight = `calc(100% - var(--tabs-h, 0px)${tables})`;
+      if (p.id === 'notes-panel') p.style.width = `${Math.max(280, Math.min(680, (prev ? prev.getBoundingClientRect().left : sr.right) - sr.left - 70))}px`;
     }
     prev = p;
   }
+  // the canvas's bottom: the Tables panel's top when it's open
+  const tp = document.getElementById('tables-panel');
+  const floor = tp && !tp.hidden && tp.offsetHeight ? tp.getBoundingClientRect().top : sr.bottom;
+  const rects = shown.map((p) => p.getBoundingClientRect());
+  shown.forEach((p, i) => {
+    const r = rects[i], right = rects[i - 1], left = rects[i + 1];
+    const onFloor = r.bottom >= floor - 1;
+    // a corner is square where something is beside it: the right one against the edge or a taller
+    // panel to the right, the left one against the floor or a taller panel to the left
+    const br = !right || right.bottom >= r.bottom - 1 || onFloor ? '0' : DOCK_R;
+    const bl = onFloor || (left && left.bottom >= r.bottom - 1) ? '0' : DOCK_R;
+    p.style.borderRadius = `0 0 ${br} ${bl}`;
+    // the line between two neighbours is drawn once, by the taller (the right one if they're level)
+    p.style.borderTop = '0';
+    p.style.borderRight = !right || right.bottom >= r.bottom - 1 ? '0' : '';
+    p.style.borderLeft = left && left.bottom > r.bottom + 1 ? '0' : '';
+    p.style.borderBottom = onFloor ? '0' : '';
+  });
 }
 const placeNotes = dockPanels;
 function bindNotes() {
@@ -1571,29 +1585,71 @@ function renderTokField(f, raw) {
   const html = tokHtml(raw, o.kind, o.obj);
   if (f._html !== html) { f.innerHTML = html; f._html = html; }
 }
-// Store a chip field's contents as its label, as one undo step.
-function commitTokField(f) {
+// Chips sit between words, never inside one (REV-125), in every label field. The rules work on the
+// label's text, with each chip as its {name}:
+// - tokInsertAt: a chip put inside a word goes to the nearer end of it; it gets a space between
+//   itself and a word either side (none at the start or end of a line);
+// - tokRemoveAt: a chip taken out takes the spaces round it, leaving one if words are either side;
+// - spaceChips: a chip typed against a word is given its spaces.
+function tokInsertAt(s, k, tok) {
+  if (k > 0 && k < s.length && /\S/.test(s[k - 1]) && /\S/.test(s[k])) {
+    let a = k, b = k;
+    while (a > 0 && /\S/.test(s[a - 1])) a--;
+    while (b < s.length && /\S/.test(s[b])) b++;
+    k = k - a <= b - k ? a : b;
+  }
+  const l = s.slice(0, k), r = s.slice(k);
+  return l + (/\S$/.test(l) ? ' ' : '') + tok + (/^\S/.test(r) ? ' ' : '') + r;
+}
+// Returns the new text, and where a place in the old text (k) is in the new.
+function tokRemoveAt(s, i, len) {
+  const l = s.slice(0, i), r = s.slice(i + len);
+  const l2 = l.replace(/[  ]+$/, ''), r2 = r.replace(/^[  ]+/, '');
+  const join = l2 && !l2.endsWith('\n') && r2 && !r2.startsWith('\n') ? ' ' : '';
+  const out = l2 + join + r2, cut = l.length + len + (r.length - r2.length);
+  return { s: out, map: (k) => (k <= l2.length ? k : k >= cut ? k - (s.length - out.length) : l2.length + join.length) };
+}
+function spaceChips(v, isVar) {
+  v = v.replace(/\{(\w+)\}/g, (m, n, at, str) => (isVar(n) && at > 0 && /\S/.test(str[at - 1]) ? ` ${m}` : m));
+  return v.replace(/\{(\w+)\}/g, (m, n, at, str) => (isVar(n) && /\S/.test(str[at + m.length] || ' ') ? `${m} ` : m));
+}
+const fieldIsVar = (f) => { const o = labelOwner(f.dataset.bind); return (n) => varValue(n, o.kind, o.obj) !== undefined; };
+// A field's text with a chip and/or a place (a range) marked: { s, from, len, at } (-1 where there's
+// none). The chip's own {name} is in s.
+const MOVING = '{__moving}', SPOT = '\u0000';
+function tokMarks(f, chip, range) {
+  const real = chip?.dataset.tok;
+  if (chip) chip.dataset.tok = MOVING.slice(1, -1);
+  let spot = null;
+  if (range) { spot = document.createTextNode(SPOT); range.insertNode(spot); }
+  let s = tokValue(f);
+  if (chip) chip.dataset.tok = real;
+  if (spot) { spot.remove(); f.normalize(); }
+  let at = s.indexOf(SPOT);
+  if (at >= 0) s = s.slice(0, at) + s.slice(at + 1);
+  let from = s.indexOf(MOVING), len = 0;
+  if (from >= 0) {
+    if (at > from) at -= at < from + MOVING.length ? at - from : 0; // a place inside the chip: its start
+    const tok = `{${real}}`;
+    s = s.slice(0, from) + tok + s.slice(from + MOVING.length);
+    if (at > from) at += tok.length - MOVING.length;
+    len = tok.length;
+  }
+  return { s, from, len, at };
+}
+// Store a chip field's contents (or the text given) as its label, as one undo step.
+function commitTokField(f, given) {
   const b = bound(f);
   if (!b) return;
-  const v = f.dataset.multi ? tokValue(f) : tokValue(f).replace(/ {2,}/g, ' ').trim(), snap = snapshot();
-  if (v === (b.get() || '')) { renderTokField(f, v); return; }
+  let v = spaceChips(given ?? tokValue(f), fieldIsVar(f));
+  v = f.dataset.multi ? v.replace(/\n+$/, '') : v.replace(/ {2,}/g, ' ').trim();
+  const snap = snapshot();
+  if (v === (b.get() || '')) { f._html = null; renderTokField(f, v); return; }
   b.set(v);
   pushUndo(snap);
   f._html = null;
   renderTokField(f, v);
   touch();
-}
-// Take a chip out of its field and the space it leaves doubled with it (REV-121): a space either
-// side becomes one, and none is left at a line's start or end.
-function removeChip(chip) {
-  const prev = chip.previousSibling, next = chip.nextSibling;
-  chip.remove();
-  const pt = prev?.nodeType === 3 ? prev.textContent : null, nt = next?.nodeType === 3 ? next.textContent : null;
-  const pSp = pt != null && / $/.test(pt), nSp = nt != null && /^ /.test(nt);
-  const lineStart = !prev || (pt != null && /\n$/.test(pt)) || prev.nodeName === 'BR';
-  const lineEnd = !next || (nt != null && /^\n/.test(nt)) || next.nodeName === 'BR';
-  if (pSp && (nSp || lineEnd)) prev.textContent = pt.slice(0, -1);
-  else if (nSp && lineStart) next.textContent = nt.slice(1);
 }
 function caretRangeAt(x, y) {
   if (document.caretRangeFromPoint) return document.caretRangeFromPoint(x, y);
@@ -1914,31 +1970,31 @@ function bindInspector() {
     e.preventDefault();
     const o = labelOwner(f.dataset.bind);
     if (varValue(name, o.kind, o.obj) === undefined) { flash(); return; } // not a variable this thing has
-    const chip = document.createElement('span');
-    chip.dataset.tok = name;
+    // worked out on the label's text, by the chip rules (REV-125): a chip moved within its field is
+    // taken out of its old place first
     const r = caretRangeAt(e.clientX, e.clientY);
-    if (r && f.contains(r.startContainer)) r.insertNode(chip); else f.appendChild(chip);
-    if (dragTok) { dragTok.into = f; if (dragTok.field === f && dragTok.chip !== chip) removeChip(dragTok.chip); }
-    // a dropped variable gets a space only where it would touch a letter or another chip (REV-121)
-    const near = (n, dir) => { while (n && n.nodeType === 3 && !n.textContent) n = n[dir]; return n; };
-    const prev = near(chip.previousSibling, 'previousSibling'), next = near(chip.nextSibling, 'nextSibling');
-    const solid = (n, re) => n && n.nodeName !== 'BR' && !(n.nodeType === 3 && re.test(n.textContent));
-    if (solid(prev, /\s$/)) chip.before(' ');
-    if (solid(next, /^\s/)) chip.after(' ');
-    commitTokField(f);
+    const same = dragTok && dragTok.field === f ? dragTok.chip : null;
+    const m = tokMarks(f, same, r && f.contains(r.startContainer) && !(same && same.contains(r.startContainer)) ? r : null);
+    let s = m.s, at = m.at < 0 ? s.length : m.at;
+    if (same && m.from >= 0) {
+      if (at >= m.from && at <= m.from + m.len) { if (dragTok) dragTok.into = f; return; } // dropped on itself
+      const rm = tokRemoveAt(s, m.from, m.len);
+      s = rm.s; at = rm.map(at);
+    }
+    if (dragTok) dragTok.into = f;
+    commitTokField(f, tokInsertAt(s, at, `{${name}}`));
   });
   el.addEventListener('dragend', () => {
     const d = dragTok;
     dragTok = null;
     // dropped outside its field (anywhere but another label field, or into another one): it leaves this one
-    if (d && d.into !== d.field && d.chip.isConnected) { removeChip(d.chip); commitTokField(d.field); }
+    if (d && d.into !== d.field && d.chip.isConnected) { const m = tokMarks(d.field, d.chip, null); if (m.from >= 0) commitTokField(d.field, tokRemoveAt(m.s, m.from, m.len).s); }
   });
   el.addEventListener('dblclick', (e) => {
     const chip = e.target.closest?.('.tok');
     if (!chip) return;
-    const f = chip.closest('.tok-field');
-    removeChip(chip);
-    commitTokField(f);
+    const f = chip.closest('.tok-field'), m = tokMarks(f, chip, null);
+    if (m.from >= 0) commitTokField(f, tokRemoveAt(m.s, m.from, m.len).s);
   });
   el.addEventListener('paste', (e) => {
     if (!e.target.closest?.('.tok-field')) return;
@@ -1950,6 +2006,11 @@ function bindInspector() {
   const named = (t) => t.dataset.bind || t.dataset.gname || t.dataset.cname || t.dataset.sname || t.dataset.tm;
   el.addEventListener('focusin', (e) => { if (named(e.target)) inspSnap = snapshot(); });
   el.addEventListener('focusout', (e) => {
+    // a chip typed against a word gets its spaces when the field is left (REV-125)
+    if (e.target.classList?.contains('tok-field')) {
+      const b = bound(e.target), v = b && spaceChips(b.get() || '', fieldIsVar(e.target));
+      if (b && v !== (b.get() || '')) { b.set(v); e.target._html = null; renderTokField(e.target, v); touch(); }
+    }
     if (!named(e.target) || inspSnap == null) return;
     pushUndoIfChanged(inspSnap);
     inspSnap = null;
