@@ -803,6 +803,7 @@ Decisions with the fixes: a wire end counts as placed on another wire's end with
 | REV-147 | **Esc throws away a wire being drawn:** a wire started by accident had to be finished and then deleted. Now `Esc` cancels the wire (or a new cable conductor) being drawn, adding nothing; `Enter`, a double-click or a right-click still end it loose where it is. | Must |
 | REV-148 | **Notes tool:** a numbered notes block (`A` `N`) with flags that point at the drawing, replacing free-text notes (REV-137, REV-144). Design in part 17; built in `js/notes.js`, with the general resize handles (17.6). The H-19 example uses it. | Must |
 | REV-149 | **Notes and flags in views:** a view shows only LRUs and wires (text labels don't show either), so 17.7's rule (a flag shows in a view whose area it falls in, a block if added) is not built yet. | Should |
+| REV-150 | **B keys swapped:** `B` picks up a plain black box; `B` again while placing a box (plain or from a template) opens the template search. Replaces the timed B B (a second B within 600 ms in the search field) and supersedes REV-73's order. | Must |
 
 ## 17. Notes and flags (REV-148)
 

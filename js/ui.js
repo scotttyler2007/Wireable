@@ -150,8 +150,8 @@ function hudSpec() {
     // a part's on/off option (REV-47): a toggle chip, the same look as Shielded
     if (r?.toggle) chips.push(`<button class="toggle${r.toggle.on ? ' on' : ''}" data-toggleseq="${esc(r.toggle.seq)}" aria-pressed="${r.toggle.on}">${r.toggle.on ? '✓ ' : ''}${esc(r.toggle.label)}</button>`);
     if (r?.kind === 'box' && !done) chips.push(`<button data-templates="1">${kbd('B')}From a template</button>`);
-    // a plain black box is picked up with B B (a single B opens the template search)
-    return { keys: r?.kind === 'box' ? ['B', 'B'] : [...seq], name: r?.name, status: done ? 'placed · click for another' : '',
+    // a plain black box is picked up with B; B again opens the template search (REV-150)
+    return { keys: [...seq], name: r?.name, status: done ? 'placed · click for another' : '',
       chips, hints: r?.kind === 'box' ? [] : [['Tab', 'rotate'], [['Shift', 'Tab'], 'mirror']], esc: 'done' };
   }
   if (state.tool === 'wire') {
@@ -234,7 +234,7 @@ function refreshHUD() {
   } else {
     // Each key carries its family name as a small caption underneath, like a keycap legend.
     const cap = (key, name, attr = `data-key="${key}"`) => `<button class="cap" ${attr}>${kbd(key)}<span>${esc(name)}</span></button>`;
-    // B searches the templates for an LRU (its page offers the plain black box, B B: REV-73)
+    // B picks up a plain black box; B B searches the templates for an LRU (REV-150)
     const groups = FAMILY_GROUPS.map((g) => g.map((f) => cap(f.key, f.name)).join(''));
     groups.push(cap('W', 'Wire', 'data-tool="wire"') + cap('?', 'All keys', 'data-help="1"'));
     html += `<div class="hud-row idle">${groups.map((g) => `<span class="cap-group">${g}</span>`).join('<span class="sep"></span>')}</div>`;
@@ -1417,7 +1417,7 @@ function refreshInspector() {
       // the part's name is its {part} variable: drag it into the label. A linked LRU's title is
       // its template (REV-77).
       const title = tp ? `${tplTitle(tp)}${TIP_SLOT}`
-        : `${varTitle('part', r.name)}${TIP_SLOT}<span class="seq">${(r.kind === 'box' ? ['B', 'B'] : [...c.seq]).map(kbd).join('')}</span>`;
+        : `${varTitle('part', r.name)}${TIP_SLOT}<span class="seq">${[...c.seq].map(kbd).join('')}</span>`;
       const params = partParams(c).map((p) => (p.type === 'select' ? selectField(p, c[p.key])
         : stepField(p.title, p.key, `param:${p.key}`, c[p.key] ?? '', `e.g. ${p.from}`, p.unit))).join('');
       const tip = r.kind === 'box' ? infoTip('Hover either side of the box and click <b>+</b> (or press <kbd>+</kbd>) to add one pin: it\'s picked, and its number opens for typing. <kbd>Tab</kbd> switches between its number and function, <kbd>Enter</kbd> keeps it, <kbd>Ctrl</kbd><kbd>Enter</kbd> keeps it and adds the next one below, and <kbd>Esc</kbd> stops (a pin left with no number and no function goes). A pin with no number and no function is a space.<br><br>Hover a pin and click its red <b>−</b> to remove it. Drag a pin\'s leader to move it, in or out of connectors. With pins picked, the arrow keys move the pins instead of the box.<br><br><b>Save as template</b> saves the box to My templates and makes it a linked LRU.') : '';
@@ -2404,8 +2404,8 @@ function buildHelp() {
       <div class="help-row"><span class="seq">${kbd('Shift')}+drag · ${kbd('Shift')}+arrows</span><span>Move the selection without the wires' and cables' nearest bend points: only the wire ends on its pins follow</span></div>
       <div class="help-row"><span class="seq">select a wire, ${kbd('W')}</span><span>New wires copy all of it: color, tracer, gauge, label, label position, shield</span></div>
       <div class="help-row"><span class="seq">wire onto a wire</span><span>Splice: joins it there, a cable conductor's lead too (drag the splice to move that point)</span></div>
-      <div class="help-row"><span class="seq">${kbd('B')}</span><span>LRU from a template: search repo and My templates</span></div>
-      <div class="help-row"><span class="seq">${kbd('B')}${kbd('B')}</span><span>Plain black box, to build an LRU from scratch (press B twice quickly)</span></div>
+      <div class="help-row"><span class="seq">${kbd('B')}</span><span>Plain black box, to build an LRU from scratch</span></div>
+      <div class="help-row"><span class="seq">${kbd('B')}${kbd('B')}</span><span>LRU from a template: search repo and My templates</span></div>
       <div class="help-row"><span class="seq">box selected</span><span>Click a side's <b>+</b> or press ${kbd('+')} to add one pin; drag a leader to reorder: a faint ghost stays where it was and it shows where it will land; ${kbd('Ctrl')}-drag moves it into another sub-group, group or connector, or out of one; ${kbd('Esc')} cancels</span></div>
       <div class="help-row"><span class="seq">red − on a pin · ${kbd('Del')}</span><span>Remove the pin (or the picked pins); on a linked LRU it is marked unused instead (Reset in the pin's panel undoes that)</span></div>
       <div class="help-row"><span class="seq">typing a new pin</span><span>${kbd('Tab')} number / function · ${kbd('Enter')} keep · ${kbd('Ctrl')}${kbd('Enter')} keep and add the next · ${kbd('Esc')} stop</span></div>
@@ -2443,16 +2443,12 @@ function buildHelp() {
 // ---------- template search (B), a page of the bar (REV-52) ----------
 // The search is one of the bar's pages, like any mode's: the B key and the field on its top row, the
 // matches under it, the choices (plain box, import) and the key hints at the bottom.
-// `opened`: when it last opened, for B B (a second B straight away picks up a plain box).
 // It is a tool like the wire or a family (state.tool 'search', REV-70): opening it ends any other tool
 // and closes the inspector, as every tool does; closing it goes back to Select.
-const tplUI = { get open() { return state.tool === 'search'; }, q: '', i: 0, results: [], opened: 0, fresh: false };
+const tplUI = { get open() { return state.tool === 'search'; }, q: '', i: 0, results: [] };
 const EXPORT_ICON = '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.5v7.5M4.8 7 8 10.2 11.2 7M3 13.5h10"/></svg>';
-const BB_MS = 600;
 function openTemplatePanel() {
   closeEditor();
-  tplUI.opened = performance.now();
-  tplUI.fresh = true;
   setTool('search');
   const input = $('#tpl-q');
   input.value = tplUI.q;
@@ -2472,7 +2468,7 @@ function tplHudHtml() {
       <div class="tpl-cols"><span>Template</span><span>Maker</span><span>Version</span><span>Source</span><span></span></div>
       <div id="tpl-list"></div>
     </div>
-    <div class="hud-choices"><div class="hud-next"><button data-act="plain" title="Build an LRU from scratch (press B twice)">${kbd('B')}${kbd('B')} Plain black box</button><button data-act="import" title="Add template files to My templates">Import template…</button></div></div>
+    <div class="hud-choices"><div class="hud-next"><button data-act="plain" title="Build an LRU from scratch (B on the canvas)">${kbd('B')} Plain black box</button><button data-act="import" title="Add template files to My templates">Import template…</button></div></div>
     <div class="hud-hint">${kbd('↑')}${kbd('↓')} choose ${kbd('Enter')} place ${kbd('Esc')} done</div>`;
 }
 function renderTemplateList() {
@@ -2525,15 +2521,11 @@ function bindTemplatePanel() {
   const hud = $('#hud');
   hud.addEventListener('input', (e) => {
     if (e.target.id !== 'tpl-q') return;
-    tplUI.fresh = false; tplUI.q = e.target.value; tplUI.i = 0; renderTemplateList();
+    tplUI.q = e.target.value; tplUI.i = 0; renderTemplateList();
   });
   hud.addEventListener('keydown', (e) => {
     if (e.target.id !== 'tpl-q') return;
     e.stopPropagation();
-    // B B: a second B straight after the one that opened the search, before anything is typed
-    if ((e.key === 'b' || e.key === 'B') && !e.ctrlKey && !e.metaKey && !e.altKey && !e.repeat && tplUI.fresh && performance.now() - tplUI.opened < BB_MS) {
-      e.preventDefault(); closeTemplatePanel(); enterPlace('B'); return;
-    }
     if (e.key === 'Escape') { e.preventDefault(); closeTemplatePanel(); }
     else if (e.key === 'ArrowDown') { e.preventDefault(); tplUI.i++; renderTemplateList(); }
     else if (e.key === 'ArrowUp') { e.preventDefault(); tplUI.i = Math.max(0, tplUI.i - 1); renderTemplateList(); }

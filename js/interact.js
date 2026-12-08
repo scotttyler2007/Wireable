@@ -564,10 +564,10 @@ function pressSeqKey(k) {
       return true;
     }
   }
-  // B opens the template search, to place a templated LRU; B again, straight away, picks up a
-  // plain black box instead (see bindTemplatePanel). T B is still a terminal block: that B extends
-  // the sequence, above.
-  if (k === 'B') {
+  // B picks up a plain black box; B again while placing a box (plain or from a template) opens the
+  // template search, to place a templated LRU (REV-150). T B is still a terminal block: that B
+  // extends the sequence, above.
+  if (k === 'B' && state.tool === 'place' && resolveSeq(p.seq)?.kind === 'box') {
     state.actions.templates?.();
     return true;
   }
