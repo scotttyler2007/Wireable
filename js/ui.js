@@ -135,6 +135,8 @@ function shieldChip(on, attr) {
 //   keys, name, after (html beside the name), status, chips (html), rows ([{ label, html }]),
 //   hints ([[key or [keys], text]]), esc (what Esc does). Null means the idle bar listing every family.
 function hudSpec() {
+  // Duplicate's copies following the mouse (REV-128)
+  if (state.dup) return { keys: ['Ctrl', 'D'], name: 'Duplicate', status: 'move the copies · click to place', hints: [['Right-click', 'cancel']], esc: 'cancel' };
   if (state.tool === 'place' && state.place.template) {
     const t = state.place.template;
     return { keys: ['B'], name: t.name, after: `<span class="ver">v${esc(t.version)}</span>`, status: 'click to place',
@@ -319,7 +321,7 @@ function selectionSig() {
     (box.groups || []).map((g) => [g.id, g.hidden, g.color, (g.subs || []).map((s) => [s.id, s.hidden])]),
     box.pins.map((p) => [p.id, p.dir || '', p.conn || '', p.group || '', p.sub || '', p.sig || '', p.state || '', !!p.req, p.opts || '', !!p.cfg]),
     box.links || [], [...boxLayout(box).hidden], [...boxWiredPins(box)]]) : '';
-  const joints = (box && !isPointish(box) ? jointsOf(box).size : 0) + (box ? labelSide(box) : '') + (box && kindOf(box) === 'text' ? `t${box.rot || 0}${box.align || ''}${box.bold ? 'b' : ''}${box.italic ? 'i' : ''}${box.frame ? 'f' : ''}${box.leader ? 'l' : ''}${box.color || ''}` : ''); // a text label's turn button shows its direction
+  const joints = (box && !isPointish(box) ? jointsOf(box).size : 0) + (box ? labelSide(box) : '') + (box && kindOf(box) === 'text' ? `${state.fileName}|${masterDoc().rev || ''}|t${box.rot || 0}${box.align || ''}${box.bold ? 'b' : ''}${box.italic ? 'i' : ''}${box.frame ? 'f' : ''}${box.leader ? 'l' : ''}${box.color || ''}` : ''); // a text label's turn button shows its direction
   // a linked LRU: its template, whether it's being edited, and what's moved from the template's order
   const lru = box?.pins ? JSON.stringify([box.template?.id, box.template?.version, box.template?.name, !!box.edit, box.edit?.meta.name, movedPins(box).size, box.labelPos || '']) : '';
   const views = typeof viewInspectorSig === 'function' ? viewInspectorSig() : '';
@@ -880,7 +882,7 @@ function textStyleHtml(c) {
 function textVarsHtml() {
   const ro = (k) => `<div class="field inline">${varTitle(k)}<span class="val">${esc(TEXT_VARS[k].value()) || '<span class="muted">none</span>'}</span></div>`;
   return `${ro('file')}${ro('date')}
-    <label class="field">${varTitle('rev')}<input data-bind="docrev" value="${esc(state.doc.rev || '')}" placeholder="e.g. A" autocomplete="off" spellcheck="false"></label>`;
+    <label class="field">${varTitle('rev')}<input data-bind="docrev" value="${esc(masterDoc().rev || '')}" placeholder="e.g. A" autocomplete="off" spellcheck="false"></label>`;
 }
 
 // A wire's (or cable's) label buttons: turn the text over, and move it above, below or onto the line.
@@ -1487,7 +1489,7 @@ function bound(input) {
   if (!it) return null;
   const b = input.dataset.bind;
   if (b === 'label') { const c = getComp(it.id); return c && { get: () => c.label, set: (v) => { c.label = v; } }; }
-  if (b === 'docrev') return { get: () => state.doc.rev || '', set: (v) => { state.doc.rev = v; } };
+  if (b === 'docrev') return { get: () => masterDoc().rev || '', set: (v) => { masterDoc().rev = v; } };
   if (b === 'ctext') { const c = getComp(it.id); return c && { get: () => c.text ?? '', set: (v) => { c.text = v; } }; }
   // an LRU's reference designator, part number, mod level, configuration and job notes (LRU-4):
   // this job's, never the template's
@@ -2290,7 +2292,8 @@ function bindTopbar() {
     if (e.key === 'Escape' && !$('#help').hidden) { e.stopImmediatePropagation(); actions.help(); }
   }, true);
   const fn = $('#file-name');
-  fn.addEventListener('input', () => { state.fileName = fn.value || 'Untitled'; state.dirty = true; emit(); });
+  // a text label's {file} follows the name as it's typed (REV-130)
+  fn.addEventListener('input', () => { state.fileName = fn.value || 'Untitled'; state.dirty = true; emit(); invalidate(); });
   fn.addEventListener('keydown', (e) => { if (e.key === 'Enter') { fn.blur(); state.canvas.focus(); } e.stopPropagation(); });
   $('#file-input').addEventListener('change', async (e) => {
     const f = e.target.files[0];
@@ -2305,9 +2308,19 @@ function bindTopbar() {
   });
   window.addEventListener('beforeunload', (e) => { if (state.dirty && state.doc.comps.length) { e.preventDefault(); } });
 }
+// The drawing's name is as wide as its text: CSS does it where the browser can (field-sizing);
+// elsewhere it's measured here (REV-130).
+const NAME_SIZING = typeof CSS !== 'undefined' && CSS.supports?.('field-sizing', 'content');
+function sizeNameField(fn) {
+  if (NAME_SIZING) return;
+  const cs = getComputedStyle(fn);
+  mctx.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+  fn.style.width = `${Math.ceil(mctx.measureText(fn.value || fn.placeholder || '').width) + 20}px`;
+}
 function refreshTopbar() {
   const fn = $('#file-name');
   if (fn !== document.activeElement) fn.value = state.fileName;
+  sizeNameField(fn);
   $('#file-status').textContent = state.dirty ? 'Unsaved changes · autosaved locally' : 'Saved';
   $('#file-status').classList.toggle('dirty', state.dirty);
   $('#zoom-label').textContent = `${Math.round(state.view.zoom * 100)}%`;
@@ -2374,7 +2387,7 @@ function buildHelp() {
       <div class="help-row"><span class="seq">${kbd('Ctrl')}${kbd('Z')} / ${kbd('Ctrl')}${kbd('Y')}</span><span>Undo / redo</span></div>
       <div class="help-row"><span class="seq">${kbd('Ctrl')}${kbd('S')} / ${kbd('Ctrl')}${kbd('O')}</span><span>Save / open file</span></div>
       <div class="help-row"><span class="seq">${kbd('Ctrl')}${kbd('A')}</span><span>Select all (one LRU selected: pick all its pins, hidden ones too)</span></div>
-      <div class="help-row"><span class="seq">${kbd('Ctrl')}${kbd('D')}</span><span>Duplicate the selection: a copy two grid steps down and right, selected</span></div>
+      <div class="help-row"><span class="seq">${kbd('Ctrl')}${kbd('D')}</span><span>Duplicate the selection: the copies follow the mouse; click to place them, right-click or Esc to cancel</span></div>
     </div></section>`;
 }
 

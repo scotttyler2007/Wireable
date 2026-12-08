@@ -327,6 +327,11 @@ function hitTest(w, mode = 'select') {
     const i = hitPoint(wire.pts, w, 0.3, (p) => p.splice); // a splice's point hides behind it: the splice is the handle
     if (i != null) return { t: 'cp', wire, i };
   }
+  // text labels are drawn over everything else (REV-127): the topmost one under the pointer wins
+  for (let i = doc.comps.length - 1; i >= 0; i--) {
+    const c = doc.comps[i];
+    if (kindOf(c) === 'text' && inRect(w.x, w.y, worldBounds(c), 0.1)) return { t: 'comp', comp: c };
+  }
   const boxHit = hitBoxDel(w) || hitBoxLead(w) || hitPin(w, 'unselected') || hitBoxAdd(w);
   if (boxHit) return boxHit;
   const sp = hitSplice(w);
@@ -1131,7 +1136,7 @@ const mirrorSel = () => transformSel((c) => { c.mir = !c.mir; }, true);
 // its conductors; a conductor copied without its cable is a plain wire. One undo step.
 const DUP_STEP = 2;
 function duplicateSel() {
-  if (state.tool !== 'select' || state.drag) return;
+  if (state.tool !== 'select' || state.drag || state.dup) return;
   const doc = state.doc, comps = new Set(selectedComps().filter((c) => !isFreePoint(c) && !c.edit));
   const wireIds = new Set(selectedWires().map((w) => w.id));
   const isAuto = (c) => !!c && !!c.auto && kindOf(c) === 'node';
@@ -1179,22 +1184,61 @@ function duplicateSel() {
   }
   doc.comps.push(...made.comps); doc.wires.push(...made.wires);
   reindex();
+  const preSel = new Map(state.sel);
   state.sel.clear();
   for (const c of made.comps) if (!isFreePoint(c)) state.sel.set(`c${c.id}`, { t: 'comp', id: c.id });
   for (const w of made.wires) state.sel.set(`w${w.id}`, { t: 'wire', id: w.id });
-  pushUndo(snap);
-  touch(); emit(); invalidate();
+  // the copies follow the mouse until a click places them; a right-click or Esc takes them away
+  // again, leaving no undo step (REV-128)
+  const newCables = doc.cables.slice(-cables.length || doc.cables.length);
+  state.dup = {
+    snap, preSel, start: state.mouse?.inside ? snapP(state.mouse) : null,
+    comps: made.comps.map((c) => ({ c, x: c.x, y: c.y })),
+    wires: made.wires.map((w) => ({ w, pts: w.pts.map((p) => ({ x: p.x, y: p.y })) })),
+    cables: cables.length ? newCables.map((cb) => ({ cb, pts: cb.pts.map((p) => ({ x: p.x, y: p.y })) })) : [],
+  };
+  touch(); emit(); invalidate(); updateCursor();
+}
+// Move the copies with the mouse, a grid step at a time.
+function moveDup(w) {
+  const d = state.dup, P = snapP(w);
+  if (!d.start) d.start = P;
+  const dx = P.x - d.start.x, dy = P.y - d.start.y;
+  if (d.dx === dx && d.dy === dy) return;
+  d.dx = dx; d.dy = dy;
+  for (const o of d.comps) { o.c.x = o.x + dx; o.c.y = o.y + dy; }
+  for (const o of d.wires) o.pts.forEach((p, i) => { o.w.pts[i].x = p.x + dx; o.w.pts[i].y = p.y + dy; });
+  for (const o of d.cables) o.pts.forEach((p, i) => { o.cb.pts[i].x = p.x + dx; o.cb.pts[i].y = p.y + dy; });
+  touch(); invalidate();
+}
+function placeDup() {
+  const d = state.dup;
+  state.dup = null;
+  pushUndo(d.snap);
+  touch(); emit(); invalidate(); updateCursor();
+}
+function cancelDup() {
+  const d = state.dup;
+  state.dup = null;
+  revertTo(d.snap);
+  state.sel = d.preSel;
+  touch(); emit(); invalidate(); updateCursor();
 }
 
 // Put the caret in the selected text label's text field, its text selected, ready to type over.
+// It's done at once (the inspector drawn now if it isn't yet), so a key typed straight after placing
+// a label goes into its text, not to the canvas (REV-130).
 function focusLabelText() {
-  requestAnimationFrame(() => {
+  const go = () => {
     const f = document.querySelector('#inspector .tok-field[data-bind="ctext"]');
-    if (!f) return;
+    if (!f) return false;
     f.focus();
     const r = document.createRange(); r.selectNodeContents(f);
     const s = getSelection(); s.removeAllRanges(); s.addRange(r);
-  });
+    return true;
+  };
+  if (typeof refreshInspector === 'function') { inspSig = ''; refreshInspector(); }
+  if (!go()) requestAnimationFrame(go);
 }
 // Remove the picked pins of the selected box, as their − buttons do (see removePins).
 function deletePickedPins() {
@@ -1681,6 +1725,7 @@ function updateCursor() {
   let cur = 'default';
   if (state.drag?.kind === 'pan' || state.drag?.kind === 'reorder') cur = 'grabbing';
   else if (state.spaceDown) cur = 'grab';
+  else if (state.dup) cur = 'move';
   else if (state.tool === 'place') cur = 'copy';
   else if (state.tool === 'wire') cur = 'crosshair';
   else if (state.tool === 'conductor') cur = state.mouse.inside && condHit(state.mouse) === false ? 'not-allowed' : 'crosshair';
@@ -1760,6 +1805,8 @@ function pressDown(e) {
   // panning with the middle button leaves focus where it is, so a text box being typed in (the
   // template notes) stays open while the canvas moves under it
   const pan = e.button === 1;
+  // copies being placed (REV-128): a click puts them down, a right-click takes them away
+  if (state.dup && !pan && !(e.button === 0 && state.spaceDown)) { if (e.button === 0) placeDup(); else if (e.button === 2) cancelDup(); return; }
   // A right-click while typing cancels the typing, as Esc does. Any other press keeps what was
   // typed, then acts as it normally would.
   if (ed && e.button === 2) { cancelEditor(); return; }
@@ -1891,6 +1938,7 @@ function onPointerMove(e) {
   state.mouse = { sx, sy, x: w.x, y: w.y, inside: true };
   state.modCtrl = !!(e.ctrlKey || e.metaKey); state.modShift = !!e.shiftKey;
   const d = state.drag;
+  if (state.dup && !d) { moveDup(w); return; }
   if (!d) {
     state.hover = hoverAt(w);
     updateCursor(); invalidate();
@@ -2411,6 +2459,7 @@ function onKeyDown(e) {
   if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.target.isContentEditable) return;
   const k = e.key;
   if (e.ctrlKey || e.metaKey) {
+    if (state.dup) { e.preventDefault(); return; } // copies being placed (REV-128): place or cancel first
     const kl = k.toLowerCase();
     if (kl === 'z' && !e.shiftKey) { e.preventDefault(); undo(); }
     else if (kl === 'y' || (kl === 'z' && e.shiftKey)) { e.preventDefault(); redo(); }
@@ -2429,7 +2478,8 @@ function onKeyDown(e) {
   }
   if (e.altKey) return;
   if (k === ' ') { e.preventDefault(); if (!state.spaceDown) { state.spaceDown = true; updateCursor(); } return; }
-  if (k === 'Escape') { if (state.drag) cancelDrag(); else cancelAction(); return; }
+  if (k === 'Escape') { if (state.dup) cancelDup(); else if (state.drag) cancelDrag(); else cancelAction(); return; }
+  if (state.dup) return; // copies being placed: nothing else until they're down or gone
   if (k === 'Tab') { e.preventDefault(); if (e.shiftKey) mirrorSel(); else rotateSel(1); return; }
   // Backspace is the bar's back button, in any mode that has one
   if (k === 'Backspace' && (state.tool === 'wire' || state.tool === 'conductor' || (state.tool === 'place' && !state.place.committed))) {

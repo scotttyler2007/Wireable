@@ -54,6 +54,7 @@ function drawingPrintHtml(orient) {
     <div class="tblock">
       <div class="cell grow"><span>Drawing</span><b>${tpEsc(outName())}</b></div>
       <div class="cell"><span>View</span><b>${tpEsc(subj.name)}</b></div>
+      ${masterDoc().rev ? `<div class="cell"><span>Revision</span><b>${tpEsc(masterDoc().rev)}</b></div>` : ''}
       <div class="cell"><span>Date</span><b>${tpEsc(outDate())}</b></div>
       <div class="cell"><span>Sheet</span><b>1 of 1</b></div>
       <div class="cell brand"><span>Made with</span><b>Wireable</b></div>

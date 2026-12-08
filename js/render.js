@@ -533,10 +533,9 @@ function drawScene(ctx, opts = {}) {
 
   // components, under every wire and cable (REV-30: wires are always above parts); splices and
   // terminals are drawn by the connection rule below instead
-  // a text label's leader (REV-109) is drawn just under its label, in the same layer
+  // (text labels are drawn last, over the wires: below)
   for (const c of doc.comps) {
-    if (isPointish(c)) continue;
-    if (c.leader && kindOf(c) === 'text') drawLeader(ctx, c, compColor(c), isSelComp(c));
+    if (isPointish(c) || kindOf(c) === 'text') continue;
     drawComp(ctx, c, compColor(c), 1, 'all');
   }
   // the boxes over each part: its pin marks and labels, drawn later, stay hidden under them (REV-50)
@@ -673,6 +672,14 @@ function drawScene(ctx, opts = {}) {
     // one halo for every label position, centred on the wire included
     haloText(ctx, text, 0, L.base, FONTS.wire, 'center', isSelWire(w) ? COLORS.accent : COLORS.ink, 'alphabetic');
     ctx.restore();
+  }
+
+  // text labels (REV-127): a layer of their own over the parts, wires and their labels, in their
+  // layer order among themselves; a label's leader (REV-109) just under it
+  for (const c of doc.comps) {
+    if (kindOf(c) !== 'text') continue;
+    if (c.leader) drawLeader(ctx, c, compColor(c), isSelComp(c));
+    drawComp(ctx, c, compColor(c), 1, 'all');
   }
 
   // what a view draws besides its parts and wires (a connector's face, a part's rating)
