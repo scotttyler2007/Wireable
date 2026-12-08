@@ -239,8 +239,9 @@ function initOutput() {
   if (exp && !document.getElementById('btn-print')) {
     const b = document.createElement('button');
     b.id = 'btn-print';
-    b.title = 'Print, or export PDF, on Letter paper (Ctrl+P)';
-    b.textContent = 'Print or PDF';
+    b.title = 'Print, or export PDF, on Letter paper';
+    b.setAttribute('role', 'menuitem');
+    b.innerHTML = '<span>Print or PDF…</span><kbd>Ctrl</kbd><kbd>P</kbd>'; // in the top bar's menu (REV-117)
     b.onclick = () => openOutputDialog();
     exp.after(b);
   }

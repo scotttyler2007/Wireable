@@ -1347,7 +1347,8 @@ function refreshInspector() {
         // a free text label (REV-105): its text, which way it reads, its size; no label of its own
         const ttip = infoTip(`Type the text; ${kbd('Enter')} starts a new line, ${kbd('Esc')} leaves the field. ${kbd('Tab')} (or the turn button) turns it a quarter, through all four directions. Drag it like any part; double-click it to edit its text.`);
         html = `${titleSec(`Text label${ttip}`)}
-        ${sec(`<div class="field"><span>Text</span><div class="field-row"><div class="tok-field" contenteditable="true" spellcheck="true" role="textbox" aria-multiline="true" aria-label="Text" data-bind="ctext" data-multi="1" data-placeholder="Text">${tokHtml(c.text ?? '', 'text', c)}</div>${textTurnButton(c)}</div></div>${textVarsHtml()}${params}`)}
+        ${labelSec(`<div class="field"><span>Text</span><div class="field-row"><div class="tok-field" contenteditable="true" spellcheck="true" role="textbox" aria-multiline="true" aria-label="Text" data-bind="ctext" data-multi="1" data-placeholder="Text">${tokHtml(c.text ?? '', 'text', c)}</div>${textTurnButton(c)}</div></div>`)}
+        ${sec(`${textVarsHtml()}${params}`)}
         ${sec(textStyleHtml(c))}
         ${orderRow()}
     ${actsSec(actRow('<button data-act="delete" class="danger">Delete</button>'))}`;
@@ -1401,6 +1402,8 @@ function refreshInspector() {
   orderSections(el);
   layoutActions(el);
   hideEmptySections(el);
+  ensureBaseSections(el, items);
+  orderSections(el);
   fitInspector();
   // each field's own placeholder, for when it stops (or starts) being "mixed" (syncInspectorValues)
   el.querySelectorAll('[data-bind]').forEach((f) => { f.dataset.ph = f.dataset.placeholder ?? f.placeholder ?? ''; });
@@ -1590,7 +1593,28 @@ function arrangeApplies() {
   const hit = (a, b) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
   return cs.some((c) => { const a = worldBounds(c); return state.doc.comps.some((o) => !cs.includes(o) && hit(a, worldBounds(o))); });
 }
-const orderRow = () => (arrangeApplies() ? sec(`${secHead('Arrange', infoTip('Which parts draw on top where they overlap: send this to the very back, back one step, forward one step, or to the very front. A part on top hides everything of what is under it (REV-50). Wires always draw above parts.'))}<div class="insp-actions order-row">${ORDER_BTNS.map(([a, d, tip]) => `<button data-act="${a}" title="${tip}" aria-label="${tip}">${arrangeIcon(d)}</button>`).join('')}</div>`, 'order-sec') : '');
+const ARRANGE_TIP = 'Which parts draw on top where they overlap: send this to the very back, back one step, forward one step, or to the very front. A part on top hides everything of what is under it (REV-50). Wires always draw above parts.';
+// Arrange, live; or (off: why not) shown with its buttons disabled (REV-115)
+const arrangeSec = (off = '') => sec(`${secHead('Arrange', infoTip(ARRANGE_TIP))}<div class="insp-actions order-row">${ORDER_BTNS.map(([a, d, tip]) => `<button data-act="${a}" title="${off ? esc(off) : tip}" aria-label="${tip}"${off ? ' disabled' : ''}>${arrangeIcon(d)}</button>`).join('')}</div>${off ? `<p class="off-note">${esc(off)}</p>` : ''}`, `order-sec${off ? ' off' : ''}`);
+const orderRow = () => (arrangeApplies() ? arrangeSec() : '');
+// Every panel has the same base sections (REV-115): title, label, Arrange and the actions. One that
+// doesn't apply to the selection is still there, disabled, saying why.
+function ensureBaseSections(el, items) {
+  const has = (cls) => [...el.querySelectorAll(`:scope > .insp-section.${cls}`)].some((x) => !x.hidden);
+  const add = (html) => el.insertAdjacentHTML('beforeend', html);
+  if (!has('label-sec')) {
+    const why = items.length > 1 ? 'Select one item to edit its label.' : 'This has no label of its own.';
+    add(sec(`<label class="field"><span>Label</span><input disabled placeholder="${esc(why)}" aria-label="Label (not available)"></label>`, 'label-sec off'));
+  }
+  if (!has('order-sec')) {
+    const view = typeof vw !== 'undefined' && vw.id;
+    const why = view ? 'Layer order is set in the whole drawing, not in a view.'
+      : selectedComps().some((c) => !isPointish(c)) || selectedWires().length ? 'Nothing overlaps the selection.'
+      : 'Only parts and wires have a layer order.';
+    add(arrangeSec(why));
+  }
+  if (!has('acts-sec')) add(sec(`${secHead('Actions')}<p class="off-note">No actions for this selection.</p>`, 'acts-sec off'));
+}
 const INSPECTOR_ACTIONS = {
   'z-front'() { reorderSel('front'); },
   'z-forward'() { reorderSel('forward'); },
@@ -2069,7 +2093,9 @@ function bindDemos() {
     menu.innerHTML = list.length
       ? list.map((d, i) => `<button data-demo="${i}"><b>${esc(d.title)}</b><span>${esc(d.description || '')}</span></button>`).join('')
       : '<p class="muted">Demos load when the app is served (e.g. from GitHub Pages).</p>';
-    const r = btn.getBoundingClientRect();
+    // Demos is in the top bar's menu (REV-117): the list takes the menu's place, under its button
+    closeAppMenu();
+    const r = $('#btn-menu').getBoundingClientRect();
     menu.style.left = `${r.left}px`; menu.style.top = `${r.bottom + 6}px`;
     menu.hidden = false;
   };
@@ -2083,7 +2109,39 @@ function bindDemos() {
   window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !menu.hidden) { e.stopImmediatePropagation(); close(); } }, true);
 }
 
+// The top bar's menu (REV-117): the menu button opens it; a click on an item does it and closes the
+// menu; a click outside or Esc closes it; the arrow keys move between its items.
+function closeAppMenu() {
+  const m = $('#app-menu');
+  if (!m || m.hidden) return;
+  m.hidden = true;
+  $('#btn-menu').setAttribute('aria-expanded', 'false');
+}
+function bindAppMenu() {
+  const btn = $('#btn-menu'), m = $('#app-menu');
+  const items = () => [...m.querySelectorAll('button')];
+  btn.onclick = (e) => {
+    e.stopPropagation();
+    if (!m.hidden) { closeAppMenu(); return; }
+    const r = btn.getBoundingClientRect();
+    m.style.left = `${r.left}px`; m.style.top = `${r.bottom + 6}px`;
+    m.hidden = false;
+    btn.setAttribute('aria-expanded', 'true');
+    items()[0]?.focus();
+  };
+  // every item but Demos (which opens its list) closes the menu once it has run
+  m.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b && b.id !== 'btn-demos') closeAppMenu(); });
+  m.addEventListener('keydown', (e) => {
+    const list = items(), i = list.indexOf(document.activeElement);
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); list[(i + (e.key === 'ArrowDown' ? 1 : list.length - 1)) % list.length].focus(); }
+    else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeAppMenu(); btn.focus(); }
+    else if (e.key === 'Tab') closeAppMenu();
+  });
+  document.addEventListener('pointerdown', (e) => { if (!m.hidden && !m.contains(e.target) && !btn.contains(e.target)) closeAppMenu(); }, true);
+}
+
 function bindTopbar() {
+  bindAppMenu();
   state.actions = actions;
   $('#btn-new').onclick = actions.new;
   $('#btn-open').onclick = actions.open;
