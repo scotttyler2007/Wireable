@@ -102,6 +102,9 @@ const getWire = (id) => state.doc.wires.find((w) => w.id === id);
 const getCable = (id) => state.doc.cables.find((c) => c.id === id);
 const uid = () => state.doc.nextId++;
 const kindOf = (comp) => resolveSeq(comp.seq)?.kind;
+// Annotations: text labels, notes blocks and note flags (REV-148). They draw over everything, have
+// no connection points and no labels of their own.
+const isAnnot = (c) => { const k = kindOf(c); return k === 'text' || k === 'notes' || k === 'flag'; };
 const isPointish = (comp) => { const k = kindOf(comp); return k === 'node' || k === 'terminal'; };
 // A free point: the automatic point a wire's loose end (or several wire ends meeting on nothing)
 // is stored on. It is part of its wires, not an object of its own (REV-38): it isn't hit, selected,
@@ -139,11 +142,12 @@ function touch() {
 function symbolFor(comp) {
   // a part's values that change its drawing (a lamp's light color) are part of the cache key
   const tx = comp.text != null ? textLabelText(comp.text) : '';
-  const key = `${comp.seq}|${comp.light || ''}|${tx}|${comp.size ?? ''}|${comp.align || ''}${comp.bold ? 'b' : ''}${comp.italic ? 'i' : ''}${comp.frame ? 'f' : ''}`;
+  const key = `${comp.seq}|${comp.light || ''}|${tx}|${comp.size ?? ''}|${comp.align || ''}${comp.bold ? 'b' : ''}${comp.italic ? 'i' : ''}${comp.frame ? 'f' : ''}|${typeof notesSymKey === 'function' ? notesSymKey(comp) : ''}`;
   let s = symCache.get(comp);
   if (s && s._seq === key) return s;
   const r = resolveSeq(comp.seq);
   s = r.kind === 'box' ? buildBox(comp)
+    : r.kind === 'notes' ? buildNotes(comp) : r.kind === 'flag' ? buildFlag(comp)
     : r.kind === 'text' ? buildSymbol('text', { text: tx, size: comp.size, align: comp.align, bold: comp.bold, italic: comp.italic, frame: comp.frame })
     : buildSymbol(r.kind, comp.light ? { ...r.params, light: comp.light } : r.params);
   s._seq = key;
@@ -192,10 +196,10 @@ function boxesOver(comp, comps = state.doc.comps) {
   const i = comps.indexOf(comp), b = worldBounds(comp), m = 6, out = [];
   const wb = { x0: b.x0 - m, y0: b.y0 - m, x1: b.x1 + m, y1: b.y1 + m };
   // text labels are over every part (REV-127): a framed one covers whatever its order
-  const isText = kindOf(comp) === 'text';
+  const isText = isAnnot(comp);
   comps.forEach((o, j) => {
-    if (o === comp || (j < i && (isText || kindOf(o) !== 'text'))) return;
-    if (!isText && j > i || kindOf(o) === 'text') { const r = coverOf(o); if (r && rectsMeet(r, wb)) out.push(r); }
+    if (o === comp || (j < i && (isText || !isAnnot(o)))) return;
+    if (!isText && j > i || isAnnot(o)) { const r = coverOf(o); if (r && rectsMeet(r, wb)) out.push(r); }
   });
   return out;
 }

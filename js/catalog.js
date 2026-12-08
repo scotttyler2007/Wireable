@@ -128,6 +128,11 @@ Object.assign(SEQS.get('B'), { helpKeys: ['B', 'B'], helpName: 'Black box (LRU),
 
 // A = a free text label (annotation, REV-105): a part with no connection points
 def('A', 'text', {}, 'Text label', 'Text');
+// A N = a notes block (REV-148, plans/design/lru.md part 17); its flags (A~) are placed from the
+// block, never typed
+def('AN', 'notes', {}, 'Notes block', 'Notes');
+def('A~', 'flag', {}, 'Note flag', 'Flag', false);
+SEQS.get('A~').hidden = true;
 
 const resolveSeq = (seq) => SEQS.get(seq) || null;
 
@@ -135,7 +140,7 @@ const resolveSeq = (seq) => SEQS.get(seq) || null;
 function nextOptions(seq) {
   const out = [];
   for (const [k, v] of SEQS) {
-    if (k.length === seq.length + 1 && k.startsWith(seq)) out.push({ key: k.slice(-1), hint: v.hint });
+    if (k.length === seq.length + 1 && k.startsWith(seq) && !v.hidden) out.push({ key: k.slice(-1), hint: v.hint });
   }
   return out;
 }
@@ -147,7 +152,7 @@ const FAMILY_GROUPS = [
   [{ key: 'H', name: 'Lamp', title: 'Lamps & signals' }, { key: 'J', name: 'Connector', title: 'Connectors (audio jacks)' }, { key: 'M', name: 'Motor', title: 'Motors & generators' }],
   [{ key: 'R', name: 'Resistor', title: 'Resistors' }, { key: 'F', name: 'Capacitor', title: 'Capacitors' }, { key: 'L', name: 'Inductor', title: 'Inductor / solenoid' }, { key: 'D', name: 'Diode', title: 'Diodes' }],
   [{ key: 'B', name: 'LRU', title: 'LRU: search the templates (B B: a plain black box)' }, { key: 'T', name: 'Terminal', title: 'Terminal (digit: terminal strip)' }],
-  [{ key: 'A', name: 'Text', title: 'Text label' }],
+  [{ key: 'A', name: 'Text', title: 'Text label (A N: notes)' }],
 ];
 
 // Documents saved before the key remap (version 1) used other sequences.

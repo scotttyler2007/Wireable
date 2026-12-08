@@ -135,6 +135,8 @@ function shieldChip(on, attr) {
 //   keys, name, after (html beside the name), status, chips (html), rows ([{ label, html }]),
 //   hints ([[key or [keys], text]]), esc (what Esc does). Null means the idle bar listing every family.
 function hudSpec() {
+  // note flags being placed (REV-148)
+  if (state.flagPlace) { const n = noteNumbers().get(state.flagPlace.note)?.n ?? '?'; return { keys: ['A', 'N'], name: `Flags for note ${n}`, status: 'click to place a flag', hints: [['Enter', 'done'], ['Right-click', 'done']], esc: 'done' }; }
   // Duplicate's copies following the mouse (REV-128)
   if (state.dup) return { keys: ['Ctrl', 'D'], name: 'Duplicate', status: 'move the copies · click to place', hints: [['Right-click', 'cancel']], esc: 'cancel' };
   if (state.tool === 'place' && state.place.template) {
@@ -328,7 +330,7 @@ function selectionSig() {
   // a linked LRU: its template, whether it's being edited, and what's moved from the template's order
   const lru = box?.pins ? JSON.stringify([box.template?.id, box.template?.version, box.template?.name, !!box.edit, box.edit?.meta.name, movedPins(box).size, box.labelPos || '']) : '';
   const views = typeof viewInspectorSig === 'function' ? viewInspectorSig() : '';
-  return [...state.sel.keys()].join(',') + '|' + state.tool + '|' + extra + '|' + tplForm + '|' + grp + '|' + joints + '|' + lru + '|' + views + (arrangeApplies() ? '|A' : ''); // Arrange comes and goes with overlaps (REV-97)
+  return [...state.sel.keys()].join(',') + '|' + state.tool + '|' + extra + '|' + tplForm + '|' + grp + '|' + joints + '|' + lru + '|' + views + '|' + notesSig() + (arrangeApplies() ? '|A' : ''); // Arrange comes and goes with overlaps (REV-97)
 }
 // The cable the selection belongs to, if every selected item is part of one cable.
 function selectedCable(items) {
@@ -1429,6 +1431,8 @@ function refreshInspector() {
         ${labelSec(labelField('label', 'Label', c.label, 'comp', c, 'e.g. SP1', labelPosButton(c)))}
     ${actsSec(actRow('<button data-act="delete" class="danger">Delete</button>'))}`;
       }
+      else if (r.kind === 'notes') html = notesInspectorHtml(c); // REV-148
+      else if (r.kind === 'flag') html = flagInspectorHtml(c);
       else if (r.kind === 'text') {
         // a free text label (REV-105): its text, which way it reads, its size; no label of its own
         const ttip = infoTip(`Type the text; ${kbd('Enter')} starts a new line, ${kbd('Esc')} leaves the field. ${kbd('Tab')} (or the turn button) turns it a quarter, through all four directions. Drag it like any part; double-click it to edit its text.`);
@@ -1516,6 +1520,8 @@ function bound(input) {
   const items = inspItems(), it = items[0];
   if (!it) return null;
   const b = input.dataset.bind;
+  const nb = notesBound(b, it); // a notes block's title, a flag's text (REV-148)
+  if (nb !== undefined) return nb;
   if (b === 'label') { const c = getComp(it.id); return c && { get: () => c.label, set: (v) => { c.label = v; } }; }
   if (b === 'docrev') return { get: () => masterDoc().rev || '', set: (v) => { masterDoc().rev = v; } };
   if (b === 'ctext') { const c = getComp(it.id); return c && { get: () => c.text ?? '', set: (v) => { c.text = v; } }; }

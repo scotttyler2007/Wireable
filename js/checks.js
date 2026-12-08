@@ -21,6 +21,8 @@ const CHECK_KINDS = {
   'required': { req: 'LRU-83', title: 'Required pin unconnected' },
   'gauge': { req: 'LRU-84', title: 'Wire thinner than recommended' },
   'template': { req: 'LRU-85', title: 'Differs from its template' },
+  'flag-orphan': { req: 'REV-148', title: 'Flag without a note' },
+  'note-empty': { req: 'REV-148', title: 'Empty note' },
 };
 
 // ---------- names ----------
@@ -285,6 +287,8 @@ function computeWarnings(doc = state.doc) {
       add(`gauge:${w.id}:${end}`, 'gauge', `${g} AWG wire on ${chkCompName(c)} ${chkPinName(c, p)}, which recommends ${p.gauge} AWG.`, { comp: c.id, pins: [p.id], wires: [w.id], refs: [r] });
     }
   }
+  // notes (REV-148): a flag whose note is gone, a note with no text
+  if (typeof noteWarnings === 'function') for (const x of noteWarnings(doc)) add(x.id, x.kind, x.message, x.where);
   return [...out.values()];
 }
 

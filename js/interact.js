@@ -311,6 +311,9 @@ function hitTest(w, mode = 'select') {
 
   // a selected text label's leader dot (REV-109) can be dragged
   for (const c of selectedComps()) if (c.leader && kindOf(c) === 'text' && dist(leaderEnd(c), w) < 0.4) return { t: 'leader', comp: c };
+  // the resize handles of the one part selected (REV-148)
+  const rz = resizeHit(w);
+  if (rz) return rz;
 
   // a shield contact dot selects the wire attached there (all that shows of a jumper between touching shields)
   for (const wire of doc.wires) {
@@ -330,7 +333,7 @@ function hitTest(w, mode = 'select') {
   // text labels are drawn over everything else (REV-127): the topmost one under the pointer wins
   for (let i = doc.comps.length - 1; i >= 0; i--) {
     const c = doc.comps[i];
-    if (kindOf(c) === 'text' && inRect(w.x, w.y, worldBounds(c), 0.1)) return { t: 'comp', comp: c };
+    if (isAnnot(c) && inRect(w.x, w.y, worldBounds(c), 0.1)) return isNotes(c) ? { t: 'comp', comp: c, note: noteAt(c, w) } : { t: 'comp', comp: c };
   }
   const boxHit = hitBoxDel(w) || hitBoxLead(w) || hitPin(w, 'unselected') || hitBoxAdd(w);
   if (boxHit) return boxHit;
@@ -476,6 +479,7 @@ function setTool(t) {
   if (t === 'wire') { state.cableN = 0; state.cableShield = false; state.cableDraft = null; }
   if (t !== 'wire') { state.wire = null; state.cableDraft = null; }
   if (t !== 'conductor') state.cond = null;
+  if (t !== 'select') { state.flagPlace = null; closeNoteEditor(); }
   state.tool = t;
   if (t !== 'place') { state.place.seq = ''; state.place.committed = false; state.place.template = null; }
   state.hover = null;
@@ -602,6 +606,7 @@ function placeAt(w) {
     return;
   }
   const isBox = r.kind === 'box';
+  if (r.kind === 'notes') { placeNotesBlock(w); return; } // its first note opens for typing (REV-148)
   if (r.kind === 'text') {
     // a text label: placed, selected, its text ready to type (REV-105)
     const c = addComp('A', Math.round(w.x), Math.round(w.y), { rot: state.place.rot || 0, text: 'Text', size: TEXT_SIZE });
@@ -1185,6 +1190,7 @@ function duplicateSel() {
     if (n.cable != null) { if (cableIds.has(n.cable)) n.cable = nid(n.cable); else { delete n.cable; delete n.ci; } }
     made.wires.push(n);
   }
+  notesDup(made.comps);
   doc.comps.push(...made.comps); doc.wires.push(...made.wires);
   reindex();
   const preSel = new Map(state.sel);
@@ -1252,6 +1258,7 @@ function deletePickedPins() {
 }
 function deleteSelection() {
   if (deletePickedPins()) return; // picked pins go before the box they're on
+  if (deleteSelNote()) return; // and a picked note before its notes block
   if (!state.sel.size) return;
   checkpoint();
   const doc = state.doc;
@@ -1271,6 +1278,7 @@ function deleteSelection() {
   const removeAll = (m, get, remove) => {
     for (const [id, idx] of m) { const o = get(id); if (o) idx.sort((a, b) => b - a).forEach((i) => remove(o, i)); }
   };
+  notesDeleting(compIds); // a notes block's flags go with it
   removeAll(cps, getWire, removeCp);
   removeAll(tps, getCable, removeRoutePt);
   // wires stay: deleting a part leaves the ends that were on it loose
@@ -1287,7 +1295,9 @@ function cancelAction(all = false) {
   // Esc throws away a wire or conductor being drawn (REV-147): Enter, a double-click or a
   // right-click ends it loose instead
   if (state.cond) { cancelConductor(); return; }
+  if (stopFlags()) return;
   if (!all && boxPicks()) { state.pick = null; invalidate(); emit(); return; }
+  if (!all && selNote()) { state.noteSel = null; invalidate(); emit(); return; }
   if (state.wire) { cancelWire(); return; }
   if (state.cableDraft) { state.cableDraft = null; invalidate(); emit(); return; }
   if (state.tool !== 'select') { setTool('select'); return; }
@@ -1298,6 +1308,10 @@ function editSelected() {
   if (editPickedPins()) return;
   const it = soleSel();
   if (!it) return;
+  // a notes block: the picked note (else the first) opens for typing; a flag: its text (REV-148)
+  const nc = it.t === 'comp' && getComp(it.id);
+  if (isNotes(nc)) { const id = selNote()?.note.id ?? nc.notes?.[0]?.id; if (id != null) openNoteEditor(nc, id); return; }
+  if (isFlag(nc)) { focusFlagText(); return; }
   if (it.t === 'comp' && kindOf(getComp(it.id)) === 'text') focusLabelText();
   else if (it.t === 'comp') openEditor({ kind: 'comp', id: it.id });
   else if (it.t === 'wire') openEditor({ kind: 'wire', id: it.id, seg: getWire(it.id)?.labelSeg ?? 0 });
@@ -1722,7 +1736,7 @@ const PLUS_CURSOR = `url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="h
 const HOVER_CURSORS = {
   pin: 'crosshair', spin: 'crosshair',
   boxadd: PLUS_CURSOR, boxdel: 'pointer', wire: 'pointer', cable: 'pointer',
-  blead: 'grab', chead: 'grab', grun: 'grab', leader: 'grab',
+  blead: 'grab', chead: 'grab', grun: 'grab', leader: 'grab', resize: 'ew-resize',
   cblabel: 'ew-resize', wlabel: 'ew-resize',
 };
 function updateCursor() {
@@ -1731,6 +1745,7 @@ function updateCursor() {
   if (state.drag?.kind === 'pan' || state.drag?.kind === 'reorder') cur = 'grabbing';
   else if (state.spaceDown) cur = 'grab';
   else if (state.dup) cur = 'move';
+  else if (state.flagPlace) cur = 'copy';
   else if (state.tool === 'place') cur = 'copy';
   else if (state.tool === 'wire') cur = 'crosshair';
   else if (state.tool === 'conductor') cur = state.mouse.inside && condHit(state.mouse) === false ? 'not-allowed' : 'crosshair';
@@ -1814,11 +1829,15 @@ function pressDown(e) {
   // panning with the middle button leaves focus where it is, so a text box being typed in (the
   // template notes) stays open while the canvas moves under it
   const pan = e.button === 1;
+  // flags being placed (REV-148): a click puts one down, a right-click stops
+  if (state.flagPlace && !pan && !(e.button === 0 && state.spaceDown)) { if (e.button === 0) placeFlag(w); else if (e.button === 2) stopFlags(); return; }
   // copies being placed (REV-128): a click puts them down, a right-click takes them away
   if (state.dup && !pan && !(e.button === 0 && state.spaceDown)) { if (e.button === 0) placeDup(); else if (e.button === 2) cancelDup(); return; }
   // A right-click while typing cancels the typing, as Esc does. Any other press keeps what was
   // typed, then acts as it normally would.
   if (ed && e.button === 2) { cancelEditor(); return; }
+  // a press anywhere leaves the note being typed; a right-click does only that (REV-148)
+  if (noteEd) { closeNoteEditor(); if (e.button === 2) { state.canvas.focus(); return; } }
   if (ed) closeEditor();
   else if (!pan) state.canvas.focus();
   state.canvas.setPointerCapture(e.pointerId);
@@ -1843,6 +1862,7 @@ function pressDown(e) {
 
   const h = hitTest(w);
   const mode = modOf(e); // Ctrl-click toggles, Shift-click extends
+  if (!(h?.t === 'comp' && h.note != null) && h?.t !== 'resize') state.noteSel = null;
   down = { sx, sy, w, hit: h, shift: e.shiftKey, ctrl: e.ctrlKey || e.metaKey, mode };
   // an add-pin zone adds one pin (Ctrl-click too: it keeps the pin being typed and adds the next)
   if (h?.t === 'boxadd') { addBoxPin(h.comp, h.side, h.conn); return; }
@@ -1897,6 +1917,9 @@ function pressDown(e) {
   }
   if (h.t === 'pin' || h.t === 'spin') { state.drag = { kind: 'pendingPin', hit: h }; return; }
   if (h.t === 'leader') { state.drag = { kind: 'pendingLeader', comp: h.comp }; return; }
+  // a resize handle (REV-148); a note's row in a notes block picks the note, and drags it
+  if (h.t === 'resize') { state.drag = { kind: 'pendingResize', comp: h.comp, axis: h.axis }; return; }
+  if (notesPress(h, mode)) return;
   if (h.t === 'cblabel') {
     clickCable(h.cable, mode);
     emit(); invalidate();
@@ -1974,7 +1997,9 @@ function onPointerMove(e) {
     const conn = connectionStatus();
     // how things stood before the drag, so Esc can put them back with no undo step (cancelDrag)
     const pre = dragPre();
-    if (d.kind === 'pendingMove') {
+    const nd = notesDragStart(d); // a note being reordered, a part resized (REV-148)
+    if (nd) state.drag = nd;
+    else if (d.kind === 'pendingMove') {
       // Ctrl moves just the selection, off everything it's connected to (detachSelection); Shift
       // moves it without the nearest wire and cable nodes a plain drag takes along (REV-93).
       if (d.mod) modDragSel(d.mod);
@@ -2066,7 +2091,7 @@ function onPointerMove(e) {
     if (state.drag && state.drag !== d) { state.drag.conn = conn; state.drag.pre = pre; updateCursor(); }
   }
   const dd = state.drag;
-  if (dd.kind === 'move') {
+  if (notesDragMove(dd, w)) { /* notes.js */ } else if (dd.kind === 'move') {
     const P = snapP(w), dx = P.x - dd.start.x, dy = P.y - dd.start.y;
     if (!dd.moved) {
       if (!dx && !dy) return;
@@ -2183,7 +2208,7 @@ function onPointerUp(e) {
   if (d && (d.kind === 'pendingEnd' || d.kind === 'pendingGang') && d.fallback) d = d.fallback;
   const { w } = eventPos(e);
   if (d) {
-    if (d.kind === 'pinwire' && state.wire) {
+    if (notesUp(d)) { /* notes.js: a note moved, a part resized */ } else if (d.kind === 'pinwire' && state.wire) {
       // dragged out of a pin: a connection finishes the wire; empty canvas places a control point
       // and drawing carries on with the wire tool, returning to select when the wire is done
       const spec = specFromHit(hitTest(w, 'wire'), w);
@@ -2447,6 +2472,8 @@ function onDblClick(e) {
     case 'splice': openEditor({ kind: 'comp', id: h.comp.id }); break;
     case 'comp': case 'clabel': {
       if (kindOf(h.comp) === 'text') { focusLabelText(); break; }
+      if (isNotes(h.comp)) { if (h.note != null) openNoteEditor(h.comp, h.note); break; }
+      if (isFlag(h.comp)) { focusFlagText(); break; }
       if (isBox && h.t === 'comp') {
         const sym = symbolFor(h.comp);
         const l = invXf(h.comp, sym, w.x, w.y);
@@ -2487,6 +2514,9 @@ function onKeyDown(e) {
     return;
   }
   if (e.altKey) return;
+  // flags being placed (REV-148): Enter or Esc stops; nothing else but a space for panning
+  if (state.flagPlace && (k === 'Enter' || k === 'Escape')) { e.preventDefault(); stopFlags(); return; }
+  if (state.flagPlace && k !== ' ') { e.preventDefault(); return; }
   if (k === ' ') { e.preventDefault(); if (!state.spaceDown) { state.spaceDown = true; updateCursor(); } return; }
   if (k === 'Escape') { if (state.dup) cancelDup(); else if (state.drag) cancelDrag(); else cancelAction(); return; }
   if (state.dup) return; // copies being placed: nothing else until they're down or gone
@@ -2511,7 +2541,7 @@ function onKeyDown(e) {
   if (k === '/') { e.preventDefault(); return; } // kept for a general part search, not built yet
   if (k === '+') { e.preventDefault(); addPinAtEnd(); return; }
   // Shift+arrows move the selection without the nearest wire and cable nodes (REV-93)
-  if (k.startsWith('Arrow')) { e.preventDefault(); if (!arrowPins(k)) nudge(...arrowDelta(k), e.shiftKey ? 'nonodes' : null); return; }
+  if (k.startsWith('Arrow')) { e.preventDefault(); if (!arrowPins(k) && !arrowNote(k)) nudge(...arrowDelta(k), e.shiftKey ? 'nonodes' : null); return; }
   if (k.length === 1 && /[a-z0-9]/i.test(k)) {
     e.preventDefault();
     if (k.toLowerCase() === 'w') { setTool('wire'); return; }

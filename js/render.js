@@ -31,7 +31,7 @@ function rectFor(x, y, w, h, align) {
 // Every text a part shows: pin names, connector names, box pin functions, its label and version.
 // Each item: { type, text, font, align, x, y (world px), w, rect, pin?/conn? }.
 function compLabels(comp) {
-  if (kindOf(comp) === 'text') return []; // a text label is its own text (REV-105)
+  if (isAnnot(comp)) return []; // a text label is its own text (REV-105), as are notes and flags
   const sym = symbolFor(comp);
   const out = [];
   const isBox = !!sym.box;
@@ -500,7 +500,7 @@ function drawScene(ctx, opts = {}) {
   // an export shows no selection
   const isSelComp = (c) => !exp && isCompSel(c);
   const isSelWire = (w) => !exp && isWireSel(w);
-  const compColor = (c) => (isSelComp(c) ? COLORS.accent : kindOf(c) === 'text' ? textInk(c) : COLORS.ink);
+  const compColor = (c) => (isSelComp(c) || (!exp && typeof flagHot === 'function' && flagHot(c)) ? COLORS.accent : kindOf(c) === 'text' ? textInk(c) : COLORS.ink);
 
   // wire counts per pin (for the pin connection marks)
   const counts = new Map();
@@ -537,7 +537,7 @@ function drawScene(ctx, opts = {}) {
   // terminals are drawn by the connection rule below instead
   // (text labels are drawn last, over the wires: below)
   for (const c of doc.comps) {
-    if (isPointish(c) || kindOf(c) === 'text') continue;
+    if (isPointish(c) || isAnnot(c)) continue;
     drawComp(ctx, c, compColor(c), 1, 'all');
   }
   // the boxes over each part: its pin marks and labels, drawn later, stay hidden under them (REV-50)
@@ -679,15 +679,16 @@ function drawScene(ctx, opts = {}) {
   // text labels (REV-127): a layer of their own over the parts, wires and their labels, in their
   // layer order among themselves; a label's leader (REV-109) just under it
   for (const c of doc.comps) {
-    if (kindOf(c) !== 'text') continue;
+    if (!isAnnot(c)) continue;
     if (c.leader) drawLeader(ctx, c, compColor(c), isSelComp(c));
+    if (!exp && typeof drawNotesUnder === 'function' && isNotes(c)) drawNotesUnder(ctx, c); // the picked note's row (REV-148)
     drawComp(ctx, c, compColor(c), 1, 'all');
   }
 
   // what a view draws besides its parts and wires (a connector's face, a part's rating)
   if (typeof drawViewExtras === 'function') drawViewExtras(ctx, exp);
 
-  if (!exp) drawOverlays(ctx);
+  if (!exp) { drawOverlays(ctx); if (typeof drawNotesOverlays === 'function') drawNotesOverlays(ctx); }
 }
 
 // Where a wire being drawn would end now: the hovered pin or shield end, else the grid point under

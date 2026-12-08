@@ -6574,7 +6574,7 @@
    "y": 15,
    "rot": 0,
    "mir": false,
-   "label": "COM TRANSFER SWITCH △7",
+   "label": "COM TRANSFER SWITCH",
    "pinLabels": {},
    "labelPos": "S"
   },
@@ -6610,66 +6610,6 @@
    "pinLabels": {}
   },
   {
-   "id": 36,
-   "seq": "A",
-   "x": 28,
-   "y": 11.5,
-   "rot": 0,
-   "mir": false,
-   "label": "",
-   "pinLabels": {},
-   "text": "△5 △6",
-   "size": 11
-  },
-  {
-   "id": 38,
-   "seq": "A",
-   "x": 2,
-   "y": 6.5,
-   "rot": 0,
-   "mir": false,
-   "label": "",
-   "pinLabels": {},
-   "text": "△4",
-   "size": 11
-  },
-  {
-   "id": 39,
-   "seq": "A",
-   "x": 2,
-   "y": 8.5,
-   "rot": 0,
-   "mir": false,
-   "label": "",
-   "pinLabels": {},
-   "text": "△2",
-   "size": 11
-  },
-  {
-   "id": 40,
-   "seq": "A",
-   "x": 2,
-   "y": 11.5,
-   "rot": 0,
-   "mir": false,
-   "label": "",
-   "pinLabels": {},
-   "text": "△2",
-   "size": 11
-  },
-  {
-   "id": 41,
-   "seq": "A",
-   "x": 2,
-   "y": 19.5,
-   "rot": 0,
-   "mir": false,
-   "label": "",
-   "pinLabels": {},
-   "text": "△4",
-   "size": 11
-  },
-  {
    "id": 43,
    "seq": "A",
    "x": 1,
@@ -6681,18 +6621,6 @@
    "text": "GNS 430W ⟷ GMA 340 AUDIO PANEL INTERCONNECT\nAfter Figure H-19, 400W Series Installation Manual 190-00356-02 Rev. E (sheets 1 and 2)",
    "size": 14,
    "bold": true
-  },
-  {
-   "id": 44,
-   "seq": "A",
-   "x": 1,
-   "y": 24,
-   "rot": 0,
-   "mir": false,
-   "label": "",
-   "pinLabels": {},
-   "text": "NOTES\n1. All wires 24 AWG or larger unless noted.\n△2 Two microphones on one mic input can weaken or distort the audio: use mic isolation relays so only one mic is live at a time.\n△3 Connect TRANSMIT INTERLOCK (P4002-14) to the other COM transceivers' mic key, to keep squelch breaks down.\n△4 The 500 Ω audio outputs are balanced: connect both HI and LO. Where the audio panel has no LO input, ground LO at its ground lug.\n△5 Use the 430W intercom function only if the aircraft has no other intercom.\n△6 Intercom wiring option (a DPDT mic switch and mic jack): see sheet 2 of the manual. Not drawn here.\n△7 COM REMOTE TRANSFER (P4002-15) is for emergencies: held 2 s, the active COM changes to 121.50 MHz.\n8. Pinouts of other units are for reference only. For COM 2, use GMA 340 J1-13/14 (audio), 15 (mic), 30 (key) and 14 (mic lo); for NAV 2, J1-19/20.\n9. Audio cable shields: grounded at one end (leads under 3 in), floating at the other; carry shields through disconnects.",
-   "size": 10
   },
   {
    "id": 49,
@@ -6744,9 +6672,157 @@
    "y": 13,
    "rot": 0,
    "mir": false,
-   "label": "△3 TO OTHER COM MIC KEYS",
+   "label": "TO OTHER COM MIC KEYS",
    "pinLabels": {},
    "labelPos": "E"
+  },
+  {
+   "id": 62,
+   "seq": "AN",
+   "x": 1,
+   "y": 24,
+   "rot": 0,
+   "mir": false,
+   "label": "",
+   "pinLabels": {},
+   "w": 46,
+   "title": "NOTES",
+   "shape": "tri",
+   "size": 10,
+   "notes": [
+    {
+     "id": 63,
+     "text": "All wires 24 AWG or larger unless noted."
+    },
+    {
+     "id": 64,
+     "text": "Two microphones on one mic input can weaken or distort the audio: use mic isolation relays so only one mic is live at a time."
+    },
+    {
+     "id": 65,
+     "text": "Connect TRANSMIT INTERLOCK (P4002-14) to the other COM transceivers' mic key, to keep squelch breaks down."
+    },
+    {
+     "id": 66,
+     "text": "The 500 Ω audio outputs are balanced: connect both HI and LO. Where the audio panel has no LO input, ground LO at its ground lug."
+    },
+    {
+     "id": 67,
+     "text": "Use the 430W intercom function only if the aircraft has no other intercom."
+    },
+    {
+     "id": 68,
+     "text": "Intercom wiring option (a DPDT mic switch and mic jack): see sheet 2 of the manual. Not drawn here."
+    },
+    {
+     "id": 69,
+     "text": "COM REMOTE TRANSFER (P4002-15) is for emergencies: held 2 s, the active COM changes to 121.50 MHz."
+    },
+    {
+     "id": 70,
+     "text": "Pinouts of other units are for reference only. For COM 2, use GMA 340 J1-13/14 (audio), 15 (mic), 30 (key) and 14 (mic lo); for NAV 2, J1-19/20."
+    },
+    {
+     "id": 71,
+     "text": "Audio cable shields: grounded at one end (leads under 3 in), floating at the other; carry shields through disconnects."
+    }
+   ]
+  },
+  {
+   "id": 72,
+   "seq": "A~",
+   "x": 28.5,
+   "y": 12,
+   "rot": 0,
+   "mir": false,
+   "label": "",
+   "pinLabels": {},
+   "note": 67,
+   "text": ""
+  },
+  {
+   "id": 73,
+   "seq": "A~",
+   "x": 30,
+   "y": 12,
+   "rot": 0,
+   "mir": false,
+   "label": "",
+   "pinLabels": {},
+   "note": 68,
+   "text": ""
+  },
+  {
+   "id": 74,
+   "seq": "A~",
+   "x": 2.5,
+   "y": 7,
+   "rot": 0,
+   "mir": false,
+   "label": "",
+   "pinLabels": {},
+   "note": 66,
+   "text": ""
+  },
+  {
+   "id": 75,
+   "seq": "A~",
+   "x": 2.5,
+   "y": 9,
+   "rot": 0,
+   "mir": false,
+   "label": "",
+   "pinLabels": {},
+   "note": 64,
+   "text": ""
+  },
+  {
+   "id": 76,
+   "seq": "A~",
+   "x": 2.5,
+   "y": 12,
+   "rot": 0,
+   "mir": false,
+   "label": "",
+   "pinLabels": {},
+   "note": 64,
+   "text": ""
+  },
+  {
+   "id": 77,
+   "seq": "A~",
+   "x": 2.5,
+   "y": 20,
+   "rot": 0,
+   "mir": false,
+   "label": "",
+   "pinLabels": {},
+   "note": 66,
+   "text": ""
+  },
+  {
+   "id": 78,
+   "seq": "A~",
+   "x": 23.5,
+   "y": 15.5,
+   "rot": 0,
+   "mir": false,
+   "label": "",
+   "pinLabels": {},
+   "note": 69,
+   "text": ""
+  },
+  {
+   "id": 79,
+   "seq": "A~",
+   "x": 30.5,
+   "y": 13,
+   "rot": 0,
+   "mir": false,
+   "label": "",
+   "pinLabels": {},
+   "note": 65,
+   "text": ""
   }
  ],
  "wires": [
@@ -7234,5 +7310,5 @@
    "gauge": "24"
   }
  ],
- "nextId": 62
+ "nextId": 80
 }

@@ -3,6 +3,7 @@ const canvas = document.getElementById('canvas');
 initInteraction(canvas, document.getElementById('inline-editor'));
 state.renderer = render;
 initUI();
+initNotes();
 initTemplates();
 initProjects();
 
