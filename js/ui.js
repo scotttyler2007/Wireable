@@ -321,7 +321,7 @@ function selectionSig() {
   const sole = soleSel(), box = sole?.t === 'comp' ? getComp(sole.id) : null;
   // (text fields stay out: typing in one mustn't rebuild the panel; syncInspectorValues keeps them
   // in step)
-  const grp = box?.pins ? JSON.stringify([boxPicks()?.pins, box.hideUnused,
+  const grp = box?.pins ? JSON.stringify([boxPicks()?.pins, box.hiddenPins,
     (box.conns || []).map((g) => [g.id, g.type, g.gender, g.contacts, g.rot, g.hidden]),
     (box.groups || []).map((g) => [g.id, g.hidden, g.color, (g.subs || []).map((s) => [s.id, s.hidden])]),
     box.pins.map((p) => [p.id, p.dir || '', p.conn || '', p.group || '', p.sub || '', p.sig || '', p.state || '', !!p.req, p.opts || '', !!p.cfg]),
@@ -574,18 +574,28 @@ function layoutActions(el) {
 }
 const actsSec = (...rows) => { const r = rows.filter(Boolean); return r.length ? sec(r.join(''), 'acts-sec') : ''; };
 const actRow = (btns, cls = '') => (btns ? `<div class="insp-actions${cls ? ` ${cls}` : ''}">${btns}</div>` : '');
-// The LRU panel's pins section: counts, hide unused pins (an override on a linked LRU), and how to
+// The LRU panel's pins section: counts, Hide unused and Show unused for all its pins, and how to
 // pick. Connectors and groups aren't listed: picking a connector's or a group's pins (click its
 // header on the box) shows its own panel.
 function boxPinsHtml(c) {
   const lay = boxLayout(c), linked = lruLinked(c) && !c.edit;
-  const pinsTip = infoTip(`Inside an LRU only pins are picked. Click a pin's leader, number or function to pick it; <kbd>Ctrl</kbd>-click adds or removes one, <kbd>Shift</kbd>-click picks the run from the last picked pin. Click a connector's name, or a group's or sub-group's name on the box, to pick all its pins (hidden ones too), or drag a selection box over the leaders.<br><br>What you pick decides what this panel shows: exactly a connector's pins show the connector, exactly a group's or sub-group's pins that group, and anything else the pins themselves.<br><br>${linked ? 'On a linked LRU the template\'s connectors, pins and groups are locked: you can move pins, hide parts, override a pin\'s function and notes, and mark a pin unused with its red <b>−</b>.' : 'Hover either side of the box and click <b>+</b> (or press <kbd>+</kbd>) to add one pin; the red <b>−</b> beside a pin removes it.'}`);
+  const pinsTip = infoTip(`Inside an LRU only pins are picked. Click a pin's leader, number or function to pick it; <kbd>Ctrl</kbd>-click adds or removes one, <kbd>Shift</kbd>-click picks the run from the last picked pin. Click a connector's name, or a group's or sub-group's name on the box, to pick all its pins (hidden ones too), or drag a selection box over the leaders.<br><br>What you pick decides what this panel shows: exactly a connector's pins show the connector, exactly a group's or sub-group's pins that group, and anything else the pins themselves.<br><br>${linked ? 'On a linked LRU the template\'s connectors, pins and groups are locked: you can move pins, hide unused ones, override a pin\'s function and notes, and mark a pin unused with its red <b>−</b>.' : 'Hover either side of the box and click <b>+</b> (or press <kbd>+</kbd>) to add one pin; the red <b>−</b> beside a pin removes it.'}`);
   const nc = (c.conns || []).length, ng = (c.groups || []).length;
-  // the hidden count, whatever hides them: Hide unused pins, or a hidden connector, group or sub-group (REV-69)
+  // the hidden count (REV-69): the pins on the LRU's hidden list (REV-151)
   const counts = `${plural(c.pins.length, 'pin')}${lay.hiddenCount ? ` (${lay.hiddenCount} hidden)` : ''}${nc ? ` · ${plural(nc, 'connector')}` : ''}${ng ? ` · ${plural(ng, 'group')}` : ''}`;
-  const hideAll = `<label class="check"><input type="checkbox" data-hideunused ${c.hideUnused ? 'checked' : ''}> Hide unused pins</label>`;
-  const ov = linked && !!c.hideUnused !== !!c.ref?.hideUnused ? ovLine(c.ref.hideUnused ? 'on' : 'off', { k: 'hideUnused' }) : '';
-  return sec(`${secHead('Pins', pinsTip)}<p class="insp-note">${counts}</p>${hideAll}${ov}`);
+  return sec(`${secHead('Pins', pinsTip)}<p class="insp-note">${counts}</p>${hideShowRow(c, c.pins.map((p) => p.id))}`);
+}
+// Hide unused and Show unused (REV-151), for these pins (the whole LRU's, or the picked ones): each
+// with how many pins it would change, greyed out when none. Nothing else hides a pin.
+function hideShowCounts(c, ids) {
+  const wired = boxWiredPins(c), hs = hiddenSet(c) || new Set();
+  const free = ids.filter((id) => !wired.has(id));
+  return { hide: free.filter((id) => !hs.has(id)).length, show: free.filter((id) => hs.has(id)).length };
+}
+function hideShowRow(c, ids) {
+  if (c.viewPins) return ''; // a view shows the pins it's about
+  const n = hideShowCounts(c, ids), scope = ids.length === c.pins.length ? "the LRU's" : 'the picked';
+  return actRow(`<button data-act="pins-hide" title="Hide ${scope} pins that have no wire. They stay hidden until shown again; a wire put on one shows it."${n.hide ? '' : ' disabled'}>Hide unused${n.hide ? ` (${n.hide})` : ''}</button><button data-act="pins-show" title="Show ${scope} hidden pins again"${n.show ? '' : ' disabled'}>Show unused${n.show ? ` (${n.show})` : ''}</button>`);
 }
 // Are the picked pins exactly this connector's (key 'conn'), group's ('group') or sub-group's
 // ('sub') pins?
@@ -595,20 +605,16 @@ function pickIsExactly(c, picked, key, id) {
   const ids = memberPins(c, key, id), drawn = boxLayout(c).rows;
   return ids.length > 0 && picked.every((x) => ids.includes(x)) && ids.every((x) => picked.includes(x) || !drawn.has(x));
 }
-// A part's Hide box, with the template's value beside it on a linked LRU when it differs.
-function hideRow(attr, id, hidden, refHidden, reset, title) {
-  return `<label class="check" title="${esc(title)}"><input type="checkbox" ${attr}="${id}" ${hidden ? 'checked' : ''}> Hide</label>${refHidden != null && !!refHidden !== !!hidden ? ovLine(refHidden ? 'hidden' : 'shown', reset) : ''}`;
-}
 // A connector's own panel (LRU-151): its name, type, gender, contacts and harness parts. On a
-// linked LRU it's all locked but Hide.
+// linked LRU it's all locked.
 function connPanelHtml(c, conn, pins, back) {
   const wired = boxWiredPins(c), locked = lruLocked(c), L = locked ? LOCK : '', RO = locked ? ROLOCK : '';
   const n = pins.length, used = pins.filter((p) => wired.has(p.id) || (p.state || 'used') === 'used').length;
   const t = connType(conn.type), face = connFace(conn);
-  const tip = infoTip('A connector is a plug on the unit. Its pins sit together on each side of the box, inside an outline with its name. Drag its name to move it, including to the other side; double-click the name to rename it. Moving some of its pins to the other side splits it, with an outline on each side.<br><br><b>Type</b> sets the contact count and the face layout; every contact then exists as a pin, the ones nothing uses in the hidden <i>Unused</i> group. <b>Mounted</b> turns the face over for a connector fitted upside down. The mating plug, crimp contact and backshell are the harness side.<br><br><b>Hide</b> stops drawing its pins (a pin with a wire still shows). A connector is deleted only here, and its pins stay on the box. On a linked LRU a connector comes from the template: it can be hidden, moved and reset, and changes otherwise only through <b>Edit template</b>.');
+  const tip = infoTip('A connector is a plug on the unit. Its pins sit together on each side of the box, inside an outline with its name. Drag its name to move it, including to the other side; double-click the name to rename it. Moving some of its pins to the other side splits it, with an outline on each side.<br><br><b>Type</b> sets the contact count and the face layout; every contact then exists as a pin, the ones nothing uses in the hidden <i>Unused</i> group. <b>Mounted</b> turns the face over for a connector fitted upside down. The mating plug, crimp contact and backshell are the harness side.<br><br><b>Hide unused</b> stops drawing its pins that have no wire; <b>Show unused</b> brings them back. A connector is deleted only here, and its pins stay on the box. On a linked LRU a connector comes from the template: its pins can be hidden, it can be moved and reset, and changes otherwise only through <b>Edit template</b>.');
   const ref = locked ? refConn(c, conn.id) : null;
   const pinsRow = `<div class="field inline"><span>Pins</span><span class="val">${n}, ${used} used</span></div>`;
-  const hide = hideRow('data-chide', conn.id, conn.hidden, ref ? ref.hidden : null, { k: 'hide', conn: conn.id }, "Don't draw this connector's pins (pins with a wire still show)");
+  const hide = '';
   const faceText = face ? `${face.map((r) => r.length).join(' / ')} contacts per row, ${face[0][0]} at the wide row's left` : '';
   const title = titleSec(`Connector${tip}`, crumbLine(esc(conn.name || 'Connector'), [back]));
   // on a linked LRU (REV-100): the template's values as a short list of the filled-in ones, no fields
@@ -650,7 +656,7 @@ function groupChipHtml(g) {
 // A group's own panel (LRU-152): name, color, pin count, hidden, and its sub-groups.
 function groupPanelHtml(c, group, n, sub, back) {
   const lay = boxLayout(c), hid = lay.hidden.get(group.id) || 0, locked = lruLocked(c);
-  const tip = infoTip('A group gathers pins by what they do (power, RS-232, ARINC 429...), the way a manual\'s interconnect drawings do. Inside each connector a group\'s pins sit together, with a blank row before the next group, and a group can span connectors. Drag its name on the box to move it.<br><br>Its <b>color</b> is the only color an LRU uses: it colors its sub-groups\' bars. A <b>sub-group</b> (an RS-232 port, say) is pins inside the group that always stay together, tied by a bar; pick some of the group\'s pins and press <kbd>Ctrl</kbd><kbd>G</kbd> to make one.<br><br><b>Hide</b> stops drawing its pins, though a pin with a wire always shows. A template\'s <i>Unused</i> group starts hidden. Removing a group keeps its pins. On a linked LRU a group comes from the template: it can be hidden, moved and reset.');
+  const tip = infoTip('A group gathers pins by what they do (power, RS-232, ARINC 429...), the way a manual\'s interconnect drawings do. Inside each connector a group\'s pins sit together, with a blank row before the next group, and a group can span connectors. Drag its name on the box to move it.<br><br>Its <b>color</b> is the only color an LRU uses: it colors its sub-groups\' bars. A <b>sub-group</b> (an RS-232 port, say) is pins inside the group that always stay together, tied by a bar; pick some of the group\'s pins and press <kbd>Ctrl</kbd><kbd>G</kbd> to make one.<br><br><b>Hide unused</b> stops drawing its pins that have no wire; <b>Show unused</b> brings them back. A template\'s <i>Unused</i> group starts hidden. Removing a group keeps its pins. On a linked LRU a group comes from the template: it can be moved and reset.');
   const subs = (group.subs || []).map((s) => `<button class="link" data-spick="${s.id}" title="Pick its pins">${esc(s.name)}</button> <span class="muted">${memberPins(c, 'sub', s.id).length}</span>`).join(' · ');
   const ref = locked ? refGroup(c, group.id) : null;
   const name = `<label class="field"><span>Name</span><input data-gname="${group.id}" value="${esc(group.name)}" placeholder="group" aria-label="Group name"${locked ? ROLOCK : ''}></label>`;
@@ -661,7 +667,7 @@ function groupPanelHtml(c, group, n, sub, back) {
     ${locked ? groupChipHtml(group) : groupColorsHtml(group)}
     <div class="field inline"><span>Pins</span><span class="val">${n}${hid ? `, ${hid} hidden` : ''}</span></div>
     ${subs ? `<div class="field"><span>Sub-groups</span><div>${subs}</div></div>` : ''}
-    ${hideRow('data-ghide', group.id, group.hidden, ref ? ref.hidden : null, { k: 'hide', group: group.id }, "Don't draw this group's pins (pins with a wire still show)")}`);
+`);
   return { html, btns: `${resetLayoutBtn(c, memberPins(c, 'group', group.id))}${locked ? '' : `<button data-gremove="${group.id}" title="Remove the group; its pins stay, ungrouped">Remove group</button>`}` };
 }
 // A sub-group's own panel: name, its group, pin count, hidden.
@@ -675,7 +681,7 @@ function subPanelHtml(c, s, g, n, sub, back) {
     + sec(`${sub ? secHead('Sub-group', tip) : secHead('Properties')}${sub ? `<p class="insp-note">In ${glink}</p>` : ''}
     ${sub ? name : ''}
     <div class="field inline"><span>Pins</span><span class="val">${n}</span></div>
-    ${hideRow('data-shide', s.id, s.hidden, ref ? ref.hidden : null, { k: 'hide', sub: s.id }, "Don't draw its pins (pins with a wire still show)")}`);
+`);
   return { html, btns: `${resetLayoutBtn(c, memberPins(c, 'sub', s.id))}${locked ? '' : `<button data-sremove="${s.id}" title="Remove the sub-group; its pins stay in the group">Remove sub-group</button>`}` };
 }
 // One pin's own fields (LRU-153): number, function, its configured function, then the shared ones.
@@ -806,14 +812,14 @@ function boxPickHtml(c, picked) {
   const actions = () => {
     const side = '<button data-act="p-side" title="Move the picked pins to the other side of the box. Pins in a connector stay in it, splitting it across the box. A sub-group moves whole.">Other side <kbd>←</kbd><kbd>→</kbd></button>';
     // on a linked LRU groups and connectors are the template's: only moves and Reset layout
-    if (locked) return actsSec(actRow(`${side}${exact ? '' : resetLayoutBtn(c, picked)}`, 'wrap'), actRow(partBtns));
+    if (locked) return actsSec(hideShowRow(c, picked), actRow(`${side}${exact ? '' : resetLayoutBtn(c, picked)}`, 'wrap'), actRow(partBtns));
     const grouped = pins.some((p) => p.group);
     // Ctrl+G by context: pins sharing a group become a sub-group in it, others a new group
     const g = sharedGroup(c, picked);
     // (a whole group or sub-group picked: nothing to make of it, REV-67)
     const grp = subHit || group ? '' : `<button data-act="p-group" title="${g ? 'Make the picked pins a sub-group inside their group' : 'Make the picked pins a group'}">${g ? 'Sub-group' : 'Group'} <kbd>Ctrl</kbd><kbd>G</kbd></button>`;
     const ungrp = grouped && !exact ? '<button data-act="p-ungroup" title="Take the picked pins out one level: out of their sub-group, else out of their group">Ungroup <kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>G</kbd></button>' : '';
-    return actsSec(actRow(`${grp}${conn ? '' : '<button data-act="p-conn" title="Make the picked pins a connector">Connector <kbd>Ctrl</kbd><kbd>J</kbd></button>'}${ungrp}${side}${exact ? '' : resetLayoutBtn(c, picked)}`, 'wrap'), actRow(partBtns));
+    return actsSec(hideShowRow(c, picked), actRow(`${grp}${conn ? '' : '<button data-act="p-conn" title="Make the picked pins a connector">Connector <kbd>Ctrl</kbd><kbd>J</kbd></button>'}${ungrp}${side}${exact ? '' : resetLayoutBtn(c, picked)}`, 'wrap'), actRow(partBtns));
   };
   if (pins.length === 1 && !exact) {
     const p = pins[0];
@@ -1572,6 +1578,16 @@ function bound(input) {
   };
 }
 // The box pins an inspector field edits: the one selected pin, or the picked pins.
+function pinsHideShow(it, hide) {
+  const c = it && getComp(it.id);
+  if (!c?.pins) return;
+  const pk = boxPicks(), ids = pk && pk.comp === c ? pk.pins : c.pins.map((p) => p.id);
+  const wired = boxWiredPins(c), free = ids.filter((id) => !wired.has(id));
+  const snap = snapshot();
+  if (hide) hidePins(c, free); else showPins(c, free);
+  // the pick stays as it was (hidden pins too), so Show unused is right there to bring them back
+  pushUndoIfChanged(snap); touch();
+}
 function pickedPinsOf(it) {
   const c = it && getComp(it.id), pk = boxPicks();
   const ids = it?.t === 'bpin' ? [it.pin] : pk && pk.comp === c ? pk.pins : [];
@@ -1873,6 +1889,9 @@ const INSPECTOR_ACTIONS = {
   },
   // back to the LRU's own panel, or every one of its pins
   'pick-none'() { state.pick = null; emit(); invalidate(); state.canvas.focus(); },
+  // REV-151: on the picked pins, else every pin of the LRU
+  'pins-hide'({ it }) { pinsHideShow(it, true); },
+  'pins-show'({ it }) { pinsHideShow(it, false); },
   'pick-all'({ it }) { const c = getComp(it.id); if (c) pickPins(c, ['L', 'R'].flatMap((s) => sidePins(c, s)).map((p) => p.id)); state.canvas.focus(); },
   // Save as template, on a box built from scratch: the form, then (after a confirmation) the save
   'tpl-open'({ it }) {
@@ -2115,13 +2134,6 @@ function bindInspector() {
       return;
     }
     const d = e.target.dataset, c = getComp(inspItems()[0]?.id);
-    if (d.ghide || d.shide || d.chide) {
-      // hide a group, a sub-group or a connector
-      const g = c && (d.ghide ? boxGroup(c, d.ghide) : d.shide ? boxSub(c, d.shide)?.sub : boxConn(c, d.chide));
-      if (g) change(() => { g.hidden = e.target.checked; });
-      state.canvas.focus();
-      return;
-    }
     if (c && lruLocked(c) && (d.pfsel || 'pfreq' in d || d.cfsel || d.cfcount || d.lend)) { lockHint('Its pin properties, connectors and links'); inspSig = ''; refreshInspector(); return; }
     if (d.pfsel || 'pfreq' in d) {
       // a pin field from a dropdown or the Required box: set on every picked pin
@@ -2150,12 +2162,6 @@ function bindInspector() {
     if (d.lend) {
       const l = c?.links?.find((x) => x.id === d.lend);
       if (l) change(() => { l.end = e.target.value; });
-      return;
-    }
-    if ('hideunused' in e.target.dataset) {
-      const c = getComp(inspItems()[0]?.id);
-      if (c) change(() => { c.hideUnused = e.target.checked; });
-      state.canvas.focus();
       return;
     }
   });

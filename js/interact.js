@@ -261,7 +261,6 @@ function hitBoxAdd(w) {
   const sym = symbolFor(c);
   const l = invXf(c, sym, w.x, w.y);
   const { LL, RL, inner, lay } = sym.box;
-  if (c.hideUnused) return null; // a new pin would be hidden at once
   if (lruLocked(c)) return null; // a linked LRU's pins are the template's (every contact exists)
   let side = null;
   // the pin leaders' strip on each side, not the box itself
@@ -1502,9 +1501,9 @@ function insertBoxPin(comp, side, conn, below = null) {
   for (const p of list) if (p.row >= at) p.row++;
   const pin = { id: `p${uid()}`, side, row: at, label: incLabel(above?.label), func: '' };
   if (conn) pin.conn = conn;
-  if (above?.group && (above.conn || null) === (conn || null) && !boxGroup(comp, above.group)?.hidden) {
+  if (above?.group && (above.conn || null) === (conn || null)) {
     pin.group = above.group;
-    if (above.sub && !pinSub(comp, above)?.hidden) pin.sub = above.sub; // it stays inside the sub-group too
+    if (above.sub) pin.sub = above.sub; // it stays inside the sub-group too
   }
   comp.pins.push(pin);
   packBox(comp);
@@ -1515,7 +1514,6 @@ function insertBoxPin(comp, side, conn, below = null) {
 // bindEditor for the keys that end it). The pin is one undo step.
 function addBoxPin(comp, side, conn, below = null) {
   if (lruLocked(comp)) { lockHint('Its pins'); return; }
-  if (comp.hideUnused) { flash(); return; } // a new pin has no wire: it would be hidden at once
   const snap = snapshot();
   const pin = insertBoxPin(comp, side, conn, below);
   selectOnly({ t: 'comp', id: comp.id });

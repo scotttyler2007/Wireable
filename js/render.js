@@ -1002,7 +1002,7 @@ function drawOverlays(ctx) {
       Object.assign(ghost, {
         ...snapP(state.mouse), seq: state.place.seq,
         rot: box ? 0 : state.place.rot, mir: box ? false : state.place.mir,
-        pins: tpl ? tpl.boxPins : [], conns: tpl ? tpl.boxConns : [], groups: tpl ? tpl.boxGroups : [], links: tpl?.boxLinks, hideUnused: !!tpl?.boxHideUnused,
+        pins: tpl ? tpl.boxPins : [], conns: tpl ? tpl.boxConns : [], groups: tpl ? tpl.boxGroups : [], links: tpl?.boxLinks, hiddenPins: tpl?.boxHiddenPins,
       });
       symCache.delete(ghost); // a template ghost's pins change while the seq stays 'B'
       drawComp(ctx, ghost, COLORS.accent, 0.7);
