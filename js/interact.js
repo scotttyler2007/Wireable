@@ -2345,7 +2345,11 @@ function endTargetAt(d, w) {
   const { comps, wires } = state.doc;
   state.doc.comps = comps.filter((c) => c !== d.node);
   state.doc.wires = wires.filter((x) => x !== d.wire);
-  try { return hitTest(w, 'wire'); } finally { state.doc.comps = comps; state.doc.wires = wires; }
+  // the boxes are drawn for this look without the dragged wire, so a pin only it was on hides:
+  // those drawings go in a scratch cache, never the one the canvas draws from (REV-152)
+  const cache = symCache;
+  symCache = new Map();
+  try { return hitTest(w, 'wire'); } finally { state.doc.comps = comps; state.doc.wires = wires; symCache = cache; }
 }
 // Shift-drag's drop (REV-8): onto a pin or shield end that already has wire ends on it, the two
 // sets swap (the ends that were there go back to where the drag started); anywhere else the ends

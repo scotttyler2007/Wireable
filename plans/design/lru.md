@@ -804,6 +804,8 @@ Decisions with the fixes: a wire end counts as placed on another wire's end with
 | REV-148 | **Notes tool:** a numbered notes block (`A` `N`) with flags that point at the drawing, replacing free-text notes (REV-137, REV-144). Design in part 17; built in `js/notes.js`, with the general resize handles (17.6). The H-19 example uses it. | Must |
 | REV-149 | **Notes and flags in views:** a view shows only LRUs and wires (text labels don't show either), so 17.7's rule (a flag shows in a view whose area it falls in, a block if added) is not built yet. | Should |
 | REV-150 | **B keys swapped:** `B` picks up a plain black box; `B` again while placing a box (plain or from a template) opens the template search. Replaces the timed B B (a second B within 600 ms in the search field) and supersedes REV-73's order. | Must |
+| REV-151 | **Hidden pins vanish mid-edit:** with Hide unused pins on, a pin's visibility follows whether a wire is on it right now, so pulling a wire off a pin to move it makes that pin disappear at once, and the box's layout shifts under the drag (other pins, and the wires on them, move). Pins should not hide while the user is working on them. | Must |
+| REV-152 | **A conductor's lead vanishes while its end is dragged:** dragging the end of a cable conductor off its pin, the conductor isn't drawn until the drag ends. | Must |
 
 ## 17. Notes and flags (REV-148)
 
