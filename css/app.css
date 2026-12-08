@@ -38,14 +38,17 @@ kbd {
 #topbar button:disabled { opacity: 0.35; cursor: default; }
 #topbar button.icon { width: 30px; padding: 0; font-size: 16px; }
 #topbar button.round { border-color: var(--border); border-radius: 50%; font-weight: 700; font-size: 13px; }
-.file-info { display: flex; align-items: baseline; gap: 10px; margin-left: 6px; padding-left: 14px; border-left: 1px solid var(--border); }
+.file-info { display: flex; align-items: center; gap: 10px; margin-left: 2px; padding-left: 14px; border-left: 1px solid var(--border); }
+/* the drawing's name is the bar's title (REV-117): bigger, bold, as wide as it needs */
 #file-name {
-  width: 220px; min-width: 70px; flex-shrink: 1; height: 28px; padding: 0 8px; font: 600 13px var(--font); color: var(--ink);
-  border: 1px solid transparent; border-radius: 6px; background: transparent;
+  field-sizing: content; min-width: 120px; max-width: 520px; flex-shrink: 1; height: 32px; padding: 0 8px;
+  font: 700 16px var(--font); color: var(--ink); letter-spacing: 0.1px;
+  border: 1px solid transparent; border-radius: 7px; background: transparent; text-overflow: ellipsis;
 }
-#file-name:hover { border-color: var(--border); }
+#file-name:hover { border-color: var(--border); background: #fff; }
+@supports not (field-sizing: content) { #file-name { width: 260px; } }
 #file-name:focus { outline: none; border-color: var(--accent); background: #fff; }
-#file-status { color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+#file-status { color: var(--muted); font-size: 12px; flex-shrink: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 #file-status.dirty::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%; background: #e0a100; vertical-align: 1px; }
 .spacer { flex: 1; }
 #zoom-label { width: 46px; text-align: center; color: var(--muted); font-variant-numeric: tabular-nums; }
@@ -234,6 +237,10 @@ button.toggle.on { border-color: var(--accent); background: var(--accent-soft); 
 #inspector > .insp-section > .insp-sub { margin-bottom: -4px; }
 #inspector > .insp-section > .ov-line { margin-top: -6px; }
 #inspector > .insp-section > button.link { align-self: flex-start; }
+/* a base section that doesn't apply to the selection: there, disabled, saying why (REV-115) */
+#inspector > .insp-section.off .insp-sub, #inspector > .insp-section.off .field > span { color: #a7acb3; }
+#inspector > .insp-section.off button:disabled, #inspector > .insp-section.off input:disabled { opacity: 0.45; cursor: not-allowed; }
+#inspector .off-note { margin: -4px 0 0; color: var(--muted); font-size: 11.5px; }
 #inspector .insp-body { display: flex; flex-direction: column; gap: 10px; margin-top: 6px; }
 #inspector .insp-body > * { margin-top: 0; margin-bottom: 0; }
 #inspector .field-pair > .field, #inspector .field-trio > .field { margin-bottom: 0; }
@@ -381,6 +388,22 @@ button.primary { background: var(--accent); color: #fff; border-color: var(--acc
   background: #fff; border: 1px solid var(--border); border-radius: 10px; box-shadow: 0 10px 30px rgba(20, 24, 28, 0.14);
 }
 #demo-menu[hidden] { display: none; }
+/* the top bar's menu (REV-117): one item a row, its shortcut on the right in key names */
+#app-menu {
+  position: fixed; z-index: 30; min-width: 230px; padding: 6px; display: flex; flex-direction: column; gap: 1px;
+  background: #fff; border: 1px solid var(--border); border-radius: 10px; box-shadow: 0 10px 30px rgba(20, 24, 28, 0.14);
+}
+#app-menu[hidden] { display: none; }
+#app-menu button {
+  display: flex; align-items: center; gap: 3px; width: 100%; height: 32px; padding: 0 10px; text-align: left; font: 13px var(--font); color: var(--ink);
+  border: 0; border-radius: 7px; background: transparent; cursor: pointer;
+}
+#app-menu button > span:first-child { flex: 1; }
+#app-menu button:hover, #app-menu button:focus-visible { background: var(--accent-soft); outline: none; }
+#app-menu kbd { font: 600 10.5px var(--font); color: var(--muted); padding: 1px 5px; border: 1px solid var(--border); border-radius: 5px; background: #f7f7f4; }
+#app-menu .sub { flex: 0; color: var(--muted); font-size: 15px; }
+#app-menu hr { width: 100%; margin: 4px 0; border: 0; border-top: 1px solid var(--border); }
+#topbar #btn-menu[aria-expanded="true"] { background: var(--accent-soft); border-color: transparent; }
 #demo-menu button {
   display: grid; gap: 2px; width: 100%; padding: 8px 10px; text-align: left; border: 0; border-radius: 7px; background: transparent; cursor: pointer;
 }
@@ -486,13 +509,11 @@ details.pin-fields > summary { cursor: pointer; list-style-position: inside; }
 .cmp-table tr:last-child td { border-bottom: 0; }
 .cmp-table td:last-child { white-space: nowrap; text-align: right; }
 
-/* Narrow windows: tighten the top bar so its right-hand buttons (Checks, Tables, Help) stay on
-   screen; the logo keeps its mark and drops its name. */
-@media (max-width: 1240px) {
+/* Narrow windows: tighten the top bar; the name and the app's name stay (REV-117). */
+@media (max-width: 1000px) {
   #topbar { gap: 8px; }
   #topbar button:not(.icon) { padding: 0 7px; }
-  .brand span { display: none; }
-  .file-info { padding-left: 8px; margin-left: 2px; }
+  .file-info { padding-left: 8px; }
 }
 /* a connection mark's tooltip (LRU-107) */
 #pin-tip {

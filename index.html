@@ -4,6 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Wireable</title>
+  <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="manifest" href="icons/site.webmanifest">
+  <meta name="theme-color" content="#2563eb">
   <link rel="stylesheet" href="css/app.css">
   <link rel="stylesheet" href="css/projects.css">
   <link rel="stylesheet" href="css/checks.css">
@@ -13,27 +18,22 @@
 <body>
   <div id="app">
     <header id="topbar">
+      <button id="btn-menu" class="icon" title="Menu: projects, files, export and demos" aria-haspopup="menu" aria-expanded="false" aria-controls="app-menu">
+        <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2.5 4h11M2.5 8h11M2.5 12h11"/></svg>
+      </button>
       <div class="brand">
         <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="6" r="2.2"/><circle cx="19" cy="18" r="2.2"/><path d="M7.2 6H12v12h4.8"/></svg>
         <span>Wireable</span>
       </div>
-      <div class="tb-group">
-        <button id="btn-projects" title="Projects: create, open and manage projects">Projects</button>
-        <button id="btn-new" title="New diagram">New</button>
-        <button id="btn-open" title="Open a .wireable.json file (Ctrl+O)">Open</button>
-        <button id="btn-save" title="Download as .wireable.json (Ctrl+S)">Save</button>
-        <button id="btn-export" title="Export a PNG image">Export PNG</button>
-        <button id="btn-demos" title="Open a demo drawing" aria-haspopup="true">Demos ▾</button>
+      <div class="file-info">
+        <input id="file-name" spellcheck="false" aria-label="File name" title="Rename">
+        <span id="file-status"></span>
       </div>
+      <div class="spacer"></div>
       <div class="tb-group">
         <button id="btn-undo" class="icon" title="Undo (Ctrl+Z)">↶</button>
         <button id="btn-redo" class="icon" title="Redo (Ctrl+Y)">↷</button>
       </div>
-      <div class="file-info">
-        <input id="file-name" spellcheck="false" aria-label="File name">
-        <span id="file-status"></span>
-      </div>
-      <div class="spacer"></div>
       <div class="tb-group">
         <button id="btn-zoom-out" class="icon" title="Zoom out">−</button>
         <span id="zoom-label">100%</span>
@@ -43,6 +43,18 @@
       <button id="btn-help" class="icon round" title="Keys and controls (?)">?</button>
       <input id="file-input" type="file" accept=".json,application/json" hidden>
     </header>
+    <!-- the top bar's menu (REV-117): everything about files, projects, output and demos -->
+    <div id="app-menu" role="menu" aria-label="Menu" hidden>
+      <button id="btn-projects" role="menuitem" title="Create, open and manage projects"><span>Projects…</span></button>
+      <hr>
+      <button id="btn-new" role="menuitem" title="New diagram"><span>New</span></button>
+      <button id="btn-open" role="menuitem" title="Open a .wireable.json file"><span>Open…</span><kbd>Ctrl</kbd><kbd>O</kbd></button>
+      <button id="btn-save" role="menuitem" title="Download as .wireable.json"><span>Save</span><kbd>Ctrl</kbd><kbd>S</kbd></button>
+      <hr>
+      <button id="btn-export" role="menuitem" title="Export a PNG image"><span>Export PNG</span></button>
+      <hr>
+      <button id="btn-demos" role="menuitem" title="Open a demo drawing" aria-haspopup="true"><span>Demos</span><span class="sub">›</span></button>
+    </div>
     <div id="main">
       <nav id="toolbar"></nav>
       <div id="stage">
