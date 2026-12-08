@@ -357,7 +357,7 @@ function pinTableHtml(data, { print = false } = {}) {
           if (it.row) { body += tpPinRowHtml(it.row); continue; }
           const G = it.G, hex = groupColorHex(G.g.color);
           const sw = `<span class="tp-sw"${hex ? ` style="background:${hex}"` : ''}></span>`;
-          body += head('tp-hg', G.key, `${sw}<span class="tp-name">${tpEsc(G.g.name || 'Group')}</span><span class="tp-meta">${tpPlural(G.count, 'pin')}${G.g.hidden ? ' · hidden on the box' : ''}</span>`);
+          body += head('tp-hg', G.key, `${sw}<span class="tp-name">${tpEsc(G.g.name || 'Group')}</span><span class="tp-meta">${tpPlural(G.count, 'pin')}</span>`);
           if (!open(G.key)) continue;
           for (const gi of G.items) {
             if (gi.row) { body += tpPinRowHtml(gi.row); continue; }
