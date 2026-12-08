@@ -533,9 +533,12 @@ function drawScene(ctx, opts = {}) {
 
   // components, under every wire and cable (REV-30: wires are always above parts); splices and
   // terminals are drawn by the connection rule below instead
-  for (const c of doc.comps) if (!isPointish(c)) drawComp(ctx, c, compColor(c), 1, 'all');
-  // text labels' leaders (REV-109), and a selected one's end as a blue ring, to drag
-  for (const c of doc.comps) if (c.leader && kindOf(c) === 'text') drawLeader(ctx, c, compColor(c), isSelComp(c));
+  // a text label's leader (REV-109) is drawn just under its label, in the same layer
+  for (const c of doc.comps) {
+    if (isPointish(c)) continue;
+    if (c.leader && kindOf(c) === 'text') drawLeader(ctx, c, compColor(c), isSelComp(c));
+    drawComp(ctx, c, compColor(c), 1, 'all');
+  }
   // the boxes over each part: its pin marks and labels, drawn later, stay hidden under them (REV-50)
   const over = new Map(doc.comps.map((c) => [c, isFreePoint(c) ? [] : boxesOver(c, doc.comps)]));
 

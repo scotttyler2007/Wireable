@@ -342,7 +342,7 @@ function selectedCable(items) {
 // typing {name} turns into a chip too.
 const VAR_MIME = 'application/x-wireable-var';
 // A field title that is also a variable: drag it into a label field.
-function varTitle(name, text = LABEL_VARS[name].title) {
+function varTitle(name, text = (LABEL_VARS[name] || TEXT_VARS[name]).title) {
   return `<span class="var-title" draggable="true" data-var="${name}" title="Drag into a label to insert {${name}}">${esc(text)}</span>`;
 }
 function tokHtml(raw, kind, obj) {
@@ -350,21 +350,32 @@ function tokHtml(raw, kind, obj) {
     const m = part.match(/^\{(\w+)\}$/);
     const v = m && obj ? varValue(m[1], kind, obj) : undefined;
     if (v === undefined) return esc(part);
-    const t = LABEL_VARS[m[1]].title;
+    const t = (LABEL_VARS[m[1]] || TEXT_VARS[m[1]]).title;
     return `<span class="tok${v ? '' : ' empty'}" contenteditable="false" draggable="true" data-tok="${m[1]}" title="{${m[1]}}: ${esc(t)}. Drag to move it; drag it out or double-click to remove it.">${esc(v || t)}</span>`;
   }).join('');
 }
 // The label text a chip field holds: its text with each chip as {name}.
+// A field marked data-multi (a text label's, REV-113) keeps its new lines.
 function tokValue(el) {
-  let s = '';
-  for (const n of el.childNodes) s += n.nodeType === 1 && n.dataset.tok ? `{${n.dataset.tok}}` : n.textContent;
-  return s.replace(/[​\r\n]/g, ' ').replace(/ /g, ' ');
+  const walk = (p) => {
+    let s = '';
+    for (const n of p.childNodes) {
+      if (n.nodeType !== 1) s += n.textContent;
+      else if (n.dataset.tok) s += `{${n.dataset.tok}}`;
+      else if (n.tagName === 'BR') s += '\n';
+      else s += (s && !s.endsWith('\n') ? '\n' : '') + walk(n); // a line the browser wrapped in a div
+    }
+    return s;
+  };
+  const s = walk(el).replace(/[​\r]/g, '').replace(/ /g, ' ');
+  return el.dataset.multi ? s : s.replace(/\n/g, ' ');
 }
 // What a label field labels: its kind (as label variables know it) and the thing itself.
 function labelOwner(bind) {
   const items = inspItems(), it = items[0];
   if (!it) return {};
   if (bind === 'label') return { kind: 'comp', obj: getComp(it.id) };
+  if (bind === 'ctext') return { kind: 'text', obj: getComp(it.id) };
   if (bind === 'wlabel') return { kind: 'wire', obj: getWire(it.id) };
   if (bind === 'cblabel') return { kind: 'cable', obj: selectedCable(items) };
   return {};
@@ -861,11 +872,13 @@ function textStyleHtml(c) {
     <div class="chip-row">${colors}</div>
     <div class="chip-row">${tog('tframe', c.frame, `${c.frame ? '✓ ' : ''}Frame`, 'A rounded box round the text')}${tog('tleader', c.leader, `${c.leader ? '✓ ' : ''}Leader`, 'A line from the label to a dot; select the label and drag the dot to aim it')}</div>`;
 }
-// The drawing-wide variables a text label can hold (REV-110): a click inserts one at the caret.
+// The drawing-wide variables a text label can hold (REV-110, REV-113): like any label's, each
+// field's title can be dragged into the text. The drawing's name and the date only show here; the
+// revision is the drawing's, edited here.
 function textVarsHtml() {
-  const btns = Object.entries(TEXT_VARS).map(([k, v]) => `<button class="toggle" data-act="tvar" data-v="${k}" title="Insert {${k}}: ${esc(v.value() || v.title)}">${esc(v.title)}</button>`).join('');
-  return `<div class="field"><span>Insert</span><div class="chip-row">${btns}</div></div>
-    <label class="field"><span>Drawing revision</span><input data-bind="docrev" value="${esc(state.doc.rev || '')}" placeholder="e.g. A" autocomplete="off" spellcheck="false"></label>`;
+  const ro = (k) => `<div class="field inline">${varTitle(k)}<span class="val">${esc(TEXT_VARS[k].value()) || '<span class="muted">none</span>'}</span></div>`;
+  return `${ro('file')}${ro('date')}
+    <label class="field">${varTitle('rev')}<input data-bind="docrev" value="${esc(state.doc.rev || '')}" placeholder="e.g. A" autocomplete="off" spellcheck="false"></label>`;
 }
 
 // A wire's (or cable's) label buttons: turn the text over, and move it above, below or onto the line.
@@ -1334,7 +1347,7 @@ function refreshInspector() {
         // a free text label (REV-105): its text, which way it reads, its size; no label of its own
         const ttip = infoTip(`Type the text; ${kbd('Enter')} starts a new line, ${kbd('Esc')} leaves the field. ${kbd('Tab')} (or the turn button) turns it a quarter, through all four directions. Drag it like any part; double-click it to edit its text.`);
         html = `${titleSec(`Text label${ttip}`)}
-        ${sec(`<div class="field"><span>Text</span><div class="field-row"><textarea data-bind="ctext" rows="${Math.min(8, Math.max(2, String(c.text ?? '').split('\n').length))}" aria-label="Text" spellcheck="true" placeholder="Text">${esc(c.text ?? '')}</textarea>${textTurnButton(c)}</div></div>${textVarsHtml()}${params}`)}
+        ${sec(`<div class="field"><span>Text</span><div class="field-row"><div class="tok-field" contenteditable="true" spellcheck="true" role="textbox" aria-multiline="true" aria-label="Text" data-bind="ctext" data-multi="1" data-placeholder="Text">${tokHtml(c.text ?? '', 'text', c)}</div>${textTurnButton(c)}</div></div>${textVarsHtml()}${params}`)}
         ${sec(textStyleHtml(c))}
         ${orderRow()}
     ${actsSec(actRow('<button data-act="delete" class="danger">Delete</button>'))}`;
@@ -1527,7 +1540,7 @@ function renderTokField(f, raw) {
 function commitTokField(f) {
   const b = bound(f);
   if (!b) return;
-  const v = tokValue(f).replace(/ {2,}/g, ' ').trim(), snap = snapshot();
+  const v = f.dataset.multi ? tokValue(f) : tokValue(f).replace(/ {2,}/g, ' ').trim(), snap = snapshot();
   if (v === (b.get() || '')) { renderTokField(f, v); return; }
   b.set(v);
   pushUndo(snap);
@@ -1646,13 +1659,7 @@ const INSPECTOR_ACTIONS = {
   tcolor({ it }, b) { const c = getComp(it.id); if (c) change(() => { if (b.dataset.v) c.color = b.dataset.v; else delete c.color; }); },
   // a new leader points down and to the left of the label, away from its text
   tleader({ it }) { const c = getComp(it.id); if (c) change(() => { if (c.leader) delete c.leader; else c.leader = { dx: -2, dy: 2 }; }); },
-  tvar({ it }, b) {
-    const c = getComp(it.id), ta = document.querySelector('#inspector textarea[data-bind="ctext"]');
-    if (!c) return;
-    const v = ta ? ta.value : c.text ?? '', i = ta ? ta.selectionStart : v.length, j = ta ? ta.selectionEnd : v.length, tok = `{${b.dataset.v}}`;
-    change(() => { c.text = v.slice(0, i) + tok + v.slice(j); });
-    requestAnimationFrame(() => { const t = document.querySelector('#inspector textarea[data-bind="ctext"]'); if (t) { t.value = c.text; t.focus(); t.setSelectionRange(i + tok.length, i + tok.length); } });
-  },
+
   labelpos({ it }) {
     const c = getComp(it.id);
     if (c) change(() => { c.labelPos = LABEL_SIDES[(LABEL_SIDES.indexOf(labelSide(c)) + 1) % 4]; });
@@ -1867,7 +1874,8 @@ function bindInspector() {
   el.addEventListener('paste', (e) => {
     if (!e.target.closest?.('.tok-field')) return;
     e.preventDefault(); // plain text only
-    document.execCommand('insertText', false, (e.clipboardData.getData('text/plain') || '').replace(/[\r\n]+/g, ' '));
+    const t = (e.clipboardData.getData('text/plain') || '').replace(/\r\n?/g, '\n');
+    document.execCommand('insertText', false, e.target.closest('.tok-field').dataset.multi ? t : t.replace(/\n+/g, ' '));
   });
   // typing in a field is one undo step, from focus to blur
   const named = (t) => t.dataset.bind || t.dataset.gname || t.dataset.cname || t.dataset.sname || t.dataset.tm;
@@ -1973,7 +1981,7 @@ function bindInspector() {
       return;
     }
     // a text label's text: Enter is a new line; Ctrl Enter or Esc leaves it (REV-105)
-    if (e.target.dataset.bind === 'ctext' && e.key === 'Enter' && !(e.ctrlKey || e.metaKey)) { e.stopPropagation(); return; }
+    if (e.target.dataset.bind === 'ctext' && e.key === 'Enter' && !(e.ctrlKey || e.metaKey)) { e.preventDefault(); e.stopPropagation(); document.execCommand('insertLineBreak'); return; }
     if (e.key === 'Enter' || e.key === 'Escape') { e.preventDefault(); e.target.blur(); state.canvas.focus(); }
     e.stopPropagation();
   });
@@ -2177,6 +2185,7 @@ function buildHelp() {
       <div class="help-row"><span class="seq">${kbd('Ctrl')}${kbd('Z')} / ${kbd('Ctrl')}${kbd('Y')}</span><span>Undo / redo</span></div>
       <div class="help-row"><span class="seq">${kbd('Ctrl')}${kbd('S')} / ${kbd('Ctrl')}${kbd('O')}</span><span>Save / open file</span></div>
       <div class="help-row"><span class="seq">${kbd('Ctrl')}${kbd('A')}</span><span>Select all (one LRU selected: pick all its pins, hidden ones too)</span></div>
+      <div class="help-row"><span class="seq">${kbd('Ctrl')}${kbd('D')}</span><span>Duplicate the selection: a copy two grid steps down and right, selected</span></div>
     </div></section>`;
 }
 

@@ -433,7 +433,7 @@ const BUILDERS = {
     const pad = p.frame ? 0.35 : 0.15;
     const b = { x0: -pad, y0: -lh / 2 - (p.frame ? 0.2 : 0), x1: w + pad, y1: (lines.length - 0.5) * lh + (p.frame ? 0.2 : 0) };
     return sym([], b, (c) => {
-      if (p.frame) { c.save(); c.lineWidth = 1.5 / G; roundRect(c, b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0, 0.3); c.stroke(); c.restore(); }
+      if (p.frame) { c.save(); c.lineWidth = 1.5 / G; roundRect(c, b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0, 0.3); c.fillStyle = COLORS.boxFill; c.fill(); c.stroke(); c.restore(); } // filled (REV-112)
       c.save(); c.scale(1 / G, 1 / G);
       c.font = css; c.textAlign = 'left'; c.textBaseline = 'middle';
       lines.forEach((t, i) => c.fillText(t, (w * G - ws[i]) * al, i * lh * G));
