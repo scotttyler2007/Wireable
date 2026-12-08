@@ -183,10 +183,16 @@ function boxBody(comp) {
 const rectsMeet = (a, b) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
 // The bodies of the boxes drawn over a part: those after it in the list that reach its bounds.
 // Whatever of the part lies under them is hidden and can't be clicked (REV-50).
+// What hides the parts under it (REV-50): a box's body, or a framed text label's filled frame
+// (REV-122). An unframed text label is see-through.
+const coverOf = (c) => boxBody(c) || (c.frame && kindOf(c) === 'text' ? worldBounds(c) : null);
 function boxesOver(comp, comps = state.doc.comps) {
-  const i = comps.indexOf(comp), wb = worldBounds(comp), out = [];
+  // a part's label and pin texts can reach past its outline: a cover near it counts (clipping one
+  // that doesn't meet them changes nothing)
+  const i = comps.indexOf(comp), b = worldBounds(comp), m = 6, out = [];
+  const wb = { x0: b.x0 - m, y0: b.y0 - m, x1: b.x1 + m, y1: b.y1 + m };
   for (let j = i + 1; j < comps.length; j++) {
-    const r = boxBody(comps[j]);
+    const r = coverOf(comps[j]);
     if (r && rectsMeet(r, wb)) out.push(r);
   }
   return out;
