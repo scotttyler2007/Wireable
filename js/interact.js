@@ -622,8 +622,8 @@ function placeAt(w) {
 // ----- wiring -----
 // Drawing a wire: start on a connection point (or empty canvas), then every click on empty canvas
 // places a control point and the wire keeps going. Landing on a connection (a pin, another wire, a
-// shield end, a loose end) finishes it. Esc, Enter or a double-click finishes it where it is, and
-// that end is left loose: an empty circle. Starting again from a loose end carries on the same wire.
+// shield end, a loose end) finishes it. Enter, a double-click or a right-click finishes it where it
+// is, and that end is left loose: an empty circle; Esc throws the wire away (REV-147). Starting again from a loose end carries on the same wire.
 function specFromHit(h, w) {
   if (h && h.t === 'pin') return { ref: { c: h.comp.id, p: h.pin } };
   if (h && h.t === 'spin') return { ref: spinRef(h) };
@@ -805,7 +805,8 @@ function setCableN(n) {
 // ----- adding a conductor to a cable -----
 // Two phases, one per end: the new conductor is routed out of one end of the cable's band, then out
 // of the other. Each phase draws like a wire: a click on empty canvas places a point, a click on a
-// connection finishes that end, and Esc, Enter, right-click or a double-click leave it loose. The
+// connection finishes that end, and Enter, right-click or a double-click leave it loose; Esc throws
+// the new conductor away (REV-147). The
 // cable itself (its band, its conductors and their loose ends) is no place to connect it; the
 // cable's shield ends are. Nothing is added until both ends are done.
 function startAddConductor(cb) {
@@ -1283,9 +1284,11 @@ function deleteSelection() {
 // Esc, and a right-click: cancel or finish the current action. With nothing in progress, Esc clears
 // the picked pins first and then the selection; a right-click (`all`) clears the selection at once.
 function cancelAction(all = false) {
-  if (state.cond) { condFinishLoose(); return; } // Esc ends this end of the new conductor where it is
+  // Esc throws away a wire or conductor being drawn (REV-147): Enter, a double-click or a
+  // right-click ends it loose instead
+  if (state.cond) { cancelConductor(); return; }
   if (!all && boxPicks()) { state.pick = null; invalidate(); emit(); return; }
-  if (state.wire) { finishLoose(); return; } // Esc finishes the wire where it is
+  if (state.wire) { cancelWire(); return; }
   if (state.cableDraft) { state.cableDraft = null; invalidate(); emit(); return; }
   if (state.tool !== 'select') { setTool('select'); return; }
   state.pick = null;
@@ -1825,7 +1828,8 @@ function pressDown(e) {
     return;
   }
   // right-click: cancel or continue the current action; with nothing in progress, clear the selection
-  if (e.button === 2) { if (state.tool === 'wire' && endCableRoute()) return; cancelAction(true); return; }
+  // a right-click ends a wire or conductor being drawn loose where it is (Esc throws it away, REV-147)
+  if (e.button === 2) { if (state.tool === 'wire' && endCableRoute()) return; if (state.cond) { condFinishLoose(); return; } if (state.wire) { finishLoose(); return; } cancelAction(true); return; }
   if (e.button !== 0) return;
   if (state.tool === 'place') { placeAt(w); return; }
   if (state.tool === 'conductor') { condClick(w); return; }
