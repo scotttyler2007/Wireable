@@ -1125,9 +1125,76 @@ function transformSel(fn, mirror = false) {
 }
 const rotateSel = (dir = 1) => transformSel((c) => { c.rot = ((c.rot || 0) + dir + 4) % 4; });
 const mirrorSel = () => transformSel((c) => { c.mir = !c.mir; }, true);
+// Duplicate (Ctrl D, REV-114): copies of the selected parts, wires and cables, two grid steps down
+// and right, selected in their place. Wires between copied parts come along (with the splices and
+// free points they need); a wire to a part left behind doesn't. A cable comes along only with all
+// its conductors; a conductor copied without its cable is a plain wire. One undo step.
+const DUP_STEP = 2;
+function duplicateSel() {
+  if (state.tool !== 'select' || state.drag) return;
+  const doc = state.doc, comps = new Set(selectedComps().filter((c) => !isFreePoint(c) && !c.edit));
+  const wireIds = new Set(selectedWires().map((w) => w.id));
+  const isAuto = (c) => !!c && !!c.auto && kindOf(c) === 'node';
+  // a wire's end: a part being copied (true), an automatic point it can bring (the comp), or neither
+  const endOk = (r) => (isShieldPin(r) ? true : comps.has(getComp(r.c)) || isAuto(getComp(r.c)));
+  for (const w of doc.wires) {
+    const ends = [w.a, w.b].filter((r) => !isShieldPin(r)).map((r) => getComp(r.c));
+    if (ends.length && ends.every((c) => comps.has(c))) wireIds.add(w.id);
+  }
+  // automatic points: free ends and splices of the copied wires; then wires through them, settled
+  for (let more = true; more;) {
+    more = false;
+    for (const w of doc.wires) {
+      if (!wireIds.has(w.id)) continue;
+      if (![w.a, w.b].every(endOk)) { wireIds.delete(w.id); more = true; continue; }
+      for (const r of [w.a, w.b]) { const c = !isShieldPin(r) && getComp(r.c); if (c && !comps.has(c)) { comps.add(c); more = true; } }
+    }
+    // a shield end on something not copied: that wire stays behind
+    for (const w of doc.wires) {
+      if (wireIds.has(w.id) && [w.a, w.b].some((r) => isShieldPin(r) && !wireIds.has(r.c) && !doc.cables.some((cb) => cb.id === r.c && cableMembers(cb).every((m) => wireIds.has(m.id))))) { wireIds.delete(w.id); more = true; }
+    }
+    // an automatic point none of the copied wires uses stays behind
+    for (const c of [...comps]) if (isAuto(c) && !doc.wires.some((w) => wireIds.has(w.id) && (w.a.c === c.id || w.b.c === c.id))) { comps.delete(c); more = true; }
+  }
+  if (!comps.size && !wireIds.size) { flash(); return; }
+  const snap = snapshot(), ids = new Map(), nid = (old) => { if (!ids.has(old)) ids.set(old, uid()); return ids.get(old); };
+  const cables = doc.cables.filter((cb) => { const m = cableMembers(cb); return m.length && m.every((w) => wireIds.has(w.id)); });
+  const cableIds = new Set(cables.map((cb) => cb.id));
+  const shift = (p) => ({ ...p, x: p.x + DUP_STEP, y: p.y + DUP_STEP });
+  const made = { comps: [], wires: [] };
+  for (const c of doc.comps.filter((o) => comps.has(o))) {
+    const n = JSON.parse(JSON.stringify(c));
+    n.id = nid(c.id); n.x += DUP_STEP; n.y += DUP_STEP;
+    if (n.host != null) { if (wireIds.has(n.host)) n.host = nid(n.host); else delete n.host; }
+    made.comps.push(n);
+  }
+  for (const cb of cables) doc.cables.push({ ...JSON.parse(JSON.stringify(cb)), id: nid(cb.id), pts: cb.pts.map(shift) });
+  const ref = (r) => ({ ...r, c: nid(r.c) });
+  for (const w of doc.wires.filter((o) => wireIds.has(o.id))) {
+    const n = JSON.parse(JSON.stringify(w));
+    n.id = nid(w.id); n.a = ref(w.a); n.b = ref(w.b);
+    n.pts = n.pts.map((p) => { const q = shift(p); if (q.splice != null) { if (comps.has(getComp(q.splice))) q.splice = nid(q.splice); else delete q.splice; } return q; });
+    if (n.cable != null) { if (cableIds.has(n.cable)) n.cable = nid(n.cable); else { delete n.cable; delete n.ci; } }
+    made.wires.push(n);
+  }
+  doc.comps.push(...made.comps); doc.wires.push(...made.wires);
+  reindex();
+  state.sel.clear();
+  for (const c of made.comps) if (!isFreePoint(c)) state.sel.set(`c${c.id}`, { t: 'comp', id: c.id });
+  for (const w of made.wires) state.sel.set(`w${w.id}`, { t: 'wire', id: w.id });
+  pushUndo(snap);
+  touch(); emit(); invalidate();
+}
+
 // Put the caret in the selected text label's text field, its text selected, ready to type over.
 function focusLabelText() {
-  requestAnimationFrame(() => { const ta = document.querySelector('#inspector textarea[data-bind="ctext"]'); if (ta) { ta.focus(); ta.select(); } });
+  requestAnimationFrame(() => {
+    const f = document.querySelector('#inspector .tok-field[data-bind="ctext"]');
+    if (!f) return;
+    f.focus();
+    const r = document.createRange(); r.selectNodeContents(f);
+    const s = getSelection(); s.removeAllRanges(); s.addRange(r);
+  });
 }
 // Remove the picked pins of the selected box, as their − buttons do (see removePins).
 function deletePickedPins() {
@@ -2350,6 +2417,7 @@ function onKeyDown(e) {
     else if (kl === 's') { e.preventDefault(); state.actions.save?.(); }
     else if (kl === 'o') { e.preventDefault(); state.actions.open?.(); }
     else if (kl === 'a') { e.preventDefault(); selectAll(); }
+    else if (kl === 'd') { e.preventDefault(); duplicateSel(); }
     else if (kl === 'g') { e.preventDefault(); if (e.shiftKey) ungroupPicked(); else groupPicked(); }
     else if (kl === 'j') { e.preventDefault(); if (e.shiftKey) unconnectPicked(); else connectPicked(); }
     // Ctrl + arrows: picked pins re-home one place (LRU-210); anything else moves alone, detached

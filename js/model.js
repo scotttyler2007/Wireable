@@ -284,6 +284,7 @@ const LABEL_VARS = {
 };
 // What a variable reads for `obj` (a wire, cable or comp: `kind`), or undefined if it doesn't apply.
 function varValue(name, kind, obj) {
+  if (kind === 'text') return TEXT_VARS[name]?.value(); // a text label's are drawing-wide (REV-110)
   const f = LABEL_VARS[name]?.[kind];
   return f ? f(obj) : undefined;
 }
