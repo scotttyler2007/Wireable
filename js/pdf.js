@@ -284,7 +284,7 @@ function pdfPinRows(data) {
       for (const it of K.items) {
         if (it.row) { rows.push(pinRow(it.row)); continue; }
         const G = it.G, hex = groupColorHex(G.g.color);
-        rows.push({ band: 'G', name: G.g.name || 'Group', meta: `${tpPlural(G.count, 'pin')}${G.g.hidden ? ' · hidden on the box' : ''}`, color: hex });
+        rows.push({ band: 'G', name: G.g.name || 'Group', meta: `${tpPlural(G.count, 'pin')}`, color: hex });
         for (const gi of G.items) {
           if (gi.row) { rows.push(pinRow(gi.row)); continue; }
           rows.push({ band: 'S', name: gi.S.s.name || 'Sub-group', meta: tpPlural(gi.S.rows.length, 'pin'), color: hex });

@@ -310,7 +310,7 @@ function templateBox(t) {
   return box;
 }
 // What a box carries over from its template, for placing it.
-const boxParts = (b) => ({ pins: b.pins, conns: b.conns, groups: b.groups, hideUnused: b.hideUnused, ...(b.links ? { links: b.links } : {}) });
+const boxParts = (b) => ({ pins: b.pins, conns: b.conns, groups: b.groups, hideUnused: b.hideUnused, ...(b.hiddenPins ? { hiddenPins: b.hiddenPins } : {}), ...(b.links ? { links: b.links } : {}) });
 // What a linked box records about its template: identity, version and the template-level fields.
 function templateLink(t, source) {
   return {
@@ -323,6 +323,7 @@ function boxFromTemplate(t, source, x, y) {
   markTemplateUsed(t.id);
   const c = addComp('B', x, y, { label: t.label, ...box, template: templateLink(t, source) });
   c.ref = refFromBox(c, t.label);
+  hidingToList(c, new Set()); // the template's starting hiding, as the box's list (REV-151)
   return c;
 }
 // One order for things seen in several runs (each run in its own order): every thing comes after
@@ -369,11 +370,16 @@ function templateFromBox(c, meta) {
     return out;
   });
   const connectors = firstSeen(c.conns || [], 'conn').map((g) => copyConnFields(g, { name: g.name }));
+  // the template's starting hiding, from the box's list (REV-151): a group or sub-group whose pins
+  // are all hidden starts hidden; hide unused when every unwired pin is hidden
+  const hs = hiddenSet(c) || new Set(), wiredNow = boxWiredPins(c);
+  const allHidden = (ids) => ids.length > 0 && ids.every((id) => hs.has(id));
+  const hideUnused = hs.size > 0 && c.pins.every((p) => hs.has(p.id) || wiredNow.has(p.id));
   const groups = firstSeen(c.groups || [], 'group').map((g) => {
     const out = { name: g.name };
-    if (g.hidden) out.hidden = true;
+    if (!hideUnused && allHidden(memberPins(c, 'group', g.id))) out.hidden = true;
     if (g.color) out.color = g.color;
-    if (g.subs?.length) out.subs = g.subs.map((s) => (s.hidden ? { name: s.name, hidden: true } : { name: s.name }));
+    if (g.subs?.length) out.subs = g.subs.map((s) => (!hideUnused && !out.hidden && allHidden(memberPins(c, 'sub', s.id)) ? { name: s.name, hidden: true } : { name: s.name }));
     return out;
   });
   const links = (c.links || []).map((l) => {
@@ -382,7 +388,7 @@ function templateFromBox(c, meta) {
     return out;
   });
   const source = c.template?.ref;
-  return checkTemplate({ wireable: 'template', format: TEMPLATE_FORMAT, ...(source ? { source } : {}), ...meta, label: meta.label || c.label || meta.name, hideUnused: !!c.hideUnused, connectors, groups, pins, links });
+  return checkTemplate({ wireable: 'template', format: TEMPLATE_FORMAT, ...(source ? { source } : {}), ...meta, label: meta.label || c.label || meta.name, hideUnused, connectors, groups, pins, links });
 }
 
 // A placed box's template notes (its source manual and so on). Boxes placed before notes were kept
@@ -402,7 +408,13 @@ async function startTemplatePlace(entry) {
   if (!t) return;
   closeEditor();
   const box = templateBox(t);
-  enterPlace('B', { ...t, from: entry.source, box, boxPins: box.pins, boxConns: box.conns, boxGroups: box.groups, boxHideUnused: box.hideUnused, boxLinks: box.links });
+  enterPlace('B', { ...t, from: entry.source, box, boxPins: box.pins, boxConns: box.conns, boxGroups: box.groups, boxHideUnused: box.hideUnused, boxHiddenPins: startHidden(box), boxLinks: box.links });
+}
+// The pins a template's box starts with hidden, for its ghost while placing (REV-151).
+function startHidden(box) {
+  const tmp = JSON.parse(JSON.stringify({ pins: box.pins, conns: box.conns, groups: box.groups, hideUnused: box.hideUnused, hiddenPins: box.hiddenPins }));
+  hidingToList(tmp, new Set());
+  return tmp.hiddenPins || [];
 }
 
 function initTemplates() {
@@ -489,19 +501,7 @@ function lruOverrides(c) {
   const shown = (v) => (v === '' || v == null ? '(none)' : String(v));
   if ((c.label || '') !== (c.ref.label || '')) out.push({ where: 'LRU', what: 'Label', ref: shown(c.ref.label), cur: shown(c.label), reset: { k: 'label' } });
   if (c.labelPos && c.labelPos !== 'N') out.push({ where: 'LRU', what: 'Label position', ref: 'above', cur: { E: 'right', S: 'below', W: 'left' }[c.labelPos] || c.labelPos, reset: { k: 'labelPos' } });
-  if (!!c.hideUnused !== !!c.ref.hideUnused) out.push({ where: 'LRU', what: 'Hide unused pins', ref: c.ref.hideUnused ? 'on' : 'off', cur: c.hideUnused ? 'on' : 'off', reset: { k: 'hideUnused' } });
-  for (const g of c.conns || []) {
-    const r = refConn(c, g.id);
-    if (r && !!g.hidden !== !!r.hidden) out.push({ where: `Connector ${g.name}`, what: 'Hidden', ref: r.hidden ? 'yes' : 'no', cur: g.hidden ? 'yes' : 'no', reset: { k: 'hide', conn: g.id } });
-  }
-  for (const g of c.groups || []) {
-    const r = refGroup(c, g.id);
-    if (r && !!g.hidden !== !!r.hidden) out.push({ where: `Group ${g.name}`, what: 'Hidden', ref: r.hidden ? 'yes' : 'no', cur: g.hidden ? 'yes' : 'no', reset: { k: 'hide', group: g.id } });
-    for (const s of g.subs || []) {
-      const rs = refSub(c, s.id);
-      if (rs && !!s.hidden !== !!rs.hidden) out.push({ where: `Sub-group ${g.name} › ${s.name}`, what: 'Hidden', ref: rs.hidden ? 'yes' : 'no', cur: s.hidden ? 'yes' : 'no', reset: { k: 'hide', sub: s.id } });
-    }
-  }
+  // (hidden pins are the drawing's own display choice, not a difference from the template: REV-151)
   const NAMES = { func: 'Function', notes: 'Notes', state: 'State', cfg: 'Configured as' };
   for (const p of ['L', 'R'].flatMap((s) => sidePins(c, s))) {
     const o = pinOverrides(c, p);
@@ -617,7 +617,7 @@ function metaFields(m) {
   };
 }
 // The parts of a box that Edit template can change, and Cancel puts back.
-const BOX_REF_KEYS = ['pins', 'conns', 'groups', 'links', 'hideUnused', 'template', 'ref'];
+const BOX_REF_KEYS = ['pins', 'conns', 'groups', 'links', 'hideUnused', 'hiddenPins', 'template', 'ref'];
 function startEditTemplate(c) {
   if (!lruLinked(c) || c.edit) return;
   change(() => {
@@ -627,6 +627,7 @@ function startEditTemplate(c) {
     // the bare reference, in place of this job's overrides
     const r = clone(c.ref);
     c.pins = r.pins; c.conns = r.conns; c.groups = r.groups; c.hideUnused = r.hideUnused;
+    delete c.hiddenPins; // (touch turns the template's starting hiding into the list)
     if (r.links.length) c.links = r.links; else delete c.links;
     packBox(c);
     if (state.pick?.comp === c.id) state.pick = null;
@@ -668,7 +669,11 @@ function reapplyJob(c, job, oldRef) {
     const rg = (oldRef.groups || []).find((y) => y.id === g.id), cg = boxGroup(c, g.id);
     if (rg && cg) hid(g.subs, rg.subs, cg.subs);
   }
-  if (!!job.hideUnused !== !!oldRef.hideUnused) c.hideUnused = !!job.hideUnused;
+  // the job's own hidden pins (REV-151), in place of the template's starting hiding
+  delete c.hideUnused;
+  for (const g of c.conns || []) delete g.hidden;
+  for (const g of c.groups || []) { delete g.hidden; for (const s of g.subs || []) delete s.hidden; }
+  setHiddenPins(c, job.hiddenPins || []);
   packBox(c);
   // the template's layout as it was, and as saved: the job's own layout only fits the first
   const lay = (pins) => JSON.stringify([...pins].sort((a, b) => (a.id < b.id ? -1 : 1)).map((p) => [p.id, p.side, p.row]));

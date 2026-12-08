@@ -129,6 +129,7 @@ const isCableSel = (cb) => cableMembers(cb).every(isWireSel);
 let saveTimer = 0;
 function touch() {
   reindex();
+  syncHiddenPins(); // REV-151: old hide settings become the list; a wired pin leaves it
   syncSplices();
   if (typeof viewsAfterTouch === 'function') viewsAfterTouch(); // views.js: a view's edits go to its layout or the master
   state.dirty = true;
@@ -804,7 +805,7 @@ function boxSub(c, sid) {
 const unusedGroup = (c) => (c.groups || []).find((g) => /^unused$/i.test((g.name || '').trim()));
 function ensureUnusedGroup(c, mk = (k) => `${k}${uid()}`) {
   let g = unusedGroup(c);
-  if (!g) { g = { id: mk('g'), name: 'Unused', hidden: true }; c.groups = [...(c.groups || []), g]; }
+  if (!g) { g = { id: mk('g'), name: 'Unused' }; c.groups = [...(c.groups || []), g]; }
   return g;
 }
 // Every contact exists (LRU-11): each contact of connector `cid` with no pin gets one, unused, in the
@@ -822,6 +823,7 @@ function ensureContacts(c, cid, mk = (k) => `${k}${uid()}`) {
   list.forEach((p, i) => { if (p.conn === cid) at = i + 1; });
   const made = missing.map((label) => ({ id: mk('p'), side, label, func: '', conn: cid, group: ug.id, state: 'unused' }));
   c.pins.push(...made);
+  hidePins(c, made.map((p) => p.id)); // unused contacts start hidden (REV-151)
   list.splice(at, 0, ...made);
   list.forEach((p, i) => { p.row = i; });
   packBox(c);
@@ -895,17 +897,59 @@ function boxWiredPins(c) {
   for (const w of state.doc.wires) for (const r of [w.a, w.b]) if (r.c === c.id) used.add(r.p);
   return used;
 }
-// Is this pin hidden? (By the box's "hide unused pins", or its connector's, group's or sub-group's
-// "hide"; never if wired.)
+// ---------- hidden pins (REV-151) ----------
+// A box keeps one list of hidden pins, c.hiddenPins (pin ids), changed only by Hide unused and Show
+// unused (on the whole LRU, or on the picked pins). Nothing hides or shows by itself: a wire coming
+// off a pin leaves it shown, and a wire landing on a listed pin takes it off the list. The list is
+// always replaced, never changed in place (hiddenSet caches it as a set).
+const hiddenSets = new WeakMap();
+function hiddenSet(c) {
+  const a = c.hiddenPins;
+  if (!a?.length) return null;
+  let s = hiddenSets.get(a);
+  if (!s) { s = new Set(a); hiddenSets.set(a, s); }
+  return s;
+}
+function setHiddenPins(c, ids) {
+  const keep = new Set(c.pins.map((p) => p.id)), list = [...new Set(ids)].filter((id) => keep.has(id));
+  if (list.length) c.hiddenPins = list; else delete c.hiddenPins;
+}
+const hidePins = (c, ids) => setHiddenPins(c, [...(c.hiddenPins || []), ...ids]);
+const showPins = (c, ids) => { const out = new Set(ids); setHiddenPins(c, (c.hiddenPins || []).filter((id) => !out.has(id))); };
+// The old ways of hiding (the box's "Hide unused pins", a connector's, group's or sub-group's
+// "Hide"), still in older files and templates: the pins they hid, unwired, go on the list, and the
+// settings go.
+function hidingToList(c, wired) {
+  const old = c.hideUnused || (c.conns || []).some((g) => g.hidden) || (c.groups || []).some((g) => g.hidden || (g.subs || []).some((s) => s.hidden));
+  if (!old) return false;
+  const ids = (c.pins || []).filter((p) => !wired.has(p.id) && (c.hideUnused || boxGroup(c, p.group)?.hidden || pinSub(c, p)?.hidden || boxConn(c, p.conn)?.hidden)).map((p) => p.id);
+  delete c.hideUnused;
+  for (const g of c.conns || []) delete g.hidden;
+  for (const g of c.groups || []) { delete g.hidden; for (const s of g.subs || []) delete s.hidden; }
+  hidePins(c, ids);
+  return true;
+}
+// After every edit: old settings into the list, and wired pins off it.
+function syncHiddenPins() {
+  if (shownMaster) return; // a view's boxes show the view's pins (c.viewPins)
+  for (const c of state.doc.comps) {
+    if (!Array.isArray(c.pins)) continue;
+    const old = c.hideUnused || c.hiddenPins?.length || (c.conns || []).some((g) => g.hidden) || (c.groups || []).some((g) => g.hidden || (g.subs || []).some((s) => s.hidden));
+    if (!old) continue;
+    const wired = boxWiredPins(c);
+    hidingToList(c, wired);
+    if (c.hiddenPins?.some((id) => wired.has(id))) showPins(c, [...wired]);
+  }
+}
+// Is this pin hidden? (On the box's list and not wired.)
 function pinHidden(c, p, wired) {
   if (p.ghost) return false; // where a dragged pin was, drawn faintly while it's dragged (LRU-202)
   // a box in a view shows the pins the view is about (c.viewPins, see js/views.js), and its wired ones
   if (c.viewPins) return !c.viewPins.includes(p.id) && !wired.has(p.id);
-  if (!c.hideUnused && !boxGroup(c, p.group)?.hidden && !pinSub(c, p)?.hidden && !boxConn(c, p.conn)?.hidden) return false;
-  return !wired.has(p.id);
+  return !!hiddenSet(c)?.has(p.id) && !wired.has(p.id);
 }
 // Does anything on the box hide pins? (Then the wired pins are needed to tell which show.)
-const boxHides = (c) => !!c.viewPins || c.hideUnused || (c.groups || []).some((g) => g.hidden || (g.subs || []).some((s) => s.hidden)) || (c.conns || []).some((g) => g.hidden);
+const boxHides = (c) => !!c.viewPins || !!c.hiddenPins?.length;
 // Where everything goes on the drawn box. Returns:
 //   rows: pin id -> display row (hidden pins are absent)
 //   heads: [{ conn, side, row, last }] - each connector block's header row and its last row (= row
@@ -920,10 +964,10 @@ function boxLayout(c) {
   let hiddenCount = 0;
   for (const side of ['L', 'R']) {
     let r = 0, prev = undefined, any = false, head = null, lastG = undefined;
-    // a hidden connector with nothing showing on this side draws nothing there, not even its header
+    // a connector with nothing showing on this side draws nothing there, not even its header
     const shows = new Set(wired ? sidePins(c, side).filter((p) => p.conn && !pinHidden(c, p, wired)).map((p) => p.conn) : []);
     for (const p of sidePins(c, side)) {
-      if (wired && p.conn && (boxConn(c, p.conn)?.hidden || c.viewPins) && !shows.has(p.conn)) {
+      if (wired && p.conn && !shows.has(p.conn)) {
         const g = p.group && boxGroup(c, p.group) ? p.group : '';
         hidden.set(g, (hidden.get(g) || 0) + 1); hiddenCount++;
         continue;
