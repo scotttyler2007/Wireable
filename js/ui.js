@@ -171,7 +171,7 @@ function hudSpec() {
     const copied = !n && copiedStyleText();
     return { keys: n ? ['W', String(n)] : ['W'], name: n ? `${n}-conductor cable` : 'Wire', status,
       chips: [n ? stepper(mc, n, 2, 9, 'data-cstep') : mc], rows,
-      note: copied ? `Copied: ${copied}` : '', esc: state.wire ? 'finish here' : cd ? 'cancel' : 'done',
+      note: copied ? `Copied: ${copied}` : '', esc: state.wire || cd ? 'cancel' : 'done',
       hints: state.wire ? [['Enter', 'loose end']] : cd && !cd.ends.length && !cd.routeDone && cd.starts.length >= n ? [['Enter', 'place the ends']] : [] };
   }
   if (state.tool === 'conductor' && state.cond) {
@@ -179,7 +179,7 @@ function hudSpec() {
     const where = cd.phase === 1 && !cd.end ? 'the nearer cable end' : `cable end ${cd.end}`;
     return { keys: [], name: `Add conductor${cb ? ` ${cableMembers(cb).length + 1}` : ''}`, after: `<span class="phase">${cd.phase === 1 ? 'first end' : 'second end'}</span>`,
       status: `from ${where} · click to bend · click a connection to end`,
-      hints: [['Enter', 'leave this end loose']], esc: cd.pts.length || cd.phase === 2 ? 'leave this end loose' : 'cancel' };
+      hints: [['Enter', 'leave this end loose']], esc: 'cancel' };
   }
   return null;
 }
