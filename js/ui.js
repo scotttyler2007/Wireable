@@ -995,15 +995,45 @@ function closeNotes() {
   notesSnap = null;
   inspSig = ''; refreshInspector();
 }
-// Left of the inspector, its top level with the inspector's.
-function placeNotes() {
-  const p = $('#notes-panel'), insp = $('#inspector');
-  if (p.hidden || insp.hidden) return;
-  const stage = $('#stage').getBoundingClientRect(), r = insp.getBoundingClientRect();
-  const right = stage.right - r.left + 8;
-  p.style.right = `${right}px`;
-  p.style.width = `${Math.max(280, Math.min(680, stage.width - right - 70))}px`;
+// The side panels dock by one rule (REV-119): in this order, the first one showing docks to the
+// canvas's right edge (flush with it and the top, like the inspector); each next one attaches to the
+// left of the one before it, its top level with that panel's. The inspector's place is its own CSS
+// (it's always first when shown); the others get theirs here.
+const DOCK_ORDER = ['inspector', 'notes-panel', 'checks-panel'];
+const dockWatched = new WeakSet();
+function dockPanels() {
+  const stage = $('#stage');
+  if (!stage) return;
+  // any of them showing or hiding (or the stage's tabs or tables coming and going) docks them again
+  for (const e of [stage, ...DOCK_ORDER.map((id) => document.getElementById(id))]) {
+    if (!e || dockWatched.has(e)) continue;
+    dockWatched.add(e);
+    new MutationObserver(() => dockPanels()).observe(e, { attributes: true, attributeFilter: e === stage ? ['class'] : ['hidden'] });
+  }
+  const sr = stage.getBoundingClientRect(), tables = stage.classList.contains('tables-open') ? ' - var(--tables-h, 0px)' : '';
+  let prev = null;
+  for (const id of DOCK_ORDER) {
+    const p = document.getElementById(id);
+    if (!p || p.hidden) continue;
+    if (id !== 'inspector') {
+      p.classList.toggle('dock-edge', !prev);
+      p.style.left = 'auto';
+      if (!prev) {
+        p.style.right = '0px';
+        p.style.top = 'var(--tabs-h, 0px)';
+        p.style.maxHeight = `calc(100% - var(--tabs-h, 0px)${tables})`;
+      } else {
+        const r = prev.getBoundingClientRect();
+        p.style.right = `${sr.right - r.left + 8}px`;
+        p.style.top = prev.id === 'inspector' ? 'calc(var(--tabs-h, 0px) + 12px)' : `${r.top - sr.top}px`;
+        p.style.maxHeight = `calc(100% - 24px - var(--tabs-h, 0px)${tables})`;
+      }
+      if (id === 'notes-panel') p.style.width = `${Math.max(280, Math.min(680, (prev ? prev.getBoundingClientRect().left : sr.right) - sr.left - 78))}px`;
+    }
+    prev = p;
+  }
 }
+const placeNotes = dockPanels;
 function bindNotes() {
   const p = $('#notes-panel'), ta = p.querySelector('textarea');
   ta.addEventListener('input', () => {
@@ -1019,7 +1049,7 @@ function bindNotes() {
   // the Notes button toggles: pressing it mustn't take focus from the text first (that would
   // close the panel, and the click would open it again)
   $('#inspector').addEventListener('mousedown', (e) => { if (e.target.closest('.notes-btn') && tplNotesFor != null) e.preventDefault(); });
-  addEventListener('resize', placeNotes);
+  addEventListener('resize', dockPanels);
 }
 
 // Save as template, on a box built from scratch: the box it's open for, and the form's fields
@@ -1551,6 +1581,18 @@ function commitTokField(f) {
   renderTokField(f, v);
   touch();
 }
+// Take a chip out of its field and the space it leaves doubled with it (REV-121): a space either
+// side becomes one, and none is left at a line's start or end.
+function removeChip(chip) {
+  const prev = chip.previousSibling, next = chip.nextSibling;
+  chip.remove();
+  const pt = prev?.nodeType === 3 ? prev.textContent : null, nt = next?.nodeType === 3 ? next.textContent : null;
+  const pSp = pt != null && / $/.test(pt), nSp = nt != null && /^ /.test(nt);
+  const lineStart = !prev || (pt != null && /\n$/.test(pt)) || prev.nodeName === 'BR';
+  const lineEnd = !next || (nt != null && /^\n/.test(nt)) || next.nodeName === 'BR';
+  if (pSp && (nSp || lineEnd)) prev.textContent = pt.slice(0, -1);
+  else if (nSp && lineStart) next.textContent = nt.slice(1);
+}
 function caretRangeAt(x, y) {
   if (document.caretRangeFromPoint) return document.caretRangeFromPoint(x, y);
   const p = document.caretPositionFromPoint?.(x, y);
@@ -1874,25 +1916,26 @@ function bindInspector() {
     chip.dataset.tok = name;
     const r = caretRangeAt(e.clientX, e.clientY);
     if (r && f.contains(r.startContainer)) r.insertNode(chip); else f.appendChild(chip);
-    if (dragTok) { dragTok.into = f; if (dragTok.field === f) dragTok.chip.remove(); }
-    // a dropped variable keeps a space between it and whatever is either side
+    if (dragTok) { dragTok.into = f; if (dragTok.field === f && dragTok.chip !== chip) removeChip(dragTok.chip); }
+    // a dropped variable gets a space only where it would touch a letter or another chip (REV-121)
     const near = (n, dir) => { while (n && n.nodeType === 3 && !n.textContent) n = n[dir]; return n; };
     const prev = near(chip.previousSibling, 'previousSibling'), next = near(chip.nextSibling, 'nextSibling');
-    if (prev && !(prev.nodeType === 3 && /\s$/.test(prev.textContent))) chip.before(' ');
-    if (next && !(next.nodeType === 3 && /^\s/.test(next.textContent))) chip.after(' ');
+    const solid = (n, re) => n && n.nodeName !== 'BR' && !(n.nodeType === 3 && re.test(n.textContent));
+    if (solid(prev, /\s$/)) chip.before(' ');
+    if (solid(next, /^\s/)) chip.after(' ');
     commitTokField(f);
   });
   el.addEventListener('dragend', () => {
     const d = dragTok;
     dragTok = null;
     // dropped outside its field (anywhere but another label field, or into another one): it leaves this one
-    if (d && d.into !== d.field && d.chip.isConnected) { d.chip.remove(); commitTokField(d.field); }
+    if (d && d.into !== d.field && d.chip.isConnected) { removeChip(d.chip); commitTokField(d.field); }
   });
   el.addEventListener('dblclick', (e) => {
     const chip = e.target.closest?.('.tok');
     if (!chip) return;
     const f = chip.closest('.tok-field');
-    chip.remove();
+    removeChip(chip);
     commitTokField(f);
   });
   el.addEventListener('paste', (e) => {
@@ -2086,36 +2129,47 @@ function bindDemos() {
   document.body.insertAdjacentHTML('beforeend', '<div id="demo-menu" hidden></div>');
   const menu = $('#demo-menu');
   const close = () => { menu.hidden = true; };
-  btn.onclick = async (e) => {
-    e.stopPropagation();
-    if (!menu.hidden) { close(); return; }
+  // a flyout of the top bar's menu (REV-120): beside the menu, top level with its item; the menu stays
+  const open = async () => {
+    if (!menu.hidden) return;
     const list = await loadDemoList();
     menu.innerHTML = list.length
       ? list.map((d, i) => `<button data-demo="${i}"><b>${esc(d.title)}</b><span>${esc(d.description || '')}</span></button>`).join('')
       : '<p class="muted">Demos load when the app is served (e.g. from GitHub Pages).</p>';
-    // Demos is in the top bar's menu (REV-117): the list takes the menu's place, under its button
-    closeAppMenu();
-    const r = $('#btn-menu').getBoundingClientRect();
-    menu.style.left = `${r.left}px`; menu.style.top = `${r.bottom + 6}px`;
-    menu.hidden = false;
+    if ($('#app-menu').hidden) return; // closed while the list loaded
+    showFlyout(menu, btn);
   };
+  btn.onclick = (e) => { e.stopPropagation(); if (menu.hidden) open(); else close(); };
+  btn.addEventListener('mouseenter', open);
   menu.addEventListener('click', (e) => {
     const b = e.target.closest('[data-demo]');
     if (!b) return;
-    close();
+    close(); closeAppMenu();
     openDemo(demoList[Number(b.dataset.demo)]);
   });
-  document.addEventListener('pointerdown', (e) => { if (!menu.hidden && !menu.contains(e.target) && e.target !== btn) close(); }, true);
+  document.addEventListener('pointerdown', (e) => { if (!menu.hidden && !menu.contains(e.target) && !btn.contains(e.target)) close(); }, true);
   window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !menu.hidden) { e.stopImmediatePropagation(); close(); } }, true);
 }
 
 // The top bar's menu (REV-117): the menu button opens it; a click on an item does it and closes the
 // menu; a click outside or Esc closes it; the arrow keys move between its items.
+// Its flyouts (Demos) carry .flyout; any open one goes with it.
 function closeAppMenu() {
   const m = $('#app-menu');
   if (!m || m.hidden) return;
+  document.querySelectorAll('.flyout').forEach((f) => { f.hidden = true; });
   m.hidden = true;
   $('#btn-menu').setAttribute('aria-expanded', 'false');
+}
+// Show a flyout to the right of the menu, its top level with its item (a Windows submenu); on the
+// left if there's no room on the right.
+function showFlyout(fly, item) {
+  fly.classList.add('flyout');
+  const m = $('#app-menu').getBoundingClientRect(), r = item.getBoundingClientRect();
+  fly.hidden = false;
+  const w = fly.offsetWidth, h = fly.offsetHeight;
+  const x = m.right + 4 + w <= innerWidth ? m.right + 4 : Math.max(4, m.left - 4 - w);
+  fly.style.left = `${x}px`; fly.style.top = `${Math.max(4, Math.min(r.top - 6, innerHeight - h - 4))}px`;
 }
 function bindAppMenu() {
   const btn = $('#btn-menu'), m = $('#app-menu');
@@ -2130,14 +2184,18 @@ function bindAppMenu() {
     items()[0]?.focus();
   };
   // every item but Demos (which opens its list) closes the menu once it has run
-  m.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b && b.id !== 'btn-demos') closeAppMenu(); });
+  // every item but one with a flyout (Demos) closes the menu once it's pressed (REV-120); capture,
+  // so an item's own handler stopping the click can't keep the menu open
+  m.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b && b.getAttribute('aria-haspopup') !== 'true') closeAppMenu(); }, true);
+  // hovering another item closes an open flyout
+  m.addEventListener('mouseover', (e) => { const b = e.target.closest('button'); if (b && b.getAttribute('aria-haspopup') !== 'true') document.querySelectorAll('.flyout').forEach((f) => { f.hidden = true; }); });
   m.addEventListener('keydown', (e) => {
     const list = items(), i = list.indexOf(document.activeElement);
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); list[(i + (e.key === 'ArrowDown' ? 1 : list.length - 1)) % list.length].focus(); }
     else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeAppMenu(); btn.focus(); }
     else if (e.key === 'Tab') closeAppMenu();
   });
-  document.addEventListener('pointerdown', (e) => { if (!m.hidden && !m.contains(e.target) && !btn.contains(e.target)) closeAppMenu(); }, true);
+  document.addEventListener('pointerdown', (e) => { if (!m.hidden && !m.contains(e.target) && !btn.contains(e.target) && !e.target.closest?.('.flyout')) closeAppMenu(); }, true);
 }
 
 function bindTopbar() {

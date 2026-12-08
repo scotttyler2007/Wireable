@@ -418,25 +418,29 @@ const BUILDERS = {
     S(c, (c) => O(c, 0, 0, 0.2));
   }, { center: { x: 0, y: 0 } }),
 
-  // A free text label (REV-105): its lines, the first line's middle at the part's point, lined up
-  // left, centred or right within the widest line (REV-106), bold and/or italic (REV-107), with an
-  // optional rounded frame (REV-108). No connection points. Drawn in screen pixels so small sizes
-  // stay crisp; it turns with the part like any symbol. Its color comes from the part (REV-111).
+  // A free text label (REV-105): its lines, lined up left, centred or right among themselves
+  // (REV-106), bold and/or italic (REV-107), with an optional filled, rounded frame (REV-108, REV-112).
+  // No connection points. Its box is a whole number of grid steps each way, just big enough for the
+  // text and its padding, its top-left corner on the part's point; the text block is centred in it,
+  // vertically on the capitals (REV-118). Drawn in screen pixels so small sizes stay crisp; it turns
+  // with the part like any symbol. Its color comes from the part (REV-111).
   text: (p) => {
     const size = p.size > 0 ? p.size : TEXT_SIZE;
     const css = `${p.italic ? 'italic ' : ''}${p.bold ? 700 : 500} ${size}px ${FF}`;
     const lines = String(p.text ?? 'Text').split('\n');
     mctx.font = css;
     const ws = lines.map((t) => mctx.measureText(t).width);
-    const lh = (size * 1.25) / G, w = Math.max(G * 0.5, ...ws) / G;
+    const capH = mctx.measureText('H').actualBoundingBoxAscent || size * 0.7;
+    const lh = size * 1.25, maxW = Math.max(G * 0.5, ...ws), textH = (lines.length - 1) * lh + capH;
+    const padX = p.frame ? 8 : 3, padY = p.frame ? 6 : 3;
+    const W = Math.max(1, Math.ceil((maxW + 2 * padX) / G)), H = Math.max(1, Math.ceil((textH + 2 * padY) / G));
     const al = p.align === 'center' ? 0.5 : p.align === 'right' ? 1 : 0;
-    const pad = p.frame ? 0.35 : 0.15;
-    const b = { x0: -pad, y0: -lh / 2 - (p.frame ? 0.2 : 0), x1: w + pad, y1: (lines.length - 0.5) * lh + (p.frame ? 0.2 : 0) };
-    return sym([], b, (c) => {
-      if (p.frame) { c.save(); c.lineWidth = 1.5 / G; roundRect(c, b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0, 0.3); c.fillStyle = COLORS.boxFill; c.fill(); c.stroke(); c.restore(); } // filled (REV-112)
+    const left = (W * G - maxW) / 2, top = (H * G - textH) / 2 + capH;
+    return sym([], { x0: 0, y0: 0, x1: W, y1: H }, (c) => {
+      if (p.frame) { c.save(); c.lineWidth = 1.5 / G; roundRect(c, 0, 0, W, H, 0.3); c.fillStyle = COLORS.boxFill; c.fill(); c.stroke(); c.restore(); }
       c.save(); c.scale(1 / G, 1 / G);
-      c.font = css; c.textAlign = 'left'; c.textBaseline = 'middle';
-      lines.forEach((t, i) => c.fillText(t, (w * G - ws[i]) * al, i * lh * G));
+      c.font = css; c.textAlign = 'left'; c.textBaseline = 'alphabetic';
+      lines.forEach((t, i) => c.fillText(t, left + (maxW - ws[i]) * al, top + i * lh));
       c.restore();
     }, { center: { x: 0, y: 0 } });
   },
