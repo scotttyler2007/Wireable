@@ -420,7 +420,7 @@ function drawWire(ctx, wire, pts) {
     ctx.save();
     // the wire's own color shows in long dashes, the tracer in short ones, so they can't be
     // mistaken for each other (REV-132)
-    ctx.setLineDash([4, 12]); ctx.lineDashOffset = -10; ctx.lineCap = 'butt';
+    ctx.setLineDash([4, 10]); ctx.lineDashOffset = -8; // color 10 : tracer 4, i.e. 5 : 2 ctx.lineCap = 'butt';
     ctx.strokeStyle = tr; ctx.lineWidth = W.fill; ctx.stroke();
     ctx.restore();
   }
