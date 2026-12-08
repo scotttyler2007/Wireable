@@ -368,7 +368,9 @@ function tokValue(el) {
     return s;
   };
   const s = walk(el).replace(/[​\r]/g, '').replace(/ /g, ' ');
-  return el.dataset.multi ? s : s.replace(/\n/g, ' ');
+  // a text label never ends in a blank line: the browser leaves a line break behind at the end of
+  // an edited field, and it would keep the label a line taller (REV-123)
+  return el.dataset.multi ? s.replace(/\n+$/, '') : s.replace(/\n/g, ' ');
 }
 // What a label field labels: its kind (as label variables know it) and the thing itself.
 function labelOwner(bind) {

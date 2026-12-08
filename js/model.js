@@ -310,7 +310,7 @@ const TEXT_VARS = {
   date: { title: 'Date', value: () => new Date().toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) },
   rev: { title: 'Revision', value: () => state.doc.rev || '' },
 };
-const textLabelText = (raw) => String(raw ?? '').replace(/\{(\w+)\}/g, (m, n) => (TEXT_VARS[n] ? TEXT_VARS[n].value() : m));
+const textLabelText = (raw) => String(raw ?? '').replace(/\n+$/, '').replace(/\{(\w+)\}/g, (m, n) => (TEXT_VARS[n] ? TEXT_VARS[n].value() : m));
 // A text label's colors (REV-111): its text, frame and leader. The first is the default.
 const TEXT_COLORS = [['', 'Black', '#1d2125'], ['muted', 'Grey', '#7a8089'], ['red', 'Red', '#c8423b'], ['blue', 'Blue', '#1c64d8'], ['green', 'Green', '#2f9e44']];
 const textInk = (c) => (TEXT_COLORS.find((t) => t[0] === (c.color || '')) || TEXT_COLORS[0])[2];
