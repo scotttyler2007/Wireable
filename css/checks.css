@@ -14,8 +14,6 @@
   box-shadow: 0 8px 28px rgba(20, 24, 28, 0.12);
 }
 #checks-panel[hidden] { display: none; }
-/* docked to the canvas's right edge, like the inspector (REV-119) */
-#checks-panel.dock-edge, #notes-panel.dock-edge { border-top: 0; border-right: 0; border-radius: 0 0 0 12px; }
 #checks-panel header { display: flex; align-items: baseline; gap: 8px; padding: 10px 12px 6px; }
 .chk-title { font-weight: 600; }
 .chk-close {

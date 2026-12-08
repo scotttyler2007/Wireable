@@ -159,7 +159,7 @@ kbd {
   background: #fff; border: 1px solid var(--border); border-top: 0; border-right: 0; border-radius: 0 0 0 12px;
   box-shadow: -4px 4px 18px rgba(20, 24, 28, 0.07);
 }
-#inspector.full { border-radius: 0; border-bottom: 0; }
+/* its corners and borders are set with the other docked panels' (dockPanels, REV-124) */
 .insp-title { display: flex; align-items: center; gap: 6px; font-weight: 600; }
 .insp-title .seq { display: flex; gap: 2px; margin-left: auto; }
 .insp-title .info-i { margin-left: 0; }
