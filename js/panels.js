@@ -370,7 +370,7 @@ function pinTableHtml(data, { print = false } = {}) {
     }
     body += '</tbody>';
   }
-  if (!data.length) body = `<tbody><tr><td colspan="${n}" class="tp-empty">No LRUs in this view. Place one with B (template search) or B B (a plain black box).</td></tr></tbody>`;
+  if (!data.length) body = `<tbody><tr><td colspan="${n}" class="tp-empty">No LRUs in this view. Place one with B (a plain black box) or B B (template search).</td></tr></tbody>`;
   return `<table class="tp-table tp-pins"><thead><tr>${PIN_COLS.map((h) => `<th>${h}</th>`).join('')}</tr></thead>${body}</table>`;
 }
 const WIRE_COLS = [['LRU', 'from'], ['Conn', 'from'], ['Pin', 'from'], ['Function', 'from'], ['Wire', 'wire'], ['Gauge', 'wire'], ['Color', 'wire'], ['Cable, shield, pair', 'wire'], ['LRU', 'to'], ['Conn', 'to'], ['Pin', 'to'], ['Function', 'to']];
