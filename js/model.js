@@ -191,10 +191,12 @@ function boxesOver(comp, comps = state.doc.comps) {
   // that doesn't meet them changes nothing)
   const i = comps.indexOf(comp), b = worldBounds(comp), m = 6, out = [];
   const wb = { x0: b.x0 - m, y0: b.y0 - m, x1: b.x1 + m, y1: b.y1 + m };
-  for (let j = i + 1; j < comps.length; j++) {
-    const r = coverOf(comps[j]);
-    if (r && rectsMeet(r, wb)) out.push(r);
-  }
+  // text labels are over every part (REV-127): a framed one covers whatever its order
+  const isText = kindOf(comp) === 'text';
+  comps.forEach((o, j) => {
+    if (o === comp || (j < i && (isText || kindOf(o) !== 'text'))) return;
+    if (!isText && j > i || kindOf(o) === 'text') { const r = coverOf(o); if (r && rectsMeet(r, wb)) out.push(r); }
+  });
   return out;
 }
 const underBox = (pt, over) => over.some((r) => pt.x > r.x0 && pt.x < r.x1 && pt.y > r.y0 && pt.y < r.y1);
@@ -308,7 +310,7 @@ function labelText(raw, kind, obj) {
 const TEXT_VARS = {
   file: { title: 'Drawing name', value: () => state.fileName || '' },
   date: { title: 'Date', value: () => new Date().toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) },
-  rev: { title: 'Revision', value: () => state.doc.rev || '' },
+  rev: { title: 'Revision', value: () => masterDoc().rev || '' }, // the drawing's, in a view too
 };
 const textLabelText = (raw) => String(raw ?? '').replace(/\n+$/, '').replace(/\{(\w+)\}/g, (m, n) => (TEXT_VARS[n] ? TEXT_VARS[n].value() : m));
 // A text label's colors (REV-111): its text, frame and leader. The first is the default.
