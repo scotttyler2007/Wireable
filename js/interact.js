@@ -1736,8 +1736,9 @@ function updateCursor() {
     cur = state.modCtrl ? 'crosshair' : 'move';
   }
   else if (state.tool === 'select' && h?.t === 'splice') cur = state.modCtrl ? 'crosshair' : 'move'; // REV-41: Ctrl extends, a drag moves
-  // a wire or cable with Ctrl held: Ctrl-drag moves it alone, off what it's connected to (REV-136)
-  else if (state.tool === 'select' && state.modCtrl && (h?.t === 'wire' || h?.t === 'cable')) cur = 'move';
+  // a wire with Ctrl held: Ctrl-drag moves it alone, off what it's connected to (REV-136). Not a
+  // cable's conductor, which Ctrl doesn't move (a shielded single wire is just a wire)
+  else if (state.tool === 'select' && state.modCtrl && h?.t === 'wire' && (h.wire?.cable == null || isSolo(getCable(h.wire.cable)))) cur = 'move';
   else if (h && manySelected() && hitInSelection(h) && !state.spaceDown) cur = 'move'; // drags the selection
   else if (h) cur = HOVER_CURSORS[h.t] || 'move';
   state.canvas.style.cursor = cur;
