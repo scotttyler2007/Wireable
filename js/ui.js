@@ -311,7 +311,10 @@ function selectionSig() {
     const cl = cb ? `${cb.labelFlip ? 'f' : ''}${cb.labelSide ?? ''}` : '';
     const bp = it.t === 'bpin' ? getComp(it.id)?.pins?.find((p) => p.id === it.pin) : null;
     const pd = bp ? JSON.stringify([bp.dir, bp.sig, bp.state, bp.req, bp.opts, !!bp.cfg, pinLinks(getComp(it.id), bp.id)]) : '';
-    return (cb ? `${cb.id}${cb.shield ? 's' : ''}${cableMembers(cb).length}:${cb.pts.length}${cl}g${cb.gauge || ''}` : '') + wl + pd;
+    // several parts' shared style and dropdown values (REV-135)
+    const c = it.t === 'comp' ? getComp(it.id) : null;
+    const cs = c ? `${kindOf(c) === 'text' ? `${c.align || ''}${c.bold ? 'b' : ''}${c.italic ? 'i' : ''}${c.frame ? 'f' : ''}${c.leader ? 'l' : ''}${c.color || ''}` : ''}${partParams(c).filter((q) => q.type === 'select').map((q) => c[q.key] || '').join('/')}` : '';
+    return (cb ? `${cb.id}${cb.shield ? 's' : ''}${cableMembers(cb).length}:${cb.pts.length}${cl}g${cb.gauge || ''}` : '') + wl + pd + cs;
   }).join(',');
   const sole = soleSel(), box = sole?.t === 'comp' ? getComp(sole.id) : null;
   // (text fields stay out: typing in one mustn't rebuild the panel; syncInspectorValues keeps them
@@ -1321,14 +1324,14 @@ function renderCompare() {
 // Several wires selected (REV-1): the same fields as one wire, each set on all of them at once (one
 // undo step). A field whose values differ shows "mixed".
 const wireVal = (ws, f) => { const v = ws.map(f); return v.every((x) => x === v[0]) ? v[0] : MIXED; };
-function multiWireHtml(ws) {
+function multiWireHtml(ws, title = `${ws.length} wires selected`) {
   const n = ws.length, bundle = canBundle(ws), join = n === 2 && !!joinPoint(ws[0], ws[1]);
   const label = wireVal(ws, (w) => w.label || ''), gauge = wireVal(ws, (w) => w.gauge || '');
   const color = wireVal(ws, (w) => w.color || null), tracer = wireVal(ws, (w) => w.tracer || null);
   const shield = wireVal(ws, wireShielded);
   const mixed = '<span class="muted"> mixed</span>';
   const tip = infoTip(`Each field sets every selected wire, as one undo step; a field whose values differ shows <i>mixed</i> until you set it. The gauge arrows step each wire's own gauge.<br><br>Drag any of them to move them all; the arrow keys step them. ${kbd('Ctrl')}-click adds or removes one, ${kbd('Shift')}-click adds one. ${kbd('Ctrl')}-drag moves them alone, off everything they are connected to. ${kbd('Del')} deletes them all; ${kbd('Esc')} clears the selection.${bundle ? '<br><br><b>Make cable</b> bundles the selected wires into one multi-conductor cable. Each wire keeps its ends, color, tracer, gauge and label; its bend points give way to the route of the cable.' : ''}${join ? '<br><br><b>Join wires</b> makes the two wires one, through the free point where their ends meet. The joined wire keeps the label and style of the first. Two wires that make a loop become one wire whose ends lie on the same spot, not connected: a wire never connects to itself.' : ''}`);
-  return `${titleSec(`${n} wires selected${tip}`)}
+  return `${titleSec(`${title}${tip}`)}
     ${labelSec(labelField('wlabel', 'Label', label === MIXED ? '' : label, 'wire', ws[0], 'e.g. 22 AWG WHT/BLU', wireLabelButtons(ws[0])))}
     ${sec(`${secHead('Properties')}
     ${stepField('Gauge', 'gauge', 'wgauge', gauge === MIXED ? '' : gauge, 'e.g. 22', 'AWG')}
@@ -1337,6 +1340,34 @@ function multiWireHtml(ws) {
     ${shieldField(shield, 'wshield-toggle')}`)}
     ${orderRow()}
     ${actsSec(actRow(`${join ? '<button data-act="join-wires">Join wires</button>' : ''}${bundle ? '<button data-act="make-cable">Make cable</button>' : ''}<button data-act="delete" class="danger">Delete</button>`))}`;
+}
+// Several items of different kinds (REV-135): only what they all have. The wires' fields when the
+// rest is only splices on them; the part values (a rating, a light color, a text size) all the
+// parts have; a text label's style when all are text labels. No label (labels are one item's
+// each), and no rotating or mirroring (REV-134).
+const multiParts = (items) => items.filter((it) => it.t === 'comp').map((it) => getComp(it.id)).filter((c) => c && !isPointish(c));
+function multiHtml(items) {
+  const ws = items.filter((it) => it.t === 'wire').map((it) => getWire(it.id)).filter(Boolean);
+  const parts = multiParts(items), splices = items.length - ws.length - parts.length;
+  const what = [parts.length && plural(parts.length, 'part'), ws.length && plural(ws.length, 'wire'), splices > 0 && plural(splices, 'splice')].filter(Boolean).join(', ');
+  if (ws.length && !parts.length) return multiWireHtml(ws, `${what} selected`);
+  const tip = infoTip('Only what every selected item has shows here; each field sets all of them, as one undo step, and shows <i>mixed</i> where they differ. Select one item to edit its label.<br><br>Drag any of them to move them all; the arrow keys step them. <kbd>Ctrl</kbd>-click adds or removes one, <kbd>Shift</kbd>-click adds one. <kbd>Ctrl</kbd>-drag moves them alone, off everything they are connected to; <kbd>Shift</kbd>-drag moves them without the nearest bend points of their wires. <kbd>Del</kbd> deletes them all; <kbd>Esc</kbd> clears the selection.');
+  let body = '';
+  if (parts.length && !ws.length) {
+    // the values every part has, the first part's description of each
+    const keys = partParams(parts[0]).filter((p) => parts.every((c) => partParams(c).some((q) => q.key === p.key)));
+    const val = (key) => wireVal(parts, (c) => (c[key] != null ? String(c[key]) : ''));
+    const params = keys.map((p) => (p.type === 'select' ? selectField(p, val(p.key) === MIXED ? '' : val(p.key))
+      : stepField(p.title, p.key, `param:${p.key}`, val(p.key) === MIXED ? '' : val(p.key), `e.g. ${p.from}`, p.unit))).join('');
+    if (parts.every((c) => kindOf(c) === 'text')) {
+      // the style the labels share; a style they differ in shows off, and a click sets it on all
+      const same = (k) => { const v = wireVal(parts, (c) => c[k] ?? null); return v === MIXED ? undefined : v ?? undefined; };
+      body = `${params ? sec(params) : ''}${sec(textStyleHtml({ align: same('align') ?? (wireVal(parts, (c) => c.align || 'left') === MIXED ? 'mixed' : undefined), bold: same('bold'), italic: same('italic'), color: wireVal(parts, (c) => c.color || '') === MIXED ? 'mixed' : same('color'), frame: same('frame'), leader: parts.every((c) => c.leader) || undefined }))}`;
+    } else if (params) body = sec(`${secHead('Properties')}${params}`);
+  }
+  return `${titleSec(`${what} selected${tip}`)}${body}
+      ${orderRow()}
+    ${actsSec(actRow('<button data-act="delete" class="danger">Delete</button>'))}`;
 }
 // A section with nothing showing (its buttons all hidden in a view, say) goes, separator and all.
 function hideEmptySections(el) {
@@ -1371,10 +1402,7 @@ function refreshInspector() {
   } else if (items.length > 1 && items.every((it) => it.t === 'wire')) {
     html = multiWireHtml(items.map((it) => getWire(it.id)).filter(Boolean));
   } else if (items.length > 1) {
-    const tip = infoTip('Drag any of them to move them all; the arrow keys step them. <kbd>Ctrl</kbd>-click adds or removes one, <kbd>Shift</kbd>-click adds one. <kbd>Ctrl</kbd>-drag moves them alone, off everything they are connected to; <kbd>Shift</kbd>-drag moves them without the nearest bend points of their wires. <kbd>Del</kbd> deletes them all; <kbd>Esc</kbd> clears the selection.');
-    html = `${titleSec(`${items.length} items selected${tip}`)}
-      ${orderRow()}
-    ${actsSec(actRow('<button data-act="rotate">Rotate</button><button data-act="mirror">Mirror</button><button data-act="delete" class="danger">Delete</button>'))}`;
+    html = multiHtml(items);
   } else {
     const it = items[0];
     if (it.t === 'comp') {
@@ -1508,8 +1536,10 @@ function bound(input) {
   if (b === 'wgauge') return allWires((w) => w.gauge || '', (w, v) => gaugeOf(w).set(v));
   if (b === 'cbgauge') return gaugeOf(selectedCable(items));
   if (b.startsWith('param:')) {
-    const c = getComp(it.id), key = b.slice(6);
-    return c && { get: () => (c[key] != null ? String(c[key]) : ''), set: (v) => { const n = parseFloat(v); if (n > 0) c[key] = n; else if (!v.trim()) delete c[key]; } };
+    // the one part's value, or every selected part's (REV-135); parts that differ read '' (mixed)
+    const key = b.slice(6), cs = paramParts(items, key), f = (c) => (c[key] != null ? String(c[key]) : '');
+    return cs.length > 0 && { get: () => (wireVal(cs, f) === MIXED ? '' : f(cs[0])), mixed: () => wireVal(cs, f) === MIXED,
+      set: (v) => { const n = parseFloat(v); cs.forEach((c) => { if (n > 0) c[key] = n; else if (!v.trim()) delete c[key]; }); } };
   }
   // a connector's harness parts and notes (the connector named by the field)
   if (b.startsWith('cf:')) {
@@ -1544,7 +1574,7 @@ function pickedPinsOf(it) {
 // A field over several wires says "mixed" while their values differ (REV-1).
 function syncMixed() {
   document.querySelectorAll('#inspector [data-bind]').forEach((inp) => {
-    const b = (inp.dataset.bind === 'wlabel' || inp.dataset.bind === 'wgauge') && bound(inp);
+    const b = (inp.dataset.bind === 'wlabel' || inp.dataset.bind === 'wgauge' || inp.dataset.bind.startsWith('param:')) && bound(inp);
     if (!b?.mixed) return;
     const ph = b.mixed() ? 'mixed' : inp.dataset.ph || '';
     if (inp.classList.contains('tok-field')) inp.dataset.placeholder = ph; else inp.placeholder = ph;
@@ -1670,6 +1700,9 @@ function caretRangeAt(x, y) {
   const r = document.createRange(); r.setStart(p.offsetNode, p.offset); return r;
 }
 // Step a number field up or down: a gauge through the AWG sizes, a part value through its steps.
+// The selected parts that have a part value (`key`): the one selected part, or several (REV-135).
+const paramParts = (items, key) => (items.length > 1 ? multiParts(items) : items.filter((it) => it.t === 'comp').map((it) => getComp(it.id)).filter(Boolean))
+  .filter((c) => partParams(c).some((q) => q.key === key));
 function stepBound(bind, dir) {
   const items = inspItems(), it = items[0];
   if (!it) return;
@@ -1677,8 +1710,11 @@ function stepBound(bind, dir) {
     if (bind === 'wgauge') { for (const w of selectedWires()) w.gauge = stepGauge(w.gauge || wireGauge(w), dir); } // each its own size (REV-1)
     else if (bind === 'cbgauge') { const cb = selectedCable(items); if (cb) cb.gauge = stepGauge(cb.gauge, dir); }
     else if (bind.startsWith('param:')) {
-      const c = getComp(it.id), p = c && partParams(c).find((q) => q.key === bind.slice(6));
-      if (p) c[p.key] = stepNumber(c[p.key], dir, p.steps, p.from);
+      // each part from its own value, as wire gauges step (REV-135)
+      for (const c of paramParts(items, bind.slice(6))) {
+        const p = partParams(c).find((q) => q.key === bind.slice(6));
+        c[p.key] = stepNumber(c[p.key], dir, p.steps, p.from);
+      }
     }
   });
 }
@@ -1714,8 +1750,9 @@ const orderRow = () => (arrangeApplies() ? arrangeSec() : '');
 function ensureBaseSections(el, items) {
   const has = (cls) => [...el.querySelectorAll(`:scope > .insp-section.${cls}`)].some((x) => !x.hidden);
   const add = (html) => el.insertAdjacentHTML('beforeend', html);
-  if (!has('label-sec')) {
-    const why = items.length > 1 ? 'Select one item to edit its label.' : 'This has no label of its own.';
+  // several items have no label section at all (REV-135): a label is one item's own
+  if (!has('label-sec') && items.length <= 1) {
+    const why = 'This has no label of its own.';
     add(sec(`<label class="field"><span>Label</span><input disabled placeholder="${esc(why)}" aria-label="Label (not available)"></label>`, 'label-sec off'));
   }
   if (!has('order-sec')) {
@@ -1726,6 +1763,11 @@ function ensureBaseSections(el, items) {
     add(arrangeSec(why));
   }
   if (!has('acts-sec')) add(sec(`${secHead('Actions')}<p class="off-note">No actions for this selection.</p>`, 'acts-sec off'));
+}
+const selTexts = () => selectedComps().filter((c) => kindOf(c) === 'text');
+function toggleTexts(key) {
+  const cs = selTexts(), on = !cs.every((c) => c[key]);
+  if (cs.length) change(() => cs.forEach((c) => { c[key] = on || undefined; }));
 }
 const INSPECTOR_ACTIONS = {
   'z-front'() { reorderSel('front'); },
@@ -1788,13 +1830,14 @@ const INSPECTOR_ACTIONS = {
   },
   'cl-side'({ items }) { cycleLabelSide(selectedCable(items)); },
   // a text label's style (REV-106 to REV-111)
-  talign({ it }, b) { const c = getComp(it.id); if (c) change(() => { if (b.dataset.v === 'left') delete c.align; else c.align = b.dataset.v; }); },
-  tbold({ it }) { const c = getComp(it.id); if (c) change(() => { c.bold = !c.bold || undefined; }); },
-  titalic({ it }) { const c = getComp(it.id); if (c) change(() => { c.italic = !c.italic || undefined; }); },
-  tframe({ it }) { const c = getComp(it.id); if (c) change(() => { c.frame = !c.frame || undefined; }); },
-  tcolor({ it }, b) { const c = getComp(it.id); if (c) change(() => { if (b.dataset.v) c.color = b.dataset.v; else delete c.color; }); },
+  // on every selected label (REV-135): a toggle goes on for all unless all have it already
+  talign(_, b) { const cs = selTexts(); if (cs.length) change(() => cs.forEach((c) => { if (b.dataset.v === 'left') delete c.align; else c.align = b.dataset.v; })); },
+  tbold() { toggleTexts('bold'); },
+  titalic() { toggleTexts('italic'); },
+  tframe() { toggleTexts('frame'); },
+  tcolor(_, b) { const cs = selTexts(); if (cs.length) change(() => cs.forEach((c) => { if (b.dataset.v) c.color = b.dataset.v; else delete c.color; })); },
   // a new leader points down and to the left of the label, away from its text
-  tleader({ it }) { const c = getComp(it.id); if (c) change(() => { if (c.leader) delete c.leader; else c.leader = { dx: -2, dy: 2 }; }); },
+  tleader() { const cs = selTexts(), on = !cs.every((c) => c.leader); if (cs.length) change(() => cs.forEach((c) => { if (!on) delete c.leader; else if (!c.leader) c.leader = { dx: -2, dy: 2 }; })); },
 
   labelpos({ it }) {
     const c = getComp(it.id);
@@ -2061,8 +2104,8 @@ function bindInspector() {
   el.addEventListener('toggle', (e) => { if (e.target.matches?.('details.pin-fields')) pinFieldsOpen = e.target.open; }, true);
   el.addEventListener('change', (e) => {
     if (e.target.dataset.pselect) {
-      const c = getComp(inspItems()[0]?.id), key = e.target.dataset.pselect, v = e.target.value;
-      if (c) change(() => { if (v) c[key] = v; else delete c[key]; });
+      const key = e.target.dataset.pselect, v = e.target.value, cs = paramParts(inspItems(), key);
+      if (cs.length) change(() => cs.forEach((c) => { if (v) c[key] = v; else delete c[key]; }));
       return;
     }
     const d = e.target.dataset, c = getComp(inspItems()[0]?.id);
@@ -2377,7 +2420,7 @@ function buildHelp() {
       <div class="help-row"><span class="seq">${kbd('Ctrl')}-click · ${kbd('Shift')}-click</span><span>Toggle one item in the selection · add it to the selection</span></div>
       <div class="help-row"><span class="seq">right-click</span><span>Cancel or finish what you are doing; with nothing going on, clear the selection</span></div>
       <div class="help-row"><span class="seq">${kbd('Enter')}</span><span>Edit label of selection (picked pins: their text; ${kbd('Ctrl')}${kbd('Enter')} goes to the next)</span></div>
-      <div class="help-row"><span class="seq">${kbd('Tab')} ${kbd('Shift')}${kbd('Tab')}</span><span>Rotate / mirror</span></div>
+      <div class="help-row"><span class="seq">${kbd('Tab')} ${kbd('Shift')}${kbd('Tab')}</span><span>Rotate / mirror the part being placed, or the one selected part</span></div>
       <div class="help-row"><span class="seq">${kbd('←')}${kbd('→')}${kbd('↑')}${kbd('↓')}</span><span>Nudge selection (box pins picked: move the pins)</span></div>
       <div class="help-row"><span class="seq">${kbd('Del')}</span><span>Delete selection (picked pins first)</span></div>
       <div class="help-row"><span class="seq">${kbd('Esc')}</span><span>Cancel / back to select (picked pins: clear them first; during a drag: cancel it, putting everything back)</span></div>

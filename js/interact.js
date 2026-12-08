@@ -1124,6 +1124,8 @@ function nudge(dx, dy, mode = null) {
 // Rotate or mirror: the part being placed, else the selected parts that can turn.
 function transformSel(fn, mirror = false) {
   if (state.tool === 'place') { if (!(mirror && resolveSeq(state.place.seq)?.kind === 'text')) fn(state.place); invalidate(); emit(); return; }
+  // one part at a time: turning several, each about its own centre, rarely makes sense (REV-134)
+  if (inspItems().length > 1) { if (typeof flash === 'function') flash(); return; }
   // a text label turns but is never mirrored: it would read backwards (REV-105)
   const comps = selectedComps().filter((c) => symbolFor(c).rotatable && !(mirror && kindOf(c) === 'text'));
   if (comps.length) change(() => comps.forEach(fn));
