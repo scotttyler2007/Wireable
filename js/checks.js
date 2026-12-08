@@ -359,8 +359,8 @@ function focusWarning(w) {
     const cv = state.canvas, v = state.view, pad = 3, cr = cv.getBoundingClientRect();
     const box = (id) => { const e = document.getElementById(id); return e && !e.hidden && e.offsetWidth ? e.getBoundingClientRect() : null; };
     const panel = checks.panel ? box('checks-panel') : null, insp = box('inspector'), hud = box('hud');
-    const L = panel ? Math.max(0, panel.right - cr.left) : 0;
-    const R = insp && insp.left < cr.right ? insp.left - cr.left : cr.width;
+    // the docked panels (REV-119) all sit at the right: the canvas left free ends at the leftmost
+    const L = 0, R = Math.min(cr.width, ...[insp, panel].filter((b) => b && b.left < cr.right).map((b) => b.left - cr.left));
     const B = hud && hud.top < cr.bottom && hud.top > cr.top + cr.height / 2 ? hud.top - cr.top : cr.height;
     const W = Math.max(200, R - L), H = Math.max(150, B);
     const fit = Math.min(W / ((x1 - x0 + pad * 2) * G), H / ((y1 - y0 + pad * 2) * G));
@@ -416,6 +416,7 @@ function refreshChecksUI() {
   const panel = document.getElementById('checks-panel');
   if (panel) {
     panel.hidden = !checks.panel;
+    if (typeof dockPanels === 'function') dockPanels(); // beside the inspector, or on the right edge (REV-119)
     // a note being typed is left alone
     if (checks.panel && !(checks.ackFor && panel.contains(document.activeElement))) panel.innerHTML = checksPanelHtml();
   }
