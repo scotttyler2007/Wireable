@@ -790,28 +790,29 @@ Decisions with the fixes: a wire end counts as placed on another wire's end with
 | REV-134 | **No rotating or mirroring several items:** Rotate and Mirror (and `Tab` / `Shift` `Tab`) work on the part being placed or one selected part; with several items selected they do nothing, and the panel has no buttons for them. | Should |
 | REV-135 | **Several items show what they share:** the panel for a selection of several items no longer has a Label section. It shows what every selected item has, each field setting all of them as one undo step and reading *mixed* where they differ: wires (with any splices on them) get label, gauge, color, tracer and shield; parts get the values they all have (a rating, a light color, a text size); text labels get their style (alignment, bold, italic, color, frame, leader). | Should |
 | REV-136 | **Ctrl over a wire shows the move cursor:** hovering a wire (or a shielded single wire) or a cable with `Ctrl` held shows the four-way move cursor, since a `Ctrl`-drag moves the whole wire or cable; a cable's conductors don't, as they have no `Ctrl`-drag; it changes as `Ctrl` is pressed or let go, without moving the mouse. | Should |
-| REV-137 | **Note flags:** manuals mark pins, wires and parts with numbered triangles that point to a notes list. The app has no such mark; the H-19 example fakes them with "△4" text that isn't tied to any note. Found recreating 400W manual Figure H-19 (`resources/examples`). | Should |
+| REV-137 | **Note flags:** manuals mark pins, wires and parts with numbered triangles that point to a notes list. The app has no such mark; the H-19 example fakes them with "△4" text that isn't tied to any note. Found recreating 400W manual Figure H-19 (`resources/examples`). Built by REV-148: the example now uses real flags. | Should |
 | REV-138 | **Ends that go off the sheet:** a wire to other equipment ("to other COM mic keys", an optional intercom mic) can end on a labelled terminal, but the checks still call its input undriven (LRU-80). The app needs a way to say an end goes to equipment not drawn, which the checks then trust. Found in the H-19 example (3 warnings). | Must |
 | REV-139 | **Shared return pin reads as a split pair:** when one pin is the return for two signals (GMA 340 J1-10 is COM audio LO and mic LO, as the manual has it), the pair check (LRU-82) says the mic pair is split. A pin shared on purpose should not count. Found in the H-19 example. | Should |
 | REV-140 | **Display choices aren't template differences:** hiding unused pins, hiding a connector and moving pins or groups for the drawing each count as "differs from its template" (LRU-85), which buries real overrides. The moved-pins line also prints an empty value: "(template: )". Found in the H-19 example (2 warnings). | Should |
 | REV-141 | **Connector names across templates:** the GMA 340 template names its connector J1 (the unit's jack) where the manual's drawings say P1 (the harness plug); the GNS 430W template uses plug names (P4002). One rule for all templates, or both names shown. | Should |
 | REV-142 | **One drawing, several options:** manuals often draw one interconnect for many units (H-19 has nine audio panels in a pin table) or give alternatives inline ("9/(13)": COM 1 / COM 2). The app draws one concrete case; the rest can only go into a note. | Could |
 | REV-143 | **Conductor colors the source doesn't give:** a new cable colors its conductors WHT, WHT/BLU, WHT/ORN... automatically. Recreating a manual drawing that gives no colors, they are invented; a cable needs a way to have none. | Could |
-| REV-144 | **A notes list:** notes are free text in a text label, with no numbering or links from flags (REV-137), wires or parts to a note. | Could |
+| REV-144 | **A notes list:** notes are free text in a text label, with no numbering or links from flags (REV-137), wires or parts to a note. Built by REV-148. | Could |
 | REV-145 | **A cable with a label and under two route points throws:** cableLabelLayout fails on every draw and hover. The UI can't make such a cable, but a script or an edited file can; it should draw without the label instead. | Should |
 | REV-146 | **Conductor leads fan out diagonally:** a cable's conductors run straight from their pins to the cable's end; drawing them square, as manuals do, takes hand-placed bend points on every conductor (the user's edit of the H-19 example). A square default, or a one-click tidy, would save that. | Should |
 | REV-147 | **Esc throws away a wire being drawn:** a wire started by accident had to be finished and then deleted. Now `Esc` cancels the wire (or a new cable conductor) being drawn, adding nothing; `Enter`, a double-click or a right-click still end it loose where it is. | Must |
-| REV-148 | **Notes tool (design):** a numbered notes block with flags that point at the drawing, replacing free-text notes (REV-137, REV-144). Design in part 17; not built yet. | Must |
+| REV-148 | **Notes tool:** a numbered notes block (`A` `N`) with flags that point at the drawing, replacing free-text notes (REV-137, REV-144). Design in part 17; built in `js/notes.js`, with the general resize handles (17.6). The H-19 example uses it. | Must |
+| REV-149 | **Notes and flags in views:** a view shows only LRUs and wires (text labels don't show either), so 17.7's rule (a flag shows in a view whose area it falls in, a block if added) is not built yet. | Should |
 
 ## 17. Notes and flags (REV-148)
 
-Agreed with the user 2026-12-07. Not built yet: the open questions in 17.8 come first.
+Agreed with the user 2026-12-07.
 
 ### 17.1 Parts
 
 - **Notes block:** a canvas object listing numbered notes, like an LRU lists its pins. Each note has an id, its text and a flag shape. The block is the first resizable object in the app (17.6).
 - **Flag:** a separate canvas object that stores the id of its note; its number is computed, never stored. A flag is a small shape with the note number inside, plus any extra label text.
-- Several blocks can exist. They share one counter, so numbers run on from one block to the next.
+- Several blocks can exist. They share one counter, in the order the blocks were created, so numbers run on from one block to the next.
 - Tool: a sub-option of the Text tool, keys `A` `N` (as `G` `C` is chassis ground). Nothing else uses `A N`.
 
 ### 17.2 Numbering
@@ -823,7 +824,7 @@ Agreed with the user 2026-12-07. Not built yet: the open questions in 17.8 come 
 ### 17.3 Editing notes
 
 - Double-click a note on the canvas to edit its text in place (notes can be long, so not in the inspector).
-- `Esc`, `Enter` or a right-click leaves the editor. `Tab` goes to the next note; `Ctrl+Enter` adds a new note after this one.
+- `Enter` starts a new line within the note. `Esc`, a right-click or a click elsewhere leaves the editor. `Tab` goes to the next note; `Ctrl+Enter` adds a new note after this one.
 - Chips ({file}, {date}, {rev}) work in note text, as in text labels.
 - Reorder notes like LRU pins: drag a note with the mouse, or the up and down arrow keys. No move buttons in the inspector.
 
@@ -850,11 +851,11 @@ The notes block is the first resizable part, but the mechanism is general so lat
 
 ### 17.7 Views and checks
 
-- Notes and flags are drawing-wide. A flag shows in a view whose area it falls in; a block shows in a view if added to it.
+- Notes and flags are drawing-wide. A flag shows in a view whose area it falls in; a block shows in a view if added to it. Not built yet: views show only LRUs and wires (REV-149).
 - Checks: a flag whose note is gone (orphan); an empty note.
 - First test: redo the H-19 example's △ text labels as a real block and flags.
 
-### 17.8 Open questions
+### 17.8 Settled
 
-1. A new line inside a note, since `Enter` leaves the editor: `Shift+Enter`?
-2. Which block numbers first when there are several: creation order, or position on the sheet (top to bottom, left to right)?
+1. `Enter` is a new line inside a note; it does not leave the editor (2026-12-07).
+2. Blocks number in creation order, so moving a block never renumbers (2026-12-07).
