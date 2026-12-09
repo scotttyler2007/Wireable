@@ -21,6 +21,7 @@ const CHECK_KINDS = {
   'required': { req: 'LRU-83', title: 'Required pin unconnected' },
   'gauge': { req: 'LRU-84', title: 'Wire thinner than recommended' },
   'template': { req: 'LRU-85', title: 'Differs from its template' },
+  'template-newer': { req: 'REV-174', title: 'Newer template version' },
   'flag-orphan': { req: 'REV-148', title: 'Flag without a note' },
   'note-empty': { req: 'REV-148', title: 'Empty note' },
 };
@@ -254,6 +255,9 @@ function computeWarnings(doc = state.doc) {
       if (status.get(`${c.id}:${p.id}`)) continue;
       add(`required:${c.id}:${p.id}`, 'required', `Required pin ${chkPinName(c, p)} on ${chkCompName(c)} is not connected.`, { comp: c.id, pins: [p.id], refs: [{ c: c.id, p: p.id }] });
     }
+    // REV-174: its template has a newer version; Compare with template takes its changes
+    const nv = c.template && typeof newerTemplateVersion === 'function' ? newerTemplateVersion(c) : null;
+    if (nv) add(`template-newer:${c.id}`, 'template-newer', `${chkCompName(c)}: its template ${c.template.name || ''} has a newer version, v${nv} (this LRU has v${c.template.version}). Select it and open Compare with template to take the changes.`, { comp: c.id }, 'info');
     // LRU-85: differs from its template (a review list, not an error), once template comparison exists
     if (c.template && typeof templateDiffs === 'function') {
       let d = null;

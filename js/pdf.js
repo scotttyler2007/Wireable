@@ -337,7 +337,7 @@ function pdfTableDoc(kind, orient) {
 async function exportPdf(what = outState.what, orient = outState.orient) {
   closeEditor();
   const subj = panelSubject();
-  const name = `${outFileName()} - ${subj.kind === 'view' ? `${subj.name.replace(/[\\/:*?"<>|]+/g, '_')} - ` : ''}${what === 'drawing' ? 'drawing' : TABLE_TITLES[what].toLowerCase()}`;
+  const name = `${outFileBase(subj)} - ${what === 'drawing' ? 'drawing' : TABLE_TITLES[what].toLowerCase()}`;
   const win = window.open('', '_blank');
   if (win) { try { win.document.title = name; win.document.body.style.font = '14px system-ui, sans-serif'; win.document.body.textContent = 'Making the PDF…'; } catch { /* not ours to write */ } }
   try {

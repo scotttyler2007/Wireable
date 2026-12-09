@@ -22,6 +22,9 @@ function printBounds() { return contentBounds(); }
 
 const outName = () => (typeof prj !== 'undefined' && prj.current?.name) || state.fileName || 'Untitled';
 const outFileName = () => outName().replace(/[\\/:*?"<>|]+/g, '_');
+// An exported file's name (REV-175): the master's is the project's (or file's) name, a view's is
+// the view's own name.
+const outFileBase = (subj = panelSubject()) => (subj.kind === 'view' ? String(subj.name || 'View').replace(/[\\/:*?"<>|]+/g, '_') : outFileName());
 const outDate = () => new Date().toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
 const outCssStr = (s) => `"${String(s).replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/[\r\n]+/g, ' ')}"`;
 
@@ -158,7 +161,7 @@ function printOutput(what = outState.what, orient = outState.orient) {
   closeEditor();
   const html = what === 'drawing' ? drawingPrintHtml(orient) : tablePrintHtml(what, orient);
   const subj = panelSubject(); // a view's printout is named after the view
-  const title = `${outFileName()} - ${subj.kind === 'view' ? `${subj.name.replace(/[\\/:*?"<>|]+/g, '_')} - ` : ''}${what === 'drawing' ? 'drawing' : TABLE_TITLES[what].toLowerCase()}`;
+  const title = `${outFileBase(subj)} - ${what === 'drawing' ? 'drawing' : TABLE_TITLES[what].toLowerCase()}`;
   printHtml(html, title);
 }
 
@@ -200,7 +203,7 @@ function exportTableCsv(kind) {
   const subj = panelSubject();
   const text = kind === 'pins' ? pinTableCsv(pinTableData(subj)) : wireTableCsv(wireTableData(subj));
   // a byte order mark, so Excel reads it as UTF-8
-  download(`${outFileName()} - ${kind === 'pins' ? 'pins' : 'interconnect'}.csv`, `\ufeff${text}\r\n`, 'text/csv;charset=utf-8');
+  download(`${outFileBase(subj)} - ${kind === 'pins' ? 'pins' : 'interconnect'}.csv`, `\ufeff${text}\r\n`, 'text/csv;charset=utf-8');
 }
 
 // ---------- the dialog ----------
