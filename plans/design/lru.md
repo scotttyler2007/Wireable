@@ -834,6 +834,7 @@ Decisions with the fixes: a wire end counts as placed on another wire's end with
 | REV-178 | **Open takes a project file too:** opening a .wireable-project.json with the menu's Open said "Not a Wireable file", since Open read only drawings and a project opened only from the Projects panel. Open now sees a project file and opens it as a project (stored in this browser, as from the Projects panel). | Must |
 | REV-179 | **Arrow keys move a split connector as a drag does:** a connector (or group) with pins on both sides of an LRU dragged fine with the mouse, which moves the half grabbed, but the arrow keys did nothing, since they tried to move both halves at once. The arrows now move the half on the side of the name clicked (else the side of the first pin picked). Found on the S-TEC 55X's P1 and P2. | Must |
 | REV-180 | **Connector faces can be rearranged in a face view:** a face view put each connector's faces beside its LRU, one under the other, with no way to move them. A click on a face block (anywhere but a contact) picks it, outlined; a drag moves it on the grid and the arrow keys move it a step. Where it was put is the view's own, saved with the view; the master is untouched. Clicking a contact still picks its pin. | Must |
+| REV-181 | **Make primary updates at once:** after Make primary (or Clear primary) the inspector kept the old button until it was rebuilt some other way; it now flips straight away. | Must |
 
 ## 17. Notes and flags (REV-148)
 
