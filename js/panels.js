@@ -196,10 +196,15 @@ const tpDrawn = (a, b) => (a.side === b.side ? a.row - b.row : a.side === 'L' ? 
 // The pin table: [{ c, key, name, model, pins, used, conns: [{ g, key, name, pins, used, loose:
 // [pin rows], groups: [{ g, key, own: [rows], subs: [{ s, key, rows }] }] }] }]. Pins keep the
 // box's drawn order (left side top to bottom, then the right) inside each section.
-function pinTableData(subject = panelSubject()) { return withMaster(() => pinTableRows(subject)); }
-function pinTableRows(subject) {
+// The LRUs in the interconnect table's order (REV-165): the primary first, then left to right as drawn.
+function pinTableData(subject = panelSubject()) {
+  const rank = tpPartRanks(); // from the drawing on screen: in a view, the view's places
+  return withMaster(() => pinTableRows(subject, rank));
+}
+function pinTableRows(subject, rank = tpPartRanks()) {
   const doc = state.doc, nets = buildNets(doc), status = connectionStatus(), byPin = tpWiresByPin(doc.wires);
-  const lrus = subject.comps.filter(tpIsBox).sort((a, b) => tpNat(tpBoxName(a), tpBoxName(b)));
+  const rk = (id) => rank.get(id) ?? Infinity;
+  const lrus = subject.comps.filter(tpIsBox).sort((a, b) => rk(a.id) - rk(b.id));
   const drawn = tpDrawn;
   return lrus.map((c) => {
     const L = `L${c.id}`;
@@ -386,11 +391,48 @@ function pinTableHtml(data, { print = false } = {}) {
   if (!data.length) body = `<tbody><tr><td colspan="${n}" class="tp-empty">No LRUs in this view. Place one with B (a plain black box) or B B (template search).</td></tr></tbody>`;
   return `<table class="tp-table tp-pins"><thead><tr>${PIN_COLS.map((h) => `<th>${h}</th>`).join('')}</tr></thead>${body}</table>`;
 }
+// Runs (REV-166): where a column has the same value in RUN_MIN or more rows in a row, the first row
+// shows it and the rest a vertical line, with a down arrow head at the run's last row. In the From
+// and To sections a cell only continues a run while the cells to its left in the section do too (the
+// same pin number on another connector is not a run); the wire's columns run on their own.
+// Returns, per row, a mark per column: '' (show the value), 'mid' or 'end'.
+const RUN_MIN = 3;
+const wireCells = (r) => [r.from.lru, r.from.conn, r.from.pin, r.from.fn, r.to.lru, r.to.conn, r.to.pin, r.to.fn,
+  r.wire.num, r.wire.gauge ? `${r.wire.gauge} AWG` : '', r.wire.color, r.wire.extra];
+function tableRuns(data) {
+  const vals = data.map(wireCells), n = 12, marks = data.map(() => Array(n).fill(''));
+  const cont = data.map(() => Array(n).fill(false));
+  for (let i = 1; i < vals.length; i++) {
+    for (let k = 0; k < n; k++) {
+      const v = vals[i][k];
+      if (!v || v !== vals[i - 1][k]) continue;
+      const s = k < 8 ? k - (k % 4) : k; // the section's first column (each wire column on its own)
+      if (k > s && !cont[i][k - 1]) continue;
+      cont[i][k] = true;
+    }
+  }
+  for (let k = 0; k < n; k++) {
+    for (let i = 0; i < vals.length; ) {
+      let j = i;
+      while (j + 1 < vals.length && cont[j + 1][k]) j++;
+      if (j - i + 1 >= RUN_MIN) { for (let x = i + 1; x < j; x++) marks[x][k] = 'mid'; marks[j][k] = 'end'; }
+      i = j + 1;
+    }
+  }
+  return marks;
+}
 // From, To, then Wire (REV-161)
 const WIRE_COLS = [['LRU', 'from'], ['Conn', 'from'], ['Pin', 'from'], ['Function', 'from'], ['LRU', 'to'], ['Conn', 'to'], ['Pin', 'to'], ['Function', 'to'], ['Wire', 'wire'], ['Gauge', 'wire'], ['Color', 'wire'], ['Cable, shield, pair', 'wire']];
+const WIRE_TD = ['tp-e1', '', 'tp-num', 'tp-efn', 'tp-e1', '', 'tp-num', 'tp-efn', 'tp-w1', '', '', ''];
 function wireTableHtml(data) {
-  const end = (e) => `<td class="tp-e1">${tpEsc(e.lru)}</td><td>${tpEsc(e.conn)}</td><td class="tp-num">${tpEsc(e.pin)}</td><td class="tp-efn${e.splice ? ' muted' : ''}">${tpEsc(e.fn)}</td>`;
-  const rows = data.map((r) => `<tr class="tp-wire" data-wire="${r.w.id}">${end(r.from)}${end(r.to)}<td class="tp-w1">${tpEsc(r.wire.num)}</td><td>${tpEsc(r.wire.gauge && `${r.wire.gauge} AWG`)}</td><td>${tpEsc(r.wire.color)}</td><td>${tpEsc(r.wire.extra)}</td></tr>`).join('');
+  const runs = tableRuns(data);
+  const rows = data.map((r, i) => {
+    const cells = wireCells(r).map((v, k) => {
+      const m = runs[i][k], cls = [WIRE_TD[k], (k === 3 && r.from.splice) || (k === 7 && r.to.splice) ? 'muted' : '', m ? `tp-run${m === 'end' ? ' end' : ''}` : ''].filter(Boolean).join(' ');
+      return `<td${cls ? ` class="${cls}"` : ''}>${m ? '' : tpEsc(v)}</td>`;
+    }).join('');
+    return `<tr class="tp-wire" data-wire="${r.w.id}">${cells}</tr>`;
+  }).join('');
   const groups = '<tr class="tp-cols"><th colspan="4" class="tp-e1">From</th><th colspan="4" class="tp-e1">To</th><th colspan="4" class="tp-w1">Wire</th></tr>';
   return `<table class="tp-table tp-wires"><thead>${groups}<tr>${WIRE_COLS.map(([h, part]) => `<th class="${part === 'wire' && h === 'Wire' ? 'tp-w1' : (h === 'LRU' ? 'tp-e1' : '')}">${h}</th>`).join('')}</tr></thead><tbody>${rows || `<tr><td colspan="12" class="tp-empty">${tp.lruOnly ? 'No connections from LRUs in this view. Turn off <b>LRUs only</b> to list all the wiring.' : 'No connections in this view.'}</td></tr>`}</tbody></table>`;
 }

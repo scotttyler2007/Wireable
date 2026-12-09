@@ -6,7 +6,7 @@
  "maker": "S-TEC",
  "model": "System 55 programmer/computer",
  "partNumber": "01192-( )",
- "version": "1.2",
+ "version": "1.3",
  "keywords": [
   "s-tec",
   "stec",
@@ -38,7 +38,7 @@
   },
   {
    "name": "Panel",
-   "color": "teal"
+   "color": "orange"
   },
   {
    "name": "Lighting",
@@ -46,7 +46,7 @@
   },
   {
    "name": "Nav receiver",
-   "color": "blue"
+   "color": "green"
   },
   {
    "name": "Glideslope",
@@ -54,23 +54,23 @@
   },
   {
    "name": "Heading system",
-   "color": "violet"
+   "color": "teal"
   },
   {
    "name": "Directional gyro",
-   "color": "brown"
+   "color": "blue"
   },
   {
    "name": "Jumpers",
-   "color": "sky"
+   "color": "violet"
   },
   {
    "name": "Rate gyro",
-   "color": "navy"
+   "color": "pink"
   },
   {
    "name": "Altitude transducer",
-   "color": "lime"
+   "color": "brown"
   },
   {
    "name": "Audio",
@@ -82,27 +82,27 @@
   },
   {
    "name": "Annunciator",
-   "color": "coral"
+   "color": "red"
   },
   {
    "name": "Roll servo",
-   "color": "plum"
+   "color": "sky"
   },
   {
    "name": "Pitch servo",
-   "color": "olive"
+   "color": "navy"
   },
   {
    "name": "Trim servo",
-   "color": "maroon"
+   "color": "yellow"
   },
   {
    "name": "FD/altitude selector option",
-   "color": "mint"
+   "color": "teal"
   },
   {
    "name": "Flap comp/CWS option",
-   "color": "tan"
+   "color": "blue"
   }
  ],
  "pins": [
