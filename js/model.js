@@ -143,13 +143,13 @@ function touch() {
 function symbolFor(comp) {
   // a part's values that change its drawing (a lamp's light color) are part of the cache key
   const tx = comp.text != null ? textLabelText(comp.text) : '';
-  const key = `${comp.seq}|${comp.light || ''}|${tx}|${comp.size ?? ''}|${comp.align || ''}${comp.bold ? 'b' : ''}${comp.italic ? 'i' : ''}${comp.frame ? 'f' : ''}|${typeof notesSymKey === 'function' ? notesSymKey(comp) : ''}`;
+  const key = `${comp.seq}|${comp.light || ''}|${tx}|${comp.size ?? ''}|${comp.w ?? ''}|${comp.align || ''}${comp.bold ? 'b' : ''}${comp.italic ? 'i' : ''}${comp.frame ? 'f' : ''}|${typeof notesSymKey === 'function' ? notesSymKey(comp) : ''}`;
   let s = symCache.get(comp);
   if (s && s._seq === key) return s;
   const r = resolveSeq(comp.seq);
   s = r.kind === 'box' ? buildBox(comp)
     : r.kind === 'notes' ? buildNotes(comp) : r.kind === 'flag' ? buildFlag(comp)
-    : r.kind === 'text' ? buildSymbol('text', { text: tx, size: comp.size, align: comp.align, bold: comp.bold, italic: comp.italic, frame: comp.frame })
+    : r.kind === 'text' ? buildSymbol('text', { text: tx, size: comp.size, align: comp.align, bold: comp.bold, italic: comp.italic, frame: comp.frame, w: comp.w })
     : buildSymbol(r.kind, comp.light ? { ...r.params, light: comp.light } : r.params);
   s._seq = key;
   s.pinMap = new Map(s.pins.map((p) => [p.id, p]));
