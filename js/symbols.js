@@ -670,7 +670,7 @@ function buildBox(comp) {
     for (const p of byRow(side)) {
       const r = lay.rows.get(p.id);
       if (bar && p.sub === bar.sub && r === bar.last + 1) { bar.last = r; continue; }
-      bar = p.sub ? { sub: p.sub, side, first: r, last: r, color: groupColorHex(groups.find((g) => g.id === p.group)?.color) } : null;
+      bar = p.sub ? { sub: p.sub, side, first: r, last: r, color: subColorHex(comp, p.sub) || groupColorHex(groups.find((g) => g.id === p.group)?.color) } : null; // its shade (REV-193)
       if (bar) bars.push(bar);
     }
   }

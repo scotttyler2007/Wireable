@@ -846,6 +846,11 @@ Decisions with the fixes: a wire end counts as placed on another wire's end with
 | REV-190 | **Crumb separators had a grey bar:** the separators took the toolbar divider's style (a 1 px grey fill); now they're plain text. | Must |
 | REV-191 | **A pin's crumbs say Pin:** "Pin 12 in J1 ‹ LRU", not just "12 in ...". | Must |
 | REV-192 | **No Arrange with pins picked:** not even disabled (REV-186): Arrange is the LRU's, shown with the LRU alone selected. | Must |
+| REV-193 | **Sub-groups in shades of their group's color:** each sub-group takes a shade of its group's color, darkest first through lightest (one alone a dark shade, apart from the group's own pins). Its bar beside the pin names on the box, its contacts on a connector face, and its entry under its group in the face's legend all use it. | Must |
+| REV-194 | **The view section is headed View:** not "In this view"; its note (moves stay in the view, text and pin data go to the master) is in the (i). | Must |
+| REV-195 | **A second click on an (i) closes its bubble.** | Must |
+| REV-196 | **Steeper D-sub sides:** a D-sub face's outline comes in less towards its narrow side. | Must |
+| REV-197 | **Double-click a face's title to put it back:** where it was worked out to go beside its LRU, as Reset place does. | Must |
 
 ## 17. Notes and flags (REV-148)
 
