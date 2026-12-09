@@ -734,10 +734,12 @@ const CONN_TYPES = [
   { key: 'DB-25', name: 'D-sub DB-25', contacts: 25, rows: [13, 12] },
   { key: 'DC-37', name: 'D-sub DC-37', contacts: 37, rows: [19, 18] },
   { key: 'DD-50', name: 'D-sub DD-50', contacts: 50, rows: [17, 16, 17] },
-  { key: 'DE-15HD', name: 'D-sub DE-15 high density', contacts: 15, rows: [5, 5, 5] },
-  { key: 'DA-26HD', name: 'D-sub DA-26 high density', contacts: 26, rows: [9, 9, 8] },
-  { key: 'DB-44HD', name: 'D-sub DB-44 high density', contacts: 44, rows: [15, 15, 14] },
-  { key: 'DC-62HD', name: 'D-sub DC-62 high density', contacts: 62, rows: [21, 21, 20] },
+  // high density: the middle row half a contact over towards contact 1, the last row under the
+  // first (shift: each row's start, in half contacts, REV-198)
+  { key: 'DE-15HD', name: 'D-sub DE-15 high density', contacts: 15, rows: [5, 5, 5], shift: [0, -1, 0] },
+  { key: 'DA-26HD', name: 'D-sub DA-26 high density', contacts: 26, rows: [9, 9, 8], shift: [0, -1, 0] },
+  { key: 'DB-44HD', name: 'D-sub DB-44 high density', contacts: 44, rows: [15, 15, 14], shift: [0, -1, 0] },
+  { key: 'DC-62HD', name: 'D-sub DC-62 high density', contacts: 62, rows: [21, 21, 20], shift: [0, -1, 0] },
   { key: 'DD-78HD', name: 'D-sub DD-78 high density', contacts: 78, rows: [20, 19, 20, 19] },
   { key: 'other', name: 'Other' },
   { key: 'flying', name: 'Flying leads' },
@@ -821,6 +823,23 @@ function connFace(g) {
   if (g.gender === 'sockets') rows = rows.map((r) => [...r].reverse());
   if (Number(g.rot) === 180) rows = rows.reverse().map((r) => [...r].reverse());
   return rows;
+}
+// Where each of connFace's rows starts, in contacts from the face's left edge (REV-198): a type's
+// own shift (high density), else each row centred on the widest. Turned with the rows for sockets
+// and a 180° mounting.
+function connFaceStarts(g) {
+  const t = connType(g?.type);
+  if (!t?.rows) return null;
+  const K = Math.max(...t.rows);
+  let st = t.shift ? t.rows.map((n, i) => t.shift[i] / 2) : t.rows.map((n) => (K - n) / 2);
+  const min = Math.min(...st);
+  st = st.map((s) => s - min);
+  const W = Math.max(...t.rows.map((n, i) => st[i] + n));
+  let rows = t.rows.map((n, i) => ({ s: st[i], n }));
+  const flip = (r) => ({ s: W - r.s - r.n, n: r.n });
+  if (g.gender === 'sockets') rows = rows.map(flip);
+  if (Number(g.rot) === 180) rows = rows.reverse().map(flip);
+  return { starts: rows.map((r) => r.s), width: W };
 }
 // The group and sub-group a pin is in (objects), or null.
 const pinSub = (c, p) => (p.sub ? boxGroup(c, p.group)?.subs?.find((s) => s.id === p.sub) || null : null);
