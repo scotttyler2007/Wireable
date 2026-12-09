@@ -626,23 +626,54 @@ function faceSpecs(c) {
   }
   return out;
 }
-// A face's whole block (both faces, titles, info and legend) under the pointer: what a drag moves.
-function faceBlockHit(w) {
-  const fs = allFaces();
-  for (let i = fs.length - 1; i >= 0; i--) {
-    const f = fs[i];
-    if (w.x >= f.x0 - 0.4 && w.x <= f.x1 + 0.4 && w.y >= f.front.y - 1.8 && w.y <= f.y1 + 0.4) return f;
-  }
-  return null;
+// A face's titles as label frames (render.js rectFrame): the handle that picks and drags the face
+// block (REV-185), with the hover halo every label has.
+function faceTitleFrames(f) {
+  return [f.front, f.rear].map((s) => {
+    const w = measure(s.title, FACE_FONTS.title), h = labelH(FACE_FONTS.title), x0 = s.x * G, y = (s.y - 0.9) * G;
+    return rectFrame({ x0, x1: x0 + w, y0: y - h / 2, y1: y + h / 2 });
+  });
 }
 // interact.js hitTest: in a face view, a contact ('facepin', the normal cursor: a click picks its
-// pin) or anywhere else on a face block ('faceblock', the four-way cursor: a drag moves it) (REV-183)
+// pin) or a face's title ('faceblock', the four-way cursor: a click picks the face, a drag moves it).
+// The rest of a face is not a handle, so clicking round the contacts never moves it (REV-183, REV-185).
 function faceHitTest(w) {
   if (!vw.id || activeView()?.type !== 'face') return null;
   const k = faceHit(w);
   if (k) return { t: 'facepin', comp: k.c, face: k };
-  const f = faceBlockHit(w);
-  return f ? { t: 'faceblock', comp: f.c, face: f } : null;
+  const fs = allFaces();
+  for (let i = fs.length - 1; i >= 0; i--) {
+    const Fs = faceTitleFrames(fs[i]), si = Fs.findIndex((x) => onLabel(x, w.x, w.y));
+    if (si >= 0) return { t: 'faceblock', comp: fs[i].c, face: fs[i], F: Fs[si], si };
+  }
+  return null;
+}
+// The inspector for a picked face (REV-185): what it shows, where it sits, Reset place.
+function faceInspectorHtml() {
+  const c = getComp(vw.faceSel.c), f = c && faceSpecs(c).find((x) => x.g.id === vw.faceSel.g);
+  if (!f) return '';
+  const g = f.g, back = `<button class="link" data-act="face-lru" title="Select the LRU">${esc(lruName(c))}</button>`;
+  const tip = infoTip("A connector's faces in this view: the mating side and the wire side, its contacts colored by group. Drag its title to move it, or use the arrow keys; where it goes is this view's own. Click a contact to pick its pin. <b>Reset place</b> puts it back beside its LRU.");
+  const rows = [['Type', g.type ? connType(g.type)?.name || g.type : 'Not set'], ['Gender', g.gender ? optName(CONN_GENDERS, g.gender) : 'Not set'], ['Mounted', Number(g.rot) === 180 ? 'Turned 180°' : 'Upright'], ['Contacts', String(f.front.contacts.length)]];
+  return titleSec(`Connector face${tip}`, crumbLine(esc(g.name || 'Connector'), [back]))
+    + sec(`${secHead('Properties')}${rows.map(([k, v]) => `<div class="field inline"><span>${esc(k)}</span><span class="val">${esc(v)}</span></div>`).join('')}`)
+    + sec(`${secHead('Actions')}<div class="insp-actions wrap"><button data-act="face-pins" title="Select the LRU with this connector's pins picked">Pick its pins</button><button data-act="face-reset" title="Put the face back beside its LRU"${c.faceAt?.[g.id] ? '' : ' disabled'}>Reset place</button></div>`, 'acts-sec');
+}
+function faceAction(act) {
+  const fs = vw.faceSel, c = fs && getComp(fs.c);
+  if (!c) return;
+  if (act === 'face-reset') {
+    if (!c.faceAt?.[fs.g]) return;
+    const snap = snapshot();
+    const { [fs.g]: _, ...rest } = c.faceAt;
+    if (Object.keys(rest).length) c.faceAt = rest; else delete c.faceAt;
+    pushUndo(snap); touch();
+    return;
+  }
+  vw.faceSel = null;
+  selectOnly({ t: 'comp', id: c.id });
+  if (act === 'face-pins') pickPins(c, memberPins(c, 'conn', fs.g));
+  emit(); invalidate();
 }
 // Put a face block at the front face's top left (grid units), in this view only.
 function setFaceAt(c, gid, x, y) {
@@ -688,11 +719,18 @@ function drawFaces(ctx, exp) {
     const wideBottom = f.rows.length > 1 && f.rows[f.rows.length - 1].length > f.rows[0].length;
     const hid = hiddenSet(f.c); // pins hidden in this view aren't colored or fenced (REV-155)
     const groupOf = (pin) => (pin && !hid?.has(pin.id) ? boxGroup(f.c, pin.group) : null);
-    for (const s of [f.front, f.rear]) {
+    const picked = !exp && vw.faceSel && vw.faceSel.c === f.c.id && vw.faceSel.g === f.g.id;
+    const hov = !exp && state.hover?.t === 'faceblock' && state.hover.face.c === f.c && state.hover.face.g.id === f.g.id;
+    const frames = faceTitleFrames(f);
+    [f.front, f.rear].forEach((s, si) => {
       traceFace(ctx, s, dsub, wideBottom);
       ctx.fillStyle = '#ffffff'; ctx.fill();
       ctx.strokeStyle = COLORS.ink; ctx.lineWidth = 1.6; ctx.stroke();
-      haloText(ctx, s.title, s.x * G, (s.y - 0.9) * G, FACE_FONTS.title, 'left', COLORS.ink);
+      // the title is the face's handle: a label's hover halo, and the selected color when picked
+      const on = hov && state.hover.si === si, tc = picked ? COLORS.accent : COLORS.ink;
+      if (on) drawLabelHalo(ctx, frames[si]);
+      if (on) { ctx.font = fontCss(FACE_FONTS.title); ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillStyle = tc; ctx.fillText(s.title, s.x * G, (s.y - 0.9) * G); }
+      else haloText(ctx, s.title, s.x * G, (s.y - 0.9) * G, FACE_FONTS.title, 'left', tc);
       drawFences(ctx, s.contacts, groupOf);
       for (const k of s.contacts) {
         const p = { x: k.x, y: k.y }, r = FACE_R * G; // grid point, radius in px
@@ -710,7 +748,7 @@ function drawFaces(ctx, exp) {
         ctx.fillText(k.name, p.x * G, p.y * G + 0.5);
         if (pk && pin && pk.comp === f.c.id && pk.pins.includes(pin.id)) strokeCircle(ctx, p, r + 4, COLORS.accent, 2);
       }
-    }
+    });
     // the face block picked to move (REV-180): a rounded accent outline round it
     if (!exp && vw.faceSel && vw.faceSel.c === f.c.id && vw.faceSel.g === f.g.id) {
       const x0 = (f.x0 - 0.6) * G, y0 = (f.front.y - 2) * G, x1 = (f.x1 + 0.6) * G, y1 = (f.y1 + 0.4) * G;
@@ -1356,19 +1394,20 @@ function bindViewInput() {
       if (!editingBox(h.c)) { selectOnly({ t: 'comp', id: h.c.id }); pickPin(h.c, h.pin.id); } else pickPin(h.c, h.pin.id, mode);
       return;
     }
-    // anywhere else on a face block (its outline, titles, legend): pick the block, and drag it (REV-180)
-    const fb = activeView()?.type === 'face' ? faceBlockHit(w) : null;
-    if (fb) {
+    // a face's title: pick the face, and drag it (REV-180, REV-185)
+    const th = faceHitTest(w);
+    if (th?.t === 'faceblock') {
+      const fb = th.face;
       e.preventDefault(); e.stopImmediatePropagation();
       if (editorOpen()) closeEditor();
       state.canvas.focus();
       selectOnly(null);
       vw.faceSel = { c: fb.c.id, g: fb.g.id };
       faceDrag(e, fb, w);
-      invalidate();
+      emit(); invalidate();
       return;
     }
-    if (vw.faceSel) { vw.faceSel = null; invalidate(); }
+    if (vw.faceSel) { vw.faceSel = null; emit(); invalidate(); }
     if (hitTest(w)?.t === 'boxadd') {
       e.preventDefault(); e.stopImmediatePropagation();
       viewHint("An LRU's pins are added on the Master tab.");

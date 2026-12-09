@@ -430,7 +430,8 @@ function cableFields(cb, withLabel = true) {
 }
 // ---- LRU pin, connector and group fields ----
 // Whether a connector's or group's panel shows its pins' fields (it stays as the user left it).
-let pinFieldsOpen = false;
+// The child lists (REV-188), each section open or closed as last left.
+const listOpen = { conns: true, groups: true, subs: true };
 // One value the given objects share under `key`, or MIXED when they differ.
 const MIXED = Symbol('mixed');
 const sharedVal = (objs, key, dflt = '') => {
@@ -578,6 +579,16 @@ const actRow = (btns, cls = '') => (btns ? `<div class="insp-actions${cls ? ` ${
 // The LRU panel's pins section: counts, Hide unused and Show unused for all its pins, and how to
 // pick. Connectors and groups aren't listed: picking a connector's or a group's pins (click its
 // header on the box) shows its own panel.
+// What an LRU, connector or group holds, one level down (REV-188): a collapsible list whose items
+// pick that part's pins, as clicking its name on the box does. The crumbs go up; these go down.
+function childListSec(key, title, items) {
+  if (!items.length) return '';
+  const row = (x) => `<li><button class="link" data-${x.attr}="${esc(x.id)}" title="Pick its pins">${x.color ? `<span class="sw-chip" style="background:${x.color}"></span>` : ''}${esc(x.name || '(no name)')}</button><span class="muted">${plural(x.n, 'pin')}</span></li>`;
+  return sec(`<details class="insp-list" data-list="${key}"${listOpen[key] ? ' open' : ''}><summary class="insp-sub">${esc(title)} <span class="muted">${items.length}</span></summary><ul class="insp-tree">${items.map(row).join('')}</ul></details>`, 'list-sec');
+}
+const groupItems = (c, gs) => gs.map((g) => ({ attr: 'gpick', id: g.id, name: g.name, n: memberPins(c, 'group', g.id).length, color: g.color ? groupColorHex(g.color) : '' }));
+const lruChildLists = (c) => childListSec('conns', 'Connectors', (c.conns || []).map((k) => ({ attr: 'cpick', id: k.id, name: k.name, n: memberPins(c, 'conn', k.id).length })))
+  + childListSec('groups', 'Groups', groupItems(c, c.groups || []));
 function boxPinsHtml(c) {
   const lay = boxLayout(c), linked = lruLinked(c) && !c.edit;
   const pinsTip = infoTip(`Inside an LRU only pins are picked. Click a pin's leader, number or function to pick it; <kbd>Ctrl</kbd>-click adds or removes one, <kbd>Shift</kbd>-click picks the run from the last picked pin. Click a connector's name, or a group's or sub-group's name on the box, to pick all its pins (hidden ones too), or drag a selection box over the leaders.<br><br>What you pick decides what this panel shows: exactly a connector's pins show the connector, exactly a group's or sub-group's pins that group, and anything else the pins themselves.<br><br>${linked ? 'On a linked LRU the template\'s connectors, pins and groups are locked: you can move pins, hide unused ones, override a pin\'s function and notes, and mark a pin unused with its red <b>−</b>.' : 'Hover either side of the box and click <b>+</b> (or press <kbd>+</kbd>) to add one pin; the red <b>−</b> beside a pin removes it.'}`);
@@ -643,7 +654,7 @@ function connPanelHtml(c, conn, pins, back) {
       + sec(`${secHead('Properties')}${roList([['Type', conn.type && optName(CONN_TYPES.map((x) => [x.key, x.name]), conn.type)], ['Gender', conn.gender && optName(CONN_GENDERS, conn.gender)],
         ['Contacts', !t?.contacts && conn.contacts], ['Mounted', conn.rot ? 'Turned 180°' : ''], ['Face', faceText]])}${pinsRow}${hide}`)
       + (harness ? sec(`${secHead('Harness side')}${harness}`) : '');
-    return { html, btns: resetLayoutBtn(c, pins.map((p) => p.id)) };
+    return { html: html + connGroupsList(c, conn), btns: resetLayoutBtn(c, pins.map((p) => p.id)) };
   }
   const html = title
     + labelSec(`<label class="field"><span>Name</span><input data-cname="${conn.id}" value="${esc(conn.name)}" placeholder="connector" aria-label="Connector name"${RO}></label>`)
@@ -659,9 +670,12 @@ function connPanelHtml(c, conn, pins, back) {
     ${textField('Mating plug P/N', 'cf:plug', conn.plug || '', 'e.g. 330-00185-62', `data-conn="${conn.id}"${RO}`)}
     ${textField('Crimp contact P/N', 'cf:crimp', conn.crimp || '', 'e.g. 336-00021-00', `data-conn="${conn.id}"${RO}`)}
     ${textField('Backshell P/N', 'cf:backshell', conn.backshell || '', 'e.g. 125-00084-00', `data-conn="${conn.id}"${RO}`)}
-    ${conn.notes || !locked ? textField('Notes', 'cf:notes', conn.notes || '', 'kit, source', `data-conn="${conn.id}"${RO}`) : ''}`);
+    ${conn.notes || !locked ? textField('Notes', 'cf:notes', conn.notes || '', 'kit, source', `data-conn="${conn.id}"${RO}`) : ''}`)
+    + connGroupsList(c, conn);
   return { html, btns: `${resetLayoutBtn(c, pins.map((p) => p.id))}${locked ? '' : `<button class="danger" data-cremove="${conn.id}" title="Delete the connector; its pins stay on the box">Delete connector</button>`}` };
 }
+// The groups with pins in a connector (REV-188).
+const connGroupsList = (c, conn) => childListSec('groups', 'Groups', groupItems(c, (c.groups || []).filter((g) => c.pins.some((p) => p.conn === conn.id && p.group === g.id))));
 // Color swatches for a group: none, then the group colors (shown, not buttons, when locked).
 function groupColorsHtml(g, locked = false) {
   const sw = (v, name, hex) => `<button class="sw${(g.color || '') === v ? ' on' : ''}" data-gcolor="${esc(v)}" data-gid="${g.id}" title="${esc(name)}" style="background:${hex || '#fff'}"${locked ? ' disabled' : ''}>${v ? '' : '<span class="none"></span>'}</button>`;
@@ -676,7 +690,6 @@ function groupChipHtml(g) {
 function groupPanelHtml(c, group, n, sub, back) {
   const lay = boxLayout(c), hid = lay.hidden.get(group.id) || 0, locked = lruLocked(c);
   const tip = infoTip('A group gathers pins by what they do (power, RS-232, ARINC 429...), the way a manual\'s interconnect drawings do. Inside each connector a group\'s pins sit together, with a blank row before the next group, and a group can span connectors. Drag its name on the box to move it.<br><br>Its <b>color</b> is the only color an LRU uses: it colors its sub-groups\' bars. A <b>sub-group</b> (an RS-232 port, say) is pins inside the group that always stay together, tied by a bar; pick some of the group\'s pins and press <kbd>Ctrl</kbd><kbd>G</kbd> to make one.<br><br><b>Hide unused</b> stops drawing its pins that have no wire; <b>Show unused</b> brings them back. A template\'s <i>Unused</i> group starts hidden. Removing a group keeps its pins. On a linked LRU a group comes from the template: it can be moved and reset.');
-  const subs = (group.subs || []).map((s) => `<button class="link" data-spick="${s.id}" title="Pick its pins">${esc(s.name)}</button> <span class="muted">${memberPins(c, 'sub', s.id).length}</span>`).join(' · ');
   const ref = locked ? refGroup(c, group.id) : null;
   const name = `<label class="field"><span>Name</span><input data-gname="${group.id}" value="${esc(group.name)}" placeholder="group" aria-label="Group name"${locked ? ROLOCK : ''}></label>`;
   // inside a connector's panel it's one section; picked alone it has the title and label sections
@@ -685,8 +698,7 @@ function groupPanelHtml(c, group, n, sub, back) {
     ${sub ? name : ''}
     ${locked ? groupChipHtml(group) : groupColorsHtml(group)}
     <div class="field inline"><span>Pins</span><span class="val">${n}${hid ? `, ${hid} hidden` : ''}</span></div>
-    ${subs ? `<div class="field"><span>Sub-groups</span><div>${subs}</div></div>` : ''}
-`);
+`) + childListSec('subs', 'Sub-groups', (group.subs || []).map((s) => ({ attr: 'spick', id: s.id, name: s.name, n: memberPins(c, 'sub', s.id).length })));
   return { html, btns: `${resetLayoutBtn(c, memberPins(c, 'group', group.id))}${locked ? '' : `<button data-gremove="${group.id}" title="Remove the group; its pins stay, ungrouped">Remove group</button>`}` };
 }
 // A sub-group's own panel: name, its group, pin count, hidden.
@@ -854,10 +866,10 @@ function boxPickHtml(c, picked) {
       ${actions()}`;
     return html;
   }
-  // several pins (or a whole connector or group): their shared fields, shown once
-  const shared = pinFieldsHtml(pins, locked);
+  // several pins: their shared fields, shown once
   if (exact) {
-    html += `${sec(`<details class="pin-fields"${pinFieldsOpen ? ' open' : ''}><summary class="insp-sub">Its ${plural(pins.length, 'pin')}${infoTip('Setting a field here sets it on every one of these pins; <i>mixed</i> means their values differ.')}</summary><div class="insp-body">${shared}</div></details>`)}${linkSecHtml(c, picked)}${actions()}`;
+    // (no fields for all its pins at once: a pin's own fields are set on the pin, REV-187)
+    html += `${linkSecHtml(c, picked)}${actions()}`;
     return html;
   }
   // the closest common parents: the connector, group and sub-group every picked pin shares
@@ -867,7 +879,7 @@ function boxPickHtml(c, picked) {
   const link = (key, o) => `<button class="link" data-${key}pick="${o.id}" title="Pick all its pins">${esc(o.name)}</button>`;
   const path = [s && link('s', s), g && link('g', g), k && link('c', k), back];
   const tip = infoTip('The fields these pins share show once, and <i>mixed</i> where their values differ. Setting one sets it on every picked pin. Click a name above to pick all of its pins.<br><br><kbd>↑</kbd><kbd>↓</kbd> step the picked pins through the box, <kbd>←</kbd><kbd>→</kbd> take them to the other side, and dragging any of them moves them all; a sub-group always moves whole. <kbd>Del</kbd> removes them, as their − buttons do.');
-  html += `${titleSec(`Pins${tip}`, crumbLine(plural(pins.length, 'pin'), path))}${sec(`${secHead('Properties')}${shared}`)}${linkSecHtml(c, picked)}${actions()}`;
+  html += `${titleSec(`Pins${tip}`, crumbLine(plural(pins.length, 'pin'), path))}${sec(`${secHead('Properties')}${pinFieldsHtml(pins, locked)}`)}${linkSecHtml(c, picked)}${actions()}`;
   return html;
 }
 
@@ -1246,6 +1258,7 @@ function lruPanelHtml(c, title, rot) {
     <div class="field-pair">${textField('Unit part number', 'unitpn', c.unitPn || '', linked && tp.partNumber ? tp.partNumber : 'e.g. 011-03303-00')}${textField('Mod level', 'modlevel', c.modLevel || '', 'e.g. Mod 2')}</div>`)}
     ${tplPart}
     ${boxPinsHtml(c)}
+    ${lruChildLists(c)}
     ${primaryHtml(c)}
     ${cfgable ? sec(`${secHead('Configuration', infoTip('The configuration settings of this unit, as the installer enters them (LRU-4), one per line, for example <i>RS-232 1: MapMX</i>. They belong to this job, not the template.'))}<label class="field"><textarea data-bind="config" rows="2" aria-label="Configuration" placeholder="e.g. RS-232 1: MapMX">${esc(c.config || '')}</textarea></label>`) : ''}
     ${sec(`${secHead('Job notes', infoTip('Notes about this unit on this job: installation notes, configuration, mod level. They belong to the drawing, not the template, so other LRUs made from the same template do not get them. The template notes are under <b>Template notes</b>.'))}<label class="field"><textarea data-bind="jobnotes" rows="2" aria-label="Job notes" placeholder="This unit on this job: installation notes, configuration, mod level">${esc(c.jobNotes || '')}</textarea></label>`)}
@@ -1411,6 +1424,13 @@ function refreshInspector() {
   // the notes stay open whatever is selected (REV-126); they go only with their box, and follow it
   // otherwise (undo, a linked LRU locked or opened for editing)
   if (tplNotesFor != null) syncNotes();
+  // a picked connector face (views.js, REV-185): its own panel
+  if (!items.length && state.tool === 'select' && typeof vw !== 'undefined' && vw.faceSel && typeof faceInspectorHtml === 'function') {
+    const sig = `face:${vw.faceSel.c}:${vw.faceSel.g}:${JSON.stringify(getComp(vw.faceSel.c)?.faceAt || {})}`;
+    el.hidden = false;
+    if (sig !== inspSig) { inspSig = sig; el.innerHTML = faceInspectorHtml(); }
+    return;
+  }
   if (!items.length || state.tool !== 'select') { el.hidden = true; inspSig = ''; return; }
   // mid-drag the panel holds still (attachments and the like are only settled on the drop)
   if (state.drag?.conn && !el.hidden && inspSig) { syncInspectorValues(); return; }
@@ -1800,6 +1820,7 @@ const ORDER_BTNS = [
 // part, or wires (which stack among themselves). Layer order is the master's, so not in a view.
 function arrangeApplies() {
   if (typeof vw !== 'undefined' && vw.id) return false;
+  if (boxPicks()) return false; // layer order is the LRU's, not its pins' (REV-186)
   if (selectedWires().length) return true;
   const cs = selectedComps();
   const hit = (a, b) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
@@ -1822,6 +1843,7 @@ function ensureBaseSections(el, items) {
   if (!has('order-sec')) {
     const view = typeof vw !== 'undefined' && vw.id;
     const why = view ? 'Layer order is set in the whole drawing, not in a view.'
+      : boxPicks() ? "Layer order is the whole LRU's, not its pins'."
       : selectedComps().some((c) => !isPointish(c)) || selectedWires().length ? 'Nothing overlaps the selection.'
       : 'Only parts and wires have a layer order.';
     add(arrangeSec(why));
@@ -1933,6 +1955,9 @@ const INSPECTOR_ACTIONS = {
   'pick-none'() { state.pick = null; emit(); invalidate(); state.canvas.focus(); },
   // REV-151: on the picked pins, else every pin of the LRU
   'pins-hidesel'({ it }) { pinsHideShow(it, 'sel'); },
+  'face-reset'() { faceAction('face-reset'); },
+  'face-pins'() { faceAction('face-pins'); },
+  'face-lru'() { faceAction('face-lru'); },
   'pins-hide'({ it }) { pinsHideShow(it, 'unused'); },
   // REV-160: the interconnect table's primary LRU
   'primary-on'({ it }) { setPrimary(it, true); },
@@ -2172,7 +2197,7 @@ function bindInspector() {
     } else b.set(e.target.value);
     touch();
   });
-  el.addEventListener('toggle', (e) => { if (e.target.matches?.('details.pin-fields')) pinFieldsOpen = e.target.open; }, true);
+  el.addEventListener('toggle', (e) => { if (e.target.matches?.('details.insp-list')) listOpen[e.target.dataset.list] = e.target.open; }, true);
   el.addEventListener('change', (e) => {
     if (e.target.dataset.pselect) {
       const key = e.target.dataset.pselect, v = e.target.value, cs = paramParts(inspItems(), key);
