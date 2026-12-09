@@ -1,0 +1,5821 @@
+{
+ "app": "wireable",
+ "version": 5,
+ "comps": [
+  {
+   "id": 1,
+   "seq": "B",
+   "x": 0,
+   "y": 0,
+   "rot": 0,
+   "mir": false,
+   "label": "SYSTEM 55X PROGRAMMER/COMPUTER",
+   "pinLabels": {},
+   "pins": [
+    {
+     "id": "t1",
+     "side": "L",
+     "label": "34",
+     "func": "A/P A+",
+     "conn": "tk2",
+     "group": "tg1",
+     "row": 15
+    },
+    {
+     "id": "t2",
+     "side": "L",
+     "label": "35",
+     "func": "AIRFRAME GROUND (20 GA MIN)",
+     "sig": "ground",
+     "conn": "tk2",
+     "group": "tg1",
+     "row": 16
+    },
+    {
+     "id": "t3",
+     "side": "L",
+     "label": "17",
+     "func": "A/P DISCONNECT",
+     "conn": "tk2",
+     "group": "tg2",
+     "row": 17
+    },
+    {
+     "id": "t4",
+     "side": "L",
+     "label": "15",
+     "func": "LIGHTS",
+     "sig": "lighting",
+     "conn": "tk2",
+     "group": "tg3",
+     "row": 18
+    },
+    {
+     "id": "t5",
+     "side": "L",
+     "label": "9",
+     "func": "GROUND FOR D.G. (JUMPER TO 10)",
+     "sig": "ground",
+     "conn": "tk2",
+     "group": "tg8",
+     "row": 38
+    },
+    {
+     "id": "t6",
+     "side": "L",
+     "label": "10",
+     "func": "GROUND (JUMPER TO 9)",
+     "sig": "ground",
+     "conn": "tk2",
+     "group": "tg8",
+     "row": 39
+    },
+    {
+     "id": "t7",
+     "side": "L",
+     "label": "13",
+     "func": "NAV FLAG +",
+     "lead": "GRN",
+     "conn": "tk2",
+     "group": "tg4",
+     "row": 19
+    },
+    {
+     "id": "t8",
+     "side": "L",
+     "label": "14",
+     "func": "NAV FLAG -",
+     "lead": "ORN",
+     "conn": "tk2",
+     "group": "tg4",
+     "row": 20
+    },
+    {
+     "id": "t9",
+     "side": "L",
+     "label": "30",
+     "func": "L-R +RT",
+     "lead": "WHT",
+     "conn": "tk2",
+     "group": "tg4",
+     "row": 21
+    },
+    {
+     "id": "t10",
+     "side": "L",
+     "label": "31",
+     "func": "L-R +LT",
+     "lead": "RED",
+     "conn": "tk2",
+     "group": "tg4",
+     "row": 22
+    },
+    {
+     "id": "t11",
+     "side": "L",
+     "label": "32",
+     "func": "LOC. SWITCH",
+     "lead": "BLK",
+     "conn": "tk2",
+     "group": "tg4",
+     "row": 23
+    },
+    {
+     "id": "t12",
+     "side": "L",
+     "label": "45",
+     "func": "SHIELD GROUND",
+     "sig": "shield",
+     "conn": "tk2",
+     "group": "tg4",
+     "row": 24
+    },
+    {
+     "id": "t13",
+     "side": "L",
+     "label": "25",
+     "func": "EXCITATION",
+     "conn": "tk2",
+     "group": "tg6",
+     "row": 25
+    },
+    {
+     "id": "t14",
+     "side": "L",
+     "label": "38",
+     "func": "EXC. +10VDC",
+     "conn": "tk2",
+     "group": "tg6",
+     "row": 26
+    },
+    {
+     "id": "t15",
+     "side": "L",
+     "label": "43",
+     "func": "EXC. GROUND",
+     "sig": "ground",
+     "conn": "tk2",
+     "group": "tg6",
+     "row": 27
+    },
+    {
+     "id": "t16",
+     "side": "L",
+     "label": "29",
+     "func": "DC HEADING LO",
+     "conn": "tk2",
+     "group": "tg6",
+     "row": 28
+    },
+    {
+     "id": "t17",
+     "side": "L",
+     "label": "28",
+     "func": "DC HEADING HI",
+     "conn": "tk2",
+     "group": "tg6",
+     "row": 29
+    },
+    {
+     "id": "t18",
+     "side": "L",
+     "label": "12",
+     "func": "DC COURSE LO",
+     "conn": "tk2",
+     "group": "tg6",
+     "row": 30
+    },
+    {
+     "id": "t19",
+     "side": "L",
+     "label": "11",
+     "func": "DC COURSE HI",
+     "conn": "tk2",
+     "group": "tg6",
+     "row": 31
+    },
+    {
+     "id": "t20",
+     "side": "L",
+     "label": "44",
+     "func": "SHIELD GROUND",
+     "sig": "shield",
+     "conn": "tk2",
+     "group": "tg6",
+     "row": 32
+    },
+    {
+     "id": "t21",
+     "side": "L",
+     "label": "7",
+     "func": "AC HEADING (D.G. A)",
+     "lead": "ORN",
+     "conn": "tk2",
+     "group": "tg7",
+     "row": 33
+    },
+    {
+     "id": "t22",
+     "side": "L",
+     "label": "8",
+     "func": "AC COURSE (D.G. A)",
+     "lead": "RED",
+     "conn": "tk2",
+     "group": "tg7",
+     "row": 34
+    },
+    {
+     "id": "t23",
+     "side": "L",
+     "label": "26",
+     "func": "EXCITATION REF. (D.G. B)",
+     "lead": "WHT",
+     "conn": "tk2",
+     "group": "tg7",
+     "row": 35
+    },
+    {
+     "id": "t24",
+     "side": "L",
+     "label": "27",
+     "func": "SIGNAL REFERENCE (D.G. E, D)",
+     "lead": "GRN",
+     "conn": "tk2",
+     "group": "tg7",
+     "row": 36
+    },
+    {
+     "id": "t25",
+     "side": "L",
+     "label": "42",
+     "func": "SHIELD GROUND",
+     "sig": "shield",
+     "conn": "tk2",
+     "group": "tg7",
+     "row": 37
+    },
+    {
+     "id": "t26",
+     "side": "L",
+     "label": "24",
+     "func": "RATE GYRO SIG. (T/C C)",
+     "lead": "BLK",
+     "conn": "tk2",
+     "group": "tg9",
+     "row": 40
+    },
+    {
+     "id": "t27",
+     "side": "L",
+     "label": "6",
+     "func": "RATE GYRO REF. (T/C D)",
+     "lead": "WHT",
+     "conn": "tk2",
+     "group": "tg9",
+     "row": 41
+    },
+    {
+     "id": "t28",
+     "side": "L",
+     "label": "5",
+     "func": "RATE GYRO TACH (T/C E)",
+     "lead": "GRN",
+     "conn": "tk2",
+     "group": "tg9",
+     "row": 42
+    },
+    {
+     "id": "t29",
+     "side": "L",
+     "label": "41",
+     "func": "SHIELD GROUND",
+     "sig": "shield",
+     "conn": "tk2",
+     "group": "tg9",
+     "row": 43
+    },
+    {
+     "id": "t30",
+     "side": "L",
+     "label": "50",
+     "func": "TRANSDUCER SIGNAL (XDCR 1)",
+     "lead": "GRN",
+     "conn": "tk2",
+     "group": "tg10",
+     "row": 44
+    },
+    {
+     "id": "t31",
+     "side": "L",
+     "label": "16",
+     "func": "TRANSDUCER GROUND (XDCR 2)",
+     "sig": "ground",
+     "lead": "BLK",
+     "conn": "tk2",
+     "group": "tg10",
+     "row": 45
+    },
+    {
+     "id": "t32",
+     "side": "L",
+     "label": "33",
+     "func": "10 VDC (XDCR 3)",
+     "lead": "RED",
+     "conn": "tk2",
+     "group": "tg10",
+     "row": 46
+    },
+    {
+     "id": "t33",
+     "side": "L",
+     "label": "46",
+     "func": "SHIELD GROUND",
+     "sig": "shield",
+     "conn": "tk2",
+     "group": "tg10",
+     "row": 47
+    },
+    {
+     "id": "t34",
+     "side": "R",
+     "label": "18",
+     "func": "ROLL SOLENOID (SERVO 1)",
+     "lead": "RED",
+     "conn": "tk2",
+     "group": "tg15",
+     "row": 33
+    },
+    {
+     "id": "t35",
+     "side": "R",
+     "label": "36",
+     "func": "ROLL SOL. GND (SERVO 2)",
+     "sig": "ground",
+     "lead": "BLK",
+     "conn": "tk2",
+     "group": "tg15",
+     "row": 34
+    },
+    {
+     "id": "t36",
+     "side": "R",
+     "label": "19",
+     "func": "ROLL MOTOR (SERVO 3)",
+     "lead": "GRN",
+     "conn": "tk2",
+     "group": "tg15",
+     "row": 35
+    },
+    {
+     "id": "t37",
+     "side": "R",
+     "label": "1",
+     "func": "ROLL MOTOR (SERVO 4)",
+     "lead": "WHT",
+     "conn": "tk2",
+     "group": "tg15",
+     "row": 36
+    },
+    {
+     "id": "t38",
+     "side": "R",
+     "label": "39",
+     "func": "SHIELD GROUND (SERVO 9)",
+     "sig": "shield",
+     "conn": "tk2",
+     "group": "tg15",
+     "row": 37
+    },
+    {
+     "id": "t39",
+     "side": "R",
+     "label": "20",
+     "func": "PITCH SOLENOID (SERVO 1)",
+     "lead": "RED",
+     "conn": "tk2",
+     "group": "tg16",
+     "row": 38
+    },
+    {
+     "id": "t40",
+     "side": "R",
+     "label": "2",
+     "func": "PITCH SOL. GND (SERVO 2)",
+     "sig": "ground",
+     "lead": "BLK",
+     "conn": "tk2",
+     "group": "tg16",
+     "row": 39
+    },
+    {
+     "id": "t41",
+     "side": "R",
+     "label": "3",
+     "func": "PITCH MOTOR (SERVO 3)",
+     "lead": "GRN",
+     "conn": "tk2",
+     "group": "tg16",
+     "row": 40
+    },
+    {
+     "id": "t42",
+     "side": "R",
+     "label": "21",
+     "func": "PITCH MOTOR (SERVO 4)",
+     "lead": "YEL",
+     "conn": "tk2",
+     "group": "tg16",
+     "row": 41
+    },
+    {
+     "id": "t43",
+     "side": "R",
+     "label": "22",
+     "func": "TRIM SWITCH UP (SERVO 6)",
+     "lead": "BLU",
+     "conn": "tk2",
+     "group": "tg16",
+     "row": 42
+    },
+    {
+     "id": "t44",
+     "side": "R",
+     "label": "23",
+     "func": "TRIM SWITCH COM. (SERVO 7)",
+     "lead": "WHT",
+     "conn": "tk2",
+     "group": "tg16",
+     "row": 43
+    },
+    {
+     "id": "t45",
+     "side": "R",
+     "label": "4",
+     "func": "TRIM SWITCH DN (SERVO 8)",
+     "lead": "ORN",
+     "conn": "tk2",
+     "group": "tg16",
+     "row": 44
+    },
+    {
+     "id": "t46",
+     "side": "R",
+     "label": "40",
+     "func": "SHIELD GROUND (SERVO 9)",
+     "sig": "shield",
+     "conn": "tk2",
+     "group": "tg16",
+     "row": 45
+    },
+    {
+     "id": "t47",
+     "side": "R",
+     "label": "4",
+     "func": "FD LOGIC",
+     "lead": "BLK",
+     "conn": "tk1",
+     "group": "tg14",
+     "row": 0
+    },
+    {
+     "id": "t48",
+     "side": "R",
+     "label": "7",
+     "func": "SIGNAL REF.",
+     "lead": "RED",
+     "conn": "tk1",
+     "group": "tg14",
+     "row": 1
+    },
+    {
+     "id": "t49",
+     "side": "R",
+     "label": "12",
+     "func": "ROLL STR. SIG.",
+     "lead": "ORN",
+     "conn": "tk1",
+     "group": "tg14",
+     "row": 2
+    },
+    {
+     "id": "t50",
+     "side": "R",
+     "label": "13",
+     "func": "PITCH STR. SIG.",
+     "lead": "WHT",
+     "conn": "tk1",
+     "group": "tg14",
+     "row": 3
+    },
+    {
+     "id": "t51",
+     "side": "R",
+     "label": "41",
+     "func": "SHIELD GROUND",
+     "sig": "shield",
+     "conn": "tk1",
+     "group": "tg14",
+     "row": 4
+    },
+    {
+     "id": "t52",
+     "side": "R",
+     "label": "24",
+     "func": "ANNUNCIATOR LOAD",
+     "lead": "GRN",
+     "conn": "tk1",
+     "group": "tg14",
+     "row": 5
+    },
+    {
+     "id": "t53",
+     "side": "R",
+     "label": "25",
+     "func": "ANNUNCIATOR CLOCK",
+     "lead": "BLK",
+     "conn": "tk1",
+     "group": "tg14",
+     "row": 6
+    },
+    {
+     "id": "t54",
+     "side": "R",
+     "label": "26",
+     "func": "ANNUNCIATOR DATA",
+     "lead": "WHT",
+     "conn": "tk1",
+     "group": "tg14",
+     "row": 7
+    },
+    {
+     "id": "t55",
+     "side": "R",
+     "label": "40",
+     "func": "SHIELD GROUND",
+     "sig": "shield",
+     "conn": "tk1",
+     "group": "tg14",
+     "row": 8
+    },
+    {
+     "id": "t56",
+     "side": "L",
+     "label": "1",
+     "func": "G/S FLAG +",
+     "sig": "analog",
+     "lead": "RED",
+     "conn": "tk1",
+     "group": "tg5",
+     "row": 0
+    },
+    {
+     "id": "t57",
+     "side": "L",
+     "label": "2",
+     "func": "G/S FLAG -",
+     "sig": "analog",
+     "lead": "WHT",
+     "conn": "tk1",
+     "group": "tg5",
+     "row": 1
+    },
+    {
+     "id": "t58",
+     "side": "L",
+     "label": "18",
+     "func": "G/S + UP",
+     "lead": "GRN",
+     "conn": "tk1",
+     "group": "tg5",
+     "row": 2
+    },
+    {
+     "id": "t59",
+     "side": "L",
+     "label": "19",
+     "func": "G/S + DOWN",
+     "lead": "BLK",
+     "conn": "tk1",
+     "group": "tg5",
+     "row": 3
+    },
+    {
+     "id": "t60",
+     "side": "L",
+     "label": "39",
+     "func": "SHIELD GROUND",
+     "sig": "shield",
+     "conn": "tk1",
+     "group": "tg5",
+     "row": 4
+    },
+    {
+     "id": "t61",
+     "side": "L",
+     "label": "50",
+     "func": "14/28 VDC TRIM (TRIM CONN 1)",
+     "lead": "RED",
+     "conn": "tk1",
+     "group": "tg13",
+     "row": 11
+    },
+    {
+     "id": "t62",
+     "side": "L",
+     "label": "14",
+     "func": "TRIM INTERRUPT (TRIM CONN 2)",
+     "lead": "BLK",
+     "conn": "tk1",
+     "group": "tg13",
+     "row": 12
+    },
+    {
+     "id": "t63",
+     "side": "L",
+     "label": "16",
+     "func": "MANUAL UP SW (TRIM CONN 3)",
+     "lead": "GRN",
+     "conn": "tk1",
+     "group": "tg13",
+     "row": 13
+    },
+    {
+     "id": "t64",
+     "side": "L",
+     "label": "15",
+     "func": "MANUAL DOWN SW (TRIM CONN 4)",
+     "lead": "WHT",
+     "conn": "tk1",
+     "group": "tg13",
+     "row": 14
+    },
+    {
+     "id": "t65",
+     "side": "R",
+     "label": "33",
+     "func": "TRIM SOLENOID (SERVO 1)",
+     "lead": "RED",
+     "conn": "tk1",
+     "group": "tg17",
+     "row": 9
+    },
+    {
+     "id": "t66",
+     "side": "R",
+     "label": "48",
+     "func": "GROUND SOLENOID (SERVO 2)",
+     "sig": "ground",
+     "lead": "BLK",
+     "conn": "tk1",
+     "group": "tg17",
+     "row": 10
+    },
+    {
+     "id": "t67",
+     "side": "R",
+     "label": "32",
+     "func": "TRIM MOTOR +UP (SERVO 3)",
+     "lead": "GRN",
+     "conn": "tk1",
+     "group": "tg17",
+     "row": 11
+    },
+    {
+     "id": "t68",
+     "side": "R",
+     "label": "17",
+     "func": "TRIM MOTOR +DN (SERVO 4)",
+     "lead": "WHT",
+     "conn": "tk1",
+     "group": "tg17",
+     "row": 12
+    },
+    {
+     "id": "t69",
+     "side": "R",
+     "label": "47",
+     "func": "SHIELD GROUND (SERVO 9)",
+     "sig": "shield",
+     "conn": "tk1",
+     "group": "tg17",
+     "row": 13
+    },
+    {
+     "id": "t70",
+     "side": "R",
+     "label": "10",
+     "func": "10 VDC PARALLAX POT. (OPT 1)",
+     "lead": "RED",
+     "conn": "tk1",
+     "group": "tg18",
+     "row": 14
+    },
+    {
+     "id": "t71",
+     "side": "R",
+     "label": "29",
+     "func": "SIG. REF (OPT 2)",
+     "lead": "WHT/BRN",
+     "conn": "tk1",
+     "group": "tg18",
+     "row": 15
+    },
+    {
+     "id": "t72",
+     "side": "R",
+     "label": "44",
+     "func": "FD POT GROUND (OPT 3)",
+     "sig": "ground",
+     "lead": "BLK",
+     "conn": "tk1",
+     "group": "tg18",
+     "row": 16
+    },
+    {
+     "id": "t73",
+     "side": "R",
+     "label": "11",
+     "func": "PITCH STR. CENTERING (OPT 4)",
+     "lead": "WHT",
+     "conn": "tk1",
+     "group": "tg18",
+     "row": 17
+    },
+    {
+     "id": "t74",
+     "side": "R",
+     "label": "22",
+     "func": "VS SIGNAL (OPT 5)",
+     "lead": "WHT/RED",
+     "conn": "tk1",
+     "group": "tg18",
+     "row": 18
+    },
+    {
+     "id": "t75",
+     "side": "R",
+     "label": "21",
+     "func": "ALT. SEL. CONTROL (OPT 6)",
+     "lead": "BLU",
+     "conn": "tk1",
+     "group": "tg18",
+     "row": 19
+    },
+    {
+     "id": "t76",
+     "side": "R",
+     "label": "20",
+     "func": "ALT. ENGAGE SIG. (OPT 7)",
+     "lead": "GRY",
+     "conn": "tk1",
+     "group": "tg18",
+     "row": 20
+    },
+    {
+     "id": "t77",
+     "side": "R",
+     "label": "9",
+     "func": "F.D. FLAG (OPT 8)",
+     "lead": "GRN",
+     "conn": "tk1",
+     "group": "tg18",
+     "row": 21
+    },
+    {
+     "id": "t78",
+     "side": "R",
+     "label": "8",
+     "func": "F.D. ENABLE (OPT 9)",
+     "lead": "VIO",
+     "conn": "tk1",
+     "group": "tg18",
+     "row": 22
+    },
+    {
+     "id": "t79",
+     "side": "R",
+     "label": "49",
+     "func": "SHIELD GROUND",
+     "sig": "shield",
+     "conn": "tk1",
+     "group": "tg18",
+     "row": 23
+    },
+    {
+     "id": "t80",
+     "side": "R",
+     "label": "42",
+     "func": "GROUND (OPT 1)",
+     "sig": "ground",
+     "lead": "BLK",
+     "conn": "tk1",
+     "group": "tg19",
+     "row": 24
+    },
+    {
+     "id": "t81",
+     "side": "R",
+     "label": "23",
+     "func": "ALT. SEL. JUMPER (OPT 2)",
+     "lead": "WHT",
+     "conn": "tk1",
+     "group": "tg19",
+     "row": 25
+    },
+    {
+     "id": "t82",
+     "side": "R",
+     "label": "3",
+     "func": "ROLL SOL. LOGIC (YD) (OPT 5)",
+     "lead": "WHT/RED",
+     "conn": "tk1",
+     "group": "tg19",
+     "row": 26
+    },
+    {
+     "id": "t83",
+     "side": "R",
+     "label": "5",
+     "func": "CWS (OPT 6)",
+     "lead": "BLU",
+     "conn": "tk1",
+     "group": "tg19",
+     "row": 27
+    },
+    {
+     "id": "t84",
+     "side": "R",
+     "label": "6",
+     "func": "CWS GND (OPT 7)",
+     "sig": "ground",
+     "lead": "GRY",
+     "conn": "tk1",
+     "group": "tg19",
+     "row": 28
+    },
+    {
+     "id": "t85",
+     "side": "R",
+     "label": "28",
+     "func": "PITCH FLAP POT. (OPT 8)",
+     "lead": "YEL",
+     "conn": "tk1",
+     "group": "tg19",
+     "row": 29
+    },
+    {
+     "id": "t86",
+     "side": "R",
+     "label": "31",
+     "func": "TRIM FLAP POT. (OPT 9)",
+     "lead": "VIO",
+     "conn": "tk1",
+     "group": "tg19",
+     "row": 30
+    },
+    {
+     "id": "t87",
+     "side": "R",
+     "label": "30",
+     "func": "SIGNAL REFERENCE (OPT 10)",
+     "lead": "ORN",
+     "conn": "tk1",
+     "group": "tg19",
+     "row": 31
+    },
+    {
+     "id": "t88",
+     "side": "R",
+     "label": "45",
+     "func": "SHIELD GROUND",
+     "sig": "shield",
+     "conn": "tk1",
+     "group": "tg19",
+     "row": 32
+    },
+    {
+     "id": "t89",
+     "side": "L",
+     "label": "27",
+     "func": "AUDIO OUTPUT",
+     "sig": "audio",
+     "lead": "WHT",
+     "conn": "tk1",
+     "group": "tg11",
+     "row": 5
+    },
+    {
+     "id": "t90",
+     "side": "L",
+     "label": "36",
+     "func": "GPSS ARINC 429 A",
+     "sig": "arinc429-a",
+     "lead": "WHT",
+     "conn": "tk1",
+     "group": "tg12",
+     "row": 6
+    },
+    {
+     "id": "t91",
+     "side": "L",
+     "label": "37",
+     "func": "GPSS ARINC 429 B",
+     "sig": "arinc429-b",
+     "lead": "WHT/BLU",
+     "conn": "tk1",
+     "group": "tg12",
+     "row": 7
+    },
+    {
+     "id": "t92",
+     "side": "L",
+     "label": "46",
+     "func": "SHIELD (GPSS)",
+     "sig": "shield",
+     "conn": "tk1",
+     "group": "tg12",
+     "row": 8
+    },
+    {
+     "id": "t93",
+     "side": "L",
+     "label": "38",
+     "func": "GPSS STEERING JUMPER (TO 43)",
+     "conn": "tk1",
+     "group": "tg12",
+     "row": 9
+    },
+    {
+     "id": "t94",
+     "side": "L",
+     "label": "43",
+     "func": "SHIELD GND (GPSS JUMPER)",
+     "sig": "shield",
+     "conn": "tk1",
+     "group": "tg12",
+     "row": 10
+    }
+   ],
+   "conns": [
+    {
+     "id": "tk1",
+     "name": "P2 (39122)"
+    },
+    {
+     "id": "tk2",
+     "name": "P1 (39123)"
+    }
+   ],
+   "groups": [
+    {
+     "id": "tg1",
+     "name": "Power",
+     "hidden": false,
+     "color": "red"
+    },
+    {
+     "id": "tg2",
+     "name": "Panel",
+     "hidden": false
+    },
+    {
+     "id": "tg3",
+     "name": "Lighting",
+     "hidden": false,
+     "color": "yellow"
+    },
+    {
+     "id": "tg4",
+     "name": "Nav receiver",
+     "hidden": false
+    },
+    {
+     "id": "tg5",
+     "name": "Glideslope",
+     "hidden": false,
+     "color": "pink"
+    },
+    {
+     "id": "tg6",
+     "name": "Heading system",
+     "hidden": false
+    },
+    {
+     "id": "tg7",
+     "name": "Directional gyro",
+     "hidden": false
+    },
+    {
+     "id": "tg8",
+     "name": "Jumpers",
+     "hidden": false
+    },
+    {
+     "id": "tg9",
+     "name": "Rate gyro",
+     "hidden": false
+    },
+    {
+     "id": "tg10",
+     "name": "Altitude transducer",
+     "hidden": false
+    },
+    {
+     "id": "tg11",
+     "name": "Audio",
+     "hidden": false,
+     "color": "green"
+    },
+    {
+     "id": "tg12",
+     "name": "GPSS",
+     "hidden": false
+    },
+    {
+     "id": "tg13",
+     "name": "Trim",
+     "hidden": false,
+     "color": "orange"
+    },
+    {
+     "id": "tg14",
+     "name": "Annunciator",
+     "hidden": false
+    },
+    {
+     "id": "tg15",
+     "name": "Roll servo",
+     "hidden": false
+    },
+    {
+     "id": "tg16",
+     "name": "Pitch servo",
+     "hidden": false
+    },
+    {
+     "id": "tg17",
+     "name": "Trim servo",
+     "hidden": false
+    },
+    {
+     "id": "tg18",
+     "name": "FD/altitude selector option",
+     "hidden": false
+    },
+    {
+     "id": "tg19",
+     "name": "Flap comp/CWS option",
+     "hidden": false
+    }
+   ],
+   "hideUnused": false,
+   "links": [
+    {
+     "id": "tl1",
+     "kind": "pair",
+     "pins": [
+      "t90",
+      "t91"
+     ]
+    },
+    {
+     "id": "tl2",
+     "kind": "pair",
+     "pins": [
+      "t7",
+      "t8"
+     ]
+    },
+    {
+     "id": "tl3",
+     "kind": "pair",
+     "pins": [
+      "t56",
+      "t57"
+     ]
+    },
+    {
+     "id": "tl4",
+     "kind": "pair",
+     "pins": [
+      "t67",
+      "t68"
+     ]
+    }
+   ],
+   "template": {
+    "id": "s-tec-system-55x-programmer-computer",
+    "name": "System 55X programmer/computer",
+    "maker": "S-TEC",
+    "model": "System 55X (and 55) programmer/computer",
+    "partNumber": "01192-( )",
+    "keywords": [
+     "s-tec",
+     "stec",
+     "meggitt",
+     "genesys",
+     "autopilot",
+     "a/p",
+     "rate based",
+     "system 55x",
+     "system 55",
+     "55x",
+     "gpss",
+     "gps steering",
+     "programmer",
+     "computer",
+     "01192",
+     "sys 55x"
+    ],
+    "version": "1.1",
+    "source": "repo",
+    "notes": "Source: S-TEC (Meggitt Avionics) Flight Line Service Manual for Rate Based Autopilots, P/N 87102 (1st Ed. 11 May 2001, 1st Rev. 15 May 2003), Section 7, drawing 1093 Rev G 'Schematic, Wiring Interconnect, System 55/55X' (rev G, 9-14-00).\n\nPartial: only the pins drawn on the interconnect drawing are included (two 50-pin connectors, Fig. 1-2). Wire colors are the S-TEC cable's (P1 39123, P2 39122). (OPT n), (TRIM CONN n), (SERVO n), (XDCR n), (T/C x) and (D.G. x) give the pin the wire lands on at the other end. The drawing gives no I/O directions.\n\nPin notes:\n- The jumper between P1-9 and P1-10 is for S-TEC D.G. 6401 or 6406-( ). Remove it when an HSI is installed and wire the heading system per dwg 1094 (note 9). The ALTERNATE HEADING SYSTEM pins are for reference only.\n- If the trim option is not installed, P2-50 must be connected to aircraft A+ through a circuit breaker (5 A max) other than the autopilot breaker (note 8).\n- Jumper OPT 1 to OPT 2 (P2-42 to P2-23) when an altitude/vertical speed selector/alerter is installed (note 5).\n- Nav converters with no NAV FLAG output: jumper P1-13 (NAV FLAG +) to P1-33 (REG 10 V) and P1-14 (NAV FLAG -) to P1-27 (SIGNAL REFERENCE) (note 10).\n- P2-27 (AUDIO OUTPUT) goes to a non-muted input of the audio amplifier; audio inputs may be joined with 300 ohm 1/4 W resistors (note 11).\n- The A/P master switch is P/N 3536 (2-pole 3-position) with a flight director, else 3520 (SPDT) (note 7).\n- GPSS (55X only): the GPS receiver's ARINC 429 output must carry labels 121 and 312 (note 12). Remove the jumper between P2-38 and P2-43 if GPSS is NOT used (note 13). P2-43 is also the audio shield: connect it to airframe ground near the audio amplifier (note 11).\n- Rev G draws no shield pin on the trim interrupt cable; rev F (System 55) used P2-46 there and P2-43 for the audio shield."
+   },
+   "ref": {
+    "label": "System 55X programmer/computer",
+    "hideUnused": false,
+    "pins": [
+     {
+      "id": "t1",
+      "side": "L",
+      "label": "34",
+      "func": "A/P A+",
+      "conn": "tk2",
+      "group": "tg1",
+      "row": 15
+     },
+     {
+      "id": "t2",
+      "side": "L",
+      "label": "35",
+      "func": "AIRFRAME GROUND (20 GA MIN)",
+      "sig": "ground",
+      "conn": "tk2",
+      "group": "tg1",
+      "row": 16
+     },
+     {
+      "id": "t3",
+      "side": "L",
+      "label": "17",
+      "func": "A/P DISCONNECT",
+      "conn": "tk2",
+      "group": "tg2",
+      "row": 17
+     },
+     {
+      "id": "t4",
+      "side": "L",
+      "label": "15",
+      "func": "LIGHTS",
+      "sig": "lighting",
+      "conn": "tk2",
+      "group": "tg3",
+      "row": 18
+     },
+     {
+      "id": "t5",
+      "side": "L",
+      "label": "9",
+      "func": "GROUND FOR D.G. (JUMPER TO 10)",
+      "sig": "ground",
+      "conn": "tk2",
+      "group": "tg8",
+      "row": 38
+     },
+     {
+      "id": "t6",
+      "side": "L",
+      "label": "10",
+      "func": "GROUND (JUMPER TO 9)",
+      "sig": "ground",
+      "conn": "tk2",
+      "group": "tg8",
+      "row": 39
+     },
+     {
+      "id": "t7",
+      "side": "L",
+      "label": "13",
+      "func": "NAV FLAG +",
+      "lead": "GRN",
+      "conn": "tk2",
+      "group": "tg4",
+      "row": 19
+     },
+     {
+      "id": "t8",
+      "side": "L",
+      "label": "14",
+      "func": "NAV FLAG -",
+      "lead": "ORN",
+      "conn": "tk2",
+      "group": "tg4",
+      "row": 20
+     },
+     {
+      "id": "t9",
+      "side": "L",
+      "label": "30",
+      "func": "L-R +RT",
+      "lead": "WHT",
+      "conn": "tk2",
+      "group": "tg4",
+      "row": 21
+     },
+     {
+      "id": "t10",
+      "side": "L",
+      "label": "31",
+      "func": "L-R +LT",
+      "lead": "RED",
+      "conn": "tk2",
+      "group": "tg4",
+      "row": 22
+     },
+     {
+      "id": "t11",
+      "side": "L",
+      "label": "32",
+      "func": "LOC. SWITCH",
+      "lead": "BLK",
+      "conn": "tk2",
+      "group": "tg4",
+      "row": 23
+     },
+     {
+      "id": "t12",
+      "side": "L",
+      "label": "45",
+      "func": "SHIELD GROUND",
+      "sig": "shield",
+      "conn": "tk2",
+      "group": "tg4",
+      "row": 24
+     },
+     {
+      "id": "t13",
+      "side": "L",
+      "label": "25",
+      "func": "EXCITATION",
+      "conn": "tk2",
+      "group": "tg6",
+      "row": 25
+     },
+     {
+      "id": "t14",
+      "side": "L",
+      "label": "38",
+      "func": "EXC. +10VDC",
+      "conn": "tk2",
+      "group": "tg6",
+      "row": 26
+     },
+     {
+      "id": "t15",
+      "side": "L",
+      "label": "43",
+      "func": "EXC. GROUND",
+      "sig": "ground",
+      "conn": "tk2",
+      "group": "tg6",
+      "row": 27
+     },
+     {
+      "id": "t16",
+      "side": "L",
+      "label": "29",
+      "func": "DC HEADING LO",
+      "conn": "tk2",
+      "group": "tg6",
+      "row": 28
+     },
+     {
+      "id": "t17",
+      "side": "L",
+      "label": "28",
+      "func": "DC HEADING HI",
+      "conn": "tk2",
+      "group": "tg6",
+      "row": 29
+     },
+     {
+      "id": "t18",
+      "side": "L",
+      "label": "12",
+      "func": "DC COURSE LO",
+      "conn": "tk2",
+      "group": "tg6",
+      "row": 30
+     },
+     {
+      "id": "t19",
+      "side": "L",
+      "label": "11",
+      "func": "DC COURSE HI",
+      "conn": "tk2",
+      "group": "tg6",
+      "row": 31
+     },
+     {
+      "id": "t20",
+      "side": "L",
+      "label": "44",
+      "func": "SHIELD GROUND",
+      "sig": "shield",
+      "conn": "tk2",
+      "group": "tg6",
+      "row": 32
+     },
+     {
+      "id": "t21",
+      "side": "L",
+      "label": "7",
+      "func": "AC HEADING (D.G. A)",
+      "lead": "ORN",
+      "conn": "tk2",
+      "group": "tg7",
+      "row": 33
+     },
+     {
+      "id": "t22",
+      "side": "L",
+      "label": "8",
+      "func": "AC COURSE (D.G. A)",
+      "lead": "RED",
+      "conn": "tk2",
+      "group": "tg7",
+      "row": 34
+     },
+     {
+      "id": "t23",
+      "side": "L",
+      "label": "26",
+      "func": "EXCITATION REF. (D.G. B)",
+      "lead": "WHT",
+      "conn": "tk2",
+      "group": "tg7",
+      "row": 35
+     },
+     {
+      "id": "t24",
+      "side": "L",
+      "label": "27",
+      "func": "SIGNAL REFERENCE (D.G. E, D)",
+      "lead": "GRN",
+      "conn": "tk2",
+      "group": "tg7",
+      "row": 36
+     },
+     {
+      "id": "t25",
+      "side": "L",
+      "label": "42",
+      "func": "SHIELD GROUND",
+      "sig": "shield",
+      "conn": "tk2",
+      "group": "tg7",
+      "row": 37
+     },
+     {
+      "id": "t26",
+      "side": "L",
+      "label": "24",
+      "func": "RATE GYRO SIG. (T/C C)",
+      "lead": "BLK",
+      "conn": "tk2",
+      "group": "tg9",
+      "row": 40
+     },
+     {
+      "id": "t27",
+      "side": "L",
+      "label": "6",
+      "func": "RATE GYRO REF. (T/C D)",
+      "lead": "WHT",
+      "conn": "tk2",
+      "group": "tg9",
+      "row": 41
+     },
+     {
+      "id": "t28",
+      "side": "L",
+      "label": "5",
+      "func": "RATE GYRO TACH (T/C E)",
+      "lead": "GRN",
+      "conn": "tk2",
+      "group": "tg9",
+      "row": 42
+     },
+     {
+      "id": "t29",
+      "side": "L",
+      "label": "41",
+      "func": "SHIELD GROUND",
+      "sig": "shield",
+      "conn": "tk2",
+      "group": "tg9",
+      "row": 43
+     },
+     {
+      "id": "t30",
+      "side": "L",
+      "label": "50",
+      "func": "TRANSDUCER SIGNAL (XDCR 1)",
+      "lead": "GRN",
+      "conn": "tk2",
+      "group": "tg10",
+      "row": 44
+     },
+     {
+      "id": "t31",
+      "side": "L",
+      "label": "16",
+      "func": "TRANSDUCER GROUND (XDCR 2)",
+      "sig": "ground",
+      "lead": "BLK",
+      "conn": "tk2",
+      "group": "tg10",
+      "row": 45
+     },
+     {
+      "id": "t32",
+      "side": "L",
+      "label": "33",
+      "func": "10 VDC (XDCR 3)",
+      "lead": "RED",
+      "conn": "tk2",
+      "group": "tg10",
+      "row": 46
+     },
+     {
+      "id": "t33",
+      "side": "L",
+      "label": "46",
+      "func": "SHIELD GROUND",
+      "sig": "shield",
+      "conn": "tk2",
+      "group": "tg10",
+      "row": 47
+     },
+     {
+      "id": "t34",
+      "side": "R",
+      "label": "18",
+      "func": "ROLL SOLENOID (SERVO 1)",
+      "lead": "RED",
+      "conn": "tk2",
+      "group": "tg15",
+      "row": 33
+     },
+     {
+      "id": "t35",
+      "side": "R",
+      "label": "36",
+      "func": "ROLL SOL. GND (SERVO 2)",
+      "sig": "ground",
+      "lead": "BLK",
+      "conn": "tk2",
+      "group": "tg15",
+      "row": 34
+     },
+     {
+      "id": "t36",
+      "side": "R",
+      "label": "19",
+      "func": "ROLL MOTOR (SERVO 3)",
+      "lead": "GRN",
+      "conn": "tk2",
+      "group": "tg15",
+      "row": 35
+     },
+     {
+      "id": "t37",
+      "side": "R",
+      "label": "1",
+      "func": "ROLL MOTOR (SERVO 4)",
+      "lead": "WHT",
+      "conn": "tk2",
+      "group": "tg15",
+      "row": 36
+     },
+     {
+      "id": "t38",
+      "side": "R",
+      "label": "39",
+      "func": "SHIELD GROUND (SERVO 9)",
+      "sig": "shield",
+      "conn": "tk2",
+      "group": "tg15",
+      "row": 37
+     },
+     {
+      "id": "t39",
+      "side": "R",
+      "label": "20",
+      "func": "PITCH SOLENOID (SERVO 1)",
+      "lead": "RED",
+      "conn": "tk2",
+      "group": "tg16",
+      "row": 38
+     },
+     {
+      "id": "t40",
+      "side": "R",
+      "label": "2",
+      "func": "PITCH SOL. GND (SERVO 2)",
+      "sig": "ground",
+      "lead": "BLK",
+      "conn": "tk2",
+      "group": "tg16",
+      "row": 39
+     },
+     {
+      "id": "t41",
+      "side": "R",
+      "label": "3",
+      "func": "PITCH MOTOR (SERVO 3)",
+      "lead": "GRN",
+      "conn": "tk2",
+      "group": "tg16",
+      "row": 40
+     },
+     {
+      "id": "t42",
+      "side": "R",
+      "label": "21",
+      "func": "PITCH MOTOR (SERVO 4)",
+      "lead": "YEL",
+      "conn": "tk2",
+      "group": "tg16",
+      "row": 41
+     },
+     {
+      "id": "t43",
+      "side": "R",
+      "label": "22",
+      "func": "TRIM SWITCH UP (SERVO 6)",
+      "lead": "BLU",
+      "conn": "tk2",
+      "group": "tg16",
+      "row": 42
+     },
+     {
+      "id": "t44",
+      "side": "R",
+      "label": "23",
+      "func": "TRIM SWITCH COM. (SERVO 7)",
+      "lead": "WHT",
+      "conn": "tk2",
+      "group": "tg16",
+      "row": 43
+     },
+     {
+      "id": "t45",
+      "side": "R",
+      "label": "4",
+      "func": "TRIM SWITCH DN (SERVO 8)",
+      "lead": "ORN",
+      "conn": "tk2",
+      "group": "tg16",
+      "row": 44
+     },
+     {
+      "id": "t46",
+      "side": "R",
+      "label": "40",
+      "func": "SHIELD GROUND (SERVO 9)",
+      "sig": "shield",
+      "conn": "tk2",
+      "group": "tg16",
+      "row": 45
+     },
+     {
+      "id": "t47",
+      "side": "R",
+      "label": "4",
+      "func": "FD LOGIC",
+      "lead": "BLK",
+      "conn": "tk1",
+      "group": "tg14",
+      "row": 0
+     },
+     {
+      "id": "t48",
+      "side": "R",
+      "label": "7",
+      "func": "SIGNAL REF.",
+      "lead": "RED",
+      "conn": "tk1",
+      "group": "tg14",
+      "row": 1
+     },
+     {
+      "id": "t49",
+      "side": "R",
+      "label": "12",
+      "func": "ROLL STR. SIG.",
+      "lead": "ORN",
+      "conn": "tk1",
+      "group": "tg14",
+      "row": 2
+     },
+     {
+      "id": "t50",
+      "side": "R",
+      "label": "13",
+      "func": "PITCH STR. SIG.",
+      "lead": "WHT",
+      "conn": "tk1",
+      "group": "tg14",
+      "row": 3
+     },
+     {
+      "id": "t51",
+      "side": "R",
+      "label": "41",
+      "func": "SHIELD GROUND",
+      "sig": "shield",
+      "conn": "tk1",
+      "group": "tg14",
+      "row": 4
+     },
+     {
+      "id": "t52",
+      "side": "R",
+      "label": "24",
+      "func": "ANNUNCIATOR LOAD",
+      "lead": "GRN",
+      "conn": "tk1",
+      "group": "tg14",
+      "row": 5
+     },
+     {
+      "id": "t53",
+      "side": "R",
+      "label": "25",
+      "func": "ANNUNCIATOR CLOCK",
+      "lead": "BLK",
+      "conn": "tk1",
+      "group": "tg14",
+      "row": 6
+     },
+     {
+      "id": "t54",
+      "side": "R",
+      "label": "26",
+      "func": "ANNUNCIATOR DATA",
+      "lead": "WHT",
+      "conn": "tk1",
+      "group": "tg14",
+      "row": 7
+     },
+     {
+      "id": "t55",
+      "side": "R",
+      "label": "40",
+      "func": "SHIELD GROUND",
+      "sig": "shield",
+      "conn": "tk1",
+      "group": "tg14",
+      "row": 8
+     },
+     {
+      "id": "t56",
+      "side": "L",
+      "label": "1",
+      "func": "G/S FLAG +",
+      "sig": "analog",
+      "lead": "RED",
+      "conn": "tk1",
+      "group": "tg5",
+      "row": 0
+     },
+     {
+      "id": "t57",
+      "side": "L",
+      "label": "2",
+      "func": "G/S FLAG -",
+      "sig": "analog",
+      "lead": "WHT",
+      "conn": "tk1",
+      "group": "tg5",
+      "row": 1
+     },
+     {
+      "id": "t58",
+      "side": "L",
+      "label": "18",
+      "func": "G/S + UP",
+      "lead": "GRN",
+      "conn": "tk1",
+      "group": "tg5",
+      "row": 2
+     },
+     {
+      "id": "t59",
+      "side": "L",
+      "label": "19",
+      "func": "G/S + DOWN",
+      "lead": "BLK",
+      "conn": "tk1",
+      "group": "tg5",
+      "row": 3
+     },
+     {
+      "id": "t60",
+      "side": "L",
+      "label": "39",
+      "func": "SHIELD GROUND",
+      "sig": "shield",
+      "conn": "tk1",
+      "group": "tg5",
+      "row": 4
+     },
+     {
+      "id": "t61",
+      "side": "L",
+      "label": "50",
+      "func": "14/28 VDC TRIM (TRIM CONN 1)",
+      "lead": "RED",
+      "conn": "tk1",
+      "group": "tg13",
+      "row": 11
+     },
+     {
+      "id": "t62",
+      "side": "L",
+      "label": "14",
+      "func": "TRIM INTERRUPT (TRIM CONN 2)",
+      "lead": "BLK",
+      "conn": "tk1",
+      "group": "tg13",
+      "row": 12
+     },
+     {
+      "id": "t63",
+      "side": "L",
+      "label": "16",
+      "func": "MANUAL UP SW (TRIM CONN 3)",
+      "lead": "GRN",
+      "conn": "tk1",
+      "group": "tg13",
+      "row": 13
+     },
+     {
+      "id": "t64",
+      "side": "L",
+      "label": "15",
+      "func": "MANUAL DOWN SW (TRIM CONN 4)",
+      "lead": "WHT",
+      "conn": "tk1",
+      "group": "tg13",
+      "row": 14
+     },
+     {
+      "id": "t65",
+      "side": "R",
+      "label": "33",
+      "func": "TRIM SOLENOID (SERVO 1)",
+      "lead": "RED",
+      "conn": "tk1",
+      "group": "tg17",
+      "row": 9
+     },
+     {
+      "id": "t66",
+      "side": "R",
+      "label": "48",
+      "func": "GROUND SOLENOID (SERVO 2)",
+      "sig": "ground",
+      "lead": "BLK",
+      "conn": "tk1",
+      "group": "tg17",
+      "row": 10
+     },
+     {
+      "id": "t67",
+      "side": "R",
+      "label": "32",
+      "func": "TRIM MOTOR +UP (SERVO 3)",
+      "lead": "GRN",
+      "conn": "tk1",
+      "group": "tg17",
+      "row": 11
+     },
+     {
+      "id": "t68",
+      "side": "R",
+      "label": "17",
+      "func": "TRIM MOTOR +DN (SERVO 4)",
+      "lead": "WHT",
+      "conn": "tk1",
+      "group": "tg17",
+      "row": 12
+     },
+     {
+      "id": "t69",
+      "side": "R",
+      "label": "47",
+      "func": "SHIELD GROUND (SERVO 9)",
+      "sig": "shield",
+      "conn": "tk1",
+      "group": "tg17",
+      "row": 13
+     },
+     {
+      "id": "t70",
+      "side": "R",
+      "label": "10",
+      "func": "10 VDC PARALLAX POT. (OPT 1)",
+      "lead": "RED",
+      "conn": "tk1",
+      "group": "tg18",
+      "row": 14
+     },
+     {
+      "id": "t71",
+      "side": "R",
+      "label": "29",
+      "func": "SIG. REF (OPT 2)",
+      "lead": "WHT/BRN",
+      "conn": "tk1",
+      "group": "tg18",
+      "row": 15
+     },
+     {
+      "id": "t72",
+      "side": "R",
+      "label": "44",
+      "func": "FD POT GROUND (OPT 3)",
+      "sig": "ground",
+      "lead": "BLK",
+      "conn": "tk1",
+      "group": "tg18",
+      "row": 16
+     },
+     {
+      "id": "t73",
+      "side": "R",
+      "label": "11",
+      "func": "PITCH STR. CENTERING (OPT 4)",
+      "lead": "WHT",
+      "conn": "tk1",
+      "group": "tg18",
+      "row": 17
+     },
+     {
+      "id": "t74",
+      "side": "R",
+      "label": "22",
+      "func": "VS SIGNAL (OPT 5)",
+      "lead": "WHT/RED",
+      "conn": "tk1",
+      "group": "tg18",
+      "row": 18
+     },
+     {
+      "id": "t75",
+      "side": "R",
+      "label": "21",
+      "func": "ALT. SEL. CONTROL (OPT 6)",
+      "lead": "BLU",
+      "conn": "tk1",
+      "group": "tg18",
+      "row": 19
+     },
+     {
+      "id": "t76",
+      "side": "R",
+      "label": "20",
+      "func": "ALT. ENGAGE SIG. (OPT 7)",
+      "lead": "GRY",
+      "conn": "tk1",
+      "group": "tg18",
+      "row": 20
+     },
+     {
+      "id": "t77",
+      "side": "R",
+      "label": "9",
+      "func": "F.D. FLAG (OPT 8)",
+      "lead": "GRN",
+      "conn": "tk1",
+      "group": "tg18",
+      "row": 21
+     },
+     {
+      "id": "t78",
+      "side": "R",
+      "label": "8",
+      "func": "F.D. ENABLE (OPT 9)",
+      "lead": "VIO",
+      "conn": "tk1",
+      "group": "tg18",
+      "row": 22
+     },
+     {
+      "id": "t79",
+      "side": "R",
+      "label": "49",
+      "func": "SHIELD GROUND",
+      "sig": "shield",
+      "conn": "tk1",
+      "group": "tg18",
+      "row": 23
+     },
+     {
+      "id": "t80",
+      "side": "R",
+      "label": "42",
+      "func": "GROUND (OPT 1)",
+      "sig": "ground",
+      "lead": "BLK",
+      "conn": "tk1",
+      "group": "tg19",
+      "row": 24
+     },
+     {
+      "id": "t81",
+      "side": "R",
+      "label": "23",
+      "func": "ALT. SEL. JUMPER (OPT 2)",
+      "lead": "WHT",
+      "conn": "tk1",
+      "group": "tg19",
+      "row": 25
+     },
+     {
+      "id": "t82",
+      "side": "R",
+      "label": "3",
+      "func": "ROLL SOL. LOGIC (YD) (OPT 5)",
+      "lead": "WHT/RED",
+      "conn": "tk1",
+      "group": "tg19",
+      "row": 26
+     },
+     {
+      "id": "t83",
+      "side": "R",
+      "label": "5",
+      "func": "CWS (OPT 6)",
+      "lead": "BLU",
+      "conn": "tk1",
+      "group": "tg19",
+      "row": 27
+     },
+     {
+      "id": "t84",
+      "side": "R",
+      "label": "6",
+      "func": "CWS GND (OPT 7)",
+      "sig": "ground",
+      "lead": "GRY",
+      "conn": "tk1",
+      "group": "tg19",
+      "row": 28
+     },
+     {
+      "id": "t85",
+      "side": "R",
+      "label": "28",
+      "func": "PITCH FLAP POT. (OPT 8)",
+      "lead": "YEL",
+      "conn": "tk1",
+      "group": "tg19",
+      "row": 29
+     },
+     {
+      "id": "t86",
+      "side": "R",
+      "label": "31",
+      "func": "TRIM FLAP POT. (OPT 9)",
+      "lead": "VIO",
+      "conn": "tk1",
+      "group": "tg19",
+      "row": 30
+     },
+     {
+      "id": "t87",
+      "side": "R",
+      "label": "30",
+      "func": "SIGNAL REFERENCE (OPT 10)",
+      "lead": "ORN",
+      "conn": "tk1",
+      "group": "tg19",
+      "row": 31
+     },
+     {
+      "id": "t88",
+      "side": "R",
+      "label": "45",
+      "func": "SHIELD GROUND",
+      "sig": "shield",
+      "conn": "tk1",
+      "group": "tg19",
+      "row": 32
+     },
+     {
+      "id": "t89",
+      "side": "L",
+      "label": "27",
+      "func": "AUDIO OUTPUT",
+      "sig": "audio",
+      "lead": "WHT",
+      "conn": "tk1",
+      "group": "tg11",
+      "row": 5
+     },
+     {
+      "id": "t90",
+      "side": "L",
+      "label": "36",
+      "func": "GPSS ARINC 429 A",
+      "sig": "arinc429-a",
+      "lead": "WHT",
+      "conn": "tk1",
+      "group": "tg12",
+      "row": 6
+     },
+     {
+      "id": "t91",
+      "side": "L",
+      "label": "37",
+      "func": "GPSS ARINC 429 B",
+      "sig": "arinc429-b",
+      "lead": "WHT/BLU",
+      "conn": "tk1",
+      "group": "tg12",
+      "row": 7
+     },
+     {
+      "id": "t92",
+      "side": "L",
+      "label": "46",
+      "func": "SHIELD (GPSS)",
+      "sig": "shield",
+      "conn": "tk1",
+      "group": "tg12",
+      "row": 8
+     },
+     {
+      "id": "t93",
+      "side": "L",
+      "label": "38",
+      "func": "GPSS STEERING JUMPER (TO 43)",
+      "conn": "tk1",
+      "group": "tg12",
+      "row": 9
+     },
+     {
+      "id": "t94",
+      "side": "L",
+      "label": "43",
+      "func": "SHIELD GND (GPSS JUMPER)",
+      "sig": "shield",
+      "conn": "tk1",
+      "group": "tg12",
+      "row": 10
+     }
+    ],
+    "conns": [
+     {
+      "id": "tk1",
+      "name": "P2 (39122)"
+     },
+     {
+      "id": "tk2",
+      "name": "P1 (39123)"
+     }
+    ],
+    "groups": [
+     {
+      "id": "tg1",
+      "name": "Power",
+      "hidden": false,
+      "color": "red"
+     },
+     {
+      "id": "tg2",
+      "name": "Panel",
+      "hidden": false
+     },
+     {
+      "id": "tg3",
+      "name": "Lighting",
+      "hidden": false,
+      "color": "yellow"
+     },
+     {
+      "id": "tg4",
+      "name": "Nav receiver",
+      "hidden": false
+     },
+     {
+      "id": "tg5",
+      "name": "Glideslope",
+      "hidden": false,
+      "color": "pink"
+     },
+     {
+      "id": "tg6",
+      "name": "Heading system",
+      "hidden": false
+     },
+     {
+      "id": "tg7",
+      "name": "Directional gyro",
+      "hidden": false
+     },
+     {
+      "id": "tg8",
+      "name": "Jumpers",
+      "hidden": false
+     },
+     {
+      "id": "tg9",
+      "name": "Rate gyro",
+      "hidden": false
+     },
+     {
+      "id": "tg10",
+      "name": "Altitude transducer",
+      "hidden": false
+     },
+     {
+      "id": "tg11",
+      "name": "Audio",
+      "hidden": false,
+      "color": "green"
+     },
+     {
+      "id": "tg12",
+      "name": "GPSS",
+      "hidden": false
+     },
+     {
+      "id": "tg13",
+      "name": "Trim",
+      "hidden": false,
+      "color": "orange"
+     },
+     {
+      "id": "tg14",
+      "name": "Annunciator",
+      "hidden": false
+     },
+     {
+      "id": "tg15",
+      "name": "Roll servo",
+      "hidden": false
+     },
+     {
+      "id": "tg16",
+      "name": "Pitch servo",
+      "hidden": false
+     },
+     {
+      "id": "tg17",
+      "name": "Trim servo",
+      "hidden": false
+     },
+     {
+      "id": "tg18",
+      "name": "FD/altitude selector option",
+      "hidden": false
+     },
+     {
+      "id": "tg19",
+      "name": "Flap comp/CWS option",
+      "hidden": false
+     }
+    ],
+    "links": [
+     {
+      "id": "tl1",
+      "kind": "pair",
+      "pins": [
+       "t90",
+       "t91"
+      ]
+     },
+     {
+      "id": "tl2",
+      "kind": "pair",
+      "pins": [
+       "t7",
+       "t8"
+      ]
+     },
+     {
+      "id": "tl3",
+      "kind": "pair",
+      "pins": [
+       "t56",
+       "t57"
+      ]
+     },
+     {
+      "id": "tl4",
+      "kind": "pair",
+      "pins": [
+       "t67",
+       "t68"
+      ]
+     }
+    ]
+   },
+   "hiddenPins": [
+    "t13",
+    "t14",
+    "t15",
+    "t16",
+    "t17",
+    "t18",
+    "t19",
+    "t20",
+    "t70",
+    "t71",
+    "t72",
+    "t73",
+    "t74",
+    "t75",
+    "t76",
+    "t77",
+    "t78",
+    "t79",
+    "t80",
+    "t81",
+    "t82",
+    "t83",
+    "t84",
+    "t85",
+    "t86",
+    "t87",
+    "t88"
+   ]
+  },
+  {
+   "id": 2,
+   "seq": "B",
+   "x": 51,
+   "y": 1,
+   "rot": 0,
+   "mir": false,
+   "label": "REMOTE ANNUNCIATOR",
+   "pinLabels": {},
+   "pins": [
+    {
+     "id": "a20",
+     "side": "L",
+     "row": 0,
+     "label": "20",
+     "func": "FD LOGIC"
+    },
+    {
+     "id": "a13",
+     "side": "L",
+     "row": 1,
+     "label": "13",
+     "func": "SIGNAL REF."
+    },
+    {
+     "id": "a14",
+     "side": "L",
+     "row": 2,
+     "label": "14",
+     "func": "ROLL STR. SIG."
+    },
+    {
+     "id": "a15",
+     "side": "L",
+     "row": 3,
+     "label": "15",
+     "func": "PITCH STR. SIG."
+    },
+    {
+     "id": "a3",
+     "side": "L",
+     "row": 5,
+     "label": "3",
+     "func": "LOAD"
+    },
+    {
+     "id": "a4",
+     "side": "L",
+     "row": 6,
+     "label": "4",
+     "func": "CLOCK"
+    },
+    {
+     "id": "a5",
+     "side": "L",
+     "row": 7,
+     "label": "5",
+     "func": "DATA"
+    },
+    {
+     "id": "a1",
+     "side": "L",
+     "row": 9,
+     "label": "1",
+     "func": "A/P A+ (14 V)"
+    },
+    {
+     "id": "a2",
+     "side": "L",
+     "row": 10,
+     "label": "2",
+     "func": "A/P A+ (28 V)"
+    },
+    {
+     "id": "a22",
+     "side": "L",
+     "row": 11,
+     "label": "22",
+     "func": "GROUND"
+    }
+   ]
+  },
+  {
+   "id": 14,
+   "seq": "G",
+   "x": 46,
+   "y": 12,
+   "rot": 0,
+   "mir": false,
+   "label": "",
+   "pinLabels": {}
+  },
+  {
+   "id": 16,
+   "seq": "B",
+   "x": 51,
+   "y": 13,
+   "rot": 0,
+   "mir": false,
+   "label": "TRIM SERVO",
+   "pinLabels": {},
+   "pins": [
+    {
+     "id": "t1",
+     "side": "L",
+     "label": "1",
+     "func": "SOLENOID",
+     "lead": "RED",
+     "conn": "tk1",
+     "group": "tg1",
+     "row": 0
+    },
+    {
+     "id": "t2",
+     "side": "L",
+     "label": "2",
+     "func": "SOLENOID GROUND",
+     "sig": "ground",
+     "lead": "BLK",
+     "conn": "tk1",
+     "group": "tg1",
+     "row": 1
+    },
+    {
+     "id": "t3",
+     "side": "L",
+     "label": "3",
+     "func": "MOTOR (+UP AS TRIM SERVO)",
+     "lead": "GRN",
+     "conn": "tk1",
+     "group": "tg1",
+     "row": 2
+    },
+    {
+     "id": "t4",
+     "side": "L",
+     "label": "4",
+     "func": "MOTOR (+DN AS TRIM SERVO)",
+     "lead": "WHT",
+     "conn": "tk1",
+     "group": "tg1",
+     "row": 3
+    },
+    {
+     "id": "t5",
+     "side": "L",
+     "label": "9",
+     "func": "SHIELD",
+     "sig": "shield",
+     "conn": "tk1",
+     "group": "tg1",
+     "row": 4
+    }
+   ],
+   "conns": [
+    {
+     "id": "tk1",
+     "name": "P1"
+    }
+   ],
+   "groups": [
+    {
+     "id": "tg1",
+     "name": "Servo",
+     "hidden": false
+    }
+   ],
+   "hideUnused": false,
+   "template": {
+    "id": "s-tec-roll-trim-servo",
+    "name": "Roll/trim servo",
+    "maker": "S-TEC",
+    "model": "S-TEC roll servo / trim servo",
+    "partNumber": "",
+    "keywords": [
+     "s-tec",
+     "stec",
+     "meggitt",
+     "genesys",
+     "autopilot",
+     "a/p",
+     "rate based",
+     "servo",
+     "roll servo",
+     "trim servo",
+     "elevator trim"
+    ],
+    "version": "1.0",
+    "source": "repo",
+    "notes": "Source: S-TEC (Meggitt Avionics) Flight Line Service Manual for Rate Based Autopilots, P/N 87102 (1st Ed. 11 May 2001, 1st Rev. 15 May 2003), Section 7, drawings 10113 Rev G, 1013 Rev L, 1093 Rev G, 1001 Rev K, 1002 Rev N and 1016 Rev F, which agree on these pins. Section 8 lists the roll and trim servo as one unit type. Part numbers not given on the drawings.\n\nPartial: only the pins drawn are included. Wire colors are the autopilot cable's.\n\nPin notes:\n- As a trim servo (Sys 55/55X, 65), pin 3 is MOTOR +UP (GRN) and pin 4 MOTOR +DN (WHT).\n- Pin 9 takes the cable shield."
+   },
+   "ref": {
+    "label": "Roll/trim servo",
+    "hideUnused": false,
+    "pins": [
+     {
+      "id": "t1",
+      "side": "R",
+      "label": "1",
+      "func": "SOLENOID",
+      "lead": "RED",
+      "conn": "tk1",
+      "group": "tg1",
+      "row": 0
+     },
+     {
+      "id": "t2",
+      "side": "R",
+      "label": "2",
+      "func": "SOLENOID GROUND",
+      "sig": "ground",
+      "lead": "BLK",
+      "conn": "tk1",
+      "group": "tg1",
+      "row": 1
+     },
+     {
+      "id": "t3",
+      "side": "R",
+      "label": "3",
+      "func": "MOTOR (+UP AS TRIM SERVO)",
+      "lead": "GRN",
+      "conn": "tk1",
+      "group": "tg1",
+      "row": 2
+     },
+     {
+      "id": "t4",
+      "side": "R",
+      "label": "4",
+      "func": "MOTOR (+DN AS TRIM SERVO)",
+      "lead": "WHT",
+      "conn": "tk1",
+      "group": "tg1",
+      "row": 3
+     },
+     {
+      "id": "t5",
+      "side": "R",
+      "label": "9",
+      "func": "SHIELD",
+      "sig": "shield",
+      "conn": "tk1",
+      "group": "tg1",
+      "row": 4
+     }
+    ],
+    "conns": [
+     {
+      "id": "tk1",
+      "name": "P1"
+     }
+    ],
+    "groups": [
+     {
+      "id": "tg1",
+      "name": "Servo",
+      "hidden": false
+     }
+    ],
+    "links": []
+   }
+  },
+  {
+   "id": 24,
+   "seq": "B",
+   "x": 51,
+   "y": 22,
+   "rot": 0,
+   "mir": false,
+   "label": "ROLL SERVO",
+   "pinLabels": {},
+   "pins": [
+    {
+     "id": "t1",
+     "side": "L",
+     "label": "1",
+     "func": "SOLENOID",
+     "lead": "RED",
+     "conn": "tk1",
+     "group": "tg1",
+     "row": 0
+    },
+    {
+     "id": "t2",
+     "side": "L",
+     "label": "2",
+     "func": "SOLENOID GROUND",
+     "sig": "ground",
+     "lead": "BLK",
+     "conn": "tk1",
+     "group": "tg1",
+     "row": 1
+    },
+    {
+     "id": "t3",
+     "side": "L",
+     "label": "3",
+     "func": "MOTOR (+UP AS TRIM SERVO)",
+     "lead": "GRN",
+     "conn": "tk1",
+     "group": "tg1",
+     "row": 2
+    },
+    {
+     "id": "t4",
+     "side": "L",
+     "label": "4",
+     "func": "MOTOR (+DN AS TRIM SERVO)",
+     "lead": "WHT",
+     "conn": "tk1",
+     "group": "tg1",
+     "row": 3
+    },
+    {
+     "id": "t5",
+     "side": "L",
+     "label": "9",
+     "func": "SHIELD",
+     "sig": "shield",
+     "conn": "tk1",
+     "group": "tg1",
+     "row": 4
+    }
+   ],
+   "conns": [
+    {
+     "id": "tk1",
+     "name": "P1"
+    }
+   ],
+   "groups": [
+    {
+     "id": "tg1",
+     "name": "Servo",
+     "hidden": false
+    }
+   ],
+   "hideUnused": false,
+   "template": {
+    "id": "s-tec-roll-trim-servo",
+    "name": "Roll/trim servo",
+    "maker": "S-TEC",
+    "model": "S-TEC roll servo / trim servo",
+    "partNumber": "",
+    "keywords": [
+     "s-tec",
+     "stec",
+     "meggitt",
+     "genesys",
+     "autopilot",
+     "a/p",
+     "rate based",
+     "servo",
+     "roll servo",
+     "trim servo",
+     "elevator trim"
+    ],
+    "version": "1.0",
+    "source": "repo",
+    "notes": "Source: S-TEC (Meggitt Avionics) Flight Line Service Manual for Rate Based Autopilots, P/N 87102 (1st Ed. 11 May 2001, 1st Rev. 15 May 2003), Section 7, drawings 10113 Rev G, 1013 Rev L, 1093 Rev G, 1001 Rev K, 1002 Rev N and 1016 Rev F, which agree on these pins. Section 8 lists the roll and trim servo as one unit type. Part numbers not given on the drawings.\n\nPartial: only the pins drawn are included. Wire colors are the autopilot cable's.\n\nPin notes:\n- As a trim servo (Sys 55/55X, 65), pin 3 is MOTOR +UP (GRN) and pin 4 MOTOR +DN (WHT).\n- Pin 9 takes the cable shield."
+   },
+   "ref": {
+    "label": "Roll/trim servo",
+    "hideUnused": false,
+    "pins": [
+     {
+      "id": "t1",
+      "side": "R",
+      "label": "1",
+      "func": "SOLENOID",
+      "lead": "RED",
+      "conn": "tk1",
+      "group": "tg1",
+      "row": 0
+     },
+     {
+      "id": "t2",
+      "side": "R",
+      "label": "2",
+      "func": "SOLENOID GROUND",
+      "sig": "ground",
+      "lead": "BLK",
+      "conn": "tk1",
+      "group": "tg1",
+      "row": 1
+     },
+     {
+      "id": "t3",
+      "side": "R",
+      "label": "3",
+      "func": "MOTOR (+UP AS TRIM SERVO)",
+      "lead": "GRN",
+      "conn": "tk1",
+      "group": "tg1",
+      "row": 2
+     },
+     {
+      "id": "t4",
+      "side": "R",
+      "label": "4",
+      "func": "MOTOR (+DN AS TRIM SERVO)",
+      "lead": "WHT",
+      "conn": "tk1",
+      "group": "tg1",
+      "row": 3
+     },
+     {
+      "id": "t5",
+      "side": "R",
+      "label": "9",
+      "func": "SHIELD",
+      "sig": "shield",
+      "conn": "tk1",
+      "group": "tg1",
+      "row": 4
+     }
+    ],
+    "conns": [
+     {
+      "id": "tk1",
+      "name": "P1"
+     }
+    ],
+    "groups": [
+     {
+      "id": "tg1",
+      "name": "Servo",
+      "hidden": false
+     }
+    ],
+    "links": []
+   }
+  },
+  {
+   "id": 32,
+   "seq": "B",
+   "x": 51,
+   "y": 31,
+   "rot": 0,
+   "mir": false,
+   "label": "PITCH SERVO",
+   "pinLabels": {},
+   "pins": [
+    {
+     "id": "t1",
+     "side": "L",
+     "label": "1",
+     "func": "SOLENOID",
+     "lead": "RED",
+     "conn": "tk1",
+     "group": "tg1",
+     "row": 0
+    },
+    {
+     "id": "t2",
+     "side": "L",
+     "label": "2",
+     "func": "SOLENOID GROUND",
+     "sig": "ground",
+     "lead": "BLK",
+     "conn": "tk1",
+     "group": "tg1",
+     "row": 1
+    },
+    {
+     "id": "t3",
+     "side": "L",
+     "label": "3",
+     "func": "MOTOR",
+     "lead": "GRN",
+     "conn": "tk1",
+     "group": "tg1",
+     "row": 2
+    },
+    {
+     "id": "t4",
+     "side": "L",
+     "label": "4",
+     "func": "MOTOR",
+     "lead": "YEL",
+     "conn": "tk1",
+     "group": "tg1",
+     "row": 3
+    },
+    {
+     "id": "t5",
+     "side": "L",
+     "label": "9",
+     "func": "SHIELD",
+     "sig": "shield",
+     "conn": "tk1",
+     "group": "tg1",
+     "row": 4
+    },
+    {
+     "id": "t6",
+     "side": "L",
+     "label": "6",
+     "func": "TRIM SW UP (B)",
+     "lead": "BLU",
+     "conn": "tk1",
+     "group": "tg2",
+     "row": 5
+    },
+    {
+     "id": "t7",
+     "side": "L",
+     "label": "7",
+     "func": "TRIM SW COMMON",
+     "lead": "WHT",
+     "conn": "tk1",
+     "group": "tg2",
+     "row": 6
+    },
+    {
+     "id": "t8",
+     "side": "L",
+     "label": "8",
+     "func": "TRIM SW DN (A)",
+     "lead": "ORN",
+     "conn": "tk1",
+     "group": "tg2",
+     "row": 7
+    }
+   ],
+   "conns": [
+    {
+     "id": "tk1",
+     "name": "P1"
+    }
+   ],
+   "groups": [
+    {
+     "id": "tg1",
+     "name": "Servo",
+     "hidden": false
+    },
+    {
+     "id": "tg2",
+     "name": "Trim sensor",
+     "hidden": false
+    }
+   ],
+   "hideUnused": false,
+   "template": {
+    "id": "s-tec-pitch-servo",
+    "name": "Pitch servo",
+    "maker": "S-TEC",
+    "model": "S-TEC pitch servo",
+    "partNumber": "0107-( ), 0108-( )",
+    "keywords": [
+     "s-tec",
+     "stec",
+     "meggitt",
+     "genesys",
+     "autopilot",
+     "a/p",
+     "rate based",
+     "servo",
+     "pitch servo",
+     "trim sensor",
+     "0107",
+     "0108"
+    ],
+    "version": "1.0",
+    "source": "repo",
+    "notes": "Source: S-TEC (Meggitt Avionics) Flight Line Service Manual for Rate Based Autopilots, P/N 87102 (1st Ed. 11 May 2001, 1st Rev. 15 May 2003), Section 7, drawings 10113 Rev G, 10115 Rev D, 1013 Rev L, 1093 Rev G, 1002 Rev N, 1016 Rev F and 9913-1 Rev G (P/N 0107-( ) or 0108-( ) from dwg 9913-1).\n\nPartial: only the pins drawn are included. Wire colors are the autopilot cable's; some installations have BRN in place of BLK and VIO in place of WHT in the 7-conductor cable.\n\nPin notes:\n- The drawings number the motor wires differently (Sys 20/30: MOTOR 1 YEL on pin 4; Sys 60-2/65: MOTOR 1 GRN on pin 3), so the motor pins are named by wire color only.\n- Pins 6, 7, 8 are the trim sensing switches: 6 UP SW / TRIM SW B (BLU), 7 common (WHT), 8 DN SW / TRIM SW A (ORN).\n- Pin 9 takes the cable shield. Drawing 1013 (Sys 40/50) also lists a pin 5 at the servo with no wire identified; it is not included."
+   },
+   "ref": {
+    "label": "Pitch servo",
+    "hideUnused": false,
+    "pins": [
+     {
+      "id": "t1",
+      "side": "R",
+      "label": "1",
+      "func": "SOLENOID",
+      "lead": "RED",
+      "conn": "tk1",
+      "group": "tg1",
+      "row": 0
+     },
+     {
+      "id": "t2",
+      "side": "R",
+      "label": "2",
+      "func": "SOLENOID GROUND",
+      "sig": "ground",
+      "lead": "BLK",
+      "conn": "tk1",
+      "group": "tg1",
+      "row": 1
+     },
+     {
+      "id": "t3",
+      "side": "R",
+      "label": "3",
+      "func": "MOTOR",
+      "lead": "GRN",
+      "conn": "tk1",
+      "group": "tg1",
+      "row": 2
+     },
+     {
+      "id": "t4",
+      "side": "R",
+      "label": "4",
+      "func": "MOTOR",
+      "lead": "YEL",
+      "conn": "tk1",
+      "group": "tg1",
+      "row": 3
+     },
+     {
+      "id": "t5",
+      "side": "R",
+      "label": "9",
+      "func": "SHIELD",
+      "sig": "shield",
+      "conn": "tk1",
+      "group": "tg1",
+      "row": 4
+     },
+     {
+      "id": "t6",
+      "side": "R",
+      "label": "6",
+      "func": "TRIM SW UP (B)",
+      "lead": "BLU",
+      "conn": "tk1",
+      "group": "tg2",
+      "row": 5
+     },
+     {
+      "id": "t7",
+      "side": "R",
+      "label": "7",
+      "func": "TRIM SW COMMON",
+      "lead": "WHT",
+      "conn": "tk1",
+      "group": "tg2",
+      "row": 6
+     },
+     {
+      "id": "t8",
+      "side": "R",
+      "label": "8",
+      "func": "TRIM SW DN (A)",
+      "lead": "ORN",
+      "conn": "tk1",
+      "group": "tg2",
+      "row": 7
+     }
+    ],
+    "conns": [
+     {
+      "id": "tk1",
+      "name": "P1"
+     }
+    ],
+    "groups": [
+     {
+      "id": "tg1",
+      "name": "Servo",
+      "hidden": false
+     },
+     {
+      "id": "tg2",
+      "name": "Trim sensor",
+      "hidden": false
+     }
+    ],
+    "links": []
+   }
+  },
+  {
+   "id": 43,
+   "seq": "T",
+   "x": -30,
+   "y": 2,
+   "rot": 0,
+   "mir": false,
+   "label": "G/S RCVR: G/S FLAG +",
+   "pinLabels": {},
+   "labelPos": "W"
+  },
+  {
+   "id": 44,
+   "seq": "T",
+   "x": -30,
+   "y": 3,
+   "rot": 0,
+   "mir": false,
+   "label": "G/S RCVR: G/S FLAG -",
+   "pinLabels": {},
+   "labelPos": "W"
+  },
+  {
+   "id": 45,
+   "seq": "T",
+   "x": -30,
+   "y": 4,
+   "rot": 0,
+   "mir": false,
+   "label": "G/S RCVR: G/S + UP",
+   "pinLabels": {},
+   "labelPos": "W"
+  },
+  {
+   "id": 46,
+   "seq": "T",
+   "x": -30,
+   "y": 5,
+   "rot": 0,
+   "mir": false,
+   "label": "G/S RCVR: G/S + DOWN",
+   "pinLabels": {},
+   "labelPos": "W"
+  },
+  {
+   "id": 53,
+   "seq": "T",
+   "x": -30,
+   "y": 8,
+   "rot": 0,
+   "mir": false,
+   "label": "AUDIO AMP: NON-MUTED INPUT",
+   "pinLabels": {},
+   "labelPos": "W"
+  },
+  {
+   "id": 54,
+   "seq": "G",
+   "x": -27,
+   "y": 9.5,
+   "rot": 0,
+   "mir": false,
+   "label": "",
+   "pinLabels": {}
+  },
+  {
+   "id": 59,
+   "seq": "T",
+   "x": -30,
+   "y": 10,
+   "rot": 0,
+   "mir": false,
+   "label": "GPS: ARINC 429 OUT A",
+   "pinLabels": {},
+   "labelPos": "W"
+  },
+  {
+   "id": 60,
+   "seq": "T",
+   "x": -30,
+   "y": 11,
+   "rot": 0,
+   "mir": false,
+   "label": "GPS: ARINC 429 OUT B",
+   "pinLabels": {},
+   "labelPos": "W"
+  },
+  {
+   "id": 66,
+   "seq": "TB4",
+   "x": -30,
+   "y": 17,
+   "rot": 0,
+   "mir": false,
+   "label": "TRIM CONN",
+   "pinLabels": {
+    "1A": "1",
+    "1B": "1",
+    "2A": "2",
+    "2B": "2",
+    "3A": "3",
+    "3B": "3",
+    "4A": "4",
+    "4B": "4"
+   }
+  },
+  {
+   "id": 72,
+   "seq": "S",
+   "x": -37,
+   "y": 14,
+   "rot": 0,
+   "mir": false,
+   "label": "TRIM MASTER",
+   "pinLabels": {}
+  },
+  {
+   "id": 74,
+   "seq": "S2",
+   "x": -40,
+   "y": 21,
+   "rot": 0,
+   "mir": true,
+   "label": "TRIM COMMAND",
+   "pinLabels": {}
+  },
+  {
+   "id": 77,
+   "seq": "G",
+   "x": -40,
+   "y": 22,
+   "rot": 0,
+   "mir": false,
+   "label": "",
+   "pinLabels": {}
+  },
+  {
+   "id": 79,
+   "seq": "CB",
+   "x": -42,
+   "y": 14,
+   "rot": 0,
+   "mir": false,
+   "label": "TRIM 2A",
+   "pinLabels": {},
+   "rating": "2"
+  },
+  {
+   "id": 80,
+   "seq": "T",
+   "x": -47,
+   "y": 14,
+   "rot": 0,
+   "mir": false,
+   "label": "A/C BUS",
+   "pinLabels": {},
+   "labelPos": "W"
+  },
+  {
+   "id": 83,
+   "seq": "SMC12",
+   "x": -14,
+   "y": 26,
+   "rot": 0,
+   "mir": false,
+   "label": "A/P DISC / TRIM INTR",
+   "pinLabels": {}
+  },
+  {
+   "id": 84,
+   "seq": "S",
+   "x": -22,
+   "y": 22,
+   "rot": 0,
+   "mir": false,
+   "label": "A/P MASTER",
+   "pinLabels": {}
+  },
+  {
+   "id": 85,
+   "seq": "CB",
+   "x": -27,
+   "y": 22,
+   "rot": 0,
+   "mir": false,
+   "label": "AUTOPILOT 5A",
+   "pinLabels": {},
+   "rating": "5"
+  },
+  {
+   "id": 86,
+   "seq": "T",
+   "x": -32,
+   "y": 22,
+   "rot": 0,
+   "mir": false,
+   "label": "A/C BUS",
+   "pinLabels": {},
+   "labelPos": "W"
+  },
+  {
+   "id": 95,
+   "seq": "G",
+   "x": -6,
+   "y": 24,
+   "rot": 0,
+   "mir": false,
+   "label": "",
+   "pinLabels": {}
+  },
+  {
+   "id": 97,
+   "seq": "T",
+   "x": -30,
+   "y": 27,
+   "rot": 0,
+   "mir": false,
+   "label": "INSTRUMENT LIGHT BUS",
+   "pinLabels": {},
+   "labelPos": "W"
+  },
+  {
+   "id": 99,
+   "seq": "T",
+   "x": -30,
+   "y": 29,
+   "rot": 0,
+   "mir": false,
+   "label": "NAV RCVR/CONV: NAV FLAG +",
+   "pinLabels": {},
+   "labelPos": "W"
+  },
+  {
+   "id": 100,
+   "seq": "T",
+   "x": -30,
+   "y": 30,
+   "rot": 0,
+   "mir": false,
+   "label": "NAV RCVR/CONV: NAV FLAG -",
+   "pinLabels": {},
+   "labelPos": "W"
+  },
+  {
+   "id": 101,
+   "seq": "T",
+   "x": -30,
+   "y": 31,
+   "rot": 0,
+   "mir": false,
+   "label": "NAV RCVR/CONV: L-R +RT",
+   "pinLabels": {},
+   "labelPos": "W"
+  },
+  {
+   "id": 102,
+   "seq": "T",
+   "x": -30,
+   "y": 32,
+   "rot": 0,
+   "mir": false,
+   "label": "NAV RCVR/CONV: L-R +LT",
+   "pinLabels": {},
+   "labelPos": "W"
+  },
+  {
+   "id": 103,
+   "seq": "T",
+   "x": -30,
+   "y": 33,
+   "rot": 0,
+   "mir": false,
+   "label": "NAV RCVR/CONV: LOC. SWITCH",
+   "pinLabels": {},
+   "labelPos": "W"
+  },
+  {
+   "id": 111,
+   "seq": "B",
+   "x": -41,
+   "y": 34,
+   "rot": 0,
+   "mir": false,
+   "label": "D.G. 6406",
+   "pinLabels": {},
+   "pins": [
+    {
+     "id": "t1",
+     "side": "R",
+     "label": "A",
+     "func": "AC HDG SIGNAL",
+     "lead": "ORN",
+     "conn": "tk1",
+     "group": "tg1",
+     "row": 0
+    },
+    {
+     "id": "t2",
+     "side": "R",
+     "label": "B",
+     "func": "EXCITATION REF",
+     "lead": "WHT",
+     "conn": "tk1",
+     "group": "tg1",
+     "row": 1
+    },
+    {
+     "id": "t3",
+     "side": "R",
+     "label": "D",
+     "func": "SIGNAL REF (JUMPER TO E)",
+     "conn": "tk1",
+     "group": "tg1",
+     "row": 2
+    },
+    {
+     "id": "t4",
+     "side": "R",
+     "label": "E",
+     "func": "SIGNAL REF",
+     "lead": "GRN",
+     "conn": "tk1",
+     "group": "tg1",
+     "row": 3
+    },
+    {
+     "id": "t5",
+     "side": "R",
+     "label": "H",
+     "func": "N/C",
+     "conn": "tk1",
+     "group": "tg1",
+     "row": 4
+    }
+   ],
+   "conns": [
+    {
+     "id": "tk1",
+     "name": "P1"
+    }
+   ],
+   "groups": [
+    {
+     "id": "tg1",
+     "name": "Heading",
+     "hidden": false
+    }
+   ],
+   "hideUnused": false,
+   "template": {
+    "id": "s-tec-directional-gyro-6406",
+    "name": "D.G. 6406",
+    "maker": "S-TEC",
+    "model": "S-TEC directional gyro 6401 / 6406-( )",
+    "partNumber": "6401, 6406-( )",
+    "keywords": [
+     "s-tec",
+     "stec",
+     "meggitt",
+     "genesys",
+     "autopilot",
+     "a/p",
+     "rate based",
+     "directional gyro",
+     "dg",
+     "d.g.",
+     "heading",
+     "6401",
+     "6406"
+    ],
+    "version": "1.0",
+    "source": "repo",
+    "notes": "Source: S-TEC (Meggitt Avionics) Flight Line Service Manual for Rate Based Autopilots, P/N 87102 (1st Ed. 11 May 2001, 1st Rev. 15 May 2003), Section 7, drawings 10113 Rev G (Sys 20/30), 1013 Rev L (Sys 40/50), 1093 Rev G (Sys 55/55X), 1001 Rev K, 1002 Rev N (Sys 60-1/60-2) and 1016 Rev F (Sys 65). The part numbers are from dwg 1093 note 9.\n\nPartial: only the autopilot heading pins are drawn. Wire colors are the autopilot cable's.\n\nPin notes:\n- A takes the AC heading signal; where the autopilot has an AC course line (Sys 55/55X, 60, 65) it is joined to A as well.\n- D is jumpered to E (signal reference) in the harness.\n- H is N/C."
+   },
+   "ref": {
+    "label": "D.G. 6406",
+    "hideUnused": false,
+    "pins": [
+     {
+      "id": "t1",
+      "side": "R",
+      "label": "A",
+      "func": "AC HDG SIGNAL",
+      "lead": "ORN",
+      "conn": "tk1",
+      "group": "tg1",
+      "row": 0
+     },
+     {
+      "id": "t2",
+      "side": "R",
+      "label": "B",
+      "func": "EXCITATION REF",
+      "lead": "WHT",
+      "conn": "tk1",
+      "group": "tg1",
+      "row": 1
+     },
+     {
+      "id": "t3",
+      "side": "R",
+      "label": "D",
+      "func": "SIGNAL REF (JUMPER TO E)",
+      "conn": "tk1",
+      "group": "tg1",
+      "row": 2
+     },
+     {
+      "id": "t4",
+      "side": "R",
+      "label": "E",
+      "func": "SIGNAL REF",
+      "lead": "GRN",
+      "conn": "tk1",
+      "group": "tg1",
+      "row": 3
+     },
+     {
+      "id": "t5",
+      "side": "R",
+      "label": "H",
+      "func": "N/C",
+      "conn": "tk1",
+      "group": "tg1",
+      "row": 4
+     }
+    ],
+    "conns": [
+     {
+      "id": "tk1",
+      "name": "P1"
+     }
+    ],
+    "groups": [
+     {
+      "id": "tg1",
+      "name": "Heading",
+      "hidden": false
+     }
+    ],
+    "links": []
+   }
+  },
+  {
+   "id": 120,
+   "seq": "B",
+   "x": -40,
+   "y": 43,
+   "rot": 0,
+   "mir": false,
+   "label": "TURN COORDINATOR",
+   "pinLabels": {},
+   "pins": [
+    {
+     "id": "t1",
+     "side": "R",
+     "label": "A",
+     "func": "T&B A+",
+     "conn": "tk1",
+     "group": "tg1",
+     "row": 0
+    },
+    {
+     "id": "t2",
+     "side": "R",
+     "label": "B",
+     "func": "AIRFRAME GROUND",
+     "sig": "ground",
+     "conn": "tk1",
+     "group": "tg1",
+     "row": 1
+    },
+    {
+     "id": "t3",
+     "side": "R",
+     "label": "C",
+     "func": "RATE GYRO SIGNAL",
+     "lead": "BLK",
+     "conn": "tk1",
+     "group": "tg2",
+     "row": 0
+    },
+    {
+     "id": "t4",
+     "side": "R",
+     "label": "D",
+     "func": "RATE GYRO REFERENCE",
+     "lead": "WHT",
+     "conn": "tk1",
+     "group": "tg2",
+     "row": 1
+    },
+    {
+     "id": "t5",
+     "side": "R",
+     "label": "E",
+     "func": "GYRO TACH",
+     "lead": "GRN",
+     "conn": "tk1",
+     "group": "tg2",
+     "row": 2
+    }
+   ],
+   "conns": [
+    {
+     "id": "tk1",
+     "name": "P1"
+    }
+   ],
+   "groups": [
+    {
+     "id": "tg1",
+     "name": "Power",
+     "hidden": false,
+     "color": "red"
+    },
+    {
+     "id": "tg2",
+     "name": "Rate gyro",
+     "hidden": false
+    }
+   ],
+   "hideUnused": false,
+   "template": {
+    "id": "s-tec-turn-coordinator",
+    "name": "Turn coordinator",
+    "maker": "S-TEC",
+    "model": "S-TEC turn coordinator / rate gyro (Sys 40/50/55/60/65)",
+    "partNumber": "",
+    "keywords": [
+     "s-tec",
+     "stec",
+     "meggitt",
+     "genesys",
+     "autopilot",
+     "a/p",
+     "rate based",
+     "turn coordinator",
+     "rate gyro",
+     "turn and bank",
+     "t&b",
+     "tc"
+    ],
+    "version": "1.1",
+    "source": "repo",
+    "notes": "Source: S-TEC (Meggitt Avionics) Flight Line Service Manual for Rate Based Autopilots, P/N 87102 (1st Ed. 11 May 2001, 1st Rev. 15 May 2003), Section 7, drawings 1013 Rev L (Sys 40/50), 1093 Rev G (Sys 55/55X), 1001 Rev K, 1002 Rev N (Sys 60-1/60-2) and 1016 Rev F (Sys 65), all of which agree.\n\nThe autopilot rate-gyro connector of the S-TEC turn coordinator used with the System 40 and later autopilots. (The System 20/30 turn coordinator contains the roll computer: use the System 20/30 TC/roll computer template.) Part number not given on the drawings. Wire colors are the autopilot cable's.\n\n- Pin A (T&B A+) is fed from the battery bus through the T&B breaker (5 A max)."
+   },
+   "ref": {
+    "label": "Turn coordinator",
+    "hideUnused": false,
+    "pins": [
+     {
+      "id": "t1",
+      "side": "L",
+      "label": "A",
+      "func": "T&B A+",
+      "conn": "tk1",
+      "group": "tg1",
+      "row": 0
+     },
+     {
+      "id": "t2",
+      "side": "L",
+      "label": "B",
+      "func": "AIRFRAME GROUND",
+      "sig": "ground",
+      "conn": "tk1",
+      "group": "tg1",
+      "row": 1
+     },
+     {
+      "id": "t3",
+      "side": "R",
+      "label": "C",
+      "func": "RATE GYRO SIGNAL",
+      "lead": "BLK",
+      "conn": "tk1",
+      "group": "tg2",
+      "row": 0
+     },
+     {
+      "id": "t4",
+      "side": "R",
+      "label": "D",
+      "func": "RATE GYRO REFERENCE",
+      "lead": "WHT",
+      "conn": "tk1",
+      "group": "tg2",
+      "row": 1
+     },
+     {
+      "id": "t5",
+      "side": "R",
+      "label": "E",
+      "func": "GYRO TACH",
+      "lead": "GRN",
+      "conn": "tk1",
+      "group": "tg2",
+      "row": 2
+     }
+    ],
+    "conns": [
+     {
+      "id": "tk1",
+      "name": "P1"
+     }
+    ],
+    "groups": [
+     {
+      "id": "tg1",
+      "name": "Power",
+      "hidden": false,
+      "color": "red"
+     },
+     {
+      "id": "tg2",
+      "name": "Rate gyro",
+      "hidden": false
+     }
+    ],
+    "links": []
+   }
+  },
+  {
+   "id": 126,
+   "seq": "CB",
+   "x": -49,
+   "y": 45,
+   "rot": 0,
+   "mir": false,
+   "label": "T&B",
+   "pinLabels": {}
+  },
+  {
+   "id": 127,
+   "seq": "T",
+   "x": -54,
+   "y": 45,
+   "rot": 0,
+   "mir": false,
+   "label": "BATTERY BUS",
+   "pinLabels": {},
+   "labelPos": "W"
+  },
+  {
+   "id": 130,
+   "seq": "G",
+   "x": -48,
+   "y": 50,
+   "rot": 0,
+   "mir": false,
+   "label": "",
+   "pinLabels": {}
+  },
+  {
+   "id": 132,
+   "seq": "B",
+   "x": -40,
+   "y": 54,
+   "rot": 0,
+   "mir": false,
+   "label": "ALTITUDE TRANSDUCER",
+   "pinLabels": {},
+   "pins": [
+    {
+     "id": "t1",
+     "side": "R",
+     "label": "1",
+     "func": "TRANSDUCER SIGNAL",
+     "lead": "GRN",
+     "conn": "tk1",
+     "group": "tg1",
+     "row": 0
+    },
+    {
+     "id": "t2",
+     "side": "R",
+     "label": "2",
+     "func": "GROUND",
+     "sig": "ground",
+     "lead": "BLK",
+     "conn": "tk1",
+     "group": "tg1",
+     "row": 1
+    },
+    {
+     "id": "t3",
+     "side": "R",
+     "label": "3",
+     "func": "+10 VDC",
+     "lead": "RED",
+     "conn": "tk1",
+     "group": "tg1",
+     "row": 2
+    }
+   ],
+   "conns": [
+    {
+     "id": "tk1",
+     "name": "P1"
+    }
+   ],
+   "groups": [
+    {
+     "id": "tg1",
+     "name": "Transducer",
+     "hidden": false
+    }
+   ],
+   "hideUnused": false,
+   "template": {
+    "id": "s-tec-altitude-transducer",
+    "name": "Altitude transducer",
+    "maker": "S-TEC",
+    "model": "S-TEC absolute pressure (altitude) transducer",
+    "partNumber": "0111-( )",
+    "keywords": [
+     "s-tec",
+     "stec",
+     "meggitt",
+     "genesys",
+     "autopilot",
+     "a/p",
+     "rate based",
+     "altitude transducer",
+     "pressure transducer",
+     "altitude hold",
+     "0111"
+    ],
+    "version": "1.0",
+    "source": "repo",
+    "notes": "Source: S-TEC (Meggitt Avionics) Flight Line Service Manual for Rate Based Autopilots, P/N 87102 (1st Ed. 11 May 2001, 1st Rev. 15 May 2003), Section 7, drawings 10113 Rev G, 10115 Rev D, 1013 Rev L, 1093 Rev G, 1002 Rev N, 1016 Rev F and 9913-1 Rev G (P/N 0111 from dwg 9913-1), all of which agree. Specifications, Section 8: 10 VDC supplied by the programmer/computer, 0-15 PSI absolute.\n\nWire colors are the autopilot cable's."
+   },
+   "ref": {
+    "label": "Altitude transducer",
+    "hideUnused": false,
+    "pins": [
+     {
+      "id": "t1",
+      "side": "R",
+      "label": "1",
+      "func": "TRANSDUCER SIGNAL",
+      "lead": "GRN",
+      "conn": "tk1",
+      "group": "tg1",
+      "row": 0
+     },
+     {
+      "id": "t2",
+      "side": "R",
+      "label": "2",
+      "func": "GROUND",
+      "sig": "ground",
+      "lead": "BLK",
+      "conn": "tk1",
+      "group": "tg1",
+      "row": 1
+     },
+     {
+      "id": "t3",
+      "side": "R",
+      "label": "3",
+      "func": "+10 VDC",
+      "lead": "RED",
+      "conn": "tk1",
+      "group": "tg1",
+      "row": 2
+     }
+    ],
+    "conns": [
+     {
+      "id": "tk1",
+      "name": "P1"
+     }
+    ],
+    "groups": [
+     {
+      "id": "tg1",
+      "name": "Transducer",
+      "hidden": false
+     }
+    ],
+    "links": []
+   }
+  },
+  {
+   "id": 138,
+   "seq": "A",
+   "x": -67,
+   "y": -6,
+   "rot": 0,
+   "mir": false,
+   "label": "",
+   "pinLabels": {},
+   "text": "S-TEC SYSTEM 55X AUTOPILOT INTERCONNECT (MASTER)\nAfter S-TEC drawing 1093 Rev G, Flight Line Service Manual 87102, Section 7. First pass: check every pin against the drawing and the radio manuals before building.",
+   "size": 14,
+   "bold": true
+  },
+  {
+   "id": 139,
+   "seq": "AN",
+   "x": -67,
+   "y": 63,
+   "rot": 0,
+   "mir": false,
+   "label": "",
+   "pinLabels": {},
+   "w": 60,
+   "title": "NOTES",
+   "shape": "tri",
+   "size": 10,
+   "notes": [
+    {
+     "id": 140,
+     "text": "Field wiring 22 AWG minimum unless noted, MIL-W-22759/16 or better. Shields ground at the computer's shield ground pins."
+    },
+    {
+     "id": 141,
+     "text": "Nav receiver/converter, glideslope receiver and GPS pins come from each radio's own installation manual."
+    },
+    {
+     "id": 142,
+     "text": "Annunciator A+: pin 1 when the A/P supply is 14 V, pin 2 when it is 28 V. Drawn on pin 1."
+    },
+    {
+     "id": 143,
+     "text": "The P1-9 to P1-10 jumper is for an S-TEC D.G. 6401 or 6406. With an HSI, remove it and wire the heading system per dwg 1094 (not drawn)."
+    },
+    {
+     "id": 144,
+     "text": "Without the trim option, P2-50 still needs A+ through its own breaker (5 A max), not the autopilot breaker."
+    },
+    {
+     "id": 145,
+     "text": "A/P master: P/N 3536 (2 pole, 3 position) with a flight director, else P/N 3520. Drawn as an on/off switch, no flight director."
+    },
+    {
+     "id": 146,
+     "text": "For a nav converter with no NAV FLAG output, jumper P1-13 to P1-33 and P1-14 to P1-27."
+    },
+    {
+     "id": 147,
+     "text": "P2-27 goes to a non-muted audio amplifier input; ground the shield (P2-43) near the amplifier. Inputs can be joined through 300 ohm 1/4 W resistors."
+    },
+    {
+     "id": 148,
+     "text": "GPSS: the GPS ARINC 429 output must carry labels 121 and 312. Remove the P2-38 to P2-43 jumper if GPSS is not used."
+    },
+    {
+     "id": 149,
+     "text": "Not drawn yet: flight director, altitude/VS selector, flap compensation/CWS and yaw damper options, dual annunciator, alternate heading system. Those computer pins are hidden (Show unused)."
+    },
+    {
+     "id": 150,
+     "text": "Trim command and A/P disconnect/trim interrupt switch contacts were traced from a scan: confirm them against dwg 1093 and the switch part numbers."
+    }
+   ]
+  }
+ ],
+ "wires": [
+  {
+   "id": 4,
+   "a": {
+    "c": 1,
+    "p": "t47"
+   },
+   "b": {
+    "c": 2,
+    "p": "a20"
+   },
+   "pts": [],
+   "label": "",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": "BLK",
+   "tracer": null,
+   "cable": 3,
+   "ci": 0,
+   "gauge": "22"
+  },
+  {
+   "id": 5,
+   "a": {
+    "c": 1,
+    "p": "t48"
+   },
+   "b": {
+    "c": 2,
+    "p": "a13"
+   },
+   "pts": [],
+   "label": "",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": "RED",
+   "tracer": null,
+   "cable": 3,
+   "ci": 1,
+   "gauge": "22"
+  },
+  {
+   "id": 6,
+   "a": {
+    "c": 1,
+    "p": "t49"
+   },
+   "b": {
+    "c": 2,
+    "p": "a14"
+   },
+   "pts": [],
+   "label": "",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": "ORN",
+   "tracer": null,
+   "cable": 3,
+   "ci": 2,
+   "gauge": "22"
+  },
+  {
+   "id": 7,
+   "a": {
+    "c": 1,
+    "p": "t50"
+   },
+   "b": {
+    "c": 2,
+    "p": "a15"
+   },
+   "pts": [],
+   "label": "",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": "WHT",
+   "tracer": null,
+   "cable": 3,
+   "ci": 3,
+   "gauge": "22"
+  },
+  {
+   "id": 8,
+   "a": {
+    "c": 3,
+    "p": "shield:A"
+   },
+   "b": {
+    "c": 1,
+    "p": "t51"
+   },
+   "pts": [],
+   "label": "",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": null,
+   "tracer": null,
+   "gauge": "22"
+  },
+  {
+   "id": 10,
+   "a": {
+    "c": 1,
+    "p": "t52"
+   },
+   "b": {
+    "c": 2,
+    "p": "a3"
+   },
+   "pts": [],
+   "label": "",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": "GRN",
+   "tracer": null,
+   "cable": 9,
+   "ci": 0,
+   "gauge": "22"
+  },
+  {
+   "id": 11,
+   "a": {
+    "c": 1,
+    "p": "t53"
+   },
+   "b": {
+    "c": 2,
+    "p": "a4"
+   },
+   "pts": [],
+   "label": "",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": "BLK",
+   "tracer": null,
+   "cable": 9,
+   "ci": 1,
+   "gauge": "22"
+  },
+  {
+   "id": 12,
+   "a": {
+    "c": 1,
+    "p": "t54"
+   },
+   "b": {
+    "c": 2,
+    "p": "a5"
+   },
+   "pts": [],
+   "label": "",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": "WHT",
+   "tracer": null,
+   "cable": 9,
+   "ci": 2,
+   "gauge": "22"
+  },
+  {
+   "id": 13,
+   "a": {
+    "c": 9,
+    "p": "shield:A"
+   },
+   "b": {
+    "c": 1,
+    "p": "t55"
+   },
+   "pts": [],
+   "label": "",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": null,
+   "tracer": null,
+   "gauge": "22"
+  },
+  {
+   "id": 15,
+   "a": {
+    "c": 2,
+    "p": "a22"
+   },
+   "b": {
+    "c": 14,
+    "p": "1"
+   },
+   "pts": [
+    {
+     "x": 46,
+     "y": 11
+    }
+   ],
+   "label": "",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": "BLK",
+   "tracer": null,
+   "gauge": "22"
+  },
+  {
+   "id": 18,
+   "a": {
+    "c": 1,
+    "p": "t68"
+   },
+   "b": {
+    "c": 16,
+    "p": "t4"
+   },
+   "pts": [],
+   "label": "",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": "WHT",
+   "tracer": null,
+   "cable": 17,
+   "ci": 0,
+   "gauge": "22"
+  },
+  {
+   "id": 19,
+   "a": {
+    "c": 1,
+    "p": "t67"
+   },
+   "b": {
+    "c": 16,
+    "p": "t3"
+   },
+   "pts": [],
+   "label": "",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": "GRN",
+   "tracer": null,
+   "cable": 17,
+   "ci": 1,
+   "gauge": "22"
+  },
+  {
+   "id": 20,
+   "a": {
+    "c": 1,
+    "p": "t65"
+   },
+   "b": {
+    "c": 16,
+    "p": "t1"
+   },
+   "pts": [],
+   "label": "",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": "RED",
+   "tracer": null,
+   "cable": 17,
+   "ci": 2,
+   "gauge": "22"
+  },
+  {
+   "id": 21,
+   "a": {
+    "c": 1,
+    "p": "t66"
+   },
+   "b": {
+    "c": 16,
+    "p": "t2"
+   },
+   "pts": [],
+   "label": "",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": "BLK",
+   "tracer": null,
+   "cable": 17,
+   "ci": 3,
+   "gauge": "22"
+  },
+  {
+   "id": 22,
+   "a": {
+    "c": 17,
+    "p": "shield:A"
+   },
+   "b": {
+    "c": 1,
+    "p": "t69"
+   },
+   "pts": [],
+   "label": "",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": null,
+   "tracer": null,
+   "gauge": "22"
+  },
+  {
+   "id": 23,
+   "a": {
+    "c": 17,
+    "p": "shield:B"
+   },
+   "b": {
+    "c": 16,
+    "p": "t5"
+   },
+   "pts": [],
+   "label": "",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": null,
+   "tracer": null,
+   "gauge": "22"
+  },
+  {
+   "id": 26,
+   "a": {
+    "c": 1,
+    "p": "t37"
+   },
+   "b": {
+    "c": 24,
+    "p": "t4"
+   },
+   "pts": [],
+   "label": "",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": "WHT",
+   "tracer": null,
+   "cable": 25,
+   "ci": 0,
+   "gauge": "22"
+  },
+  {
+   "id": 27,
+   "a": {
+    "c": 1,
+    "p": "t34"
+   },
+   "b": {
+    "c": 24,
+    "p": "t1"
+   },
+   "pts": [],
+   "label": "",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": "RED",
+   "tracer": null,
+   "cable": 25,
+   "ci": 1,
+   "gauge": "22"
+  },
+  {
+   "id": 28,
+   "a": {
+    "c": 1,
+    "p": "t36"
+   },
+   "b": {
+    "c": 24,
+    "p": "t3"
+   },
+   "pts": [],
+   "label": "",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": "GRN",
+   "tracer": null,
+   "cable": 25,
+   "ci": 2,
+   "gauge": "22"
+  },
+  {
+   "id": 29,
+   "a": {
+    "c": 1,
+    "p": "t35"
+   },
+   "b": {
+    "c": 24,
+    "p": "t2"
+   },
+   "pts": [],
+   "label": "",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": "BLK",
+   "tracer": null,
+   "cable": 25,
+   "ci": 3,
+   "gauge": "22"
+  },
+  {
+   "id": 30,
+   "a": {
+    "c": 25,
+    "p": "shield:A"
+   },
+   "b": {
+    "c": 1,
+    "p": "t38"
+   },
+   "pts": [],
+   "label": "",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": null,
+   "tracer": null,
+   "gauge": "22"
+  },
+  {
+   "id": 31,
+   "a": {
+    "c": 25,
+    "p": "shield:B"
+   },
+   "b": {
+    "c": 24,
+    "p": "t5"
+   },
+   "pts": [],
+   "label": "",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": null,
+   "tracer": null,
+   "gauge": "22"
+  },
+  {
+   "id": 34,
+   "a": {
+    "c": 1,
+    "p": "t40"
+   },
+   "b": {
+    "c": 32,
+    "p": "t2"
+   },
+   "pts": [],
+   "label": "",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": "BLK",
+   "tracer": null,
+   "cable": 33,
+   "ci": 0,
+   "gauge": "22"
+  },
+  {
+   "id": 35,
+   "a": {
+    "c": 1,
+    "p": "t42"
+   },
+   "b": {
+    "c": 32,
+    "p": "t4"
+   },
+   "pts": [],
+   "label": "",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": "YEL",
+   "tracer": null,
+   "cable": 33,
+   "ci": 1,
+   "gauge": "22"
+  },
+  {
+   "id": 36,
+   "a": {
+    "c": 1,
+    "p": "t45"
+   },
+   "b": {
+    "c": 32,
+    "p": "t8"
+   },
+   "pts": [],
+   "label": "",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": "ORN",
+   "tracer": null,
+   "cable": 33,
+   "ci": 2,
+   "gauge": "22"
+  },
+  {
+   "id": 37,
+   "a": {
+    "c": 1,
+    "p": "t39"
+   },
+   "b": {
+    "c": 32,
+    "p": "t1"
+   },
+   "pts": [],
+   "label": "",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": "RED",
+   "tracer": null,
+   "cable": 33,
+   "ci": 3,
+   "gauge": "22"
+  },
+  {
+   "id": 38,
+   "a": {
+    "c": 1,
+    "p": "t41"
+   },
+   "b": {
+    "c": 32,
+    "p": "t3"
+   },
+   "pts": [],
+   "label": "",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": "GRN",
+   "tracer": null,
+   "cable": 33,
+   "ci": 4,
+   "gauge": "22"
+  },
+  {
+   "id": 39,
+   "a": {
+    "c": 1,
+    "p": "t43"
+   },
+   "b": {
+    "c": 32,
+    "p": "t6"
+   },
+   "pts": [],
+   "label": "",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": "BLU",
+   "tracer": null,
+   "cable": 33,
+   "ci": 5,
+   "gauge": "22"
+  },
+  {
+   "id": 40,
+   "a": {
+    "c": 1,
+    "p": "t44"
+   },
+   "b": {
+    "c": 32,
+    "p": "t7"
+   },
+   "pts": [],
+   "label": "",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": "WHT",
+   "tracer": null,
+   "cable": 33,
+   "ci": 6,
+   "gauge": "22"
+  },
+  {
+   "id": 41,
+   "a": {
+    "c": 33,
+    "p": "shield:A"
+   },
+   "b": {
+    "c": 1,
+    "p": "t46"
+   },
+   "pts": [],
+   "label": "",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": null,
+   "tracer": null,
+   "gauge": "22"
+  },
+  {
+   "id": 42,
+   "a": {
+    "c": 33,
+    "p": "shield:B"
+   },
+   "b": {
+    "c": 32,
+    "p": "t5"
+   },
+   "pts": [],
+   "label": "",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": null,
+   "tracer": null,
+   "gauge": "22"
+  },
+  {
+   "id": 48,
+   "a": {
+    "c": 1,
+    "p": "t56"
+   },
+   "b": {
+    "c": 43,
+    "p": "1"
+   },
+   "pts": [],
+   "label": "",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": "RED",
+   "tracer": null,
+   "cable": 47,
+   "ci": 0,
+   "gauge": "22"
+  },
+  {
+   "id": 49,
+   "a": {
+    "c": 1,
+    "p": "t57"
+   },
+   "b": {
+    "c": 44,
+    "p": "1"
+   },
+   "pts": [],
+   "label": "",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": "WHT",
+   "tracer": null,
+   "cable": 47,
+   "ci": 1,
+   "gauge": "22"
+  },
+  {
+   "id": 50,
+   "a": {
+    "c": 1,
+    "p": "t58"
+   },
+   "b": {
+    "c": 45,
+    "p": "1"
+   },
+   "pts": [],
+   "label": "",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": "GRN",
+   "tracer": null,
+   "cable": 47,
+   "ci": 2,
+   "gauge": "22"
+  },
+  {
+   "id": 51,
+   "a": {
+    "c": 1,
+    "p": "t59"
+   },
+   "b": {
+    "c": 46,
+    "p": "1"
+   },
+   "pts": [],
+   "label": "",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": "BLK",
+   "tracer": null,
+   "cable": 47,
+   "ci": 3,
+   "gauge": "22"
+  },
+  {
+   "id": 52,
+   "a": {
+    "c": 47,
+    "p": "shield:A"
+   },
+   "b": {
+    "c": 1,
+    "p": "t60"
+   },
+   "pts": [],
+   "label": "",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": null,
+   "tracer": null,
+   "gauge": "22"
+  },
+  {
+   "id": 56,
+   "a": {
+    "c": 1,
+    "p": "t89"
+   },
+   "b": {
+    "c": 53,
+    "p": "1"
+   },
+   "pts": [],
+   "label": "",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": "WHT",
+   "tracer": null,
+   "cable": 55,
+   "ci": 0,
+   "gauge": "22"
+  },
+  {
+   "id": 57,
+   "a": {
+    "c": 55,
+    "p": "shield:A"
+   },
+   "b": {
+    "c": 1,
+    "p": "t94"
+   },
+   "pts": [],
+   "label": "",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": null,
+   "tracer": null,
+   "gauge": "22"
+  },
+  {
+   "id": 58,
+   "a": {
+    "c": 55,
+    "p": "shield:B"
+   },
+   "b": {
+    "c": 54,
+    "p": "1"
+   },
+   "pts": [],
+   "label": "",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": null,
+   "tracer": null,
+   "gauge": "22"
+  },
+  {
+   "id": 62,
+   "a": {
+    "c": 1,
+    "p": "t90"
+   },
+   "b": {
+    "c": 59,
+    "p": "1"
+   },
+   "pts": [],
+   "label": "",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": "WHT",
+   "tracer": null,
+   "cable": 61,
+   "ci": 0,
+   "gauge": "22"
+  },
+  {
+   "id": 63,
+   "a": {
+    "c": 1,
+    "p": "t91"
+   },
+   "b": {
+    "c": 60,
+    "p": "1"
+   },
+   "pts": [],
+   "label": "",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": "WHT",
+   "tracer": "BLU",
+   "cable": 61,
+   "ci": 1,
+   "gauge": "22"
+  },
+  {
+   "id": 64,
+   "a": {
+    "c": 61,
+    "p": "shield:A"
+   },
+   "b": {
+    "c": 1,
+    "p": "t92"
+   },
+   "pts": [],
+   "label": "",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": null,
+   "tracer": null,
+   "gauge": "22"
+  },
+  {
+   "id": 65,
+   "a": {
+    "c": 1,
+    "p": "t93"
+   },
+   "b": {
+    "c": 1,
+    "p": "t94"
+   },
+   "pts": [
+    {
+     "x": -6,
+     "y": 13
+    },
+    {
+     "x": -6,
+     "y": 14
+    }
+   ],
+   "label": "GPSS JUMPER",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": "WHT",
+   "tracer": null,
+   "gauge": "22"
+  },
+  {
+   "id": 68,
+   "a": {
+    "c": 1,
+    "p": "t61"
+   },
+   "b": {
+    "c": 66,
+    "p": "1B"
+   },
+   "pts": [],
+   "label": "",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": "RED",
+   "tracer": null,
+   "cable": 67,
+   "ci": 0,
+   "gauge": "22"
+  },
+  {
+   "id": 69,
+   "a": {
+    "c": 1,
+    "p": "t62"
+   },
+   "b": {
+    "c": 66,
+    "p": "2B"
+   },
+   "pts": [],
+   "label": "",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": "BLK",
+   "tracer": null,
+   "cable": 67,
+   "ci": 1,
+   "gauge": "22"
+  },
+  {
+   "id": 70,
+   "a": {
+    "c": 1,
+    "p": "t63"
+   },
+   "b": {
+    "c": 66,
+    "p": "3B"
+   },
+   "pts": [],
+   "label": "",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": "GRN",
+   "tracer": null,
+   "cable": 67,
+   "ci": 2,
+   "gauge": "22"
+  },
+  {
+   "id": 71,
+   "a": {
+    "c": 1,
+    "p": "t64"
+   },
+   "b": {
+    "c": 66,
+    "p": "4B"
+   },
+   "pts": [],
+   "label": "",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": "WHT",
+   "tracer": null,
+   "cable": 67,
+   "ci": 3,
+   "gauge": "22"
+  },
+  {
+   "id": 73,
+   "a": {
+    "c": 72,
+    "p": "B0"
+   },
+   "b": {
+    "c": 66,
+    "p": "1A"
+   },
+   "pts": [],
+   "label": "",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": "WHT",
+   "tracer": null,
+   "gauge": "22"
+  },
+  {
+   "id": 75,
+   "a": {
+    "c": 74,
+    "p": "NO0"
+   },
+   "b": {
+    "c": 66,
+    "p": "4A"
+   },
+   "pts": [],
+   "label": "",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": "WHT",
+   "tracer": null,
+   "gauge": "22"
+  },
+  {
+   "id": 76,
+   "a": {
+    "c": 74,
+    "p": "NC0"
+   },
+   "b": {
+    "c": 66,
+    "p": "3A"
+   },
+   "pts": [
+    {
+     "x": -41,
+     "y": 22
+    },
+    {
+     "x": -41,
+     "y": 18
+    }
+   ],
+   "label": "",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": "WHT",
+   "tracer": null,
+   "gauge": "22"
+  },
+  {
+   "id": 78,
+   "a": {
+    "c": 74,
+    "p": "C0"
+   },
+   "b": {
+    "c": 77,
+    "p": "1"
+   },
+   "pts": [
+    {
+     "x": -40,
+     "y": 21
+    }
+   ],
+   "label": "",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": "BLK",
+   "tracer": null,
+   "gauge": "22"
+  },
+  {
+   "id": 81,
+   "a": {
+    "c": 80,
+    "p": "1"
+   },
+   "b": {
+    "c": 79,
+    "p": "1"
+   },
+   "pts": [],
+   "label": "",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": "WHT",
+   "tracer": null,
+   "gauge": "20"
+  },
+  {
+   "id": 82,
+   "a": {
+    "c": 79,
+    "p": "2"
+   },
+   "b": {
+    "c": 72,
+    "p": "A0"
+   },
+   "pts": [],
+   "label": "",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": "WHT",
+   "tracer": null,
+   "gauge": "22"
+  },
+  {
+   "id": 87,
+   "a": {
+    "c": 86,
+    "p": "1"
+   },
+   "b": {
+    "c": 85,
+    "p": "1"
+   },
+   "pts": [],
+   "label": "",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": "WHT",
+   "tracer": null,
+   "gauge": "20"
+  },
+  {
+   "id": 88,
+   "a": {
+    "c": 85,
+    "p": "2"
+   },
+   "b": {
+    "c": 84,
+    "p": "A0"
+   },
+   "pts": [],
+   "label": "",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": "WHT",
+   "tracer": null,
+   "gauge": "20"
+  },
+  {
+   "id": 89,
+   "a": {
+    "c": 84,
+    "p": "B0"
+   },
+   "b": {
+    "c": 1,
+    "p": "t1"
+   },
+   "pts": [],
+   "label": "",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": "WHT",
+   "tracer": null,
+   "gauge": "20"
+  },
+  {
+   "id": 90,
+   "a": {
+    "c": 84,
+    "p": "B0"
+   },
+   "b": {
+    "c": 83,
+    "p": "A0"
+   },
+   "pts": [
+    {
+     "x": -19,
+     "y": 22
+    },
+    {
+     "x": -19,
+     "y": 25
+    }
+   ],
+   "label": "",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": "WHT",
+   "tracer": null,
+   "gauge": "22"
+  },
+  {
+   "id": 91,
+   "a": {
+    "c": 83,
+    "p": "B0"
+   },
+   "b": {
+    "c": 1,
+    "p": "t3"
+   },
+   "pts": [],
+   "label": "",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": "WHT",
+   "tracer": null,
+   "gauge": "22"
+  },
+  {
+   "id": 92,
+   "a": {
+    "c": 83,
+    "p": "B0"
+   },
+   "b": {
+    "c": 2,
+    "p": "a1"
+   },
+   "pts": [
+    {
+     "x": -11,
+     "y": 25
+    },
+    {
+     "x": -11,
+     "y": -3
+    },
+    {
+     "x": 45,
+     "y": -3
+    },
+    {
+     "x": 45,
+     "y": 9
+    }
+   ],
+   "label": "ANNUNCIATOR A+",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": "WHT",
+   "tracer": null,
+   "gauge": "22"
+  },
+  {
+   "id": 93,
+   "a": {
+    "c": 79,
+    "p": "2"
+   },
+   "b": {
+    "c": 83,
+    "p": "A1"
+   },
+   "pts": [
+    {
+     "x": -40,
+     "y": 14
+    },
+    {
+     "x": -40,
+     "y": 27
+    }
+   ],
+   "label": "",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": "WHT",
+   "tracer": null,
+   "gauge": "22"
+  },
+  {
+   "id": 94,
+   "a": {
+    "c": 83,
+    "p": "B1"
+   },
+   "b": {
+    "c": 66,
+    "p": "2A"
+   },
+   "pts": [
+    {
+     "x": -10,
+     "y": 27
+    },
+    {
+     "x": -10,
+     "y": 16
+    }
+   ],
+   "label": "",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": "WHT",
+   "tracer": null,
+   "gauge": "22"
+  },
+  {
+   "id": 96,
+   "a": {
+    "c": 1,
+    "p": "t2"
+   },
+   "b": {
+    "c": 95,
+    "p": "1"
+   },
+   "pts": [
+    {
+     "x": -6,
+     "y": 23
+    }
+   ],
+   "label": "",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": "BLK",
+   "tracer": null,
+   "gauge": "20"
+  },
+  {
+   "id": 98,
+   "a": {
+    "c": 1,
+    "p": "t4"
+   },
+   "b": {
+    "c": 97,
+    "p": "1"
+   },
+   "pts": [],
+   "label": "",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": "WHT",
+   "tracer": null,
+   "gauge": "22"
+  },
+  {
+   "id": 105,
+   "a": {
+    "c": 1,
+    "p": "t7"
+   },
+   "b": {
+    "c": 99,
+    "p": "1"
+   },
+   "pts": [],
+   "label": "",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": "GRN",
+   "tracer": null,
+   "cable": 104,
+   "ci": 0,
+   "gauge": "22"
+  },
+  {
+   "id": 106,
+   "a": {
+    "c": 1,
+    "p": "t8"
+   },
+   "b": {
+    "c": 100,
+    "p": "1"
+   },
+   "pts": [],
+   "label": "",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": "ORN",
+   "tracer": null,
+   "cable": 104,
+   "ci": 1,
+   "gauge": "22"
+  },
+  {
+   "id": 107,
+   "a": {
+    "c": 1,
+    "p": "t9"
+   },
+   "b": {
+    "c": 101,
+    "p": "1"
+   },
+   "pts": [],
+   "label": "",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": "WHT",
+   "tracer": null,
+   "cable": 104,
+   "ci": 2,
+   "gauge": "22"
+  },
+  {
+   "id": 108,
+   "a": {
+    "c": 1,
+    "p": "t10"
+   },
+   "b": {
+    "c": 102,
+    "p": "1"
+   },
+   "pts": [],
+   "label": "",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": "RED",
+   "tracer": null,
+   "cable": 104,
+   "ci": 3,
+   "gauge": "22"
+  },
+  {
+   "id": 109,
+   "a": {
+    "c": 1,
+    "p": "t11"
+   },
+   "b": {
+    "c": 103,
+    "p": "1"
+   },
+   "pts": [],
+   "label": "",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": "BLK",
+   "tracer": null,
+   "cable": 104,
+   "ci": 4,
+   "gauge": "22"
+  },
+  {
+   "id": 110,
+   "a": {
+    "c": 104,
+    "p": "shield:A"
+   },
+   "b": {
+    "c": 1,
+    "p": "t12"
+   },
+   "pts": [],
+   "label": "",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": null,
+   "tracer": null,
+   "gauge": "22"
+  },
+  {
+   "id": 113,
+   "a": {
+    "c": 1,
+    "p": "t21"
+   },
+   "b": {
+    "c": 111,
+    "p": "t1"
+   },
+   "pts": [],
+   "label": "",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": "ORN",
+   "tracer": null,
+   "cable": 112,
+   "ci": 0,
+   "gauge": "22"
+  },
+  {
+   "id": 114,
+   "a": {
+    "c": 1,
+    "p": "t22"
+   },
+   "b": {
+    "c": 111,
+    "p": "t1"
+   },
+   "pts": [],
+   "label": "",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": "RED",
+   "tracer": null,
+   "cable": 112,
+   "ci": 1,
+   "gauge": "22"
+  },
+  {
+   "id": 115,
+   "a": {
+    "c": 1,
+    "p": "t23"
+   },
+   "b": {
+    "c": 111,
+    "p": "t2"
+   },
+   "pts": [],
+   "label": "",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": "WHT",
+   "tracer": null,
+   "cable": 112,
+   "ci": 2,
+   "gauge": "22"
+  },
+  {
+   "id": 116,
+   "a": {
+    "c": 1,
+    "p": "t24"
+   },
+   "b": {
+    "c": 111,
+    "p": "t4"
+   },
+   "pts": [],
+   "label": "",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": "GRN",
+   "tracer": null,
+   "cable": 112,
+   "ci": 3,
+   "gauge": "22"
+  },
+  {
+   "id": 117,
+   "a": {
+    "c": 112,
+    "p": "shield:A"
+   },
+   "b": {
+    "c": 1,
+    "p": "t25"
+   },
+   "pts": [],
+   "label": "",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": null,
+   "tracer": null,
+   "gauge": "22"
+  },
+  {
+   "id": 118,
+   "a": {
+    "c": 111,
+    "p": "t3"
+   },
+   "b": {
+    "c": 111,
+    "p": "t4"
+   },
+   "pts": [
+    {
+     "x": -29,
+     "y": 38
+    },
+    {
+     "x": -29,
+     "y": 39
+    }
+   ],
+   "label": "JUMPER",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": "WHT",
+   "tracer": null,
+   "gauge": "22"
+  },
+  {
+   "id": 119,
+   "a": {
+    "c": 1,
+    "p": "t5"
+   },
+   "b": {
+    "c": 1,
+    "p": "t6"
+   },
+   "pts": [
+    {
+     "x": -6,
+     "y": 42
+    },
+    {
+     "x": -6,
+     "y": 43
+    }
+   ],
+   "label": "D.G. JUMPER",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": "WHT",
+   "tracer": null,
+   "gauge": "22"
+  },
+  {
+   "id": 122,
+   "a": {
+    "c": 1,
+    "p": "t26"
+   },
+   "b": {
+    "c": 120,
+    "p": "t3"
+   },
+   "pts": [],
+   "label": "",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": "BLK",
+   "tracer": null,
+   "cable": 121,
+   "ci": 0,
+   "gauge": "22"
+  },
+  {
+   "id": 123,
+   "a": {
+    "c": 1,
+    "p": "t27"
+   },
+   "b": {
+    "c": 120,
+    "p": "t4"
+   },
+   "pts": [],
+   "label": "",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": "WHT",
+   "tracer": null,
+   "cable": 121,
+   "ci": 1,
+   "gauge": "22"
+  },
+  {
+   "id": 124,
+   "a": {
+    "c": 1,
+    "p": "t28"
+   },
+   "b": {
+    "c": 120,
+    "p": "t5"
+   },
+   "pts": [],
+   "label": "",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": "GRN",
+   "tracer": null,
+   "cable": 121,
+   "ci": 2,
+   "gauge": "22"
+  },
+  {
+   "id": 125,
+   "a": {
+    "c": 121,
+    "p": "shield:A"
+   },
+   "b": {
+    "c": 1,
+    "p": "t29"
+   },
+   "pts": [],
+   "label": "",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": null,
+   "tracer": null,
+   "gauge": "22"
+  },
+  {
+   "id": 128,
+   "a": {
+    "c": 127,
+    "p": "1"
+   },
+   "b": {
+    "c": 126,
+    "p": "1"
+   },
+   "pts": [],
+   "label": "",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": "WHT",
+   "tracer": null,
+   "gauge": "22"
+  },
+  {
+   "id": 129,
+   "a": {
+    "c": 126,
+    "p": "2"
+   },
+   "b": {
+    "c": 120,
+    "p": "t1"
+   },
+   "pts": [],
+   "label": "",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": "WHT",
+   "tracer": null,
+   "gauge": "22"
+  },
+  {
+   "id": 131,
+   "a": {
+    "c": 120,
+    "p": "t2"
+   },
+   "b": {
+    "c": 130,
+    "p": "1"
+   },
+   "pts": [
+    {
+     "x": -48,
+     "y": 49
+    }
+   ],
+   "label": "",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": "BLK",
+   "tracer": null,
+   "gauge": "22"
+  },
+  {
+   "id": 134,
+   "a": {
+    "c": 1,
+    "p": "t30"
+   },
+   "b": {
+    "c": 132,
+    "p": "t1"
+   },
+   "pts": [],
+   "label": "",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": "GRN",
+   "tracer": null,
+   "cable": 133,
+   "ci": 0,
+   "gauge": "22"
+  },
+  {
+   "id": 135,
+   "a": {
+    "c": 1,
+    "p": "t31"
+   },
+   "b": {
+    "c": 132,
+    "p": "t2"
+   },
+   "pts": [],
+   "label": "",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": "BLK",
+   "tracer": null,
+   "cable": 133,
+   "ci": 1,
+   "gauge": "22"
+  },
+  {
+   "id": 136,
+   "a": {
+    "c": 1,
+    "p": "t32"
+   },
+   "b": {
+    "c": 132,
+    "p": "t3"
+   },
+   "pts": [],
+   "label": "",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": "RED",
+   "tracer": null,
+   "cable": 133,
+   "ci": 2,
+   "gauge": "22"
+  },
+  {
+   "id": 137,
+   "a": {
+    "c": 133,
+    "p": "shield:A"
+   },
+   "b": {
+    "c": 1,
+    "p": "t33"
+   },
+   "pts": [],
+   "label": "",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": null,
+   "tracer": null,
+   "gauge": "22"
+  }
+ ],
+ "cables": [
+  {
+   "id": 3,
+   "pts": [
+    {
+     "x": 30,
+     "y": 4
+    },
+    {
+     "x": 42,
+     "y": 4
+    }
+   ],
+   "label": "{gauge} {conductors} {shield}",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "shield": true,
+   "color": "WHT",
+   "labelSide": 0,
+   "gauge": "22"
+  },
+  {
+   "id": 9,
+   "pts": [
+    {
+     "x": 30,
+     "y": 8
+    },
+    {
+     "x": 42,
+     "y": 8
+    }
+   ],
+   "label": "{gauge} {conductors} {shield}",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "shield": true,
+   "color": "WHT",
+   "labelSide": 0,
+   "gauge": "22"
+  },
+  {
+   "id": 17,
+   "pts": [
+    {
+     "x": 30,
+     "y": 14
+    },
+    {
+     "x": 42,
+     "y": 14
+    }
+   ],
+   "label": "{gauge} {conductors} {shield}",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "shield": true,
+   "color": "WHT",
+   "labelSide": 0,
+   "gauge": "22"
+  },
+  {
+   "id": 25,
+   "pts": [
+    {
+     "x": 30,
+     "y": 21
+    },
+    {
+     "x": 42,
+     "y": 21
+    }
+   ],
+   "label": "{gauge} {conductors} {shield}",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "shield": true,
+   "color": "WHT",
+   "labelSide": 0,
+   "gauge": "22"
+  },
+  {
+   "id": 33,
+   "pts": [
+    {
+     "x": 30,
+     "y": 28
+    },
+    {
+     "x": 42,
+     "y": 28
+    }
+   ],
+   "label": "{gauge} {conductors} {shield}",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "shield": true,
+   "color": "WHT",
+   "labelSide": 0,
+   "gauge": "22"
+  },
+  {
+   "id": 47,
+   "pts": [
+    {
+     "x": -10,
+     "y": 4
+    },
+    {
+     "x": -24,
+     "y": 4
+    }
+   ],
+   "label": "{gauge} {conductors} {shield}",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "shield": true,
+   "color": "WHT",
+   "labelSide": 0,
+   "gauge": "22"
+  },
+  {
+   "id": 55,
+   "pts": [
+    {
+     "x": -10,
+     "y": 8
+    },
+    {
+     "x": -24,
+     "y": 8
+    }
+   ],
+   "label": "{gauge} {conductors} {shield}",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "shield": true,
+   "color": "WHT",
+   "labelSide": 0,
+   "gauge": "22"
+  },
+  {
+   "id": 61,
+   "pts": [
+    {
+     "x": -10,
+     "y": 11
+    },
+    {
+     "x": -24,
+     "y": 11
+    }
+   ],
+   "label": "{gauge} {conductors} {shield}",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "shield": true,
+   "color": "WHT",
+   "labelSide": 0,
+   "gauge": "22"
+  },
+  {
+   "id": 67,
+   "pts": [
+    {
+     "x": -10,
+     "y": 18
+    },
+    {
+     "x": -24,
+     "y": 18
+    }
+   ],
+   "label": "{gauge} {conductors} {shield}",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "shield": true,
+   "color": "WHT",
+   "labelSide": 0,
+   "gauge": "22"
+  },
+  {
+   "id": 104,
+   "pts": [
+    {
+     "x": -10,
+     "y": 31
+    },
+    {
+     "x": -24,
+     "y": 31
+    }
+   ],
+   "label": "{gauge} {conductors} {shield}",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "shield": true,
+   "color": "WHT",
+   "labelSide": 0,
+   "gauge": "22"
+  },
+  {
+   "id": 112,
+   "pts": [
+    {
+     "x": -10,
+     "y": 38
+    },
+    {
+     "x": -24,
+     "y": 38
+    }
+   ],
+   "label": "{gauge} {conductors} {shield}",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "shield": true,
+   "color": "WHT",
+   "labelSide": 0,
+   "gauge": "22"
+  },
+  {
+   "id": 121,
+   "pts": [
+    {
+     "x": -10,
+     "y": 46
+    },
+    {
+     "x": -24,
+     "y": 46
+    }
+   ],
+   "label": "{gauge} {conductors} {shield}",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "shield": true,
+   "color": "WHT",
+   "labelSide": 0,
+   "gauge": "22"
+  },
+  {
+   "id": 133,
+   "pts": [
+    {
+     "x": -10,
+     "y": 51
+    },
+    {
+     "x": -24,
+     "y": 51
+    }
+   ],
+   "label": "{gauge} {conductors} {shield}",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "shield": true,
+   "color": "WHT",
+   "labelSide": 0,
+   "gauge": "22"
+  }
+ ],
+ "nextId": 151
+}

@@ -587,14 +587,17 @@ function boxPinsHtml(c) {
 }
 // Hide unused and Show unused (REV-151), for these pins (the whole LRU's, or the picked ones): each
 // with how many pins it would change, greyed out when none. Nothing else hides a pin.
+// In a view, "unused" means no wire in the master, and the list is the view's own (REV-155).
+const hideWiredPins = (c) => (typeof viewWiredPins === 'function' ? viewWiredPins(c) : boxWiredPins(c));
 function hideShowCounts(c, ids) {
-  const wired = boxWiredPins(c), hs = hiddenSet(c) || new Set();
+  const wired = hideWiredPins(c), hs = hiddenSet(c) || new Set();
   const free = ids.filter((id) => !wired.has(id));
   return { hide: free.filter((id) => !hs.has(id)).length, show: free.filter((id) => hs.has(id)).length };
 }
 function hideShowRow(c, ids) {
-  if (c.viewPins) return ''; // a view shows the pins it's about
-  const n = hideShowCounts(c, ids), scope = ids.length === c.pins.length ? "the LRU's" : 'the picked';
+  const scope = ids.length === c.pins.length ? "the LRU's" : 'the picked';
+  if (c.viewPins) ids = ids.filter((id) => c.viewPins.includes(id)); // a view's own pins only
+  const n = hideShowCounts(c, ids);
   return actRow(`<button data-act="pins-hide" title="Hide ${scope} pins that have no wire. They stay hidden until shown again; a wire put on one shows it."${n.hide ? '' : ' disabled'}>Hide unused${n.hide ? ` (${n.hide})` : ''}</button><button data-act="pins-show" title="Show ${scope} hidden pins again"${n.show ? '' : ' disabled'}>Show unused${n.show ? ` (${n.show})` : ''}</button>`);
 }
 // Are the picked pins exactly this connector's (key 'conn'), group's ('group') or sub-group's
@@ -1582,7 +1585,7 @@ function pinsHideShow(it, hide) {
   const c = it && getComp(it.id);
   if (!c?.pins) return;
   const pk = boxPicks(), ids = pk && pk.comp === c ? pk.pins : c.pins.map((p) => p.id);
-  const wired = boxWiredPins(c), free = ids.filter((id) => !wired.has(id));
+  const wired = hideWiredPins(c), free = ids.filter((id) => !wired.has(id) && (!c.viewPins || c.viewPins.includes(id)));
   const snap = snapshot();
   if (hide) hidePins(c, free); else showPins(c, free);
   // the pick stays as it was (hidden pins too), so Show unused is right there to bring them back

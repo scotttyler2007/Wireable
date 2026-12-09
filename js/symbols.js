@@ -23,14 +23,15 @@ const COLORS = {
 const FF = `"Segoe UI", Inter, system-ui, -apple-system, sans-serif`;
 const FONTS = {
   comp: { weight: 600, size: 12 },
-  pin: { weight: 600, size: 10 },
+  // a box's own labels (pin numbers, functions, connector, group and sub-group names) are one size (REV-154)
+  pin: { weight: 600, size: 11 },
   func: { weight: 500, size: 11 },
   wire: { weight: 500, size: 11 },
   cable: { weight: 600, size: 11 },
   ver: { weight: 500, size: 9 },
-  conn: { weight: 700, size: 10 },
-  grip: { weight: 600, size: 9 },
-  sub: { weight: 500, size: 9 },
+  conn: { weight: 700, size: 11 },
+  grip: { weight: 600, size: 11 },
+  sub: { weight: 500, size: 11 },
 };
 const TEXT_SIZE = 12; // a text label's size (px) until one is set
 const fontCss = (f, scale = 1) => `${f.weight} ${f.size * scale}px ${FF}`;
@@ -598,7 +599,7 @@ function buildBox(comp) {
   // A count of the pins hidden for any reason (hide unused, a hidden group, sub-group or connector)
   // stays on the box, small and subdued, in a row of its own at the bottom (LRU-76).
   const hiddenN = lay.hiddenCount;
-  const noteW = hiddenN ? measure(`+${hiddenN} hidden`, FONTS.ver) + 12 : 0;
+  const noteW = hiddenN ? measure(`+${hiddenN} hidden`, FONTS.sub) + 12 : 0;
   // Group and sub-group headers (REV-10, REV-104): a group's name sits in the free row above its
   // run, by the box's edge, clear of the sub-group bars. A sub-group's name sits in line with its
   // pins' function texts, just past the longest of them (further into the box), centred on the
@@ -622,7 +623,7 @@ function buildBox(comp) {
     Math.ceil((fl + fr + (fl && fr ? 24 : 0) + 16 + (subbed ? 2 * (tin - TEXT_IN) * G : 0)) / G));
   for (const r of runs) {
     const name = groupName(r);
-    const y = r.first + 0.42;
+    const y = r.first; // centred in the free row above its run: its hit area meets the first pin's, never overlaps it (REV-154)
     const gw = measure(name, FONTS.grip) / G;
     const x0 = r.side === 'L' ? GRIP_IN : inner - GRIP_IN - gw;
     const subs = r.subs.map((sid) => {

@@ -12,6 +12,43 @@ const WIRE_LABEL_CLEAR = 4.8;
 const PIN_DOT = 3.2, PIN_RING = 3.4, PIN_RING_W = 1.4;
 const LINE_H = { comp: 15, pin: 12, func: 13, wire: 13 };
 
+// ---------- labels: one hit area and one hover halo (REV-153) ----------
+// Every label has a frame: its centre, its text's width and height (world px) and its angle. The
+// frame plus LABEL_PAD on every side is where the label is hit, and the halo drawn while it's hovered
+// is exactly that area.
+const LABEL_PAD = 3;
+const labelH = (font) => Math.round(font.size * 1.25);
+const rectFrame = (r) => ({ x: (r.x0 + r.x1) / 2, y: (r.y0 + r.y1) / 2, w: r.x1 - r.x0, h: r.y1 - r.y0, angle: 0 });
+// Is world point (grid units) on the frame's hit area?
+function onLabel(F, wx, wy) {
+  if (!F) return false;
+  const dx = wx * G - F.x, dy = wy * G - F.y, cs = Math.cos(F.angle || 0), sn = Math.sin(F.angle || 0);
+  return Math.abs(dx * cs + dy * sn) <= F.w / 2 + LABEL_PAD && Math.abs(-dx * sn + dy * cs) <= F.h / 2 + LABEL_PAD;
+}
+function drawLabelHalo(ctx, F, fill = COLORS.accentSoft) {
+  ctx.save();
+  ctx.translate(F.x, F.y); ctx.rotate(F.angle || 0);
+  ctx.fillStyle = fill;
+  roundRect(ctx, -F.w / 2 - LABEL_PAD, -F.h / 2 - LABEL_PAD, F.w + 2 * LABEL_PAD, F.h + 2 * LABEL_PAD, 4);
+  ctx.fill();
+  ctx.restore();
+}
+// A box's group and sub-group names (REV-154): [{ run, sub, name, font, F }], F a label frame.
+function handleFrames(c) {
+  const sym = symbolFor(c), out = [];
+  if (!sym.box) return out;
+  for (const r of sym.box.runs) {
+    const hd = r.handle;
+    for (const t of [{ x0: hd.x0, x1: hd.x1, y: hd.y, name: hd.name, sub: null }, ...hd.subs.map((s) => ({ ...s, sub: s.id }))]) {
+      const font = t.sub ? FONTS.sub : FONTS.grip;
+      const a = xf(c, sym, t.x0, t.y), b = xf(c, sym, t.x1, t.y);
+      const w = measure(t.name, font), left = Math.min(a.x, b.x) * G;
+      out.push({ run: r, sub: t.sub, name: t.name, font, F: { x: left + w / 2, y: a.y * G, w, h: labelH(font), angle: 0 } });
+    }
+  }
+  return out;
+}
+
 // How much bigger than the usual label a black box's label is drawn: with the square root of the
 // box's area, never below 1 (the usual size), and capped so the text stays within the box's width.
 const BOX_LABEL_K = 0.05, BOX_LABEL_MAX = 2.5;
@@ -40,7 +77,7 @@ function compLabels(comp) {
   const add = (type, extra, lx, ly, text, font, align, emptyW, lineH) => {
     const a = xf(comp, sym, lx, ly), x = a.x * G, y = a.y * G;
     const w = text ? measure(text, font) : emptyW;
-    out.push({ type, ...extra, text, font, align, x, y, w, rect: rectFor(x, y, w, lineH, align) });
+    out.push({ type, ...extra, text, font, align, x, y, w, rect: rectFor(x, y, w, labelH(font), align) });
     return a;
   };
   // a free point (a wire's loose end) has no labels at all, and a splice no pin label: it is a
@@ -54,7 +91,7 @@ function compLabels(comp) {
   // a box's count of hidden pins, inside its bottom edge (LRU-76): drawn, fitted and printed like
   // any label, but not a target (a press there is on the box's move handle)
   const hn = sym.box?.hiddenNote;
-  if (hn) add('hidden', {}, hn.x, hn.y, hn.text, FONTS.ver, 'center', 0, LINE_H.pin);
+  if (hn) add('hidden', {}, hn.x, hn.y, hn.text, FONTS.sub, 'center', 0, LINE_H.pin);
   for (const t of sym.connLabels || []) add('cnlabel', { conn: t.conn, side: t.side }, t.x, t.y, t.text, FONTS.conn, 'center', 24, LINE_H.pin);
   for (const t of sym.texts || []) {
     add('func', { pin: t.pin }, t.x, t.y, t.text, FONTS.func, t.align, 10, LINE_H.func);
@@ -89,7 +126,7 @@ function compLabels(comp) {
     if (sym.labelAt) { const a = xf(comp, sym, sym.labelAt.x, sym.labelAt.y); cx = a.x; top = Math.min(top, a.y); }
     x = cx * G; y = top * G - 8 * scale; align = 'center';
   }
-  out.push({ type: 'comp', text, font, align, x, y, w, rect: rectFor(x, y, w, LINE_H.comp * scale, align) });
+  out.push({ type: 'comp', text, font, align, x, y, w, rect: rectFor(x, y, w, labelH(font), align) });
   // a templated box shows its template version, small and subdued, after its label
   const ver = comp.template?.version;
   if (ver) {
@@ -642,6 +679,8 @@ function drawScene(ctx, opts = {}) {
     }
   }
 
+  // the hovered label's halo: its hit area (REV-153)
+  if (hov?.F) drawLabelHalo(ctx, hov.F);
   // labels (always on top, with paper halo so symbols and wires never obscure them)
   for (const c of doc.comps) {
     const selected = isSelComp(c);
@@ -882,22 +921,17 @@ function drawOverlays(ctx) {
     ctx.save(); ctx.font = fontCss(FONTS.grip); ctx.textBaseline = 'middle';
     const dragged = state.drag?.kind === 'reorder' && state.drag.comp === c ? state.drag.pins : null;
     const draggedSub = state.drag?.kind === 'reorder' && state.drag.comp === c && state.drag.sub;
-    for (const r of sym.box.runs) {
-      const hd = r.handle;
-      // the group's name, then each sub-group's name by its own bar (lighter, on a white pill so it
-      // reads between two pins' texts)
-      const items = [{ x0: hd.x0, x1: hd.x1, y: hd.y, y0: hd.y0, y1: hd.y1, name: hd.name, sub: null }, ...hd.subs.map((s) => ({ ...s, sub: s.id }))];
-      for (const t of items) {
-        const hot = hov && hov.t === 'grun' && hov.comp === c && hov.run.pin === r.pin && (hov.sub || null) === t.sub;
-        const on = hot || (dragged && (t.sub ? draggedSub === t.sub : !draggedSub && dragged.includes(r.pin)));
-        const a = xf(c, sym, t.x0, t.y0), b = xf(c, sym, t.x1, t.y1);
-        const pill = (fill) => { ctx.fillStyle = fill; roundRect(ctx, Math.min(a.x, b.x) * G - 3, Math.min(a.y, b.y) * G, Math.abs(b.x - a.x) * G + 6, Math.abs(b.y - a.y) * G, 4); ctx.fill(); };
-        if (on) { ctx.globalAlpha = 1; pill(COLORS.accentSoft); } else if (t.sub) { ctx.globalAlpha = 0.9; pill(COLORS.boxFill); }
-        ctx.globalAlpha = on ? 1 : 0.6; ctx.fillStyle = COLORS.accent;
-        ctx.textAlign = 'left';
-        ctx.font = fontCss(t.sub ? FONTS.sub : FONTS.grip);
-        ctx.fillText(t.name, Math.min(a.x, b.x) * G, xf(c, sym, t.x0, t.y).y * G);
-      }
+    // the group's name, then each sub-group's name by its own bar (on a pill the size of its hit
+    // area, so it reads between two pins' texts); hovered or dragged, the pill is the label's halo
+    for (const h of handleFrames(c)) {
+      const r = h.run, t = h;
+      const hot = hov && hov.t === 'grun' && hov.comp === c && hov.run.pin === r.pin && (hov.sub || null) === t.sub;
+      const on = hot || (dragged && (t.sub ? draggedSub === t.sub : !draggedSub && dragged.includes(r.pin)));
+      if (on) { ctx.globalAlpha = 1; drawLabelHalo(ctx, h.F); } else if (t.sub) { ctx.globalAlpha = 0.9; drawLabelHalo(ctx, h.F, COLORS.boxFill); }
+      ctx.globalAlpha = on ? 1 : 0.7; ctx.fillStyle = COLORS.accent;
+      ctx.textAlign = 'center';
+      ctx.font = fontCss(h.font);
+      ctx.fillText(t.name, h.F.x, h.F.y);
     }
     ctx.restore();
   }
