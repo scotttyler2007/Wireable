@@ -625,9 +625,23 @@ function faceSpecs(c) {
       const st = mirror ? K - starts[i] - row.length : starts[i];
       return { name, c, pin: pins.get(name) || null, x: x + FACE_PAD + FACE_P / 2 + st * FACE_P + jj * FACE_P, y: top + FACE_PAD + FACE_P / 2 + i * RP };
     }));
-    const front = { x: x0, y: top, w, h, contacts: contacts(false, x0), title: `${g.name || 'Connector'} front (mating side)` };
-    const rx = x0 + w + 4;
-    const rear = { x: rx, y: top, w, h, contacts: contacts(true, rx), title: 'rear (wire side)' };
+    // a D-sub's shell: its sides at 60°, as the contacts are packed, set out from the contacts by the
+    // margin all round, wide on the side of contact 1's row (the bottom when mounted at 180°) (REV-200)
+    const dsub = std && /^D/.test(g.type || '');
+    const face = (mirror, fx) => {
+      if (!dsub) return { x: fx, y: top, w, h, contacts: contacts(mirror, fx) };
+      const ks = contacts(mirror, 0), y1 = top + h, s = 1 / Math.sqrt(3), m = (FACE_PAD + FACE_P / 2) * (2 / Math.sqrt(3));
+      const wb = Number(g.rot) === 180, d = (k) => (wb ? y1 - k.y : k.y - top); // how far in from the wide side
+      const a = Math.min(...ks.map((k) => k.x - s * d(k))) - m, bx = Math.max(...ks.map((k) => k.x + s * d(k))) + m;
+      const shift = fx - a;
+      for (const k of ks) k.x += shift;
+      const L = a + shift, R = bx + shift, n = s * h;
+      const poly = wb ? [[L + n, top], [R - n, top], [R, y1], [L, y1]] : [[L, top], [R, top], [R - n, y1], [L + n, y1]];
+      return { x: fx, y: top, w: R - L, h, contacts: ks, poly };
+    };
+    const front = { ...face(false, x0), title: `${g.name || 'Connector'} front (mating side)` };
+    const rx = x0 + front.w + 4;
+    const rear = { ...face(true, rx), title: 'rear (wire side)' };
     // the groups on this connector with a color: a legend under the faces
     // the groups on this connector with a color, each followed by its sub-groups in their shades (REV-193)
     const legend = (c.groups || []).filter((gr) => gr.color && c.pins.some((p) => p.conn === g.id && p.group === gr.id)).flatMap((gr) => [
@@ -636,7 +650,7 @@ function faceSpecs(c) {
     ]);
     const info = [g.type ? connType(g.type)?.name || g.type : 'No connector type', g.gender ? optName(CONN_GENDERS, g.gender) : '', Number(g.rot) === 180 ? 'mounted at 180°' : '', std ? '' : 'contacts in order (no standard face)'].filter(Boolean).join(' · ');
     const bottom = top + h + 1.6 + (legend.length ? 1.4 : 0);
-    out.push({ c, g, front, rear, info, legend, x0, x1: rx + w, y0: at ? top - 2 : y, y1: bottom, std, rows, K });
+    out.push({ c, g, front, rear, info, legend, x0, x1: rx + rear.w, y0: at ? top - 2 : y, y1: bottom, std, rows, K });
     if (!at) y = bottom + 1.6; // a moved face leaves no gap in the column
   }
   return out;
@@ -715,11 +729,10 @@ function faceHit(w) {
 // A connector's outline: a D-sub's shell is a trapezoid, wide on the side of its longest row (the
 // bottom for one mounted at 180°, REV-157); anything else a rounded rectangle. Corners are rounded
 // either way.
-const FACE_DSUB_INSET = 0.85; // how far a D-sub's sides come in, in contact pitches: more slant (REV-196, REV-199)
 function traceFace(ctx, s, dsub, wideBottom) {
   const x0 = s.x * G, y0 = s.y * G, x1 = (s.x + s.w) * G, y1 = (s.y + s.h) * G, r = 0.6 * G;
-  const inset = dsub ? Math.min((s.w * G) / 4, FACE_DSUB_INSET * FACE_P * G) : 0;
-  const P = wideBottom ? [[x0 + inset, y0], [x1 - inset, y0], [x1, y1], [x0, y1]] : [[x0, y0], [x1, y0], [x1 - inset, y1], [x0 + inset, y1]];
+  // a D-sub's shell is worked out with its contacts (faceSpecs: s.poly); anything else a rectangle
+  const P = s.poly ? s.poly.map(([x, y]) => [x * G, y * G]) : [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
   ctx.beginPath();
   ctx.moveTo((P[0][0] + P[1][0]) / 2, y0);
   for (let i = 1; i <= 4; i++) { const a = P[i % 4], b = P[(i + 1) % 4]; ctx.arcTo(a[0], a[1], b[0], b[1], r); }
