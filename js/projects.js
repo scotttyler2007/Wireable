@@ -447,7 +447,7 @@ function prjDialog(message, buttons, input) {
   return new Promise((resolve) => {
     const el = document.createElement('div');
     el.className = 'prj-ask';
-    el.innerHTML = `<div class="prj-ask-card" role="dialog" aria-modal="true"><p>${esc(message)}</p>${input ? `<input class="prj-ask-input" spellcheck="false" autocomplete="off" value="${esc(input.value || '')}">` : ''}<div class="prj-ask-btns">${buttons.map((b) => `<button data-k="${b.key}" class="${b.cls || ''}">${esc(b.label)}</button>`).join('')}</div></div>`;
+    el.innerHTML = `<div class="prj-ask-card" role="dialog" aria-modal="true"><p>${esc(message)}</p>${input ? `<input class="prj-ask-input" spellcheck="false" autocomplete="off" value="${esc(input.value || '')}">` : ''}<div class="prj-ask-btns${buttons.length > 3 ? ' list' : ''}">${buttons.map((b) => `<button data-k="${b.key}" class="${b.cls || ''}">${esc(b.label)}</button>`).join('')}</div></div>`;
     const field = el.querySelector('.prj-ask-input');
     const done = (k) => {
       window.removeEventListener('keydown', onKey, true);

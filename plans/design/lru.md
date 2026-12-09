@@ -812,6 +812,7 @@ Decisions with the fixes: a wire end counts as placed on another wire's end with
 | REV-156 | **Connector face text too small:** contact numbers, face titles, the connector line and the legend are larger, in proportion to the contacts and the outline. | Must |
 | REV-157 | **Contacts outside the 78-pin face:** on the GNS 430W's 78-pin high-density D-sub, contacts sit on or past the outline, worst when they're highlighted. The face outline is sized from its widest row plus the highlight ring, and the D-sub's slanted sides are inset only as far as its shorter rows allow. Check the 78-pin layout (rows of 20, 19, 20, 19). | Must |
 | REV-158 | **Group fences on connector faces:** as in Garmin's drawings, each group's contacts on a face are wrapped in a rounded fill (a fence) in the group's legend color, so groups stand out; the contact rings alone were too subtle. | Should |
+| REV-159 | **Dialog buttons fit their text:** in Add to view (and every other project dialog), a long view name overran its button; buttons grow and wrap to fit their label, and a dialog with many choices scrolls inside the window. | Must |
 
 ## 17. Notes and flags (REV-148)
 
