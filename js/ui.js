@@ -316,7 +316,8 @@ function selectionSig() {
     // several parts' shared style and dropdown values (REV-135)
     const c = it.t === 'comp' ? getComp(it.id) : null;
     const cs = c ? `${kindOf(c) === 'text' ? `${c.align || ''}${c.bold ? 'b' : ''}${c.italic ? 'i' : ''}${c.frame ? 'f' : ''}${c.leader ? 'l' : ''}${c.color || ''}` : ''}${partParams(c).filter((q) => q.type === 'select').map((q) => c[q.key] || '').join('/')}` : '';
-    return (cb ? `${cb.id}${cb.shield ? 's' : ''}${cableMembers(cb).length}:${cb.pts.length}${cl}g${cb.gauge || ''}` : '') + wl + pd + cs;
+    // the Primary LRU button flips at once (REV-181)
+    return (c?.primary ? 'P' : '') + (cb ? `${cb.id}${cb.shield ? 's' : ''}${cableMembers(cb).length}:${cb.pts.length}${cl}g${cb.gauge || ''}` : '') + wl + pd + cs;
   }).join(',');
   const sole = soleSel(), box = sole?.t === 'comp' ? getComp(sole.id) : null;
   // (text fields stay out: typing in one mustn't rebuild the panel; syncInspectorValues keeps them
