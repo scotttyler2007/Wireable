@@ -205,7 +205,8 @@ function boxHitRects(comp) {
     if (!os.length) continue; // no connector on this side: no flank
     let y0 = Math.min(...os.map((o) => o.top - 0.6)), y1 = Math.max(...os.map((o) => o.bottom));
     if (y0 - 0 <= BOX_HIT_SNAP) y0 = 0;
-    if (bx.H - y1 <= BOX_HIT_SNAP) y1 = bx.H;
+    // the "+N hidden" row at the body's foot doesn't count against the snap (REV-206)
+    if (bx.H - (bx.hiddenNote ? 1 : 0) - y1 <= BOX_HIT_SNAP) y1 = bx.H;
     const [x0, x1] = side === 'L' ? [-bx.LL, BOX_HIT_IN] : [bx.inner - BOX_HIT_IN, bx.inner + bx.RL];
     out.push(toW(x0, y0, x1, y1));
   }
