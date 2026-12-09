@@ -1008,6 +1008,13 @@ function bindTips() {
     // left before it opened: it doesn't open
     if (from && !to) { if (tipFor) hideTipSoon(); else clearTimeout(tipTimer); }
   });
+  // a click on an open bubble's (i) closes it (REV-195): no focus, so it doesn't open again
+  document.addEventListener('mousedown', (e) => {
+    const i = iconOf(e);
+    if (!i || tipFor !== i || $('#tip-bubble').hidden) return;
+    e.preventDefault();
+    hideTip(); i.blur();
+  }, true);
   document.addEventListener('focusin', (e) => { const i = iconOf(e); if (i) showTip(i); });
   document.addEventListener('focusout', (e) => { if (iconOf(e)) hideTipSoon(); });
 }

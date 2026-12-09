@@ -778,6 +778,29 @@ const GROUP_COLORS = [
   ['gray', 'Gray', '#7d8288'], // last: kept for unused pins
 ];
 const groupColorHex = (v) => GROUP_COLORS.find((g) => g[0] === v)?.[2] || null;
+// A color mixed toward black (t < 0) or white (t > 0), as a hex.
+function shadeHex(hex, t) {
+  const n = parseInt(String(hex || '').slice(1), 16);
+  if (!Number.isFinite(n) || String(hex).length !== 7) return hex;
+  const to = t < 0 ? 0 : 255, k = t < 0 ? -t * 0.45 : t * 0.5;
+  const ch = (v) => Math.round(v + (to - v) * k).toString(16).padStart(2, '0');
+  return `#${ch((n >> 16) & 255)}${ch((n >> 8) & 255)}${ch(n & 255)}`;
+}
+// A sub-group's color (REV-193): a shade of its group's, darkest first through lightest, so the
+// sub-groups of one group read apart and still as that group. One sub-group alone is a dark shade,
+// apart from the group's own pins.
+function subColorHex(c, sid) {
+  const g = (c.groups || []).find((x) => (x.subs || []).some((s) => s.id === sid)), hex = g && groupColorHex(g.color);
+  if (!hex) return null;
+  const n = g.subs.length, i = g.subs.findIndex((s) => s.id === sid);
+  if (n === 1) return shadeHex(hex, -0.6);
+  // n + 1 even steps from dark to light, less the one nearest the group's own color
+  const ts = Array.from({ length: n + 1 }, (_, k) => -1 + (2 * k) / n);
+  let mid = 0;
+  ts.forEach((t, k) => { if (Math.abs(t) < Math.abs(ts[mid])) mid = k; });
+  ts.splice(mid, 1);
+  return shadeHex(hex, ts[i]);
+}
 const optName = (list, v) => list.find((o) => o[0] === v)?.[1] || v || '';
 
 // A connector's contact names, in order: its own list (a card edge's 1–25 and A–Z), else 1 to its

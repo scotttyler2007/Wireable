@@ -618,7 +618,11 @@ function faceSpecs(c) {
     const rx = x0 + w + 4;
     const rear = { x: rx, y: top, w, h, contacts: contacts(true, rx), title: 'rear (wire side)' };
     // the groups on this connector with a color: a legend under the faces
-    const legend = (c.groups || []).filter((gr) => gr.color && c.pins.some((p) => p.conn === g.id && p.group === gr.id)).map((gr) => ({ name: gr.name || 'Group', color: groupColorHex(gr.color) }));
+    // the groups on this connector with a color, each followed by its sub-groups in their shades (REV-193)
+    const legend = (c.groups || []).filter((gr) => gr.color && c.pins.some((p) => p.conn === g.id && p.group === gr.id)).flatMap((gr) => [
+      { name: gr.name || 'Group', color: groupColorHex(gr.color) },
+      ...(gr.subs || []).filter((s) => c.pins.some((p) => p.conn === g.id && p.sub === s.id)).map((s) => ({ name: s.name || 'Sub-group', color: subColorHex(c, s.id), sub: true })),
+    ]);
     const info = [g.type ? connType(g.type)?.name || g.type : 'No connector type', g.gender ? optName(CONN_GENDERS, g.gender) : '', Number(g.rot) === 180 ? 'mounted at 180°' : '', std ? '' : 'contacts in order (no standard face)'].filter(Boolean).join(' · ');
     const bottom = top + h + 1.6 + (legend.length ? 1.4 : 0);
     out.push({ c, g, front, rear, info, legend, x0, x1: rx + w, y0: at ? top - 2 : y, y1: bottom, std, rows, K });
@@ -653,7 +657,7 @@ function faceInspectorHtml() {
   const c = getComp(vw.faceSel.c), f = c && faceSpecs(c).find((x) => x.g.id === vw.faceSel.g);
   if (!f) return '';
   const g = f.g, back = `<button class="link" data-act="face-lru" title="Select the LRU">${esc(lruName(c))}</button>`;
-  const tip = infoTip("A connector's faces in this view: the mating side and the wire side, its contacts colored by group. Drag its title to move it, or use the arrow keys; where it goes is this view's own. Click a contact to pick its pin. <b>Reset place</b> puts it back beside its LRU.");
+  const tip = infoTip("A connector's faces in this view: the mating side and the wire side, its contacts colored by group (a sub-group's in a shade of its group's). Drag its title to move it, or use the arrow keys; where it goes is this view's own. Click a contact to pick its pin. <b>Reset place</b>, or a double-click on its title, puts it back beside its LRU.");
   const rows = [['Type', g.type ? connType(g.type)?.name || g.type : 'Not set'], ['Gender', g.gender ? optName(CONN_GENDERS, g.gender) : 'Not set'], ['Mounted', Number(g.rot) === 180 ? 'Turned 180°' : 'Upright'], ['Contacts', String(f.front.contacts.length)]];
   return titleSec(`Connector face${tip}`, crumbLine(esc(g.name || 'Connector'), [back]))
     + sec(`${secHead('Properties')}${rows.map(([k, v]) => `<div class="field inline"><span>${esc(k)}</span><span class="val">${esc(v)}</span></div>`).join('')}`)
@@ -700,9 +704,10 @@ function faceHit(w) {
 // A connector's outline: a D-sub's shell is a trapezoid, wide on the side of its longest row (the
 // bottom for one mounted at 180°, REV-157); anything else a rounded rectangle. Corners are rounded
 // either way.
+const FACE_DSUB_INSET = 0.28; // how far a D-sub's sides come in, in contact pitches: steeper sides (REV-196)
 function traceFace(ctx, s, dsub, wideBottom) {
   const x0 = s.x * G, y0 = s.y * G, x1 = (s.x + s.w) * G, y1 = (s.y + s.h) * G, r = 0.6 * G;
-  const inset = dsub ? Math.min((s.w * G) / 4, 0.5 * FACE_P * G) : 0;
+  const inset = dsub ? Math.min((s.w * G) / 4, FACE_DSUB_INSET * FACE_P * G) : 0;
   const P = wideBottom ? [[x0 + inset, y0], [x1 - inset, y0], [x1, y1], [x0, y1]] : [[x0, y0], [x1, y0], [x1 - inset, y1], [x0 + inset, y1]];
   ctx.beginPath();
   ctx.moveTo((P[0][0] + P[1][0]) / 2, y0);
@@ -735,7 +740,7 @@ function drawFaces(ctx, exp) {
       for (const k of s.contacts) {
         const p = { x: k.x, y: k.y }, r = FACE_R * G; // grid point, radius in px
         const pin = k.pin, gr = groupOf(pin);
-        const color = (gr && groupColorHex(gr.color)) || COLORS.ink;
+        const color = (gr && ((pin.sub && subColorHex(f.c, pin.sub)) || groupColorHex(gr.color))) || COLORS.ink; // a sub-group's contacts in its shade (REV-193)
         const unused = !pin || ['unused', 'nc'].includes(pin.state) || !!hid?.has(pin.id);
         const on = !unused && !!conn.get(`${f.c.id}:${pin.id}`);
         // the connection-mark rule: filled when connected, an empty circle when not; a contact with
@@ -759,7 +764,7 @@ function drawFaces(ctx, exp) {
     let lx = f.front.x * G;
     const ly = (f.front.y + f.front.h + 2.2) * G;
     for (const l of f.legend) {
-      fillCircle(ctx, { x: (lx + 6) / G, y: ly / G }, 6, l.color);
+      fillCircle(ctx, { x: (lx + 6) / G, y: ly / G }, l.sub ? 4.5 : 6, l.color);
       haloText(ctx, l.name, lx + 16, ly, FACE_FONTS.legend, 'left', COLORS.ink);
       lx += 30 + measure(l.name, FACE_FONTS.legend);
     }
@@ -1208,12 +1213,12 @@ function viewInspectorHtml(items) {
   const sole = soleSel(), box = sole?.t === 'comp' && isBoxComp(getComp(sole.id));
   if (v && box) b.push('<button data-act="view-flip" title="Show this LRU\'s pins on the other side, in this view only">Turn round</button>');
   const tip = infoTip(v
-    ? `<b>${esc(VIEW_TYPES[v.type].name)}</b>: ${esc(VIEW_TYPES[v.type].about)}.<br><br>Moving units and bending wires changes this view only. Text and pin data you change here (labels, functions, pin and connector fields, groups) change the master. Parts, wires, pins and connections are added, deleted and connected on the <b>Master</b> tab.<br><br>The selection is shared with the master and every view.`
+    ? `<b>${esc(VIEW_TYPES[v.type].name)}</b>: ${esc(VIEW_TYPES[v.type].about)}.<br><br>Moves stay in this view; text and pin data go to the master. Moving units and bending wires changes this view only. Text and pin data you change here (labels, functions, pin and connector fields, groups) change the master. Parts, wires, pins and connections are added, deleted and connected on the <b>Master</b> tab.<br><br>The selection is shared with the master and every view.`
     : 'A view is a picture of part of the master, saved in the project as a tab: an <b>interconnect diagram</b> of LRUs, a <b>connector face</b> or a <b>power and ground map</b>. Select LRUs, a connector (click its name to pick its pins) or wires, then <b>New view</b> (<kbd>V</kbd>). It always shows the master as it is now, in its own arrangement.');
   // outside a view its buttons join the actions, with no section of their own (REV-97)
   if (!v) return `<section class="insp-section acts-sec view-acts">${b.join('')}</section>`;
-  return `<div class="insp-section view-sec"><div class="insp-sub">${v ? 'In this view' : 'Views'}${tip}</div>
-    ${v ? '<p class="insp-note">Moves stay in this view; text and pin data go to the master.</p>' : ''}
+  // headed View, its explanation in the (i) only (REV-194)
+  return `<div class="insp-section view-sec"><div class="insp-sub">View${tip}</div>
     <div class="insp-actions view-acts">${b.join('')}</div></div>`;
 }
 Object.assign(INSPECTOR_ACTIONS, {
@@ -1378,6 +1383,16 @@ function bindViewInput() {
       e.preventDefault(); e.stopImmediatePropagation();
       viewHint('Parts and wires are added on the Master tab. A view shows the master and arranges it.');
     }
+  }, true);
+  // a double-click on a face's title puts it back where it was worked out to go (REV-197)
+  window.addEventListener('dblclick', (e) => {
+    if (!vw.id || e.target !== state.canvas || state.tool !== 'select') return;
+    const h = faceHitTest(eventPos(e).w);
+    if (h?.t !== 'faceblock') return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    vw.faceSel = { c: h.face.c.id, g: h.face.g.id };
+    faceAction('face-reset');
+    emit(); invalidate();
   }, true);
   // a connector face's contact picks that pin; an LRU's + adds nothing in a view
   window.addEventListener('pointerdown', (e) => {
