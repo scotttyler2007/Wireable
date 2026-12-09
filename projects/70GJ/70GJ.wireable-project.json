@@ -1,0 +1,7212 @@
+{
+ "wireable": "project",
+ "format": 1,
+ "id": "9e942b90-8b6f-4ac9-9282-f93607919f81",
+ "name": "70GJ",
+ "created": "2026-12-05T17:01:00.239Z",
+ "modified": "2026-12-05T18:46:29.708Z",
+ "master": {
+  "app": "wireable",
+  "version": 5,
+  "comps": [
+   {
+    "id": 1,
+    "seq": "B",
+    "x": -36,
+    "y": -20,
+    "rot": 0,
+    "mir": false,
+    "label": "GNS 530W",
+    "pinLabels": {},
+    "pins": [
+     {
+      "id": "t1",
+      "side": "L",
+      "label": "15",
+      "func": "AIRCRAFT POWER 2",
+      "dir": "in",
+      "sig": "power",
+      "conn": "tk1",
+      "group": "tg1",
+      "row": 2
+     },
+     {
+      "id": "t2",
+      "side": "L",
+      "label": "19",
+      "func": "AIRCRAFT POWER 1",
+      "dir": "in",
+      "sig": "power",
+      "conn": "tk1",
+      "group": "tg1",
+      "row": 0
+     },
+     {
+      "id": "t3",
+      "side": "L",
+      "label": "20",
+      "func": "AIRCRAFT POWER 1",
+      "dir": "in",
+      "sig": "power",
+      "conn": "tk1",
+      "group": "tg1",
+      "row": 1
+     },
+     {
+      "id": "t4",
+      "side": "L",
+      "label": "72",
+      "func": "AIRCRAFT POWER 2",
+      "dir": "in",
+      "sig": "power",
+      "conn": "tk1",
+      "group": "tg1",
+      "row": 3
+     },
+     {
+      "id": "t5",
+      "side": "L",
+      "label": "77",
+      "func": "AIRCRAFT GROUND",
+      "sig": "ground",
+      "conn": "tk1",
+      "group": "tg1",
+      "row": 4
+     },
+     {
+      "id": "t6",
+      "side": "L",
+      "label": "78",
+      "func": "AIRCRAFT GROUND",
+      "sig": "ground",
+      "conn": "tk1",
+      "group": "tg1",
+      "row": 5
+     },
+     {
+      "id": "t7",
+      "side": "L",
+      "label": "11",
+      "func": "AIRCRAFT POWER",
+      "dir": "in",
+      "sig": "power",
+      "conn": "tk2",
+      "group": "tg1",
+      "row": 74
+     },
+     {
+      "id": "t8",
+      "side": "L",
+      "label": "12",
+      "func": "AIRCRAFT POWER",
+      "dir": "in",
+      "sig": "power",
+      "conn": "tk2",
+      "group": "tg1",
+      "row": 75
+     },
+     {
+      "id": "t9",
+      "side": "L",
+      "label": "21",
+      "func": "AIRCRAFT GROUND",
+      "sig": "ground",
+      "conn": "tk2",
+      "group": "tg1",
+      "row": 76
+     },
+     {
+      "id": "t10",
+      "side": "L",
+      "label": "22",
+      "func": "AIRCRAFT GROUND",
+      "sig": "ground",
+      "conn": "tk2",
+      "group": "tg1",
+      "row": 77
+     },
+     {
+      "id": "t11",
+      "side": "L",
+      "label": "41",
+      "func": "AIRCRAFT GROUND",
+      "sig": "ground",
+      "conn": "tk3",
+      "group": "tg1",
+      "row": 78
+     },
+     {
+      "id": "t12",
+      "side": "L",
+      "label": "44",
+      "func": "AIRCRAFT POWER",
+      "dir": "in",
+      "sig": "power",
+      "conn": "tk3",
+      "group": "tg1",
+      "row": 79
+     },
+     {
+      "id": "t13",
+      "side": "L",
+      "label": "39",
+      "func": "LIGHTING BUS HI",
+      "dir": "in",
+      "sig": "lighting",
+      "conn": "tk1",
+      "group": "tg2",
+      "row": 6
+     },
+     {
+      "id": "t14",
+      "side": "L",
+      "label": "40",
+      "func": "LIGHTING BUS LO",
+      "dir": "in",
+      "sig": "lighting",
+      "conn": "tk1",
+      "group": "tg2",
+      "row": 7
+     },
+     {
+      "id": "t15",
+      "side": "L",
+      "label": "1",
+      "func": "VLOC ANNUNCIATE",
+      "dir": "out",
+      "sig": "discrete-out",
+      "conn": "tk1",
+      "group": "tg3",
+      "row": 8
+     },
+     {
+      "id": "t16",
+      "side": "L",
+      "label": "2",
+      "func": "GPS ANNUNCIATE",
+      "dir": "out",
+      "sig": "discrete-out",
+      "conn": "tk1",
+      "group": "tg3",
+      "row": 9
+     },
+     {
+      "id": "t17",
+      "side": "L",
+      "label": "3",
+      "func": "WAYPOINT ANNUNCIATE",
+      "dir": "out",
+      "sig": "discrete-out",
+      "conn": "tk1",
+      "group": "tg3",
+      "row": 10
+     },
+     {
+      "id": "t18",
+      "side": "L",
+      "label": "4",
+      "func": "TERMINAL ANNUNCIATE",
+      "dir": "out",
+      "sig": "discrete-out",
+      "conn": "tk1",
+      "group": "tg3",
+      "row": 11
+     },
+     {
+      "id": "t19",
+      "side": "L",
+      "label": "5",
+      "func": "APPROACH ANNUNCIATE",
+      "dir": "out",
+      "sig": "discrete-out",
+      "conn": "tk1",
+      "group": "tg3",
+      "row": 12
+     },
+     {
+      "id": "t20",
+      "side": "L",
+      "label": "6",
+      "func": "MESSAGE ANNUNCIATE",
+      "dir": "out",
+      "sig": "discrete-out",
+      "conn": "tk1",
+      "group": "tg3",
+      "row": 13
+     },
+     {
+      "id": "t21",
+      "side": "L",
+      "label": "7",
+      "func": "OBS ANNUNCIATE",
+      "dir": "out",
+      "sig": "discrete-out",
+      "conn": "tk1",
+      "group": "tg3",
+      "row": 14
+     },
+     {
+      "id": "t22",
+      "side": "L",
+      "label": "9",
+      "func": "INTEGRITY ANNUNCIATE",
+      "dir": "out",
+      "sig": "discrete-out",
+      "conn": "tk1",
+      "group": "tg3",
+      "row": 15
+     },
+     {
+      "id": "t23",
+      "side": "L",
+      "label": "10",
+      "func": "ANNUNCIATE D",
+      "dir": "out",
+      "sig": "discrete-out",
+      "conn": "tk1",
+      "group": "tg3",
+      "row": 16
+     },
+     {
+      "id": "t24",
+      "side": "L",
+      "label": "11",
+      "func": "ANNUNCIATE E",
+      "dir": "out",
+      "sig": "discrete-out",
+      "conn": "tk1",
+      "group": "tg3",
+      "row": 17
+     },
+     {
+      "id": "t25",
+      "side": "L",
+      "label": "12",
+      "func": "ALTITUDE ALARM ANNUNCIATE",
+      "dir": "out",
+      "sig": "discrete-out",
+      "conn": "tk1",
+      "group": "tg3",
+      "row": 18
+     },
+     {
+      "id": "t26",
+      "side": "L",
+      "label": "17",
+      "func": "MAIN LATERAL SUPERFLAG",
+      "dir": "out",
+      "sig": "analog",
+      "conn": "tk1",
+      "group": "tg4",
+      "row": 19
+     },
+     {
+      "id": "t27",
+      "side": "L",
+      "label": "18",
+      "func": "MAIN VERTICAL SUPERFLAG",
+      "dir": "out",
+      "sig": "analog",
+      "conn": "tk1",
+      "group": "tg4",
+      "row": 20
+     },
+     {
+      "id": "t28",
+      "side": "L",
+      "label": "21",
+      "func": "MAIN +LEFT",
+      "dir": "out",
+      "sig": "analog",
+      "conn": "tk1",
+      "group": "tg4",
+      "row": 21
+     },
+     {
+      "id": "t29",
+      "side": "L",
+      "label": "22",
+      "func": "MAIN +RIGHT",
+      "dir": "out",
+      "sig": "analog",
+      "conn": "tk1",
+      "group": "tg4",
+      "row": 22
+     },
+     {
+      "id": "t30",
+      "side": "L",
+      "label": "23",
+      "func": "MAIN LATERAL +FLAG",
+      "dir": "out",
+      "sig": "analog",
+      "conn": "tk1",
+      "group": "tg4",
+      "row": 23
+     },
+     {
+      "id": "t31",
+      "side": "L",
+      "label": "24",
+      "func": "MAIN LATERAL -FLAG (GROUND)",
+      "sig": "analog",
+      "conn": "tk1",
+      "group": "tg4",
+      "row": 24
+     },
+     {
+      "id": "t32",
+      "side": "L",
+      "label": "25",
+      "func": "MAIN +TO",
+      "dir": "out",
+      "sig": "analog",
+      "conn": "tk1",
+      "group": "tg4",
+      "row": 25
+     },
+     {
+      "id": "t33",
+      "side": "L",
+      "label": "26",
+      "func": "MAIN +FROM",
+      "dir": "out",
+      "sig": "analog",
+      "conn": "tk1",
+      "group": "tg4",
+      "row": 26
+     },
+     {
+      "id": "t34",
+      "side": "L",
+      "label": "27",
+      "func": "MAIN +UP",
+      "dir": "out",
+      "sig": "analog",
+      "conn": "tk1",
+      "group": "tg4",
+      "row": 27
+     },
+     {
+      "id": "t35",
+      "side": "L",
+      "label": "28",
+      "func": "MAIN +DOWN",
+      "dir": "out",
+      "sig": "analog",
+      "conn": "tk1",
+      "group": "tg4",
+      "row": 28
+     },
+     {
+      "id": "t36",
+      "side": "L",
+      "label": "29",
+      "func": "MAIN VERTICAL +FLAG",
+      "dir": "out",
+      "sig": "analog",
+      "conn": "tk1",
+      "group": "tg4",
+      "row": 29
+     },
+     {
+      "id": "t37",
+      "side": "L",
+      "label": "30",
+      "func": "MAIN VERTICAL -FLAG (GROUND)",
+      "sig": "analog",
+      "conn": "tk1",
+      "group": "tg4",
+      "row": 30
+     },
+     {
+      "id": "t38",
+      "side": "L",
+      "label": "31",
+      "func": "MAIN OBS ROTOR C",
+      "dir": "out",
+      "sig": "synchro",
+      "conn": "tk1",
+      "group": "tg4",
+      "row": 31
+     },
+     {
+      "id": "t39",
+      "side": "L",
+      "label": "32",
+      "func": "MAIN OBS ROTOR H (GROUND)",
+      "sig": "synchro",
+      "conn": "tk1",
+      "group": "tg4",
+      "row": 32
+     },
+     {
+      "id": "t40",
+      "side": "L",
+      "label": "33",
+      "func": "MAIN OBS STATOR D",
+      "dir": "in",
+      "sig": "synchro",
+      "conn": "tk1",
+      "group": "tg4",
+      "row": 33
+     },
+     {
+      "id": "t41",
+      "side": "L",
+      "label": "34",
+      "func": "MAIN OBS STATOR E (2.5V COMMON OBS)",
+      "dir": "out",
+      "sig": "synchro",
+      "conn": "tk1",
+      "group": "tg4",
+      "row": 34
+     },
+     {
+      "id": "t42",
+      "side": "L",
+      "label": "35",
+      "func": "MAIN OBS STATOR F",
+      "dir": "in",
+      "sig": "synchro",
+      "conn": "tk1",
+      "group": "tg4",
+      "row": 35
+     },
+     {
+      "id": "t43",
+      "side": "L",
+      "label": "36",
+      "func": "MAIN OBS STATOR G (2.5V COMMON OBS)",
+      "dir": "out",
+      "sig": "synchro",
+      "conn": "tk1",
+      "group": "tg4",
+      "row": 36
+     },
+     {
+      "id": "t44",
+      "side": "L",
+      "label": "43",
+      "func": "MAIN OBI CLOCK",
+      "dir": "out",
+      "conn": "tk1",
+      "group": "tg4",
+      "row": 37
+     },
+     {
+      "id": "t45",
+      "side": "L",
+      "label": "44",
+      "func": "MAIN OBI DATA",
+      "dir": "out",
+      "conn": "tk1",
+      "group": "tg4",
+      "row": 38
+     },
+     {
+      "id": "t46",
+      "side": "L",
+      "label": "45",
+      "func": "MAIN OBI SYNC",
+      "conn": "tk1",
+      "group": "tg4",
+      "row": 39
+     },
+     {
+      "id": "t47",
+      "side": "R",
+      "label": "1",
+      "func": "VOR/LOC +TO",
+      "dir": "out",
+      "sig": "analog",
+      "conn": "tk3",
+      "group": "tg5",
+      "row": 21
+     },
+     {
+      "id": "t48",
+      "side": "R",
+      "label": "2",
+      "func": "VOR/LOC +FROM (VOR/LOC COMMON)",
+      "dir": "out",
+      "sig": "analog",
+      "conn": "tk3",
+      "group": "tg5",
+      "row": 22
+     },
+     {
+      "id": "t49",
+      "side": "R",
+      "label": "3",
+      "func": "VOR/LOC +FLAG",
+      "dir": "out",
+      "sig": "analog",
+      "conn": "tk3",
+      "group": "tg5",
+      "row": 23
+     },
+     {
+      "id": "t50",
+      "side": "R",
+      "label": "4",
+      "func": "VOR/LOC -FLAG (VOR/LOC COMMON)",
+      "dir": "out",
+      "sig": "analog",
+      "conn": "tk3",
+      "group": "tg5",
+      "row": 24
+     },
+     {
+      "id": "t51",
+      "side": "R",
+      "label": "5",
+      "func": "VOR/LOC +LEFT",
+      "dir": "out",
+      "sig": "analog",
+      "conn": "tk3",
+      "group": "tg5",
+      "row": 25
+     },
+     {
+      "id": "t52",
+      "side": "R",
+      "label": "6",
+      "func": "VOR/LOC +RIGHT (VOR/LOC COMMON)",
+      "dir": "out",
+      "sig": "analog",
+      "conn": "tk3",
+      "group": "tg5",
+      "row": 26
+     },
+     {
+      "id": "t53",
+      "side": "R",
+      "label": "8",
+      "func": "VOR/LOC COMPOSITE OUT",
+      "dir": "out",
+      "sig": "analog",
+      "conn": "tk3",
+      "group": "tg5",
+      "row": 27
+     },
+     {
+      "id": "t54",
+      "side": "R",
+      "label": "9",
+      "func": "VOR OBS ROTOR C",
+      "dir": "out",
+      "sig": "synchro",
+      "conn": "tk3",
+      "group": "tg5",
+      "row": 28
+     },
+     {
+      "id": "t55",
+      "side": "R",
+      "label": "10",
+      "func": "VOR OBS ROTOR H (GROUND)",
+      "sig": "synchro",
+      "conn": "tk3",
+      "group": "tg5",
+      "row": 29
+     },
+     {
+      "id": "t56",
+      "side": "R",
+      "label": "11",
+      "func": "VOR OBS STATOR E/G (VOR/LOC COMMON)",
+      "dir": "in",
+      "sig": "synchro",
+      "conn": "tk3",
+      "group": "tg5",
+      "row": 30
+     },
+     {
+      "id": "t57",
+      "side": "R",
+      "label": "12",
+      "func": "VOR OBS STATOR F",
+      "dir": "in",
+      "sig": "synchro",
+      "conn": "tk3",
+      "group": "tg5",
+      "row": 31
+     },
+     {
+      "id": "t58",
+      "side": "R",
+      "label": "13",
+      "func": "VOR OBS STATOR D",
+      "dir": "in",
+      "sig": "synchro",
+      "conn": "tk3",
+      "group": "tg5",
+      "row": 32
+     },
+     {
+      "id": "t59",
+      "side": "R",
+      "label": "15",
+      "func": "VOR/LOC SUPERFLAG",
+      "dir": "out",
+      "sig": "analog",
+      "conn": "tk3",
+      "group": "tg5",
+      "row": 33
+     },
+     {
+      "id": "t60",
+      "side": "R",
+      "label": "25",
+      "func": "VOR OBI CLOCK",
+      "dir": "out",
+      "conn": "tk3",
+      "group": "tg5",
+      "row": 34
+     },
+     {
+      "id": "t61",
+      "side": "R",
+      "label": "26",
+      "func": "VOR OBI SYNC",
+      "conn": "tk3",
+      "group": "tg5",
+      "row": 35
+     },
+     {
+      "id": "t62",
+      "side": "R",
+      "label": "27",
+      "func": "VOR OBI DATA",
+      "dir": "out",
+      "conn": "tk3",
+      "group": "tg5",
+      "row": 36
+     },
+     {
+      "id": "t63",
+      "side": "R",
+      "label": "28",
+      "func": "VLOC REMOTE TRANSFER",
+      "dir": "in",
+      "conn": "tk3",
+      "group": "tg5",
+      "row": 37
+     },
+     {
+      "id": "t64",
+      "side": "R",
+      "label": "29",
+      "func": "ILS ENERGIZE",
+      "dir": "out",
+      "sig": "discrete-out",
+      "conn": "tk3",
+      "group": "tg5",
+      "row": 38
+     },
+     {
+      "id": "t65",
+      "side": "R",
+      "label": "30",
+      "func": "GLIDESLOPE +FLAG",
+      "dir": "out",
+      "sig": "analog",
+      "conn": "tk3",
+      "group": "tg6",
+      "row": 39
+     },
+     {
+      "id": "t66",
+      "side": "R",
+      "label": "31",
+      "func": "GLIDESLOPE +DOWN/-FLAG (GLIDESLOPE COMMON)",
+      "dir": "out",
+      "sig": "analog",
+      "conn": "tk3",
+      "group": "tg6",
+      "row": 40
+     },
+     {
+      "id": "t67",
+      "side": "R",
+      "label": "32",
+      "func": "GLIDESLOPE +UP",
+      "dir": "out",
+      "sig": "analog",
+      "conn": "tk3",
+      "group": "tg6",
+      "row": 41
+     },
+     {
+      "id": "t68",
+      "side": "R",
+      "label": "38",
+      "func": "GLIDESLOPE SUPERFLAG",
+      "dir": "out",
+      "sig": "analog",
+      "conn": "tk3",
+      "group": "tg6",
+      "row": 42
+     },
+     {
+      "id": "t69",
+      "side": "L",
+      "label": "74",
+      "func": "COM REMOTE RECALL [1]",
+      "dir": "in",
+      "sig": "discrete-in",
+      "conn": "tk1",
+      "group": "tg7",
+      "row": 40
+     },
+     {
+      "id": "t70",
+      "side": "R",
+      "label": "4",
+      "func": "COM MIC KEY",
+      "dir": "in",
+      "sig": "discrete-in",
+      "conn": "tk2",
+      "group": "tg7",
+      "row": 4
+     },
+     {
+      "id": "t71",
+      "side": "R",
+      "label": "5",
+      "func": "INTERCOM MIC HI",
+      "dir": "in",
+      "sig": "audio",
+      "conn": "tk2",
+      "group": "tg15",
+      "row": 8,
+      "state": "unused"
+     },
+     {
+      "id": "t72",
+      "side": "R",
+      "label": "6",
+      "func": "COM MIC AUDIO HI",
+      "dir": "in",
+      "sig": "audio",
+      "conn": "tk2",
+      "group": "tg7",
+      "row": 2
+     },
+     {
+      "id": "t73",
+      "side": "R",
+      "label": "7",
+      "func": "500 COM AUDIO HI",
+      "dir": "out",
+      "sig": "audio",
+      "conn": "tk2",
+      "group": "tg7",
+      "row": 0
+     },
+     {
+      "id": "t74",
+      "side": "R",
+      "label": "14",
+      "func": "TRANSMIT INTERLOCK",
+      "dir": "in",
+      "sig": "discrete-in",
+      "conn": "tk2",
+      "group": "tg15",
+      "row": 6,
+      "state": "unused"
+     },
+     {
+      "id": "t75",
+      "side": "R",
+      "label": "15",
+      "func": "COM REMOTE TRANSFER",
+      "dir": "in",
+      "sig": "discrete-in",
+      "conn": "tk2",
+      "group": "tg15",
+      "row": 5,
+      "state": "unused"
+     },
+     {
+      "id": "t76",
+      "side": "R",
+      "label": "17",
+      "func": "INTERCOM MIC LO",
+      "dir": "in",
+      "sig": "audio",
+      "conn": "tk2",
+      "group": "tg15",
+      "row": 7,
+      "state": "unused"
+     },
+     {
+      "id": "t77",
+      "side": "R",
+      "label": "18",
+      "func": "COM MIC AUDIO LO",
+      "dir": "in",
+      "sig": "audio",
+      "conn": "tk2",
+      "group": "tg7",
+      "row": 3
+     },
+     {
+      "id": "t78",
+      "side": "R",
+      "label": "19",
+      "func": "500 COM AUDIO LO",
+      "dir": "out",
+      "sig": "audio",
+      "conn": "tk2",
+      "group": "tg7",
+      "row": 1
+     },
+     {
+      "id": "t79",
+      "side": "R",
+      "label": "37",
+      "func": "AUDIO 1 HI",
+      "dir": "out",
+      "sig": "audio",
+      "conn": "tk1",
+      "group": "tg8",
+      "row": 63
+     },
+     {
+      "id": "t80",
+      "side": "R",
+      "label": "38",
+      "func": "AUDIO 1 LO (GROUND)",
+      "sig": "audio",
+      "conn": "tk1",
+      "group": "tg8",
+      "row": 64
+     },
+     {
+      "id": "t81",
+      "side": "R",
+      "label": "52",
+      "func": "AUDIO 2 HI",
+      "dir": "out",
+      "sig": "audio",
+      "conn": "tk1",
+      "group": "tg15",
+      "row": 66,
+      "state": "unused"
+     },
+     {
+      "id": "t82",
+      "side": "R",
+      "label": "53",
+      "func": "AUDIO 2 LO",
+      "sig": "audio",
+      "conn": "tk1",
+      "group": "tg15",
+      "row": 65,
+      "state": "unused"
+     },
+     {
+      "id": "t83",
+      "side": "R",
+      "label": "16",
+      "func": "500 VOR/ILS AUDIO HI",
+      "dir": "out",
+      "sig": "audio",
+      "conn": "tk3",
+      "group": "tg8",
+      "row": 43
+     },
+     {
+      "id": "t84",
+      "side": "R",
+      "label": "17",
+      "func": "500 VOR/ILS AUDIO LO",
+      "dir": "out",
+      "sig": "audio",
+      "conn": "tk3",
+      "group": "tg8",
+      "row": 44
+     },
+     {
+      "id": "t85",
+      "side": "R",
+      "label": "14",
+      "func": "PARALLEL DME - 8MHZ",
+      "dir": "out",
+      "conn": "tk3",
+      "group": "tg9",
+      "row": 45
+     },
+     {
+      "id": "t86",
+      "side": "R",
+      "label": "18",
+      "func": "SERIAL DME CLOCK",
+      "dir": "out",
+      "conn": "tk3",
+      "group": "tg9",
+      "row": 46
+     },
+     {
+      "id": "t87",
+      "side": "R",
+      "label": "19",
+      "func": "SERIAL DME DATA",
+      "dir": "out",
+      "conn": "tk3",
+      "group": "tg9",
+      "row": 47
+     },
+     {
+      "id": "t88",
+      "side": "R",
+      "label": "20",
+      "func": "SER DME - CHAN REQ/PAR DME - 4MHZ",
+      "conn": "tk3",
+      "group": "tg9",
+      "row": 48
+     },
+     {
+      "id": "t89",
+      "side": "R",
+      "label": "21",
+      "func": "SER DME - RNAV MODE/PAR DME - 2MHZ",
+      "conn": "tk3",
+      "group": "tg9",
+      "row": 49
+     },
+     {
+      "id": "t90",
+      "side": "R",
+      "label": "22",
+      "func": "DME COMMON",
+      "dir": "in",
+      "conn": "tk3",
+      "group": "tg9",
+      "row": 50
+     },
+     {
+      "id": "t91",
+      "side": "R",
+      "label": "33",
+      "func": "PARALLEL DME - 1MHZ",
+      "dir": "out",
+      "conn": "tk3",
+      "group": "tg9",
+      "row": 51
+     },
+     {
+      "id": "t92",
+      "side": "R",
+      "label": "37",
+      "func": "PARALLEL DME - 800KHZ",
+      "dir": "out",
+      "conn": "tk3",
+      "group": "tg9",
+      "row": 52
+     },
+     {
+      "id": "t93",
+      "side": "R",
+      "label": "39",
+      "func": "PARALLEL DME - 400KHZ",
+      "dir": "out",
+      "conn": "tk3",
+      "group": "tg9",
+      "row": 53
+     },
+     {
+      "id": "t94",
+      "side": "R",
+      "label": "40",
+      "func": "PARALLEL DME - 200KHZ",
+      "dir": "out",
+      "conn": "tk3",
+      "group": "tg9",
+      "row": 54
+     },
+     {
+      "id": "t95",
+      "side": "R",
+      "label": "42",
+      "func": "PARALLEL DME - 100KHZ",
+      "dir": "out",
+      "conn": "tk3",
+      "group": "tg9",
+      "row": 55
+     },
+     {
+      "id": "t96",
+      "side": "R",
+      "label": "43",
+      "func": "PARALLEL DME - 50KHZ",
+      "dir": "out",
+      "conn": "tk3",
+      "group": "tg9",
+      "row": 56
+     },
+     {
+      "id": "t97",
+      "side": "L",
+      "label": "69",
+      "func": "ALTITUDE A1",
+      "dir": "in",
+      "sig": "discrete-in",
+      "conn": "tk1",
+      "group": "tg10",
+      "row": 41
+     },
+     {
+      "id": "t98",
+      "side": "L",
+      "label": "68",
+      "func": "ALTITUDE A2",
+      "dir": "in",
+      "sig": "discrete-in",
+      "conn": "tk1",
+      "group": "tg10",
+      "row": 42
+     },
+     {
+      "id": "t99",
+      "side": "L",
+      "label": "67",
+      "func": "ALTITUDE A4",
+      "dir": "in",
+      "sig": "discrete-in",
+      "conn": "tk1",
+      "group": "tg10",
+      "row": 43
+     },
+     {
+      "id": "t100",
+      "side": "L",
+      "label": "66",
+      "func": "ALTITUDE B1",
+      "dir": "in",
+      "sig": "discrete-in",
+      "conn": "tk1",
+      "group": "tg10",
+      "row": 44
+     },
+     {
+      "id": "t101",
+      "side": "L",
+      "label": "65",
+      "func": "ALTITUDE B2",
+      "dir": "in",
+      "sig": "discrete-in",
+      "conn": "tk1",
+      "group": "tg10",
+      "row": 45
+     },
+     {
+      "id": "t102",
+      "side": "L",
+      "label": "64",
+      "func": "ALTITUDE B4",
+      "dir": "in",
+      "sig": "discrete-in",
+      "conn": "tk1",
+      "group": "tg10",
+      "row": 46
+     },
+     {
+      "id": "t103",
+      "side": "L",
+      "label": "63",
+      "func": "ALTITUDE C1",
+      "dir": "in",
+      "sig": "discrete-in",
+      "conn": "tk1",
+      "group": "tg10",
+      "row": 47
+     },
+     {
+      "id": "t104",
+      "side": "L",
+      "label": "62",
+      "func": "ALTITUDE C2",
+      "dir": "in",
+      "sig": "discrete-in",
+      "conn": "tk1",
+      "group": "tg10",
+      "row": 48
+     },
+     {
+      "id": "t105",
+      "side": "L",
+      "label": "61",
+      "func": "ALTITUDE C4",
+      "dir": "in",
+      "sig": "discrete-in",
+      "conn": "tk1",
+      "group": "tg10",
+      "row": 49
+     },
+     {
+      "id": "t106",
+      "side": "L",
+      "label": "70",
+      "func": "ALTITUDE D4",
+      "dir": "in",
+      "sig": "discrete-in",
+      "conn": "tk1",
+      "group": "tg10",
+      "row": 50
+     },
+     {
+      "id": "t107",
+      "side": "L",
+      "label": "60",
+      "func": "ALTITUDE COMMON (GROUND)",
+      "sig": "ground",
+      "conn": "tk1",
+      "group": "tg10",
+      "row": 51
+     },
+     {
+      "id": "t108",
+      "side": "L",
+      "label": "46",
+      "func": "GPS ARINC 429 OUT A",
+      "dir": "out",
+      "sig": "arinc429-a",
+      "conn": "tk1",
+      "group": "tg11",
+      "sub": "ts1",
+      "row": 56
+     },
+     {
+      "id": "t109",
+      "side": "L",
+      "label": "47",
+      "func": "GPS ARINC 429 OUT B",
+      "dir": "out",
+      "sig": "arinc429-b",
+      "conn": "tk1",
+      "group": "tg11",
+      "sub": "ts1",
+      "row": 57
+     },
+     {
+      "id": "t110",
+      "side": "L",
+      "label": "48",
+      "func": "GPS ARINC 429 IN 1 A",
+      "dir": "in",
+      "sig": "arinc429-a",
+      "conn": "tk1",
+      "group": "tg11",
+      "sub": "ts2",
+      "row": 52
+     },
+     {
+      "id": "t111",
+      "side": "L",
+      "label": "49",
+      "func": "GPS ARINC 429 IN 1 B",
+      "dir": "in",
+      "sig": "arinc429-b",
+      "conn": "tk1",
+      "group": "tg11",
+      "sub": "ts2",
+      "row": 53
+     },
+     {
+      "id": "t112",
+      "side": "L",
+      "label": "50",
+      "func": "GPS ARINC 429 IN 2 A",
+      "dir": "in",
+      "sig": "arinc429-a",
+      "conn": "tk1",
+      "group": "tg11",
+      "sub": "ts3",
+      "row": 54
+     },
+     {
+      "id": "t113",
+      "side": "L",
+      "label": "51",
+      "func": "GPS ARINC 429 IN 2 B",
+      "dir": "in",
+      "sig": "arinc429-b",
+      "conn": "tk1",
+      "group": "tg11",
+      "sub": "ts3",
+      "row": 55
+     },
+     {
+      "id": "t114",
+      "side": "R",
+      "label": "24",
+      "func": "VOR/ILS ARINC 429 OUT A",
+      "dir": "out",
+      "sig": "arinc429-a",
+      "conn": "tk3",
+      "group": "tg11",
+      "sub": "ts4",
+      "row": 57
+     },
+     {
+      "id": "t115",
+      "side": "R",
+      "label": "23",
+      "func": "VOR/ILS ARINC 429 OUT B",
+      "dir": "out",
+      "sig": "arinc429-b",
+      "conn": "tk3",
+      "group": "tg11",
+      "sub": "ts4",
+      "row": 58
+     },
+     {
+      "id": "t116",
+      "side": "R",
+      "label": "36",
+      "func": "VOR/ILS ARINC 429 IN A",
+      "dir": "in",
+      "sig": "arinc429-a",
+      "conn": "tk3",
+      "group": "tg11",
+      "sub": "ts5",
+      "row": 59
+     },
+     {
+      "id": "t117",
+      "side": "R",
+      "label": "35",
+      "func": "VOR/ILS ARINC 429 IN B",
+      "dir": "in",
+      "sig": "arinc429-b",
+      "conn": "tk3",
+      "group": "tg11",
+      "sub": "ts5",
+      "row": 60
+     },
+     {
+      "id": "t118",
+      "side": "L",
+      "label": "56",
+      "func": "GPS RS-232 OUT 1",
+      "dir": "out",
+      "sig": "rs232",
+      "conn": "tk1",
+      "group": "tg12",
+      "sub": "ts6",
+      "row": 58
+     },
+     {
+      "id": "t119",
+      "side": "L",
+      "label": "57",
+      "func": "GPS RS-232 IN 1",
+      "dir": "in",
+      "sig": "rs232",
+      "conn": "tk1",
+      "group": "tg12",
+      "sub": "ts6",
+      "row": 59
+     },
+     {
+      "id": "t120",
+      "side": "L",
+      "label": "58",
+      "func": "GPS RS-232 OUT 2",
+      "dir": "out",
+      "sig": "rs232",
+      "conn": "tk1",
+      "group": "tg12",
+      "sub": "ts7",
+      "row": 60
+     },
+     {
+      "id": "t121",
+      "side": "L",
+      "label": "59",
+      "func": "GPS RS-232 IN 2",
+      "dir": "in",
+      "sig": "rs232",
+      "conn": "tk1",
+      "group": "tg12",
+      "sub": "ts7",
+      "row": 61
+     },
+     {
+      "id": "t122",
+      "side": "L",
+      "label": "41",
+      "func": "GPS RS-232 OUT 3",
+      "dir": "out",
+      "sig": "rs232",
+      "conn": "tk1",
+      "group": "tg12",
+      "sub": "ts8",
+      "row": 62
+     },
+     {
+      "id": "t123",
+      "side": "L",
+      "label": "42",
+      "func": "GPS RS-232 IN 3",
+      "dir": "in",
+      "sig": "rs232",
+      "conn": "tk1",
+      "group": "tg12",
+      "sub": "ts8",
+      "row": 63
+     },
+     {
+      "id": "t124",
+      "side": "L",
+      "label": "54",
+      "func": "GPS RS-232 OUT 4",
+      "dir": "out",
+      "sig": "rs232",
+      "conn": "tk1",
+      "group": "tg12",
+      "sub": "ts9",
+      "row": 64
+     },
+     {
+      "id": "t125",
+      "side": "L",
+      "label": "55",
+      "func": "GPS RS-232 IN 4",
+      "dir": "in",
+      "sig": "rs232",
+      "conn": "tk1",
+      "group": "tg12",
+      "sub": "ts9",
+      "row": 65
+     },
+     {
+      "id": "t126",
+      "side": "L",
+      "label": "16",
+      "func": "TIME MARK OUT",
+      "dir": "out",
+      "conn": "tk1",
+      "group": "tg13",
+      "row": 66
+     },
+     {
+      "id": "t127",
+      "side": "L",
+      "label": "13",
+      "func": "GPS SELECT",
+      "dir": "out",
+      "sig": "discrete-out",
+      "conn": "tk1",
+      "group": "tg14",
+      "row": 67
+     },
+     {
+      "id": "t128",
+      "side": "L",
+      "label": "14",
+      "func": "ILS/GPS APPROACH",
+      "dir": "out",
+      "sig": "discrete-out",
+      "conn": "tk1",
+      "group": "tg14",
+      "row": 68
+     },
+     {
+      "id": "t129",
+      "side": "L",
+      "label": "71",
+      "func": "OBS MODE SELECT",
+      "dir": "in",
+      "sig": "discrete-in",
+      "conn": "tk1",
+      "group": "tg14",
+      "row": 69
+     },
+     {
+      "id": "t130",
+      "side": "L",
+      "label": "73",
+      "func": "CDI SOURCE SELECT",
+      "dir": "in",
+      "sig": "discrete-in",
+      "conn": "tk1",
+      "group": "tg14",
+      "row": 70
+     },
+     {
+      "id": "t131",
+      "side": "L",
+      "label": "75",
+      "func": "DEMO MODE SELECT",
+      "dir": "in",
+      "sig": "discrete-in",
+      "conn": "tk1",
+      "group": "tg14",
+      "row": 71
+     },
+     {
+      "id": "t132",
+      "side": "L",
+      "label": "8",
+      "func": "SPARE ANNUNCIATE",
+      "state": "unused",
+      "conn": "tk1",
+      "group": "tg15",
+      "row": 72
+     },
+     {
+      "id": "t133",
+      "side": "L",
+      "label": "76",
+      "func": "RESERVED",
+      "state": "reserved",
+      "conn": "tk1",
+      "group": "tg15",
+      "row": 73
+     },
+     {
+      "id": "t134",
+      "side": "R",
+      "label": "1",
+      "func": "RESERVED",
+      "state": "reserved",
+      "conn": "tk2",
+      "group": "tg15",
+      "row": 9
+     },
+     {
+      "id": "t135",
+      "side": "R",
+      "label": "2",
+      "func": "RESERVED",
+      "state": "reserved",
+      "conn": "tk2",
+      "group": "tg15",
+      "row": 10
+     },
+     {
+      "id": "t136",
+      "side": "R",
+      "label": "3",
+      "func": "RESERVED",
+      "state": "reserved",
+      "conn": "tk2",
+      "group": "tg15",
+      "row": 11
+     },
+     {
+      "id": "t137",
+      "side": "R",
+      "label": "8",
+      "func": "RESERVED",
+      "state": "reserved",
+      "conn": "tk2",
+      "group": "tg15",
+      "row": 12
+     },
+     {
+      "id": "t138",
+      "side": "R",
+      "label": "9",
+      "func": "RESERVED",
+      "state": "reserved",
+      "conn": "tk2",
+      "group": "tg15",
+      "row": 13
+     },
+     {
+      "id": "t139",
+      "side": "R",
+      "label": "10",
+      "func": "RESERVED",
+      "state": "reserved",
+      "conn": "tk2",
+      "group": "tg15",
+      "row": 14
+     },
+     {
+      "id": "t140",
+      "side": "R",
+      "label": "13",
+      "func": "RESERVED",
+      "state": "reserved",
+      "conn": "tk2",
+      "group": "tg15",
+      "row": 15
+     },
+     {
+      "id": "t141",
+      "side": "R",
+      "label": "16",
+      "func": "SPARE",
+      "state": "unused",
+      "conn": "tk2",
+      "group": "tg15",
+      "row": 16
+     },
+     {
+      "id": "t142",
+      "side": "R",
+      "label": "20",
+      "func": "RESERVED",
+      "state": "reserved",
+      "conn": "tk2",
+      "group": "tg15",
+      "row": 17
+     },
+     {
+      "id": "t143",
+      "side": "R",
+      "label": "23",
+      "func": "RESERVED",
+      "state": "reserved",
+      "conn": "tk2",
+      "group": "tg15",
+      "row": 18
+     },
+     {
+      "id": "t144",
+      "side": "R",
+      "label": "24",
+      "func": "RESERVED",
+      "state": "reserved",
+      "conn": "tk2",
+      "group": "tg15",
+      "row": 19
+     },
+     {
+      "id": "t145",
+      "side": "R",
+      "label": "25",
+      "func": "RESERVED",
+      "state": "reserved",
+      "conn": "tk2",
+      "group": "tg15",
+      "row": 20
+     },
+     {
+      "id": "t146",
+      "side": "R",
+      "label": "7",
+      "func": "RESERVED",
+      "state": "reserved",
+      "conn": "tk3",
+      "group": "tg15",
+      "row": 61
+     },
+     {
+      "id": "t147",
+      "side": "R",
+      "label": "34",
+      "func": "RESERVED",
+      "state": "reserved",
+      "conn": "tk3",
+      "group": "tg15",
+      "row": 62
+     }
+    ],
+    "conns": [
+     {
+      "id": "tk1",
+      "name": "P5001",
+      "type": "DD-78HD",
+      "plug": "330-00185-78",
+      "crimp": "336-00021-00",
+      "backshell": "330-00220-50",
+      "notes": "Connector kit 011-00351-00; nutplate 125-00045-00. Garmin draws this face with its wide side down (mounted 180°). Backshell read from the drawing. Gender derived. 500W IM 190-00357-02 Rev E, Table 3-4, Figure F-2, 4.1.1.",
+      "gender": "sockets",
+      "contacts": 78,
+      "rot": 180
+     },
+     {
+      "id": "tk2",
+      "name": "P5002",
+      "type": "DB-25",
+      "plug": "330-00184-25",
+      "crimp": "336-00022-00",
+      "backshell": "330-00220-25",
+      "notes": "336-00023-00 for the power and ground pins 11, 12, 21, 22. Nutplate 125-00046-00. Gender derived. 500W IM Rev E, 4.1.4.",
+      "gender": "pins",
+      "contacts": 25,
+      "hidden": false
+     },
+     {
+      "id": "tk3",
+      "name": "P5006",
+      "type": "DB-44HD",
+      "plug": "330-00185-44",
+      "crimp": "336-00021-00",
+      "backshell": "330-00220-25",
+      "notes": "Nutplate 125-00046-00. Gender derived. 500W IM Rev E, 4.1.5.",
+      "gender": "sockets",
+      "contacts": 44
+     }
+    ],
+    "groups": [
+     {
+      "id": "tg1",
+      "name": "Power",
+      "hidden": false,
+      "color": "red"
+     },
+     {
+      "id": "tg2",
+      "name": "Lighting",
+      "hidden": false,
+      "color": "yellow"
+     },
+     {
+      "id": "tg3",
+      "name": "Annunciators",
+      "hidden": true,
+      "color": "orange"
+     },
+     {
+      "id": "tg4",
+      "name": "Main indicator",
+      "hidden": false,
+      "color": "pink"
+     },
+     {
+      "id": "tg5",
+      "name": "VOR/LOC indicator",
+      "hidden": true,
+      "color": "pink"
+     },
+     {
+      "id": "tg6",
+      "name": "Glideslope indicator",
+      "hidden": true,
+      "color": "pink"
+     },
+     {
+      "id": "tg7",
+      "name": "COM",
+      "hidden": false,
+      "color": "green"
+     },
+     {
+      "id": "tg8",
+      "name": "Audio",
+      "hidden": false,
+      "color": "green"
+     },
+     {
+      "id": "tg9",
+      "name": "DME",
+      "hidden": true,
+      "color": "teal"
+     },
+     {
+      "id": "tg10",
+      "name": "Altitude encoder",
+      "hidden": false,
+      "color": "orange"
+     },
+     {
+      "id": "tg11",
+      "name": "ARINC 429",
+      "hidden": true,
+      "color": "blue",
+      "subs": [
+       {
+        "id": "ts1",
+        "name": "GPS Out",
+        "hidden": false
+       },
+       {
+        "id": "ts2",
+        "name": "GPS In 1",
+        "hidden": false
+       },
+       {
+        "id": "ts3",
+        "name": "GPS In 2",
+        "hidden": false
+       },
+       {
+        "id": "ts4",
+        "name": "VOR/ILS Out",
+        "hidden": false
+       },
+       {
+        "id": "ts5",
+        "name": "VOR/ILS In",
+        "hidden": false
+       }
+      ]
+     },
+     {
+      "id": "tg12",
+      "name": "RS-232",
+      "hidden": false,
+      "color": "violet",
+      "subs": [
+       {
+        "id": "ts6",
+        "name": "Port 1",
+        "hidden": false
+       },
+       {
+        "id": "ts7",
+        "name": "Port 2",
+        "hidden": false
+       },
+       {
+        "id": "ts8",
+        "name": "Port 3",
+        "hidden": false
+       },
+       {
+        "id": "ts9",
+        "name": "Port 4",
+        "hidden": false
+       }
+      ]
+     },
+     {
+      "id": "tg13",
+      "name": "Time mark",
+      "hidden": false,
+      "color": "orange"
+     },
+     {
+      "id": "tg14",
+      "name": "Discretes",
+      "hidden": false,
+      "color": "orange"
+     },
+     {
+      "id": "tg15",
+      "name": "Unused",
+      "hidden": true,
+      "color": "gray"
+     }
+    ],
+    "hideUnused": false,
+    "links": [
+     {
+      "id": "tl1",
+      "kind": "pair",
+      "pins": [
+       "t108",
+       "t109"
+      ]
+     },
+     {
+      "id": "tl2",
+      "kind": "pair",
+      "pins": [
+       "t110",
+       "t111"
+      ]
+     },
+     {
+      "id": "tl3",
+      "kind": "pair",
+      "pins": [
+       "t112",
+       "t113"
+      ]
+     },
+     {
+      "id": "tl4",
+      "kind": "pair",
+      "pins": [
+       "t114",
+       "t115"
+      ]
+     },
+     {
+      "id": "tl5",
+      "kind": "pair",
+      "pins": [
+       "t116",
+       "t117"
+      ]
+     },
+     {
+      "id": "tl6",
+      "kind": "pair",
+      "pins": [
+       "t71",
+       "t76"
+      ]
+     },
+     {
+      "id": "tl7",
+      "kind": "pair",
+      "pins": [
+       "t72",
+       "t77"
+      ]
+     },
+     {
+      "id": "tl8",
+      "kind": "pair",
+      "pins": [
+       "t73",
+       "t78"
+      ]
+     },
+     {
+      "id": "tl9",
+      "kind": "pair",
+      "pins": [
+       "t79",
+       "t80"
+      ]
+     },
+     {
+      "id": "tl10",
+      "kind": "pair",
+      "pins": [
+       "t81",
+       "t82"
+      ]
+     },
+     {
+      "id": "tl11",
+      "kind": "pair",
+      "pins": [
+       "t83",
+       "t84"
+      ]
+     },
+     {
+      "id": "tl12",
+      "kind": "pair",
+      "pins": [
+       "t28",
+       "t29"
+      ]
+     },
+     {
+      "id": "tl13",
+      "kind": "pair",
+      "pins": [
+       "t30",
+       "t31"
+      ]
+     },
+     {
+      "id": "tl14",
+      "kind": "pair",
+      "pins": [
+       "t32",
+       "t33"
+      ]
+     },
+     {
+      "id": "tl15",
+      "kind": "pair",
+      "pins": [
+       "t34",
+       "t35"
+      ]
+     },
+     {
+      "id": "tl16",
+      "kind": "pair",
+      "pins": [
+       "t36",
+       "t37"
+      ]
+     },
+     {
+      "id": "tl17",
+      "kind": "pair",
+      "pins": [
+       "t47",
+       "t48"
+      ]
+     },
+     {
+      "id": "tl18",
+      "kind": "pair",
+      "pins": [
+       "t49",
+       "t50"
+      ]
+     },
+     {
+      "id": "tl19",
+      "kind": "pair",
+      "pins": [
+       "t51",
+       "t52"
+      ]
+     },
+     {
+      "id": "tl20",
+      "kind": "txrx",
+      "pins": [
+       "t118",
+       "t119"
+      ]
+     },
+     {
+      "id": "tl21",
+      "kind": "txrx",
+      "pins": [
+       "t120",
+       "t121"
+      ]
+     },
+     {
+      "id": "tl22",
+      "kind": "txrx",
+      "pins": [
+       "t122",
+       "t123"
+      ]
+     },
+     {
+      "id": "tl23",
+      "kind": "txrx",
+      "pins": [
+       "t124",
+       "t125"
+      ]
+     }
+    ],
+    "template": {
+     "id": "garmin-gns-530w",
+     "name": "GNS 530W",
+     "maker": "Garmin",
+     "model": "GNS 530W",
+     "partNumber": "",
+     "keywords": [
+      "gps",
+      "nav",
+      "com",
+      "navigator",
+      "waas",
+      "gns",
+      "530w",
+      "530aw",
+      "vor",
+      "ils",
+      "glideslope"
+     ],
+     "version": "1.1",
+     "source": "repo",
+     "notes": "Source: Garmin 500W Series Installation Manual, 190-00357-02 Rev. E (March 2008), Section 4.1.1 (P5001 Main), 4.1.4 (P5002 COM) and 4.1.5 (P5006 NAV).\n\nI/O as in the manual.\n\nNot included: connector P5050/P4050 (I/O, TAWS) and the RF connectors.\n\nGarmin has since revised this manual. Check the current revision before use.",
+     "ref": {
+      "title": "500W Series Installation Manual",
+      "document": "190-00357-02",
+      "revision": "E",
+      "ref": "Sections 4.1.1, 4.1.4 and 4.1.5"
+     }
+    },
+    "ref": {
+     "label": "GNS 530W",
+     "hideUnused": false,
+     "pins": [
+      {
+       "id": "t1",
+       "side": "L",
+       "label": "15",
+       "func": "AIRCRAFT POWER 2",
+       "dir": "in",
+       "sig": "power",
+       "conn": "tk1",
+       "group": "tg1",
+       "row": 0
+      },
+      {
+       "id": "t2",
+       "side": "L",
+       "label": "19",
+       "func": "AIRCRAFT POWER 1",
+       "dir": "in",
+       "sig": "power",
+       "conn": "tk1",
+       "group": "tg1",
+       "row": 1
+      },
+      {
+       "id": "t3",
+       "side": "L",
+       "label": "20",
+       "func": "AIRCRAFT POWER 1",
+       "dir": "in",
+       "sig": "power",
+       "conn": "tk1",
+       "group": "tg1",
+       "row": 2
+      },
+      {
+       "id": "t4",
+       "side": "L",
+       "label": "72",
+       "func": "AIRCRAFT POWER 2",
+       "dir": "in",
+       "sig": "power",
+       "conn": "tk1",
+       "group": "tg1",
+       "row": 3
+      },
+      {
+       "id": "t5",
+       "side": "L",
+       "label": "77",
+       "func": "AIRCRAFT GROUND",
+       "sig": "ground",
+       "conn": "tk1",
+       "group": "tg1",
+       "row": 4
+      },
+      {
+       "id": "t6",
+       "side": "L",
+       "label": "78",
+       "func": "AIRCRAFT GROUND",
+       "sig": "ground",
+       "conn": "tk1",
+       "group": "tg1",
+       "row": 5
+      },
+      {
+       "id": "t7",
+       "side": "R",
+       "label": "11",
+       "func": "AIRCRAFT POWER",
+       "dir": "in",
+       "sig": "power",
+       "conn": "tk2",
+       "group": "tg1",
+       "row": 0
+      },
+      {
+       "id": "t8",
+       "side": "R",
+       "label": "12",
+       "func": "AIRCRAFT POWER",
+       "dir": "in",
+       "sig": "power",
+       "conn": "tk2",
+       "group": "tg1",
+       "row": 1
+      },
+      {
+       "id": "t9",
+       "side": "R",
+       "label": "21",
+       "func": "AIRCRAFT GROUND",
+       "sig": "ground",
+       "conn": "tk2",
+       "group": "tg1",
+       "row": 2
+      },
+      {
+       "id": "t10",
+       "side": "R",
+       "label": "22",
+       "func": "AIRCRAFT GROUND",
+       "sig": "ground",
+       "conn": "tk2",
+       "group": "tg1",
+       "row": 3
+      },
+      {
+       "id": "t11",
+       "side": "R",
+       "label": "41",
+       "func": "AIRCRAFT GROUND",
+       "sig": "ground",
+       "conn": "tk3",
+       "group": "tg1",
+       "row": 25
+      },
+      {
+       "id": "t12",
+       "side": "R",
+       "label": "44",
+       "func": "AIRCRAFT POWER",
+       "dir": "in",
+       "sig": "power",
+       "conn": "tk3",
+       "group": "tg1",
+       "row": 26
+      },
+      {
+       "id": "t13",
+       "side": "L",
+       "label": "39",
+       "func": "LIGHTING BUS HI",
+       "dir": "in",
+       "sig": "lighting",
+       "conn": "tk1",
+       "group": "tg2",
+       "row": 6
+      },
+      {
+       "id": "t14",
+       "side": "L",
+       "label": "40",
+       "func": "LIGHTING BUS LO",
+       "dir": "in",
+       "sig": "lighting",
+       "conn": "tk1",
+       "group": "tg2",
+       "row": 7
+      },
+      {
+       "id": "t15",
+       "side": "L",
+       "label": "1",
+       "func": "VLOC ANNUNCIATE",
+       "dir": "out",
+       "sig": "discrete-out",
+       "conn": "tk1",
+       "group": "tg3",
+       "row": 8
+      },
+      {
+       "id": "t16",
+       "side": "L",
+       "label": "2",
+       "func": "GPS ANNUNCIATE",
+       "dir": "out",
+       "sig": "discrete-out",
+       "conn": "tk1",
+       "group": "tg3",
+       "row": 9
+      },
+      {
+       "id": "t17",
+       "side": "L",
+       "label": "3",
+       "func": "WAYPOINT ANNUNCIATE",
+       "dir": "out",
+       "sig": "discrete-out",
+       "conn": "tk1",
+       "group": "tg3",
+       "row": 10
+      },
+      {
+       "id": "t18",
+       "side": "L",
+       "label": "4",
+       "func": "TERMINAL ANNUNCIATE",
+       "dir": "out",
+       "sig": "discrete-out",
+       "conn": "tk1",
+       "group": "tg3",
+       "row": 11
+      },
+      {
+       "id": "t19",
+       "side": "L",
+       "label": "5",
+       "func": "APPROACH ANNUNCIATE",
+       "dir": "out",
+       "sig": "discrete-out",
+       "conn": "tk1",
+       "group": "tg3",
+       "row": 12
+      },
+      {
+       "id": "t20",
+       "side": "L",
+       "label": "6",
+       "func": "MESSAGE ANNUNCIATE",
+       "dir": "out",
+       "sig": "discrete-out",
+       "conn": "tk1",
+       "group": "tg3",
+       "row": 13
+      },
+      {
+       "id": "t21",
+       "side": "L",
+       "label": "7",
+       "func": "OBS ANNUNCIATE",
+       "dir": "out",
+       "sig": "discrete-out",
+       "conn": "tk1",
+       "group": "tg3",
+       "row": 14
+      },
+      {
+       "id": "t22",
+       "side": "L",
+       "label": "9",
+       "func": "INTEGRITY ANNUNCIATE",
+       "dir": "out",
+       "sig": "discrete-out",
+       "conn": "tk1",
+       "group": "tg3",
+       "row": 15
+      },
+      {
+       "id": "t23",
+       "side": "L",
+       "label": "10",
+       "func": "ANNUNCIATE D",
+       "dir": "out",
+       "sig": "discrete-out",
+       "conn": "tk1",
+       "group": "tg3",
+       "row": 16
+      },
+      {
+       "id": "t24",
+       "side": "L",
+       "label": "11",
+       "func": "ANNUNCIATE E",
+       "dir": "out",
+       "sig": "discrete-out",
+       "conn": "tk1",
+       "group": "tg3",
+       "row": 17
+      },
+      {
+       "id": "t25",
+       "side": "L",
+       "label": "12",
+       "func": "ALTITUDE ALARM ANNUNCIATE",
+       "dir": "out",
+       "sig": "discrete-out",
+       "conn": "tk1",
+       "group": "tg3",
+       "row": 18
+      },
+      {
+       "id": "t26",
+       "side": "L",
+       "label": "17",
+       "func": "MAIN LATERAL SUPERFLAG",
+       "dir": "out",
+       "sig": "analog",
+       "conn": "tk1",
+       "group": "tg4",
+       "row": 19
+      },
+      {
+       "id": "t27",
+       "side": "L",
+       "label": "18",
+       "func": "MAIN VERTICAL SUPERFLAG",
+       "dir": "out",
+       "sig": "analog",
+       "conn": "tk1",
+       "group": "tg4",
+       "row": 20
+      },
+      {
+       "id": "t28",
+       "side": "L",
+       "label": "21",
+       "func": "MAIN +LEFT",
+       "dir": "out",
+       "sig": "analog",
+       "conn": "tk1",
+       "group": "tg4",
+       "row": 21
+      },
+      {
+       "id": "t29",
+       "side": "L",
+       "label": "22",
+       "func": "MAIN +RIGHT",
+       "dir": "out",
+       "sig": "analog",
+       "conn": "tk1",
+       "group": "tg4",
+       "row": 22
+      },
+      {
+       "id": "t30",
+       "side": "L",
+       "label": "23",
+       "func": "MAIN LATERAL +FLAG",
+       "dir": "out",
+       "sig": "analog",
+       "conn": "tk1",
+       "group": "tg4",
+       "row": 23
+      },
+      {
+       "id": "t31",
+       "side": "L",
+       "label": "24",
+       "func": "MAIN LATERAL -FLAG (GROUND)",
+       "sig": "analog",
+       "conn": "tk1",
+       "group": "tg4",
+       "row": 24
+      },
+      {
+       "id": "t32",
+       "side": "L",
+       "label": "25",
+       "func": "MAIN +TO",
+       "dir": "out",
+       "sig": "analog",
+       "conn": "tk1",
+       "group": "tg4",
+       "row": 25
+      },
+      {
+       "id": "t33",
+       "side": "L",
+       "label": "26",
+       "func": "MAIN +FROM",
+       "dir": "out",
+       "sig": "analog",
+       "conn": "tk1",
+       "group": "tg4",
+       "row": 26
+      },
+      {
+       "id": "t34",
+       "side": "L",
+       "label": "27",
+       "func": "MAIN +UP",
+       "dir": "out",
+       "sig": "analog",
+       "conn": "tk1",
+       "group": "tg4",
+       "row": 27
+      },
+      {
+       "id": "t35",
+       "side": "L",
+       "label": "28",
+       "func": "MAIN +DOWN",
+       "dir": "out",
+       "sig": "analog",
+       "conn": "tk1",
+       "group": "tg4",
+       "row": 28
+      },
+      {
+       "id": "t36",
+       "side": "L",
+       "label": "29",
+       "func": "MAIN VERTICAL +FLAG",
+       "dir": "out",
+       "sig": "analog",
+       "conn": "tk1",
+       "group": "tg4",
+       "row": 29
+      },
+      {
+       "id": "t37",
+       "side": "L",
+       "label": "30",
+       "func": "MAIN VERTICAL -FLAG (GROUND)",
+       "sig": "analog",
+       "conn": "tk1",
+       "group": "tg4",
+       "row": 30
+      },
+      {
+       "id": "t38",
+       "side": "L",
+       "label": "31",
+       "func": "MAIN OBS ROTOR C",
+       "dir": "out",
+       "sig": "synchro",
+       "conn": "tk1",
+       "group": "tg4",
+       "row": 31
+      },
+      {
+       "id": "t39",
+       "side": "L",
+       "label": "32",
+       "func": "MAIN OBS ROTOR H (GROUND)",
+       "sig": "synchro",
+       "conn": "tk1",
+       "group": "tg4",
+       "row": 32
+      },
+      {
+       "id": "t40",
+       "side": "L",
+       "label": "33",
+       "func": "MAIN OBS STATOR D",
+       "dir": "in",
+       "sig": "synchro",
+       "conn": "tk1",
+       "group": "tg4",
+       "row": 33
+      },
+      {
+       "id": "t41",
+       "side": "L",
+       "label": "34",
+       "func": "MAIN OBS STATOR E (2.5V COMMON OBS)",
+       "dir": "out",
+       "sig": "synchro",
+       "conn": "tk1",
+       "group": "tg4",
+       "row": 34
+      },
+      {
+       "id": "t42",
+       "side": "L",
+       "label": "35",
+       "func": "MAIN OBS STATOR F",
+       "dir": "in",
+       "sig": "synchro",
+       "conn": "tk1",
+       "group": "tg4",
+       "row": 35
+      },
+      {
+       "id": "t43",
+       "side": "L",
+       "label": "36",
+       "func": "MAIN OBS STATOR G (2.5V COMMON OBS)",
+       "dir": "out",
+       "sig": "synchro",
+       "conn": "tk1",
+       "group": "tg4",
+       "row": 36
+      },
+      {
+       "id": "t44",
+       "side": "L",
+       "label": "43",
+       "func": "MAIN OBI CLOCK",
+       "dir": "out",
+       "conn": "tk1",
+       "group": "tg4",
+       "row": 37
+      },
+      {
+       "id": "t45",
+       "side": "L",
+       "label": "44",
+       "func": "MAIN OBI DATA",
+       "dir": "out",
+       "conn": "tk1",
+       "group": "tg4",
+       "row": 38
+      },
+      {
+       "id": "t46",
+       "side": "L",
+       "label": "45",
+       "func": "MAIN OBI SYNC",
+       "conn": "tk1",
+       "group": "tg4",
+       "row": 39
+      },
+      {
+       "id": "t47",
+       "side": "R",
+       "label": "1",
+       "func": "VOR/LOC +TO",
+       "dir": "out",
+       "sig": "analog",
+       "conn": "tk3",
+       "group": "tg5",
+       "row": 27
+      },
+      {
+       "id": "t48",
+       "side": "R",
+       "label": "2",
+       "func": "VOR/LOC +FROM (VOR/LOC COMMON)",
+       "dir": "out",
+       "sig": "analog",
+       "conn": "tk3",
+       "group": "tg5",
+       "row": 28
+      },
+      {
+       "id": "t49",
+       "side": "R",
+       "label": "3",
+       "func": "VOR/LOC +FLAG",
+       "dir": "out",
+       "sig": "analog",
+       "conn": "tk3",
+       "group": "tg5",
+       "row": 29
+      },
+      {
+       "id": "t50",
+       "side": "R",
+       "label": "4",
+       "func": "VOR/LOC -FLAG (VOR/LOC COMMON)",
+       "dir": "out",
+       "sig": "analog",
+       "conn": "tk3",
+       "group": "tg5",
+       "row": 30
+      },
+      {
+       "id": "t51",
+       "side": "R",
+       "label": "5",
+       "func": "VOR/LOC +LEFT",
+       "dir": "out",
+       "sig": "analog",
+       "conn": "tk3",
+       "group": "tg5",
+       "row": 31
+      },
+      {
+       "id": "t52",
+       "side": "R",
+       "label": "6",
+       "func": "VOR/LOC +RIGHT (VOR/LOC COMMON)",
+       "dir": "out",
+       "sig": "analog",
+       "conn": "tk3",
+       "group": "tg5",
+       "row": 32
+      },
+      {
+       "id": "t53",
+       "side": "R",
+       "label": "8",
+       "func": "VOR/LOC COMPOSITE OUT",
+       "dir": "out",
+       "sig": "analog",
+       "conn": "tk3",
+       "group": "tg5",
+       "row": 33
+      },
+      {
+       "id": "t54",
+       "side": "R",
+       "label": "9",
+       "func": "VOR OBS ROTOR C",
+       "dir": "out",
+       "sig": "synchro",
+       "conn": "tk3",
+       "group": "tg5",
+       "row": 34
+      },
+      {
+       "id": "t55",
+       "side": "R",
+       "label": "10",
+       "func": "VOR OBS ROTOR H (GROUND)",
+       "sig": "synchro",
+       "conn": "tk3",
+       "group": "tg5",
+       "row": 35
+      },
+      {
+       "id": "t56",
+       "side": "R",
+       "label": "11",
+       "func": "VOR OBS STATOR E/G (VOR/LOC COMMON)",
+       "dir": "in",
+       "sig": "synchro",
+       "conn": "tk3",
+       "group": "tg5",
+       "row": 36
+      },
+      {
+       "id": "t57",
+       "side": "R",
+       "label": "12",
+       "func": "VOR OBS STATOR F",
+       "dir": "in",
+       "sig": "synchro",
+       "conn": "tk3",
+       "group": "tg5",
+       "row": 37
+      },
+      {
+       "id": "t58",
+       "side": "R",
+       "label": "13",
+       "func": "VOR OBS STATOR D",
+       "dir": "in",
+       "sig": "synchro",
+       "conn": "tk3",
+       "group": "tg5",
+       "row": 38
+      },
+      {
+       "id": "t59",
+       "side": "R",
+       "label": "15",
+       "func": "VOR/LOC SUPERFLAG",
+       "dir": "out",
+       "sig": "analog",
+       "conn": "tk3",
+       "group": "tg5",
+       "row": 39
+      },
+      {
+       "id": "t60",
+       "side": "R",
+       "label": "25",
+       "func": "VOR OBI CLOCK",
+       "dir": "out",
+       "conn": "tk3",
+       "group": "tg5",
+       "row": 40
+      },
+      {
+       "id": "t61",
+       "side": "R",
+       "label": "26",
+       "func": "VOR OBI SYNC",
+       "conn": "tk3",
+       "group": "tg5",
+       "row": 41
+      },
+      {
+       "id": "t62",
+       "side": "R",
+       "label": "27",
+       "func": "VOR OBI DATA",
+       "dir": "out",
+       "conn": "tk3",
+       "group": "tg5",
+       "row": 42
+      },
+      {
+       "id": "t63",
+       "side": "R",
+       "label": "28",
+       "func": "VLOC REMOTE TRANSFER",
+       "dir": "in",
+       "conn": "tk3",
+       "group": "tg5",
+       "row": 43
+      },
+      {
+       "id": "t64",
+       "side": "R",
+       "label": "29",
+       "func": "ILS ENERGIZE",
+       "dir": "out",
+       "sig": "discrete-out",
+       "conn": "tk3",
+       "group": "tg5",
+       "row": 44
+      },
+      {
+       "id": "t65",
+       "side": "R",
+       "label": "30",
+       "func": "GLIDESLOPE +FLAG",
+       "dir": "out",
+       "sig": "analog",
+       "conn": "tk3",
+       "group": "tg6",
+       "row": 45
+      },
+      {
+       "id": "t66",
+       "side": "R",
+       "label": "31",
+       "func": "GLIDESLOPE +DOWN/-FLAG (GLIDESLOPE COMMON)",
+       "dir": "out",
+       "sig": "analog",
+       "conn": "tk3",
+       "group": "tg6",
+       "row": 46
+      },
+      {
+       "id": "t67",
+       "side": "R",
+       "label": "32",
+       "func": "GLIDESLOPE +UP",
+       "dir": "out",
+       "sig": "analog",
+       "conn": "tk3",
+       "group": "tg6",
+       "row": 47
+      },
+      {
+       "id": "t68",
+       "side": "R",
+       "label": "38",
+       "func": "GLIDESLOPE SUPERFLAG",
+       "dir": "out",
+       "sig": "analog",
+       "conn": "tk3",
+       "group": "tg6",
+       "row": 48
+      },
+      {
+       "id": "t69",
+       "side": "L",
+       "label": "74",
+       "func": "COM REMOTE RECALL [1]",
+       "dir": "in",
+       "sig": "discrete-in",
+       "conn": "tk1",
+       "group": "tg7",
+       "row": 40
+      },
+      {
+       "id": "t70",
+       "side": "R",
+       "label": "4",
+       "func": "COM MIC KEY",
+       "dir": "in",
+       "sig": "discrete-in",
+       "conn": "tk2",
+       "group": "tg7",
+       "row": 4
+      },
+      {
+       "id": "t71",
+       "side": "R",
+       "label": "5",
+       "func": "INTERCOM MIC HI",
+       "dir": "in",
+       "sig": "audio",
+       "conn": "tk2",
+       "group": "tg7",
+       "row": 5
+      },
+      {
+       "id": "t72",
+       "side": "R",
+       "label": "6",
+       "func": "COM MIC AUDIO HI",
+       "dir": "in",
+       "sig": "audio",
+       "conn": "tk2",
+       "group": "tg7",
+       "row": 6
+      },
+      {
+       "id": "t73",
+       "side": "R",
+       "label": "7",
+       "func": "500 COM AUDIO HI",
+       "dir": "out",
+       "sig": "audio",
+       "conn": "tk2",
+       "group": "tg7",
+       "row": 7
+      },
+      {
+       "id": "t74",
+       "side": "R",
+       "label": "14",
+       "func": "TRANSMIT INTERLOCK",
+       "dir": "in",
+       "sig": "discrete-in",
+       "conn": "tk2",
+       "group": "tg7",
+       "row": 8
+      },
+      {
+       "id": "t75",
+       "side": "R",
+       "label": "15",
+       "func": "COM REMOTE TRANSFER",
+       "dir": "in",
+       "sig": "discrete-in",
+       "conn": "tk2",
+       "group": "tg7",
+       "row": 9
+      },
+      {
+       "id": "t76",
+       "side": "R",
+       "label": "17",
+       "func": "INTERCOM MIC LO",
+       "dir": "in",
+       "sig": "audio",
+       "conn": "tk2",
+       "group": "tg7",
+       "row": 10
+      },
+      {
+       "id": "t77",
+       "side": "R",
+       "label": "18",
+       "func": "COM MIC AUDIO LO",
+       "dir": "in",
+       "sig": "audio",
+       "conn": "tk2",
+       "group": "tg7",
+       "row": 11
+      },
+      {
+       "id": "t78",
+       "side": "R",
+       "label": "19",
+       "func": "500 COM AUDIO LO",
+       "dir": "out",
+       "sig": "audio",
+       "conn": "tk2",
+       "group": "tg7",
+       "row": 12
+      },
+      {
+       "id": "t79",
+       "side": "L",
+       "label": "37",
+       "func": "AUDIO 1 HI",
+       "dir": "out",
+       "sig": "audio",
+       "conn": "tk1",
+       "group": "tg8",
+       "row": 41
+      },
+      {
+       "id": "t80",
+       "side": "L",
+       "label": "38",
+       "func": "AUDIO 1 LO (GROUND)",
+       "sig": "audio",
+       "conn": "tk1",
+       "group": "tg8",
+       "row": 42
+      },
+      {
+       "id": "t81",
+       "side": "L",
+       "label": "52",
+       "func": "AUDIO 2 HI",
+       "dir": "out",
+       "sig": "audio",
+       "conn": "tk1",
+       "group": "tg8",
+       "row": 43
+      },
+      {
+       "id": "t82",
+       "side": "L",
+       "label": "53",
+       "func": "AUDIO 2 LO",
+       "sig": "audio",
+       "conn": "tk1",
+       "group": "tg8",
+       "row": 44
+      },
+      {
+       "id": "t83",
+       "side": "R",
+       "label": "16",
+       "func": "500 VOR/ILS AUDIO HI",
+       "dir": "out",
+       "sig": "audio",
+       "conn": "tk3",
+       "group": "tg8",
+       "row": 49
+      },
+      {
+       "id": "t84",
+       "side": "R",
+       "label": "17",
+       "func": "500 VOR/ILS AUDIO LO",
+       "dir": "out",
+       "sig": "audio",
+       "conn": "tk3",
+       "group": "tg8",
+       "row": 50
+      },
+      {
+       "id": "t85",
+       "side": "R",
+       "label": "14",
+       "func": "PARALLEL DME - 8MHZ",
+       "dir": "out",
+       "conn": "tk3",
+       "group": "tg9",
+       "row": 51
+      },
+      {
+       "id": "t86",
+       "side": "R",
+       "label": "18",
+       "func": "SERIAL DME CLOCK",
+       "dir": "out",
+       "conn": "tk3",
+       "group": "tg9",
+       "row": 52
+      },
+      {
+       "id": "t87",
+       "side": "R",
+       "label": "19",
+       "func": "SERIAL DME DATA",
+       "dir": "out",
+       "conn": "tk3",
+       "group": "tg9",
+       "row": 53
+      },
+      {
+       "id": "t88",
+       "side": "R",
+       "label": "20",
+       "func": "SER DME - CHAN REQ/PAR DME - 4MHZ",
+       "conn": "tk3",
+       "group": "tg9",
+       "row": 54
+      },
+      {
+       "id": "t89",
+       "side": "R",
+       "label": "21",
+       "func": "SER DME - RNAV MODE/PAR DME - 2MHZ",
+       "conn": "tk3",
+       "group": "tg9",
+       "row": 55
+      },
+      {
+       "id": "t90",
+       "side": "R",
+       "label": "22",
+       "func": "DME COMMON",
+       "dir": "in",
+       "conn": "tk3",
+       "group": "tg9",
+       "row": 56
+      },
+      {
+       "id": "t91",
+       "side": "R",
+       "label": "33",
+       "func": "PARALLEL DME - 1MHZ",
+       "dir": "out",
+       "conn": "tk3",
+       "group": "tg9",
+       "row": 57
+      },
+      {
+       "id": "t92",
+       "side": "R",
+       "label": "37",
+       "func": "PARALLEL DME - 800KHZ",
+       "dir": "out",
+       "conn": "tk3",
+       "group": "tg9",
+       "row": 58
+      },
+      {
+       "id": "t93",
+       "side": "R",
+       "label": "39",
+       "func": "PARALLEL DME - 400KHZ",
+       "dir": "out",
+       "conn": "tk3",
+       "group": "tg9",
+       "row": 59
+      },
+      {
+       "id": "t94",
+       "side": "R",
+       "label": "40",
+       "func": "PARALLEL DME - 200KHZ",
+       "dir": "out",
+       "conn": "tk3",
+       "group": "tg9",
+       "row": 60
+      },
+      {
+       "id": "t95",
+       "side": "R",
+       "label": "42",
+       "func": "PARALLEL DME - 100KHZ",
+       "dir": "out",
+       "conn": "tk3",
+       "group": "tg9",
+       "row": 61
+      },
+      {
+       "id": "t96",
+       "side": "R",
+       "label": "43",
+       "func": "PARALLEL DME - 50KHZ",
+       "dir": "out",
+       "conn": "tk3",
+       "group": "tg9",
+       "row": 62
+      },
+      {
+       "id": "t97",
+       "side": "L",
+       "label": "69",
+       "func": "ALTITUDE A1",
+       "dir": "in",
+       "sig": "discrete-in",
+       "conn": "tk1",
+       "group": "tg10",
+       "row": 45
+      },
+      {
+       "id": "t98",
+       "side": "L",
+       "label": "68",
+       "func": "ALTITUDE A2",
+       "dir": "in",
+       "sig": "discrete-in",
+       "conn": "tk1",
+       "group": "tg10",
+       "row": 46
+      },
+      {
+       "id": "t99",
+       "side": "L",
+       "label": "67",
+       "func": "ALTITUDE A4",
+       "dir": "in",
+       "sig": "discrete-in",
+       "conn": "tk1",
+       "group": "tg10",
+       "row": 47
+      },
+      {
+       "id": "t100",
+       "side": "L",
+       "label": "66",
+       "func": "ALTITUDE B1",
+       "dir": "in",
+       "sig": "discrete-in",
+       "conn": "tk1",
+       "group": "tg10",
+       "row": 48
+      },
+      {
+       "id": "t101",
+       "side": "L",
+       "label": "65",
+       "func": "ALTITUDE B2",
+       "dir": "in",
+       "sig": "discrete-in",
+       "conn": "tk1",
+       "group": "tg10",
+       "row": 49
+      },
+      {
+       "id": "t102",
+       "side": "L",
+       "label": "64",
+       "func": "ALTITUDE B4",
+       "dir": "in",
+       "sig": "discrete-in",
+       "conn": "tk1",
+       "group": "tg10",
+       "row": 50
+      },
+      {
+       "id": "t103",
+       "side": "L",
+       "label": "63",
+       "func": "ALTITUDE C1",
+       "dir": "in",
+       "sig": "discrete-in",
+       "conn": "tk1",
+       "group": "tg10",
+       "row": 51
+      },
+      {
+       "id": "t104",
+       "side": "L",
+       "label": "62",
+       "func": "ALTITUDE C2",
+       "dir": "in",
+       "sig": "discrete-in",
+       "conn": "tk1",
+       "group": "tg10",
+       "row": 52
+      },
+      {
+       "id": "t105",
+       "side": "L",
+       "label": "61",
+       "func": "ALTITUDE C4",
+       "dir": "in",
+       "sig": "discrete-in",
+       "conn": "tk1",
+       "group": "tg10",
+       "row": 53
+      },
+      {
+       "id": "t106",
+       "side": "L",
+       "label": "70",
+       "func": "ALTITUDE D4",
+       "dir": "in",
+       "sig": "discrete-in",
+       "conn": "tk1",
+       "group": "tg10",
+       "row": 54
+      },
+      {
+       "id": "t107",
+       "side": "L",
+       "label": "60",
+       "func": "ALTITUDE COMMON (GROUND)",
+       "sig": "ground",
+       "conn": "tk1",
+       "group": "tg10",
+       "row": 55
+      },
+      {
+       "id": "t108",
+       "side": "L",
+       "label": "46",
+       "func": "GPS ARINC 429 OUT A",
+       "dir": "out",
+       "sig": "arinc429-a",
+       "conn": "tk1",
+       "group": "tg11",
+       "sub": "ts1",
+       "row": 56
+      },
+      {
+       "id": "t109",
+       "side": "L",
+       "label": "47",
+       "func": "GPS ARINC 429 OUT B",
+       "dir": "out",
+       "sig": "arinc429-b",
+       "conn": "tk1",
+       "group": "tg11",
+       "sub": "ts1",
+       "row": 57
+      },
+      {
+       "id": "t110",
+       "side": "L",
+       "label": "48",
+       "func": "GPS ARINC 429 IN 1 A",
+       "dir": "in",
+       "sig": "arinc429-a",
+       "conn": "tk1",
+       "group": "tg11",
+       "sub": "ts2",
+       "row": 58
+      },
+      {
+       "id": "t111",
+       "side": "L",
+       "label": "49",
+       "func": "GPS ARINC 429 IN 1 B",
+       "dir": "in",
+       "sig": "arinc429-b",
+       "conn": "tk1",
+       "group": "tg11",
+       "sub": "ts2",
+       "row": 59
+      },
+      {
+       "id": "t112",
+       "side": "L",
+       "label": "50",
+       "func": "GPS ARINC 429 IN 2 A",
+       "dir": "in",
+       "sig": "arinc429-a",
+       "conn": "tk1",
+       "group": "tg11",
+       "sub": "ts3",
+       "row": 60
+      },
+      {
+       "id": "t113",
+       "side": "L",
+       "label": "51",
+       "func": "GPS ARINC 429 IN 2 B",
+       "dir": "in",
+       "sig": "arinc429-b",
+       "conn": "tk1",
+       "group": "tg11",
+       "sub": "ts3",
+       "row": 61
+      },
+      {
+       "id": "t114",
+       "side": "R",
+       "label": "24",
+       "func": "VOR/ILS ARINC 429 OUT A",
+       "dir": "out",
+       "sig": "arinc429-a",
+       "conn": "tk3",
+       "group": "tg11",
+       "sub": "ts4",
+       "row": 63
+      },
+      {
+       "id": "t115",
+       "side": "R",
+       "label": "23",
+       "func": "VOR/ILS ARINC 429 OUT B",
+       "dir": "out",
+       "sig": "arinc429-b",
+       "conn": "tk3",
+       "group": "tg11",
+       "sub": "ts4",
+       "row": 64
+      },
+      {
+       "id": "t116",
+       "side": "R",
+       "label": "36",
+       "func": "VOR/ILS ARINC 429 IN A",
+       "dir": "in",
+       "sig": "arinc429-a",
+       "conn": "tk3",
+       "group": "tg11",
+       "sub": "ts5",
+       "row": 65
+      },
+      {
+       "id": "t117",
+       "side": "R",
+       "label": "35",
+       "func": "VOR/ILS ARINC 429 IN B",
+       "dir": "in",
+       "sig": "arinc429-b",
+       "conn": "tk3",
+       "group": "tg11",
+       "sub": "ts5",
+       "row": 66
+      },
+      {
+       "id": "t118",
+       "side": "L",
+       "label": "56",
+       "func": "GPS RS-232 OUT 1",
+       "dir": "out",
+       "sig": "rs232",
+       "conn": "tk1",
+       "group": "tg12",
+       "sub": "ts6",
+       "row": 62
+      },
+      {
+       "id": "t119",
+       "side": "L",
+       "label": "57",
+       "func": "GPS RS-232 IN 1",
+       "dir": "in",
+       "sig": "rs232",
+       "conn": "tk1",
+       "group": "tg12",
+       "sub": "ts6",
+       "row": 63
+      },
+      {
+       "id": "t120",
+       "side": "L",
+       "label": "58",
+       "func": "GPS RS-232 OUT 2",
+       "dir": "out",
+       "sig": "rs232",
+       "conn": "tk1",
+       "group": "tg12",
+       "sub": "ts7",
+       "row": 64
+      },
+      {
+       "id": "t121",
+       "side": "L",
+       "label": "59",
+       "func": "GPS RS-232 IN 2",
+       "dir": "in",
+       "sig": "rs232",
+       "conn": "tk1",
+       "group": "tg12",
+       "sub": "ts7",
+       "row": 65
+      },
+      {
+       "id": "t122",
+       "side": "L",
+       "label": "41",
+       "func": "GPS RS-232 OUT 3",
+       "dir": "out",
+       "sig": "rs232",
+       "conn": "tk1",
+       "group": "tg12",
+       "sub": "ts8",
+       "row": 66
+      },
+      {
+       "id": "t123",
+       "side": "L",
+       "label": "42",
+       "func": "GPS RS-232 IN 3",
+       "dir": "in",
+       "sig": "rs232",
+       "conn": "tk1",
+       "group": "tg12",
+       "sub": "ts8",
+       "row": 67
+      },
+      {
+       "id": "t124",
+       "side": "L",
+       "label": "54",
+       "func": "GPS RS-232 OUT 4",
+       "dir": "out",
+       "sig": "rs232",
+       "conn": "tk1",
+       "group": "tg12",
+       "sub": "ts9",
+       "row": 68
+      },
+      {
+       "id": "t125",
+       "side": "L",
+       "label": "55",
+       "func": "GPS RS-232 IN 4",
+       "dir": "in",
+       "sig": "rs232",
+       "conn": "tk1",
+       "group": "tg12",
+       "sub": "ts9",
+       "row": 69
+      },
+      {
+       "id": "t126",
+       "side": "L",
+       "label": "16",
+       "func": "TIME MARK OUT",
+       "dir": "out",
+       "conn": "tk1",
+       "group": "tg13",
+       "row": 70
+      },
+      {
+       "id": "t127",
+       "side": "L",
+       "label": "13",
+       "func": "GPS SELECT",
+       "dir": "out",
+       "sig": "discrete-out",
+       "conn": "tk1",
+       "group": "tg14",
+       "row": 71
+      },
+      {
+       "id": "t128",
+       "side": "L",
+       "label": "14",
+       "func": "ILS/GPS APPROACH",
+       "dir": "out",
+       "sig": "discrete-out",
+       "conn": "tk1",
+       "group": "tg14",
+       "row": 72
+      },
+      {
+       "id": "t129",
+       "side": "L",
+       "label": "71",
+       "func": "OBS MODE SELECT",
+       "dir": "in",
+       "sig": "discrete-in",
+       "conn": "tk1",
+       "group": "tg14",
+       "row": 73
+      },
+      {
+       "id": "t130",
+       "side": "L",
+       "label": "73",
+       "func": "CDI SOURCE SELECT",
+       "dir": "in",
+       "sig": "discrete-in",
+       "conn": "tk1",
+       "group": "tg14",
+       "row": 74
+      },
+      {
+       "id": "t131",
+       "side": "L",
+       "label": "75",
+       "func": "DEMO MODE SELECT",
+       "dir": "in",
+       "sig": "discrete-in",
+       "conn": "tk1",
+       "group": "tg14",
+       "row": 75
+      },
+      {
+       "id": "t132",
+       "side": "L",
+       "label": "8",
+       "func": "SPARE ANNUNCIATE",
+       "state": "unused",
+       "conn": "tk1",
+       "group": "tg15",
+       "row": 76
+      },
+      {
+       "id": "t133",
+       "side": "L",
+       "label": "76",
+       "func": "RESERVED",
+       "state": "reserved",
+       "conn": "tk1",
+       "group": "tg15",
+       "row": 77
+      },
+      {
+       "id": "t134",
+       "side": "R",
+       "label": "1",
+       "func": "RESERVED",
+       "state": "reserved",
+       "conn": "tk2",
+       "group": "tg15",
+       "row": 13
+      },
+      {
+       "id": "t135",
+       "side": "R",
+       "label": "2",
+       "func": "RESERVED",
+       "state": "reserved",
+       "conn": "tk2",
+       "group": "tg15",
+       "row": 14
+      },
+      {
+       "id": "t136",
+       "side": "R",
+       "label": "3",
+       "func": "RESERVED",
+       "state": "reserved",
+       "conn": "tk2",
+       "group": "tg15",
+       "row": 15
+      },
+      {
+       "id": "t137",
+       "side": "R",
+       "label": "8",
+       "func": "RESERVED",
+       "state": "reserved",
+       "conn": "tk2",
+       "group": "tg15",
+       "row": 16
+      },
+      {
+       "id": "t138",
+       "side": "R",
+       "label": "9",
+       "func": "RESERVED",
+       "state": "reserved",
+       "conn": "tk2",
+       "group": "tg15",
+       "row": 17
+      },
+      {
+       "id": "t139",
+       "side": "R",
+       "label": "10",
+       "func": "RESERVED",
+       "state": "reserved",
+       "conn": "tk2",
+       "group": "tg15",
+       "row": 18
+      },
+      {
+       "id": "t140",
+       "side": "R",
+       "label": "13",
+       "func": "RESERVED",
+       "state": "reserved",
+       "conn": "tk2",
+       "group": "tg15",
+       "row": 19
+      },
+      {
+       "id": "t141",
+       "side": "R",
+       "label": "16",
+       "func": "SPARE",
+       "state": "unused",
+       "conn": "tk2",
+       "group": "tg15",
+       "row": 20
+      },
+      {
+       "id": "t142",
+       "side": "R",
+       "label": "20",
+       "func": "RESERVED",
+       "state": "reserved",
+       "conn": "tk2",
+       "group": "tg15",
+       "row": 21
+      },
+      {
+       "id": "t143",
+       "side": "R",
+       "label": "23",
+       "func": "RESERVED",
+       "state": "reserved",
+       "conn": "tk2",
+       "group": "tg15",
+       "row": 22
+      },
+      {
+       "id": "t144",
+       "side": "R",
+       "label": "24",
+       "func": "RESERVED",
+       "state": "reserved",
+       "conn": "tk2",
+       "group": "tg15",
+       "row": 23
+      },
+      {
+       "id": "t145",
+       "side": "R",
+       "label": "25",
+       "func": "RESERVED",
+       "state": "reserved",
+       "conn": "tk2",
+       "group": "tg15",
+       "row": 24
+      },
+      {
+       "id": "t146",
+       "side": "R",
+       "label": "7",
+       "func": "RESERVED",
+       "state": "reserved",
+       "conn": "tk3",
+       "group": "tg15",
+       "row": 67
+      },
+      {
+       "id": "t147",
+       "side": "R",
+       "label": "34",
+       "func": "RESERVED",
+       "state": "reserved",
+       "conn": "tk3",
+       "group": "tg15",
+       "row": 68
+      }
+     ],
+     "conns": [
+      {
+       "id": "tk1",
+       "name": "P5001",
+       "type": "DD-78HD",
+       "plug": "330-00185-78",
+       "crimp": "336-00021-00",
+       "backshell": "330-00220-50",
+       "notes": "Connector kit 011-00351-00; nutplate 125-00045-00. Garmin draws this face with its wide side down (mounted 180°). Backshell read from the drawing. Gender derived. 500W IM 190-00357-02 Rev E, Table 3-4, Figure F-2, 4.1.1.",
+       "gender": "sockets",
+       "contacts": 78,
+       "rot": 180
+      },
+      {
+       "id": "tk2",
+       "name": "P5002",
+       "type": "DB-25",
+       "plug": "330-00184-25",
+       "crimp": "336-00022-00",
+       "backshell": "330-00220-25",
+       "notes": "336-00023-00 for the power and ground pins 11, 12, 21, 22. Nutplate 125-00046-00. Gender derived. 500W IM Rev E, 4.1.4.",
+       "gender": "pins",
+       "contacts": 25
+      },
+      {
+       "id": "tk3",
+       "name": "P5006",
+       "type": "DB-44HD",
+       "plug": "330-00185-44",
+       "crimp": "336-00021-00",
+       "backshell": "330-00220-25",
+       "notes": "Nutplate 125-00046-00. Gender derived. 500W IM Rev E, 4.1.5.",
+       "gender": "sockets",
+       "contacts": 44
+      }
+     ],
+     "groups": [
+      {
+       "id": "tg1",
+       "name": "Power",
+       "hidden": false,
+       "color": "red"
+      },
+      {
+       "id": "tg2",
+       "name": "Lighting",
+       "hidden": false,
+       "color": "yellow"
+      },
+      {
+       "id": "tg3",
+       "name": "Annunciators",
+       "hidden": false,
+       "color": "orange"
+      },
+      {
+       "id": "tg4",
+       "name": "Main indicator",
+       "hidden": false,
+       "color": "pink"
+      },
+      {
+       "id": "tg5",
+       "name": "VOR/LOC indicator",
+       "hidden": false,
+       "color": "pink"
+      },
+      {
+       "id": "tg6",
+       "name": "Glideslope indicator",
+       "hidden": false,
+       "color": "pink"
+      },
+      {
+       "id": "tg7",
+       "name": "COM",
+       "hidden": false,
+       "color": "green"
+      },
+      {
+       "id": "tg8",
+       "name": "Audio",
+       "hidden": false,
+       "color": "green"
+      },
+      {
+       "id": "tg9",
+       "name": "DME",
+       "hidden": false,
+       "color": "teal"
+      },
+      {
+       "id": "tg10",
+       "name": "Altitude encoder",
+       "hidden": false,
+       "color": "orange"
+      },
+      {
+       "id": "tg11",
+       "name": "ARINC 429",
+       "hidden": false,
+       "color": "blue",
+       "subs": [
+        {
+         "id": "ts1",
+         "name": "GPS Out",
+         "hidden": false
+        },
+        {
+         "id": "ts2",
+         "name": "GPS In 1",
+         "hidden": false
+        },
+        {
+         "id": "ts3",
+         "name": "GPS In 2",
+         "hidden": false
+        },
+        {
+         "id": "ts4",
+         "name": "VOR/ILS Out",
+         "hidden": false
+        },
+        {
+         "id": "ts5",
+         "name": "VOR/ILS In",
+         "hidden": false
+        }
+       ]
+      },
+      {
+       "id": "tg12",
+       "name": "RS-232",
+       "hidden": false,
+       "color": "violet",
+       "subs": [
+        {
+         "id": "ts6",
+         "name": "Port 1",
+         "hidden": false
+        },
+        {
+         "id": "ts7",
+         "name": "Port 2",
+         "hidden": false
+        },
+        {
+         "id": "ts8",
+         "name": "Port 3",
+         "hidden": false
+        },
+        {
+         "id": "ts9",
+         "name": "Port 4",
+         "hidden": false
+        }
+       ]
+      },
+      {
+       "id": "tg13",
+       "name": "Time mark",
+       "hidden": false,
+       "color": "orange"
+      },
+      {
+       "id": "tg14",
+       "name": "Discretes",
+       "hidden": false,
+       "color": "orange"
+      },
+      {
+       "id": "tg15",
+       "name": "Unused",
+       "hidden": true,
+       "color": "gray"
+      }
+     ],
+     "links": [
+      {
+       "id": "tl1",
+       "kind": "pair",
+       "pins": [
+        "t108",
+        "t109"
+       ]
+      },
+      {
+       "id": "tl2",
+       "kind": "pair",
+       "pins": [
+        "t110",
+        "t111"
+       ]
+      },
+      {
+       "id": "tl3",
+       "kind": "pair",
+       "pins": [
+        "t112",
+        "t113"
+       ]
+      },
+      {
+       "id": "tl4",
+       "kind": "pair",
+       "pins": [
+        "t114",
+        "t115"
+       ]
+      },
+      {
+       "id": "tl5",
+       "kind": "pair",
+       "pins": [
+        "t116",
+        "t117"
+       ]
+      },
+      {
+       "id": "tl6",
+       "kind": "pair",
+       "pins": [
+        "t71",
+        "t76"
+       ]
+      },
+      {
+       "id": "tl7",
+       "kind": "pair",
+       "pins": [
+        "t72",
+        "t77"
+       ]
+      },
+      {
+       "id": "tl8",
+       "kind": "pair",
+       "pins": [
+        "t73",
+        "t78"
+       ]
+      },
+      {
+       "id": "tl9",
+       "kind": "pair",
+       "pins": [
+        "t79",
+        "t80"
+       ]
+      },
+      {
+       "id": "tl10",
+       "kind": "pair",
+       "pins": [
+        "t81",
+        "t82"
+       ]
+      },
+      {
+       "id": "tl11",
+       "kind": "pair",
+       "pins": [
+        "t83",
+        "t84"
+       ]
+      },
+      {
+       "id": "tl12",
+       "kind": "pair",
+       "pins": [
+        "t28",
+        "t29"
+       ]
+      },
+      {
+       "id": "tl13",
+       "kind": "pair",
+       "pins": [
+        "t30",
+        "t31"
+       ]
+      },
+      {
+       "id": "tl14",
+       "kind": "pair",
+       "pins": [
+        "t32",
+        "t33"
+       ]
+      },
+      {
+       "id": "tl15",
+       "kind": "pair",
+       "pins": [
+        "t34",
+        "t35"
+       ]
+      },
+      {
+       "id": "tl16",
+       "kind": "pair",
+       "pins": [
+        "t36",
+        "t37"
+       ]
+      },
+      {
+       "id": "tl17",
+       "kind": "pair",
+       "pins": [
+        "t47",
+        "t48"
+       ]
+      },
+      {
+       "id": "tl18",
+       "kind": "pair",
+       "pins": [
+        "t49",
+        "t50"
+       ]
+      },
+      {
+       "id": "tl19",
+       "kind": "pair",
+       "pins": [
+        "t51",
+        "t52"
+       ]
+      },
+      {
+       "id": "tl20",
+       "kind": "txrx",
+       "pins": [
+        "t118",
+        "t119"
+       ]
+      },
+      {
+       "id": "tl21",
+       "kind": "txrx",
+       "pins": [
+        "t120",
+        "t121"
+       ]
+      },
+      {
+       "id": "tl22",
+       "kind": "txrx",
+       "pins": [
+        "t122",
+        "t123"
+       ]
+      },
+      {
+       "id": "tl23",
+       "kind": "txrx",
+       "pins": [
+        "t124",
+        "t125"
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "id": 2,
+    "seq": "B",
+    "x": 8,
+    "y": -20,
+    "rot": 0,
+    "mir": false,
+    "label": "GMA 340",
+    "pinLabels": {},
+    "pins": [
+     {
+      "id": "t1",
+      "side": "R",
+      "label": "8",
+      "func": "AIRCRAFT POWER",
+      "sig": "power",
+      "conn": "tk2",
+      "group": "tg1",
+      "row": 0
+     },
+     {
+      "id": "t2",
+      "side": "R",
+      "label": "9",
+      "func": "AIRCRAFT POWER",
+      "sig": "power",
+      "conn": "tk2",
+      "group": "tg1",
+      "row": 1
+     },
+     {
+      "id": "t3",
+      "side": "R",
+      "label": "10",
+      "func": "AIRCRAFT GROUND",
+      "sig": "ground",
+      "conn": "tk2",
+      "group": "tg1",
+      "row": 2
+     },
+     {
+      "id": "t4",
+      "side": "R",
+      "label": "11",
+      "func": "AIRCRAFT GROUND",
+      "sig": "ground",
+      "conn": "tk2",
+      "group": "tg1",
+      "row": 3
+     },
+     {
+      "id": "t5",
+      "side": "R",
+      "label": "5",
+      "func": "14V LGT LO/28V LGT LO",
+      "sig": "lighting",
+      "conn": "tk2",
+      "group": "tg2",
+      "row": 5
+     },
+     {
+      "id": "t6",
+      "side": "R",
+      "label": "6",
+      "func": "14V LGT/28V LGT LO",
+      "sig": "lighting",
+      "conn": "tk2",
+      "group": "tg2",
+      "row": 6
+     },
+     {
+      "id": "t7",
+      "side": "R",
+      "label": "7",
+      "func": "14V LGT/28V LGT",
+      "sig": "lighting",
+      "conn": "tk2",
+      "group": "tg2",
+      "row": 7
+     },
+     {
+      "id": "t8",
+      "side": "L",
+      "label": "9",
+      "func": "COM 1 IN",
+      "sig": "audio",
+      "conn": "tk1",
+      "group": "tg3",
+      "row": 0
+     },
+     {
+      "id": "t9",
+      "side": "L",
+      "label": "10",
+      "func": "COM 1 RETURN",
+      "sig": "audio",
+      "conn": "tk1",
+      "group": "tg3",
+      "row": 1
+     },
+     {
+      "id": "t10",
+      "side": "L",
+      "label": "11",
+      "func": "COM 1 MIC",
+      "sig": "audio",
+      "conn": "tk1",
+      "group": "tg3",
+      "row": 2
+     },
+     {
+      "id": "t11",
+      "side": "L",
+      "label": "12",
+      "func": "COM 1 KEY*",
+      "conn": "tk1",
+      "group": "tg3",
+      "row": 3
+     },
+     {
+      "id": "t12",
+      "side": "L",
+      "label": "25",
+      "func": "COM 1 SPKR LOAD",
+      "sig": "audio",
+      "conn": "tk1",
+      "group": "tg14",
+      "row": 6,
+      "state": "unused"
+     },
+     {
+      "id": "t13",
+      "side": "L",
+      "label": "26",
+      "func": "COM 1 SPKR LOAD RETURN",
+      "sig": "audio",
+      "conn": "tk1",
+      "group": "tg14",
+      "row": 5,
+      "state": "unused"
+     },
+     {
+      "id": "t14",
+      "side": "L",
+      "label": "13",
+      "func": "COM 2 IN",
+      "sig": "audio",
+      "conn": "tk1",
+      "group": "tg4",
+      "row": 17
+     },
+     {
+      "id": "t15",
+      "side": "L",
+      "label": "14",
+      "func": "COM 2 RETURN",
+      "sig": "audio",
+      "conn": "tk1",
+      "group": "tg4",
+      "row": 18
+     },
+     {
+      "id": "t16",
+      "side": "L",
+      "label": "15",
+      "func": "COM 2 MIC",
+      "sig": "audio",
+      "conn": "tk1",
+      "group": "tg4",
+      "row": 19
+     },
+     {
+      "id": "t17",
+      "side": "L",
+      "label": "27",
+      "func": "COM 2 SPKR LOAD",
+      "sig": "audio",
+      "conn": "tk1",
+      "group": "tg4",
+      "row": 20
+     },
+     {
+      "id": "t18",
+      "side": "L",
+      "label": "28",
+      "func": "COM 2 SPKR LOAD RETURN",
+      "sig": "audio",
+      "conn": "tk1",
+      "group": "tg4",
+      "row": 21
+     },
+     {
+      "id": "t19",
+      "side": "L",
+      "label": "30",
+      "func": "COM 2 KEY*",
+      "conn": "tk1",
+      "group": "tg4",
+      "row": 22
+     },
+     {
+      "id": "t20",
+      "side": "L",
+      "label": "3",
+      "func": "COM 3 IN",
+      "sig": "audio",
+      "conn": "tk1",
+      "group": "tg5",
+      "row": 23
+     },
+     {
+      "id": "t21",
+      "side": "L",
+      "label": "4",
+      "func": "COM 3 RETURN",
+      "sig": "audio",
+      "conn": "tk1",
+      "group": "tg5",
+      "row": 24
+     },
+     {
+      "id": "t22",
+      "side": "L",
+      "label": "5",
+      "func": "COM 3 MIC",
+      "sig": "audio",
+      "conn": "tk1",
+      "group": "tg5",
+      "row": 25
+     },
+     {
+      "id": "t23",
+      "side": "L",
+      "label": "6",
+      "func": "COM 3 KEY*",
+      "conn": "tk1",
+      "group": "tg5",
+      "row": 26
+     },
+     {
+      "id": "t24",
+      "side": "L",
+      "label": "23",
+      "func": "COM 3 SPKR LOAD",
+      "sig": "audio",
+      "conn": "tk1",
+      "group": "tg5",
+      "row": 27
+     },
+     {
+      "id": "t25",
+      "side": "L",
+      "label": "24",
+      "func": "COM 3 SPKR LOAD RETURN",
+      "sig": "audio",
+      "conn": "tk1",
+      "group": "tg5",
+      "row": 28
+     },
+     {
+      "id": "t26",
+      "side": "L",
+      "label": "43",
+      "func": "TEL RINGER RETURN",
+      "sig": "audio",
+      "conn": "tk1",
+      "group": "tg5",
+      "row": 29
+     },
+     {
+      "id": "t27",
+      "side": "L",
+      "label": "44",
+      "func": "TEL RINGER IN",
+      "sig": "audio",
+      "conn": "tk1",
+      "group": "tg5",
+      "row": 30
+     },
+     {
+      "id": "t28",
+      "side": "L",
+      "label": "7",
+      "func": "ADF IN (ADF 2 IN)",
+      "sig": "audio",
+      "conn": "tk1",
+      "group": "tg14",
+      "row": 4,
+      "state": "unused"
+     },
+     {
+      "id": "t29",
+      "side": "L",
+      "label": "8",
+      "func": "ADF RETURN (ADF 2 RETURN)",
+      "sig": "audio",
+      "conn": "tk1",
+      "group": "tg14",
+      "row": 10,
+      "state": "unused"
+     },
+     {
+      "id": "t30",
+      "side": "L",
+      "label": "17",
+      "func": "NAV 1 IN",
+      "sig": "audio",
+      "conn": "tk1",
+      "group": "tg6",
+      "row": 11
+     },
+     {
+      "id": "t31",
+      "side": "L",
+      "label": "18",
+      "func": "NAV 1 RETURN",
+      "sig": "audio",
+      "conn": "tk1",
+      "group": "tg6",
+      "row": 12
+     },
+     {
+      "id": "t32",
+      "side": "L",
+      "label": "19",
+      "func": "NAV 2 IN",
+      "sig": "audio",
+      "conn": "tk1",
+      "group": "tg6",
+      "row": 13
+     },
+     {
+      "id": "t33",
+      "side": "L",
+      "label": "20",
+      "func": "NAV 2 RETURN",
+      "sig": "audio",
+      "conn": "tk1",
+      "group": "tg6",
+      "row": 14
+     },
+     {
+      "id": "t34",
+      "side": "L",
+      "label": "21",
+      "func": "DME IN (ADF 1 IN)",
+      "sig": "audio",
+      "conn": "tk1",
+      "group": "tg14",
+      "row": 8,
+      "state": "unused"
+     },
+     {
+      "id": "t35",
+      "side": "L",
+      "label": "22",
+      "func": "DME RETURN (ADF 1 RETURN)",
+      "sig": "audio",
+      "conn": "tk1",
+      "group": "tg14",
+      "row": 9,
+      "state": "unused"
+     },
+     {
+      "id": "t36",
+      "side": "L",
+      "label": "31",
+      "func": "ALT WRN IN",
+      "sig": "audio",
+      "conn": "tk1",
+      "group": "tg6",
+      "row": 15
+     },
+     {
+      "id": "t37",
+      "side": "L",
+      "label": "32",
+      "func": "ALT WRN RETURN",
+      "sig": "audio",
+      "conn": "tk1",
+      "group": "tg6",
+      "row": 16
+     },
+     {
+      "id": "t38",
+      "side": "R",
+      "label": "29",
+      "func": "FAILSAFE_WARN",
+      "sig": "audio",
+      "conn": "tk2",
+      "group": "tg6",
+      "row": 4
+     },
+     {
+      "id": "t39",
+      "side": "L",
+      "label": "1",
+      "func": "MKR ANT",
+      "sig": "rf",
+      "conn": "tk1",
+      "group": "tg7",
+      "row": 31
+     },
+     {
+      "id": "t40",
+      "side": "L",
+      "label": "2",
+      "func": "MKR ANT RETURN",
+      "sig": "rf",
+      "conn": "tk1",
+      "group": "tg7",
+      "row": 32
+     },
+     {
+      "id": "t41",
+      "side": "L",
+      "label": "39",
+      "func": "MIDDLE MKR SENS",
+      "conn": "tk1",
+      "group": "tg7",
+      "row": 33
+     },
+     {
+      "id": "t42",
+      "side": "L",
+      "label": "33",
+      "func": "PILOT MIC IN",
+      "sig": "audio",
+      "conn": "tk1",
+      "group": "tg8",
+      "row": 34
+     },
+     {
+      "id": "t43",
+      "side": "L",
+      "label": "34",
+      "func": "PILOT MIC KEY*",
+      "conn": "tk1",
+      "group": "tg8",
+      "row": 35
+     },
+     {
+      "id": "t44",
+      "side": "L",
+      "label": "35",
+      "func": "PILOT MIC RETURN",
+      "sig": "audio",
+      "conn": "tk1",
+      "group": "tg8",
+      "row": 36
+     },
+     {
+      "id": "t45",
+      "side": "R",
+      "label": "1",
+      "func": "PILOT HEADSET RETURN",
+      "sig": "audio",
+      "conn": "tk2",
+      "group": "tg8",
+      "row": 10
+     },
+     {
+      "id": "t46",
+      "side": "R",
+      "label": "16",
+      "func": "PILOT HEADSET L",
+      "sig": "audio",
+      "conn": "tk2",
+      "group": "tg8",
+      "row": 8
+     },
+     {
+      "id": "t47",
+      "side": "R",
+      "label": "31",
+      "func": "PILOT HEADSET R",
+      "sig": "audio",
+      "conn": "tk2",
+      "group": "tg8",
+      "row": 9
+     },
+     {
+      "id": "t48",
+      "side": "R",
+      "label": "2",
+      "func": "CO-PILOT HEADSET RETURN",
+      "sig": "audio",
+      "conn": "tk2",
+      "group": "tg9",
+      "row": 11
+     },
+     {
+      "id": "t49",
+      "side": "R",
+      "label": "3",
+      "func": "CO-PILOT HEADSET L",
+      "sig": "audio",
+      "conn": "tk2",
+      "group": "tg9",
+      "row": 12
+     },
+     {
+      "id": "t50",
+      "side": "R",
+      "label": "4",
+      "func": "CO-PILOT HEADSET R",
+      "sig": "audio",
+      "conn": "tk2",
+      "group": "tg9",
+      "row": 13
+     },
+     {
+      "id": "t51",
+      "side": "R",
+      "label": "32",
+      "func": "CO-PILOT MIC IN",
+      "sig": "audio",
+      "conn": "tk2",
+      "group": "tg9",
+      "row": 14
+     },
+     {
+      "id": "t52",
+      "side": "R",
+      "label": "33",
+      "func": "CO-PILOT MIC KEY*",
+      "conn": "tk2",
+      "group": "tg9",
+      "row": 15
+     },
+     {
+      "id": "t53",
+      "side": "R",
+      "label": "34",
+      "func": "CO-PILOT MIC RETURN",
+      "sig": "audio",
+      "conn": "tk2",
+      "group": "tg9",
+      "row": 16
+     },
+     {
+      "id": "t54",
+      "side": "L",
+      "label": "40",
+      "func": "PASS HEADSET L",
+      "sig": "audio",
+      "conn": "tk1",
+      "group": "tg10",
+      "row": 37
+     },
+     {
+      "id": "t55",
+      "side": "L",
+      "label": "41",
+      "func": "PASS HEADSET R",
+      "sig": "audio",
+      "conn": "tk1",
+      "group": "tg10",
+      "row": 38
+     },
+     {
+      "id": "t56",
+      "side": "L",
+      "label": "42",
+      "func": "PASS HEADSET RETURN",
+      "sig": "audio",
+      "conn": "tk1",
+      "group": "tg10",
+      "row": 39
+     },
+     {
+      "id": "t57",
+      "side": "R",
+      "label": "35",
+      "func": "PASS 1 MIC",
+      "sig": "audio",
+      "conn": "tk2",
+      "group": "tg10",
+      "row": 17
+     },
+     {
+      "id": "t58",
+      "side": "R",
+      "label": "36",
+      "func": "PASS 1 MIC RETURN",
+      "sig": "audio",
+      "conn": "tk2",
+      "group": "tg10",
+      "row": 18
+     },
+     {
+      "id": "t59",
+      "side": "R",
+      "label": "37",
+      "func": "PASS 2 MIC",
+      "sig": "audio",
+      "conn": "tk2",
+      "group": "tg10",
+      "row": 19
+     },
+     {
+      "id": "t60",
+      "side": "R",
+      "label": "38",
+      "func": "PASS 2 MIC RETURN",
+      "sig": "audio",
+      "conn": "tk2",
+      "group": "tg10",
+      "row": 20
+     },
+     {
+      "id": "t61",
+      "side": "R",
+      "label": "39",
+      "func": "PASS 3 MIC",
+      "sig": "audio",
+      "conn": "tk2",
+      "group": "tg10",
+      "row": 21
+     },
+     {
+      "id": "t62",
+      "side": "R",
+      "label": "40",
+      "func": "PASS 3 MIC RETURN",
+      "sig": "audio",
+      "conn": "tk2",
+      "group": "tg10",
+      "row": 22
+     },
+     {
+      "id": "t63",
+      "side": "R",
+      "label": "41",
+      "func": "PASS 4 MIC",
+      "sig": "audio",
+      "conn": "tk2",
+      "group": "tg10",
+      "row": 23
+     },
+     {
+      "id": "t64",
+      "side": "R",
+      "label": "42",
+      "func": "PASS 4 MIC RETURN",
+      "sig": "audio",
+      "conn": "tk2",
+      "group": "tg10",
+      "row": 24
+     },
+     {
+      "id": "t65",
+      "side": "R",
+      "label": "15",
+      "func": "HIGH MUSIC GAIN SELECT*",
+      "conn": "tk2",
+      "group": "tg11",
+      "row": 25
+     },
+     {
+      "id": "t66",
+      "side": "R",
+      "label": "23",
+      "func": "MUSIC 1 L IN",
+      "sig": "audio",
+      "conn": "tk2",
+      "group": "tg11",
+      "row": 26
+     },
+     {
+      "id": "t67",
+      "side": "R",
+      "label": "24",
+      "func": "MUSIC 1 R IN",
+      "sig": "audio",
+      "conn": "tk2",
+      "group": "tg11",
+      "row": 27
+     },
+     {
+      "id": "t68",
+      "side": "R",
+      "label": "25",
+      "func": "MUSIC 1 RETURN",
+      "sig": "audio",
+      "conn": "tk2",
+      "group": "tg11",
+      "row": 28
+     },
+     {
+      "id": "t69",
+      "side": "R",
+      "label": "27",
+      "func": "MUSIC 2 R IN (DME IN)",
+      "sig": "audio",
+      "conn": "tk2",
+      "group": "tg11",
+      "row": 29
+     },
+     {
+      "id": "t70",
+      "side": "R",
+      "label": "28",
+      "func": "MUSIC 2 RETURN (DME RETURN)",
+      "sig": "audio",
+      "conn": "tk2",
+      "group": "tg11",
+      "row": 30
+     },
+     {
+      "id": "t71",
+      "side": "R",
+      "label": "43",
+      "func": "SPKR RETURN",
+      "sig": "audio",
+      "conn": "tk2",
+      "group": "tg12",
+      "row": 31
+     },
+     {
+      "id": "t72",
+      "side": "R",
+      "label": "44",
+      "func": "SPKR OUT",
+      "sig": "audio",
+      "conn": "tk2",
+      "group": "tg12",
+      "row": 32
+     },
+     {
+      "id": "t73",
+      "side": "L",
+      "label": "16",
+      "func": "MASQ INH*",
+      "conn": "tk1",
+      "group": "tg13",
+      "row": 40
+     },
+     {
+      "id": "t74",
+      "side": "L",
+      "label": "36",
+      "func": "EXT WHITE LAMP; A",
+      "conn": "tk1",
+      "group": "tg13",
+      "row": 41
+     },
+     {
+      "id": "t75",
+      "side": "L",
+      "label": "37",
+      "func": "EXT BLUE LAMP; O",
+      "conn": "tk1",
+      "group": "tg13",
+      "row": 42
+     },
+     {
+      "id": "t76",
+      "side": "L",
+      "label": "38",
+      "func": "EXT AMBER LAMP; M",
+      "conn": "tk1",
+      "group": "tg13",
+      "row": 43
+     },
+     {
+      "id": "t77",
+      "side": "R",
+      "label": "12",
+      "func": "PA MUTE*",
+      "conn": "tk2",
+      "group": "tg13",
+      "row": 33
+     },
+     {
+      "id": "t78",
+      "side": "R",
+      "label": "13",
+      "func": "ICS MUTE INHIBIT*",
+      "conn": "tk2",
+      "group": "tg13",
+      "row": 34
+     },
+     {
+      "id": "t79",
+      "side": "R",
+      "label": "14",
+      "func": "ICS MUTE INHIBIT RETURN",
+      "conn": "tk2",
+      "group": "tg13",
+      "row": 35
+     },
+     {
+      "id": "t80",
+      "side": "R",
+      "label": "17",
+      "func": "8 OHM SELECT*",
+      "conn": "tk2",
+      "group": "tg13",
+      "row": 36
+     },
+     {
+      "id": "t81",
+      "side": "R",
+      "label": "19",
+      "func": "TONE ENABLE*",
+      "conn": "tk2",
+      "group": "tg13",
+      "row": 37
+     },
+     {
+      "id": "t82",
+      "side": "R",
+      "label": "20",
+      "func": "SWAP*",
+      "conn": "tk2",
+      "group": "tg13",
+      "row": 38
+     },
+     {
+      "id": "t83",
+      "side": "R",
+      "label": "21",
+      "func": "SWAP RETURN",
+      "conn": "tk2",
+      "group": "tg13",
+      "row": 39
+     },
+     {
+      "id": "t84",
+      "side": "R",
+      "label": "30",
+      "func": "COM TX MUTE*",
+      "conn": "tk2",
+      "group": "tg13",
+      "row": 40
+     },
+     {
+      "id": "t85",
+      "side": "L",
+      "label": "29",
+      "func": "NC",
+      "state": "nc",
+      "conn": "tk1",
+      "group": "tg14",
+      "row": 7
+     },
+     {
+      "id": "t86",
+      "side": "R",
+      "label": "18",
+      "func": "RESERVED",
+      "state": "reserved",
+      "conn": "tk2",
+      "group": "tg14",
+      "row": 41
+     },
+     {
+      "id": "t87",
+      "side": "R",
+      "label": "22",
+      "func": "NC",
+      "state": "nc",
+      "conn": "tk2",
+      "group": "tg14",
+      "row": 42
+     },
+     {
+      "id": "t88",
+      "side": "R",
+      "label": "26",
+      "func": "MUSIC 2 L IN (NC)",
+      "state": "nc",
+      "conn": "tk2",
+      "group": "tg14",
+      "row": 43
+     }
+    ],
+    "conns": [
+     {
+      "id": "tk1",
+      "name": "J1",
+      "type": "DB-44HD",
+      "plug": "330-00185-44",
+      "crimp": "336-00021-00",
+      "backshell": "330-00220-25",
+      "notes": "Connector/rack kit 011-00403-00 (connector kit 011-00652-00); nutplate 125-00046-00. Gender derived. GMA 340 IM 190-00149-01 Rev L, Figure B2, Figure 2-1.",
+      "gender": "sockets",
+      "contacts": 44,
+      "hidden": false
+     },
+     {
+      "id": "tk2",
+      "name": "J2",
+      "type": "DB-44HD",
+      "plug": "330-00185-44",
+      "crimp": "336-00021-00",
+      "backshell": "330-00220-25",
+      "notes": "As J1. GMA 340 IM 190-00149-01 Rev L, Figure B2, Figure 2-1.",
+      "gender": "sockets",
+      "contacts": 44
+     }
+    ],
+    "groups": [
+     {
+      "id": "tg1",
+      "name": "Power",
+      "hidden": false,
+      "color": "red"
+     },
+     {
+      "id": "tg2",
+      "name": "Lighting",
+      "hidden": false,
+      "color": "yellow"
+     },
+     {
+      "id": "tg3",
+      "name": "COM 1",
+      "hidden": false,
+      "color": "green"
+     },
+     {
+      "id": "tg4",
+      "name": "COM 2",
+      "hidden": false,
+      "color": "green"
+     },
+     {
+      "id": "tg5",
+      "name": "COM 3 / telephone",
+      "hidden": false,
+      "color": "green"
+     },
+     {
+      "id": "tg6",
+      "name": "Receivers",
+      "hidden": false,
+      "color": "green"
+     },
+     {
+      "id": "tg7",
+      "name": "Marker beacon",
+      "hidden": false,
+      "color": "green"
+     },
+     {
+      "id": "tg8",
+      "name": "Pilot",
+      "hidden": false,
+      "color": "green"
+     },
+     {
+      "id": "tg9",
+      "name": "Copilot",
+      "hidden": false,
+      "color": "green"
+     },
+     {
+      "id": "tg10",
+      "name": "Passengers",
+      "hidden": false,
+      "color": "green"
+     },
+     {
+      "id": "tg11",
+      "name": "Music",
+      "hidden": false,
+      "color": "green"
+     },
+     {
+      "id": "tg12",
+      "name": "Speaker",
+      "hidden": false,
+      "color": "green"
+     },
+     {
+      "id": "tg13",
+      "name": "Control",
+      "hidden": false,
+      "color": "orange"
+     },
+     {
+      "id": "tg14",
+      "name": "Unused",
+      "hidden": true,
+      "color": "gray"
+     }
+    ],
+    "hideUnused": false,
+    "links": [
+     {
+      "id": "tl1",
+      "kind": "triple",
+      "pins": [
+       "t46",
+       "t47",
+       "t45"
+      ]
+     },
+     {
+      "id": "tl2",
+      "kind": "triple",
+      "pins": [
+       "t49",
+       "t50",
+       "t48"
+      ]
+     },
+     {
+      "id": "tl3",
+      "kind": "triple",
+      "pins": [
+       "t54",
+       "t55",
+       "t56"
+      ]
+     },
+     {
+      "id": "tl4",
+      "kind": "triple",
+      "pins": [
+       "t66",
+       "t67",
+       "t68"
+      ]
+     },
+     {
+      "id": "tl5",
+      "kind": "pair",
+      "pins": [
+       "t8",
+       "t9"
+      ]
+     },
+     {
+      "id": "tl6",
+      "kind": "pair",
+      "pins": [
+       "t12",
+       "t13"
+      ]
+     },
+     {
+      "id": "tl7",
+      "kind": "pair",
+      "pins": [
+       "t14",
+       "t15"
+      ]
+     },
+     {
+      "id": "tl8",
+      "kind": "pair",
+      "pins": [
+       "t17",
+       "t18"
+      ]
+     },
+     {
+      "id": "tl9",
+      "kind": "pair",
+      "pins": [
+       "t20",
+       "t21"
+      ]
+     },
+     {
+      "id": "tl10",
+      "kind": "pair",
+      "pins": [
+       "t24",
+       "t25"
+      ]
+     },
+     {
+      "id": "tl11",
+      "kind": "pair",
+      "pins": [
+       "t27",
+       "t26"
+      ]
+     },
+     {
+      "id": "tl12",
+      "kind": "pair",
+      "pins": [
+       "t28",
+       "t29"
+      ]
+     },
+     {
+      "id": "tl13",
+      "kind": "pair",
+      "pins": [
+       "t30",
+       "t31"
+      ]
+     },
+     {
+      "id": "tl14",
+      "kind": "pair",
+      "pins": [
+       "t32",
+       "t33"
+      ]
+     },
+     {
+      "id": "tl15",
+      "kind": "pair",
+      "pins": [
+       "t34",
+       "t35"
+      ]
+     },
+     {
+      "id": "tl16",
+      "kind": "pair",
+      "pins": [
+       "t36",
+       "t37"
+      ]
+     },
+     {
+      "id": "tl17",
+      "kind": "pair",
+      "pins": [
+       "t39",
+       "t40"
+      ]
+     },
+     {
+      "id": "tl18",
+      "kind": "pair",
+      "pins": [
+       "t42",
+       "t44"
+      ]
+     },
+     {
+      "id": "tl19",
+      "kind": "pair",
+      "pins": [
+       "t51",
+       "t53"
+      ]
+     },
+     {
+      "id": "tl20",
+      "kind": "pair",
+      "pins": [
+       "t57",
+       "t58"
+      ]
+     },
+     {
+      "id": "tl21",
+      "kind": "pair",
+      "pins": [
+       "t59",
+       "t60"
+      ]
+     },
+     {
+      "id": "tl22",
+      "kind": "pair",
+      "pins": [
+       "t61",
+       "t62"
+      ]
+     },
+     {
+      "id": "tl23",
+      "kind": "pair",
+      "pins": [
+       "t63",
+       "t64"
+      ]
+     },
+     {
+      "id": "tl24",
+      "kind": "pair",
+      "pins": [
+       "t72",
+       "t71"
+      ]
+     }
+    ],
+    "template": {
+     "id": "garmin-gma-340",
+     "name": "GMA 340",
+     "maker": "Garmin",
+     "model": "GMA 340",
+     "partNumber": "",
+     "keywords": [
+      "audio panel",
+      "intercom",
+      "marker",
+      "gma",
+      "340",
+      "340h",
+      "audio"
+     ],
+     "version": "1.1",
+     "source": "repo",
+     "notes": "Source: Garmin GMA 340 Audio Panel Installation Manual, 190-00149-01 Rev. L (2003), Section 2.5, Table 2-1 J1 and J2 Pin Assignments.\n\nPin names:\n- Names in parentheses are the GMA 340 Dual ADF assignment.\n- '*' = active low.\n\nPins J1-31/32 (ALT WRN) and J1-43/44 (TEL RINGER) are unswitched inputs (ALT WRN also un-muted).\n\nThe manual gives no I/O column, so pin directions are not set.",
+     "ref": {
+      "title": "GMA 340 Audio Panel Installation Manual",
+      "document": "190-00149-01",
+      "revision": "L",
+      "ref": "Section 2.5, Table 2-1"
+     }
+    },
+    "ref": {
+     "label": "GMA 340",
+     "hideUnused": false,
+     "pins": [
+      {
+       "id": "t1",
+       "side": "R",
+       "label": "8",
+       "func": "AIRCRAFT POWER",
+       "sig": "power",
+       "conn": "tk2",
+       "group": "tg1",
+       "row": 0
+      },
+      {
+       "id": "t2",
+       "side": "R",
+       "label": "9",
+       "func": "AIRCRAFT POWER",
+       "sig": "power",
+       "conn": "tk2",
+       "group": "tg1",
+       "row": 1
+      },
+      {
+       "id": "t3",
+       "side": "R",
+       "label": "10",
+       "func": "AIRCRAFT GROUND",
+       "sig": "ground",
+       "conn": "tk2",
+       "group": "tg1",
+       "row": 2
+      },
+      {
+       "id": "t4",
+       "side": "R",
+       "label": "11",
+       "func": "AIRCRAFT GROUND",
+       "sig": "ground",
+       "conn": "tk2",
+       "group": "tg1",
+       "row": 3
+      },
+      {
+       "id": "t5",
+       "side": "R",
+       "label": "5",
+       "func": "14V LGT LO/28V LGT LO",
+       "sig": "lighting",
+       "conn": "tk2",
+       "group": "tg2",
+       "row": 4
+      },
+      {
+       "id": "t6",
+       "side": "R",
+       "label": "6",
+       "func": "14V LGT/28V LGT LO",
+       "sig": "lighting",
+       "conn": "tk2",
+       "group": "tg2",
+       "row": 5
+      },
+      {
+       "id": "t7",
+       "side": "R",
+       "label": "7",
+       "func": "14V LGT/28V LGT",
+       "sig": "lighting",
+       "conn": "tk2",
+       "group": "tg2",
+       "row": 6
+      },
+      {
+       "id": "t8",
+       "side": "L",
+       "label": "9",
+       "func": "COM 1 IN",
+       "sig": "audio",
+       "conn": "tk1",
+       "group": "tg3",
+       "row": 0
+      },
+      {
+       "id": "t9",
+       "side": "L",
+       "label": "10",
+       "func": "COM 1 RETURN",
+       "sig": "audio",
+       "conn": "tk1",
+       "group": "tg3",
+       "row": 1
+      },
+      {
+       "id": "t10",
+       "side": "L",
+       "label": "11",
+       "func": "COM 1 MIC",
+       "sig": "audio",
+       "conn": "tk1",
+       "group": "tg3",
+       "row": 2
+      },
+      {
+       "id": "t11",
+       "side": "L",
+       "label": "12",
+       "func": "COM 1 KEY*",
+       "conn": "tk1",
+       "group": "tg3",
+       "row": 3
+      },
+      {
+       "id": "t12",
+       "side": "L",
+       "label": "25",
+       "func": "COM 1 SPKR LOAD",
+       "sig": "audio",
+       "conn": "tk1",
+       "group": "tg3",
+       "row": 4
+      },
+      {
+       "id": "t13",
+       "side": "L",
+       "label": "26",
+       "func": "COM 1 SPKR LOAD RETURN",
+       "sig": "audio",
+       "conn": "tk1",
+       "group": "tg3",
+       "row": 5
+      },
+      {
+       "id": "t14",
+       "side": "L",
+       "label": "13",
+       "func": "COM 2 IN",
+       "sig": "audio",
+       "conn": "tk1",
+       "group": "tg4",
+       "row": 6
+      },
+      {
+       "id": "t15",
+       "side": "L",
+       "label": "14",
+       "func": "COM 2 RETURN",
+       "sig": "audio",
+       "conn": "tk1",
+       "group": "tg4",
+       "row": 7
+      },
+      {
+       "id": "t16",
+       "side": "L",
+       "label": "15",
+       "func": "COM 2 MIC",
+       "sig": "audio",
+       "conn": "tk1",
+       "group": "tg4",
+       "row": 8
+      },
+      {
+       "id": "t17",
+       "side": "L",
+       "label": "27",
+       "func": "COM 2 SPKR LOAD",
+       "sig": "audio",
+       "conn": "tk1",
+       "group": "tg4",
+       "row": 9
+      },
+      {
+       "id": "t18",
+       "side": "L",
+       "label": "28",
+       "func": "COM 2 SPKR LOAD RETURN",
+       "sig": "audio",
+       "conn": "tk1",
+       "group": "tg4",
+       "row": 10
+      },
+      {
+       "id": "t19",
+       "side": "L",
+       "label": "30",
+       "func": "COM 2 KEY*",
+       "conn": "tk1",
+       "group": "tg4",
+       "row": 11
+      },
+      {
+       "id": "t20",
+       "side": "L",
+       "label": "3",
+       "func": "COM 3 IN",
+       "sig": "audio",
+       "conn": "tk1",
+       "group": "tg5",
+       "row": 12
+      },
+      {
+       "id": "t21",
+       "side": "L",
+       "label": "4",
+       "func": "COM 3 RETURN",
+       "sig": "audio",
+       "conn": "tk1",
+       "group": "tg5",
+       "row": 13
+      },
+      {
+       "id": "t22",
+       "side": "L",
+       "label": "5",
+       "func": "COM 3 MIC",
+       "sig": "audio",
+       "conn": "tk1",
+       "group": "tg5",
+       "row": 14
+      },
+      {
+       "id": "t23",
+       "side": "L",
+       "label": "6",
+       "func": "COM 3 KEY*",
+       "conn": "tk1",
+       "group": "tg5",
+       "row": 15
+      },
+      {
+       "id": "t24",
+       "side": "L",
+       "label": "23",
+       "func": "COM 3 SPKR LOAD",
+       "sig": "audio",
+       "conn": "tk1",
+       "group": "tg5",
+       "row": 16
+      },
+      {
+       "id": "t25",
+       "side": "L",
+       "label": "24",
+       "func": "COM 3 SPKR LOAD RETURN",
+       "sig": "audio",
+       "conn": "tk1",
+       "group": "tg5",
+       "row": 17
+      },
+      {
+       "id": "t26",
+       "side": "L",
+       "label": "43",
+       "func": "TEL RINGER RETURN",
+       "sig": "audio",
+       "conn": "tk1",
+       "group": "tg5",
+       "row": 18
+      },
+      {
+       "id": "t27",
+       "side": "L",
+       "label": "44",
+       "func": "TEL RINGER IN",
+       "sig": "audio",
+       "conn": "tk1",
+       "group": "tg5",
+       "row": 19
+      },
+      {
+       "id": "t28",
+       "side": "L",
+       "label": "7",
+       "func": "ADF IN (ADF 2 IN)",
+       "sig": "audio",
+       "conn": "tk1",
+       "group": "tg6",
+       "row": 20
+      },
+      {
+       "id": "t29",
+       "side": "L",
+       "label": "8",
+       "func": "ADF RETURN (ADF 2 RETURN)",
+       "sig": "audio",
+       "conn": "tk1",
+       "group": "tg6",
+       "row": 21
+      },
+      {
+       "id": "t30",
+       "side": "L",
+       "label": "17",
+       "func": "NAV 1 IN",
+       "sig": "audio",
+       "conn": "tk1",
+       "group": "tg6",
+       "row": 22
+      },
+      {
+       "id": "t31",
+       "side": "L",
+       "label": "18",
+       "func": "NAV 1 RETURN",
+       "sig": "audio",
+       "conn": "tk1",
+       "group": "tg6",
+       "row": 23
+      },
+      {
+       "id": "t32",
+       "side": "L",
+       "label": "19",
+       "func": "NAV 2 IN",
+       "sig": "audio",
+       "conn": "tk1",
+       "group": "tg6",
+       "row": 24
+      },
+      {
+       "id": "t33",
+       "side": "L",
+       "label": "20",
+       "func": "NAV 2 RETURN",
+       "sig": "audio",
+       "conn": "tk1",
+       "group": "tg6",
+       "row": 25
+      },
+      {
+       "id": "t34",
+       "side": "L",
+       "label": "21",
+       "func": "DME IN (ADF 1 IN)",
+       "sig": "audio",
+       "conn": "tk1",
+       "group": "tg6",
+       "row": 26
+      },
+      {
+       "id": "t35",
+       "side": "L",
+       "label": "22",
+       "func": "DME RETURN (ADF 1 RETURN)",
+       "sig": "audio",
+       "conn": "tk1",
+       "group": "tg6",
+       "row": 27
+      },
+      {
+       "id": "t36",
+       "side": "L",
+       "label": "31",
+       "func": "ALT WRN IN",
+       "sig": "audio",
+       "conn": "tk1",
+       "group": "tg6",
+       "row": 28
+      },
+      {
+       "id": "t37",
+       "side": "L",
+       "label": "32",
+       "func": "ALT WRN RETURN",
+       "sig": "audio",
+       "conn": "tk1",
+       "group": "tg6",
+       "row": 29
+      },
+      {
+       "id": "t38",
+       "side": "R",
+       "label": "29",
+       "func": "FAILSAFE_WARN",
+       "sig": "audio",
+       "conn": "tk2",
+       "group": "tg6",
+       "row": 7
+      },
+      {
+       "id": "t39",
+       "side": "L",
+       "label": "1",
+       "func": "MKR ANT",
+       "sig": "rf",
+       "conn": "tk1",
+       "group": "tg7",
+       "row": 30
+      },
+      {
+       "id": "t40",
+       "side": "L",
+       "label": "2",
+       "func": "MKR ANT RETURN",
+       "sig": "rf",
+       "conn": "tk1",
+       "group": "tg7",
+       "row": 31
+      },
+      {
+       "id": "t41",
+       "side": "L",
+       "label": "39",
+       "func": "MIDDLE MKR SENS",
+       "conn": "tk1",
+       "group": "tg7",
+       "row": 32
+      },
+      {
+       "id": "t42",
+       "side": "L",
+       "label": "33",
+       "func": "PILOT MIC IN",
+       "sig": "audio",
+       "conn": "tk1",
+       "group": "tg8",
+       "row": 33
+      },
+      {
+       "id": "t43",
+       "side": "L",
+       "label": "34",
+       "func": "PILOT MIC KEY*",
+       "conn": "tk1",
+       "group": "tg8",
+       "row": 34
+      },
+      {
+       "id": "t44",
+       "side": "L",
+       "label": "35",
+       "func": "PILOT MIC RETURN",
+       "sig": "audio",
+       "conn": "tk1",
+       "group": "tg8",
+       "row": 35
+      },
+      {
+       "id": "t45",
+       "side": "R",
+       "label": "1",
+       "func": "PILOT HEADSET RETURN",
+       "sig": "audio",
+       "conn": "tk2",
+       "group": "tg8",
+       "row": 8
+      },
+      {
+       "id": "t46",
+       "side": "R",
+       "label": "16",
+       "func": "PILOT HEADSET L",
+       "sig": "audio",
+       "conn": "tk2",
+       "group": "tg8",
+       "row": 9
+      },
+      {
+       "id": "t47",
+       "side": "R",
+       "label": "31",
+       "func": "PILOT HEADSET R",
+       "sig": "audio",
+       "conn": "tk2",
+       "group": "tg8",
+       "row": 10
+      },
+      {
+       "id": "t48",
+       "side": "R",
+       "label": "2",
+       "func": "CO-PILOT HEADSET RETURN",
+       "sig": "audio",
+       "conn": "tk2",
+       "group": "tg9",
+       "row": 11
+      },
+      {
+       "id": "t49",
+       "side": "R",
+       "label": "3",
+       "func": "CO-PILOT HEADSET L",
+       "sig": "audio",
+       "conn": "tk2",
+       "group": "tg9",
+       "row": 12
+      },
+      {
+       "id": "t50",
+       "side": "R",
+       "label": "4",
+       "func": "CO-PILOT HEADSET R",
+       "sig": "audio",
+       "conn": "tk2",
+       "group": "tg9",
+       "row": 13
+      },
+      {
+       "id": "t51",
+       "side": "R",
+       "label": "32",
+       "func": "CO-PILOT MIC IN",
+       "sig": "audio",
+       "conn": "tk2",
+       "group": "tg9",
+       "row": 14
+      },
+      {
+       "id": "t52",
+       "side": "R",
+       "label": "33",
+       "func": "CO-PILOT MIC KEY*",
+       "conn": "tk2",
+       "group": "tg9",
+       "row": 15
+      },
+      {
+       "id": "t53",
+       "side": "R",
+       "label": "34",
+       "func": "CO-PILOT MIC RETURN",
+       "sig": "audio",
+       "conn": "tk2",
+       "group": "tg9",
+       "row": 16
+      },
+      {
+       "id": "t54",
+       "side": "L",
+       "label": "40",
+       "func": "PASS HEADSET L",
+       "sig": "audio",
+       "conn": "tk1",
+       "group": "tg10",
+       "row": 36
+      },
+      {
+       "id": "t55",
+       "side": "L",
+       "label": "41",
+       "func": "PASS HEADSET R",
+       "sig": "audio",
+       "conn": "tk1",
+       "group": "tg10",
+       "row": 37
+      },
+      {
+       "id": "t56",
+       "side": "L",
+       "label": "42",
+       "func": "PASS HEADSET RETURN",
+       "sig": "audio",
+       "conn": "tk1",
+       "group": "tg10",
+       "row": 38
+      },
+      {
+       "id": "t57",
+       "side": "R",
+       "label": "35",
+       "func": "PASS 1 MIC",
+       "sig": "audio",
+       "conn": "tk2",
+       "group": "tg10",
+       "row": 17
+      },
+      {
+       "id": "t58",
+       "side": "R",
+       "label": "36",
+       "func": "PASS 1 MIC RETURN",
+       "sig": "audio",
+       "conn": "tk2",
+       "group": "tg10",
+       "row": 18
+      },
+      {
+       "id": "t59",
+       "side": "R",
+       "label": "37",
+       "func": "PASS 2 MIC",
+       "sig": "audio",
+       "conn": "tk2",
+       "group": "tg10",
+       "row": 19
+      },
+      {
+       "id": "t60",
+       "side": "R",
+       "label": "38",
+       "func": "PASS 2 MIC RETURN",
+       "sig": "audio",
+       "conn": "tk2",
+       "group": "tg10",
+       "row": 20
+      },
+      {
+       "id": "t61",
+       "side": "R",
+       "label": "39",
+       "func": "PASS 3 MIC",
+       "sig": "audio",
+       "conn": "tk2",
+       "group": "tg10",
+       "row": 21
+      },
+      {
+       "id": "t62",
+       "side": "R",
+       "label": "40",
+       "func": "PASS 3 MIC RETURN",
+       "sig": "audio",
+       "conn": "tk2",
+       "group": "tg10",
+       "row": 22
+      },
+      {
+       "id": "t63",
+       "side": "R",
+       "label": "41",
+       "func": "PASS 4 MIC",
+       "sig": "audio",
+       "conn": "tk2",
+       "group": "tg10",
+       "row": 23
+      },
+      {
+       "id": "t64",
+       "side": "R",
+       "label": "42",
+       "func": "PASS 4 MIC RETURN",
+       "sig": "audio",
+       "conn": "tk2",
+       "group": "tg10",
+       "row": 24
+      },
+      {
+       "id": "t65",
+       "side": "R",
+       "label": "15",
+       "func": "HIGH MUSIC GAIN SELECT*",
+       "conn": "tk2",
+       "group": "tg11",
+       "row": 25
+      },
+      {
+       "id": "t66",
+       "side": "R",
+       "label": "23",
+       "func": "MUSIC 1 L IN",
+       "sig": "audio",
+       "conn": "tk2",
+       "group": "tg11",
+       "row": 26
+      },
+      {
+       "id": "t67",
+       "side": "R",
+       "label": "24",
+       "func": "MUSIC 1 R IN",
+       "sig": "audio",
+       "conn": "tk2",
+       "group": "tg11",
+       "row": 27
+      },
+      {
+       "id": "t68",
+       "side": "R",
+       "label": "25",
+       "func": "MUSIC 1 RETURN",
+       "sig": "audio",
+       "conn": "tk2",
+       "group": "tg11",
+       "row": 28
+      },
+      {
+       "id": "t69",
+       "side": "R",
+       "label": "27",
+       "func": "MUSIC 2 R IN (DME IN)",
+       "sig": "audio",
+       "conn": "tk2",
+       "group": "tg11",
+       "row": 29
+      },
+      {
+       "id": "t70",
+       "side": "R",
+       "label": "28",
+       "func": "MUSIC 2 RETURN (DME RETURN)",
+       "sig": "audio",
+       "conn": "tk2",
+       "group": "tg11",
+       "row": 30
+      },
+      {
+       "id": "t71",
+       "side": "R",
+       "label": "43",
+       "func": "SPKR RETURN",
+       "sig": "audio",
+       "conn": "tk2",
+       "group": "tg12",
+       "row": 31
+      },
+      {
+       "id": "t72",
+       "side": "R",
+       "label": "44",
+       "func": "SPKR OUT",
+       "sig": "audio",
+       "conn": "tk2",
+       "group": "tg12",
+       "row": 32
+      },
+      {
+       "id": "t73",
+       "side": "L",
+       "label": "16",
+       "func": "MASQ INH*",
+       "conn": "tk1",
+       "group": "tg13",
+       "row": 39
+      },
+      {
+       "id": "t74",
+       "side": "L",
+       "label": "36",
+       "func": "EXT WHITE LAMP; A",
+       "conn": "tk1",
+       "group": "tg13",
+       "row": 40
+      },
+      {
+       "id": "t75",
+       "side": "L",
+       "label": "37",
+       "func": "EXT BLUE LAMP; O",
+       "conn": "tk1",
+       "group": "tg13",
+       "row": 41
+      },
+      {
+       "id": "t76",
+       "side": "L",
+       "label": "38",
+       "func": "EXT AMBER LAMP; M",
+       "conn": "tk1",
+       "group": "tg13",
+       "row": 42
+      },
+      {
+       "id": "t77",
+       "side": "R",
+       "label": "12",
+       "func": "PA MUTE*",
+       "conn": "tk2",
+       "group": "tg13",
+       "row": 33
+      },
+      {
+       "id": "t78",
+       "side": "R",
+       "label": "13",
+       "func": "ICS MUTE INHIBIT*",
+       "conn": "tk2",
+       "group": "tg13",
+       "row": 34
+      },
+      {
+       "id": "t79",
+       "side": "R",
+       "label": "14",
+       "func": "ICS MUTE INHIBIT RETURN",
+       "conn": "tk2",
+       "group": "tg13",
+       "row": 35
+      },
+      {
+       "id": "t80",
+       "side": "R",
+       "label": "17",
+       "func": "8 OHM SELECT*",
+       "conn": "tk2",
+       "group": "tg13",
+       "row": 36
+      },
+      {
+       "id": "t81",
+       "side": "R",
+       "label": "19",
+       "func": "TONE ENABLE*",
+       "conn": "tk2",
+       "group": "tg13",
+       "row": 37
+      },
+      {
+       "id": "t82",
+       "side": "R",
+       "label": "20",
+       "func": "SWAP*",
+       "conn": "tk2",
+       "group": "tg13",
+       "row": 38
+      },
+      {
+       "id": "t83",
+       "side": "R",
+       "label": "21",
+       "func": "SWAP RETURN",
+       "conn": "tk2",
+       "group": "tg13",
+       "row": 39
+      },
+      {
+       "id": "t84",
+       "side": "R",
+       "label": "30",
+       "func": "COM TX MUTE*",
+       "conn": "tk2",
+       "group": "tg13",
+       "row": 40
+      },
+      {
+       "id": "t85",
+       "side": "L",
+       "label": "29",
+       "func": "NC",
+       "state": "nc",
+       "conn": "tk1",
+       "group": "tg14",
+       "row": 43
+      },
+      {
+       "id": "t86",
+       "side": "R",
+       "label": "18",
+       "func": "RESERVED",
+       "state": "reserved",
+       "conn": "tk2",
+       "group": "tg14",
+       "row": 41
+      },
+      {
+       "id": "t87",
+       "side": "R",
+       "label": "22",
+       "func": "NC",
+       "state": "nc",
+       "conn": "tk2",
+       "group": "tg14",
+       "row": 42
+      },
+      {
+       "id": "t88",
+       "side": "R",
+       "label": "26",
+       "func": "MUSIC 2 L IN (NC)",
+       "state": "nc",
+       "conn": "tk2",
+       "group": "tg14",
+       "row": 43
+      }
+     ],
+     "conns": [
+      {
+       "id": "tk1",
+       "name": "J1",
+       "type": "DB-44HD",
+       "plug": "330-00185-44",
+       "crimp": "336-00021-00",
+       "backshell": "330-00220-25",
+       "notes": "Connector/rack kit 011-00403-00 (connector kit 011-00652-00); nutplate 125-00046-00. Gender derived. GMA 340 IM 190-00149-01 Rev L, Figure B2, Figure 2-1.",
+       "gender": "sockets",
+       "contacts": 44
+      },
+      {
+       "id": "tk2",
+       "name": "J2",
+       "type": "DB-44HD",
+       "plug": "330-00185-44",
+       "crimp": "336-00021-00",
+       "backshell": "330-00220-25",
+       "notes": "As J1. GMA 340 IM 190-00149-01 Rev L, Figure B2, Figure 2-1.",
+       "gender": "sockets",
+       "contacts": 44
+      }
+     ],
+     "groups": [
+      {
+       "id": "tg1",
+       "name": "Power",
+       "hidden": false,
+       "color": "red"
+      },
+      {
+       "id": "tg2",
+       "name": "Lighting",
+       "hidden": false,
+       "color": "yellow"
+      },
+      {
+       "id": "tg3",
+       "name": "COM 1",
+       "hidden": false,
+       "color": "green"
+      },
+      {
+       "id": "tg4",
+       "name": "COM 2",
+       "hidden": false,
+       "color": "green"
+      },
+      {
+       "id": "tg5",
+       "name": "COM 3 / telephone",
+       "hidden": false,
+       "color": "green"
+      },
+      {
+       "id": "tg6",
+       "name": "Receivers",
+       "hidden": false,
+       "color": "green"
+      },
+      {
+       "id": "tg7",
+       "name": "Marker beacon",
+       "hidden": false,
+       "color": "green"
+      },
+      {
+       "id": "tg8",
+       "name": "Pilot",
+       "hidden": false,
+       "color": "green"
+      },
+      {
+       "id": "tg9",
+       "name": "Copilot",
+       "hidden": false,
+       "color": "green"
+      },
+      {
+       "id": "tg10",
+       "name": "Passengers",
+       "hidden": false,
+       "color": "green"
+      },
+      {
+       "id": "tg11",
+       "name": "Music",
+       "hidden": false,
+       "color": "green"
+      },
+      {
+       "id": "tg12",
+       "name": "Speaker",
+       "hidden": false,
+       "color": "green"
+      },
+      {
+       "id": "tg13",
+       "name": "Control",
+       "hidden": false,
+       "color": "orange"
+      },
+      {
+       "id": "tg14",
+       "name": "Unused",
+       "hidden": true,
+       "color": "gray"
+      }
+     ],
+     "links": [
+      {
+       "id": "tl1",
+       "kind": "triple",
+       "pins": [
+        "t46",
+        "t47",
+        "t45"
+       ]
+      },
+      {
+       "id": "tl2",
+       "kind": "triple",
+       "pins": [
+        "t49",
+        "t50",
+        "t48"
+       ]
+      },
+      {
+       "id": "tl3",
+       "kind": "triple",
+       "pins": [
+        "t54",
+        "t55",
+        "t56"
+       ]
+      },
+      {
+       "id": "tl4",
+       "kind": "triple",
+       "pins": [
+        "t66",
+        "t67",
+        "t68"
+       ]
+      },
+      {
+       "id": "tl5",
+       "kind": "pair",
+       "pins": [
+        "t8",
+        "t9"
+       ]
+      },
+      {
+       "id": "tl6",
+       "kind": "pair",
+       "pins": [
+        "t12",
+        "t13"
+       ]
+      },
+      {
+       "id": "tl7",
+       "kind": "pair",
+       "pins": [
+        "t14",
+        "t15"
+       ]
+      },
+      {
+       "id": "tl8",
+       "kind": "pair",
+       "pins": [
+        "t17",
+        "t18"
+       ]
+      },
+      {
+       "id": "tl9",
+       "kind": "pair",
+       "pins": [
+        "t20",
+        "t21"
+       ]
+      },
+      {
+       "id": "tl10",
+       "kind": "pair",
+       "pins": [
+        "t24",
+        "t25"
+       ]
+      },
+      {
+       "id": "tl11",
+       "kind": "pair",
+       "pins": [
+        "t27",
+        "t26"
+       ]
+      },
+      {
+       "id": "tl12",
+       "kind": "pair",
+       "pins": [
+        "t28",
+        "t29"
+       ]
+      },
+      {
+       "id": "tl13",
+       "kind": "pair",
+       "pins": [
+        "t30",
+        "t31"
+       ]
+      },
+      {
+       "id": "tl14",
+       "kind": "pair",
+       "pins": [
+        "t32",
+        "t33"
+       ]
+      },
+      {
+       "id": "tl15",
+       "kind": "pair",
+       "pins": [
+        "t34",
+        "t35"
+       ]
+      },
+      {
+       "id": "tl16",
+       "kind": "pair",
+       "pins": [
+        "t36",
+        "t37"
+       ]
+      },
+      {
+       "id": "tl17",
+       "kind": "pair",
+       "pins": [
+        "t39",
+        "t40"
+       ]
+      },
+      {
+       "id": "tl18",
+       "kind": "pair",
+       "pins": [
+        "t42",
+        "t44"
+       ]
+      },
+      {
+       "id": "tl19",
+       "kind": "pair",
+       "pins": [
+        "t51",
+        "t53"
+       ]
+      },
+      {
+       "id": "tl20",
+       "kind": "pair",
+       "pins": [
+        "t57",
+        "t58"
+       ]
+      },
+      {
+       "id": "tl21",
+       "kind": "pair",
+       "pins": [
+        "t59",
+        "t60"
+       ]
+      },
+      {
+       "id": "tl22",
+       "kind": "pair",
+       "pins": [
+        "t61",
+        "t62"
+       ]
+      },
+      {
+       "id": "tl23",
+       "kind": "pair",
+       "pins": [
+        "t63",
+        "t64"
+       ]
+      },
+      {
+       "id": "tl24",
+       "kind": "pair",
+       "pins": [
+        "t72",
+        "t71"
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "id": 3,
+    "seq": "CP",
+    "x": -58,
+    "y": 70,
+    "rot": 0,
+    "mir": false,
+    "label": "",
+    "pinLabels": {}
+   },
+   {
+    "id": 4,
+    "seq": "CP",
+    "x": -58,
+    "y": 70,
+    "rot": 0,
+    "mir": false,
+    "label": "",
+    "pinLabels": {}
+   },
+   {
+    "id": 5,
+    "seq": "CP",
+    "x": -58,
+    "y": 70,
+    "rot": 0,
+    "mir": false,
+    "label": "",
+    "pinLabels": {}
+   },
+   {
+    "id": 6,
+    "seq": "CP",
+    "x": -58,
+    "y": 70,
+    "rot": 0,
+    "mir": false,
+    "label": "",
+    "pinLabels": {}
+   },
+   {
+    "id": 7,
+    "seq": "CP",
+    "x": -58,
+    "y": 70,
+    "rot": 0,
+    "mir": false,
+    "label": "COM1 {rating}",
+    "pinLabels": {},
+    "rating": 10
+   },
+   {
+    "id": 8,
+    "seq": "CP",
+    "x": -60,
+    "y": -18,
+    "rot": 0,
+    "mir": false,
+    "label": "NAV1 {rating}",
+    "pinLabels": {},
+    "rating": 10
+   },
+   {
+    "id": 17,
+    "seq": "G",
+    "x": -49,
+    "y": -12,
+    "rot": 0,
+    "mir": false,
+    "label": "",
+    "pinLabels": {}
+   },
+   {
+    "id": 35,
+    "seq": "N",
+    "x": -65,
+    "y": -25,
+    "rot": 0,
+    "mir": false,
+    "label": "",
+    "pinLabels": {},
+    "auto": true
+   },
+   {
+    "id": 43,
+    "seq": "T",
+    "x": -65,
+    "y": -25,
+    "rot": 0,
+    "mir": false,
+    "label": "28V AVIONICS BUS",
+    "pinLabels": {}
+   },
+   {
+    "id": 44,
+    "seq": "N",
+    "x": -65,
+    "y": -18,
+    "rot": 0,
+    "mir": false,
+    "label": "",
+    "pinLabels": {},
+    "auto": true,
+    "host": 37
+   },
+   {
+    "id": 46,
+    "seq": "N",
+    "x": -65,
+    "y": 80,
+    "rot": 0,
+    "mir": false,
+    "label": "",
+    "pinLabels": {},
+    "auto": true
+   },
+   {
+    "id": 52,
+    "seq": "N",
+    "x": -65,
+    "y": 70,
+    "rot": 0,
+    "mir": false,
+    "label": "",
+    "pinLabels": {},
+    "auto": true,
+    "host": 37
+   },
+   {
+    "id": 70,
+    "seq": "N",
+    "x": -62,
+    "y": -18,
+    "rot": 0,
+    "mir": false,
+    "label": "",
+    "pinLabels": {},
+    "auto": true
+   },
+   {
+    "id": 120,
+    "seq": "J",
+    "x": 44,
+    "y": -6,
+    "rot": 0,
+    "mir": false,
+    "label": "PILOT PHN",
+    "pinLabels": {}
+   },
+   {
+    "id": 136,
+    "seq": "N",
+    "x": -42,
+    "y": -18,
+    "rot": 0,
+    "mir": false,
+    "label": "",
+    "pinLabels": {},
+    "auto": true,
+    "host": 126
+   },
+   {
+    "id": 148,
+    "seq": "N",
+    "x": 2,
+    "y": -17,
+    "rot": 0,
+    "mir": false,
+    "label": "",
+    "pinLabels": {},
+    "auto": true,
+    "host": 104
+   }
+  ],
+  "wires": [
+   {
+    "id": 37,
+    "a": {
+     "c": 35,
+     "p": "1"
+    },
+    "b": {
+     "c": 46,
+     "p": "1"
+    },
+    "pts": [
+     {
+      "x": -65,
+      "y": -18,
+      "splice": 44
+     },
+     {
+      "x": -65,
+      "y": 70,
+      "splice": 52
+     }
+    ],
+    "label": "{gauge} {color}",
+    "labelSeg": 1,
+    "labelT": 0.12733136230625353,
+    "color": "RED",
+    "tracer": null,
+    "gauge": "10"
+   },
+   {
+    "id": 45,
+    "a": {
+     "c": 70,
+     "p": "1"
+    },
+    "b": {
+     "c": 44,
+     "p": "1"
+    },
+    "pts": [],
+    "label": "",
+    "labelSeg": 0,
+    "labelT": 0.5,
+    "color": "RED",
+    "tracer": null,
+    "gauge": "18"
+   },
+   {
+    "id": 53,
+    "a": {
+     "c": 7,
+     "p": "1"
+    },
+    "b": {
+     "c": 52,
+     "p": "1"
+    },
+    "pts": [],
+    "label": "",
+    "labelSeg": 0,
+    "labelT": 0.5,
+    "color": "RED",
+    "tracer": null,
+    "gauge": "18"
+   },
+   {
+    "id": 72,
+    "a": {
+     "c": 17,
+     "p": "1"
+    },
+    "b": {
+     "c": 1,
+     "p": "t5"
+    },
+    "pts": [
+     {
+      "x": -49,
+      "y": -14
+     }
+    ],
+    "label": "{gauge} {color}",
+    "labelSeg": 1,
+    "labelT": 0.5,
+    "color": "BLK",
+    "tracer": null,
+    "gauge": "18"
+   },
+   {
+    "id": 100,
+    "a": {
+     "c": 1,
+     "p": "t83"
+    },
+    "b": {
+     "c": 2,
+     "p": "t30"
+    },
+    "pts": [
+     {
+      "x": 2,
+      "y": -13
+     }
+    ],
+    "label": "{color}",
+    "labelSeg": 0,
+    "labelT": 0.36401167601317147,
+    "color": "WHT",
+    "tracer": null,
+    "cable": 99,
+    "ci": 0
+   },
+   {
+    "id": 101,
+    "a": {
+     "c": 1,
+     "p": "t84"
+    },
+    "b": {
+     "c": 2,
+     "p": "t31"
+    },
+    "pts": [
+     {
+      "x": -11,
+      "y": -10
+     },
+     {
+      "x": 2,
+      "y": -12
+     }
+    ],
+    "label": "{color}",
+    "labelSeg": 0,
+    "labelT": 0.5,
+    "color": "WHT",
+    "tracer": "BLU",
+    "cable": 99,
+    "ci": 1,
+    "mid": 1
+   },
+   {
+    "id": 103,
+    "a": {
+     "c": 1,
+     "p": "t73"
+    },
+    "b": {
+     "c": 2,
+     "p": "t8"
+    },
+    "pts": [
+     {
+      "x": -12,
+      "y": -18
+     },
+     {
+      "x": 2,
+      "y": -18
+     }
+    ],
+    "label": "{color}",
+    "labelSeg": 0,
+    "labelT": 0.684136991249277,
+    "color": "WHT",
+    "tracer": null,
+    "cable": 102,
+    "ci": 0,
+    "mid": 1,
+    "gauge": "22"
+   },
+   {
+    "id": 104,
+    "a": {
+     "c": 1,
+     "p": "t78"
+    },
+    "b": {
+     "c": 2,
+     "p": "t9"
+    },
+    "pts": [
+     {
+      "x": -11,
+      "y": -17
+     },
+     {
+      "x": 2,
+      "y": -17,
+      "splice": 148
+     }
+    ],
+    "label": "{color}",
+    "labelSeg": 0,
+    "labelT": 0.5557671876034179,
+    "color": "WHT",
+    "tracer": "BLU",
+    "cable": 102,
+    "ci": 1,
+    "mid": 1
+   },
+   {
+    "id": 106,
+    "a": {
+     "c": 1,
+     "p": "t72"
+    },
+    "b": {
+     "c": 2,
+     "p": "t10"
+    },
+    "pts": [
+     {
+      "x": -11,
+      "y": -16
+     },
+     {
+      "x": 2,
+      "y": -16
+     }
+    ],
+    "label": "{color}",
+    "labelSeg": 0,
+    "labelT": 0.5,
+    "color": "WHT",
+    "tracer": null,
+    "cable": 105,
+    "ci": 0,
+    "mid": 1
+   },
+   {
+    "id": 108,
+    "a": {
+     "c": 1,
+     "p": "t70"
+    },
+    "b": {
+     "c": 2,
+     "p": "t11"
+    },
+    "pts": [
+     {
+      "x": -11,
+      "y": -14
+     },
+     {
+      "x": 2,
+      "y": -15
+     }
+    ],
+    "label": "{color}",
+    "labelSeg": 0,
+    "labelT": 0.5985412685206697,
+    "color": "WHT",
+    "tracer": "ORN",
+    "cable": 105,
+    "ci": 1,
+    "mid": 1
+   },
+   {
+    "id": 109,
+    "a": {
+     "c": 102,
+     "p": "shield:B"
+    },
+    "b": {
+     "c": 105,
+     "p": "shield:B"
+    },
+    "pts": [],
+    "label": "",
+    "labelSeg": 0,
+    "labelT": 0.5,
+    "color": null,
+    "tracer": null
+   },
+   {
+    "id": 111,
+    "a": {
+     "c": 105,
+     "p": "shield:B"
+    },
+    "b": {
+     "c": 99,
+     "p": "shield:B"
+    },
+    "pts": [],
+    "label": "",
+    "labelSeg": 0,
+    "labelT": 0.5,
+    "color": null,
+    "tracer": null
+   },
+   {
+    "id": 115,
+    "a": {
+     "c": 1,
+     "p": "t79"
+    },
+    "b": {
+     "c": 2,
+     "p": "t36"
+    },
+    "pts": [
+     {
+      "x": -11,
+      "y": -7
+     },
+     {
+      "x": 2,
+      "y": -9
+     }
+    ],
+    "label": "{color}",
+    "labelSeg": 0,
+    "labelT": 0.5,
+    "color": "WHT",
+    "tracer": null,
+    "cable": 114,
+    "ci": 0,
+    "mid": 1
+   },
+   {
+    "id": 116,
+    "a": {
+     "c": 1,
+     "p": "t80"
+    },
+    "b": {
+     "c": 2,
+     "p": "t37"
+    },
+    "pts": [
+     {
+      "x": -11,
+      "y": -6
+     },
+     {
+      "x": 2,
+      "y": -8
+     }
+    ],
+    "label": "{color}",
+    "labelSeg": 0,
+    "labelT": 0.5,
+    "color": "WHT",
+    "tracer": "BLU",
+    "cable": 114,
+    "ci": 1,
+    "mid": 1
+   },
+   {
+    "id": 119,
+    "a": {
+     "c": 99,
+     "p": "shield:B"
+    },
+    "b": {
+     "c": 114,
+     "p": "shield:B"
+    },
+    "pts": [],
+    "label": "",
+    "labelSeg": 0,
+    "labelT": 0.5,
+    "color": null,
+    "tracer": null
+   },
+   {
+    "id": 121,
+    "a": {
+     "c": 120,
+     "p": "T"
+    },
+    "b": {
+     "c": 2,
+     "p": "t46"
+    },
+    "pts": [
+     {
+      "x": 41,
+      "y": -7
+     },
+     {
+      "x": 30,
+      "y": -7
+     }
+    ],
+    "label": "",
+    "labelSeg": 0,
+    "labelT": 0.5,
+    "color": "WHT",
+    "tracer": null,
+    "cable": 124,
+    "ci": 2,
+    "mid": 1,
+    "shield": true
+   },
+   {
+    "id": 122,
+    "a": {
+     "c": 120,
+     "p": "R"
+    },
+    "b": {
+     "c": 2,
+     "p": "t47"
+    },
+    "pts": [
+     {
+      "x": 41,
+      "y": -6
+     },
+     {
+      "x": 30,
+      "y": -6
+     }
+    ],
+    "label": "",
+    "labelSeg": 0,
+    "labelT": 0.5,
+    "color": "WHT",
+    "tracer": "BLU",
+    "cable": 124,
+    "ci": 1,
+    "mid": 1
+   },
+   {
+    "id": 123,
+    "a": {
+     "c": 120,
+     "p": "S"
+    },
+    "b": {
+     "c": 2,
+     "p": "t45"
+    },
+    "pts": [
+     {
+      "x": 41,
+      "y": -5
+     },
+     {
+      "x": 30,
+      "y": -5
+     }
+    ],
+    "label": "",
+    "labelSeg": 0,
+    "labelT": 0.5,
+    "color": "WHT",
+    "tracer": "ORN",
+    "cable": 124,
+    "ci": 0,
+    "mid": 1
+   },
+   {
+    "id": 126,
+    "a": {
+     "c": 8,
+     "p": "2"
+    },
+    "b": {
+     "c": 1,
+     "p": "t2"
+    },
+    "pts": [
+     {
+      "x": -42,
+      "y": -18,
+      "splice": 136
+     }
+    ],
+    "label": "{gauge} {color}",
+    "labelSeg": 0,
+    "labelT": 0.5,
+    "color": "RED",
+    "tracer": null,
+    "gauge": "18"
+   },
+   {
+    "id": 137,
+    "a": {
+     "c": 1,
+     "p": "t3"
+    },
+    "b": {
+     "c": 136,
+     "p": "1"
+    },
+    "pts": [
+     {
+      "x": -42,
+      "y": -17
+     }
+    ],
+    "label": "",
+    "labelSeg": 0,
+    "labelT": 0.5,
+    "color": "RED",
+    "tracer": null,
+    "gauge": "18"
+   },
+   {
+    "id": 138,
+    "a": {
+     "c": 1,
+     "p": "t1"
+    },
+    "b": {
+     "c": 136,
+     "p": "1"
+    },
+    "pts": [
+     {
+      "x": -42,
+      "y": -16
+     }
+    ],
+    "label": "",
+    "labelSeg": 0,
+    "labelT": 0.5,
+    "color": "RED",
+    "tracer": null,
+    "gauge": "18"
+   },
+   {
+    "id": 139,
+    "a": {
+     "c": 1,
+     "p": "t4"
+    },
+    "b": {
+     "c": 136,
+     "p": "1"
+    },
+    "pts": [
+     {
+      "x": -42,
+      "y": -15
+     }
+    ],
+    "label": "",
+    "labelSeg": 0,
+    "labelT": 0.5,
+    "color": "RED",
+    "tracer": null,
+    "gauge": "18"
+   },
+   {
+    "id": 149,
+    "a": {
+     "c": 1,
+     "p": "t77"
+    },
+    "b": {
+     "c": 148,
+     "p": "1"
+    },
+    "pts": [],
+    "label": "{color}",
+    "labelSeg": 0,
+    "labelT": 0.35284498309159174,
+    "color": "WHT",
+    "tracer": "BLU",
+    "cable": 105,
+    "ci": 2,
+    "mid": 0
+   }
+  ],
+  "cables": [
+   {
+    "id": 99,
+    "pts": [
+     {
+      "x": -9,
+      "y": -11
+     },
+     {
+      "x": -3,
+      "y": -11
+     },
+     {
+      "x": -3,
+      "y": -13
+     },
+     {
+      "x": 0,
+      "y": -13
+     }
+    ],
+    "label": "{gauge} {conductors} {shield}",
+    "labelSeg": 0,
+    "labelT": 0.5,
+    "shield": true,
+    "color": "WHT",
+    "gauge": "22"
+   },
+   {
+    "id": 102,
+    "pts": [
+     {
+      "x": -9,
+      "y": -18
+     },
+     {
+      "x": 0,
+      "y": -18
+     }
+    ],
+    "label": "{gauge} {conductors} {shield}",
+    "labelSeg": 0,
+    "labelT": 0.5,
+    "shield": true,
+    "color": "WHT",
+    "gauge": "22"
+   },
+   {
+    "id": 105,
+    "pts": [
+     {
+      "x": -9,
+      "y": -15
+     },
+     {
+      "x": 0,
+      "y": -15
+     }
+    ],
+    "label": "{gauge} {conductors} {shield}",
+    "labelSeg": 0,
+    "labelT": 0.5,
+    "shield": true,
+    "color": "WHT",
+    "gauge": "22"
+   },
+   {
+    "id": 114,
+    "pts": [
+     {
+      "x": -9,
+      "y": -7
+     },
+     {
+      "x": -3,
+      "y": -7
+     },
+     {
+      "x": -3,
+      "y": -9
+     },
+     {
+      "x": 0,
+      "y": -9
+     }
+    ],
+    "label": "{gauge} {conductors} {shield}",
+    "labelSeg": 0,
+    "labelT": 0.5,
+    "shield": true,
+    "color": "WHT",
+    "gauge": "22"
+   },
+   {
+    "id": 124,
+    "pts": [
+     {
+      "x": 38,
+      "y": -6
+     },
+     {
+      "x": 33,
+      "y": -6
+     }
+    ],
+    "label": "",
+    "labelSeg": 0,
+    "labelT": 0.5,
+    "shield": true,
+    "color": "WHT",
+    "gauge": "22"
+   }
+  ],
+  "nextId": 150
+ },
+ "views": [],
+ "overrides": {},
+ "notes": "build the wire diagram for the avionics system",
+ "templates": []
+}

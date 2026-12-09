@@ -185,6 +185,39 @@ function boxBody(comp) {
   const a = xf(comp, sym, 0, 0), b = xf(comp, sym, sym.box.inner, sym.box.H);
   return { x0: Math.min(a.x, b.x), y0: Math.min(a.y, b.y), x1: Math.max(a.x, b.x), y1: Math.max(a.y, b.y) };
 }
+// Where a box can be clicked (REV-204), in world grid units: its body, and beside it, one area per
+// connector (from the box's edge out to the pin tips, its name's row included) and per run of pins
+// in no connector. Each reaches a little into the body, so there's no seam between them; an edge
+// within BOX_HIT_SNAP of the body's top or bottom is taken to it. Empty space beside a lopsided box
+// isn't the box. Null for any other part.
+const BOX_HIT_IN = 0.2, BOX_HIT_SNAP = 1.2; // grid units: the overlap, and 24 px
+function boxHitRects(comp) {
+  const sym = symbolFor(comp), bx = sym.box;
+  if (!bx) return null;
+  const toW = (x0, y0, x1, y1) => {
+    const a = xf(comp, sym, x0, y0), b = xf(comp, sym, x1, y1);
+    return { x0: Math.min(a.x, b.x), y0: Math.min(a.y, b.y), x1: Math.max(a.x, b.x), y1: Math.max(a.y, b.y) };
+  };
+  const out = [toW(0, 0, bx.inner, bx.H)];
+  for (const side of ['L', 'R']) {
+    const spans = bx.outlines.filter((o) => o.side === side).map((o) => [o.top - 0.6, o.bottom]);
+    // pins in no connector: a span per run of rows
+    const loose = comp.pins.filter((p) => p.side === side && bx.lay.rows.has(p.id) && !(p.conn && boxConn(comp, p.conn)))
+      .map((p) => bx.lay.rows.get(p.id) + 1).sort((a, b) => a - b);
+    for (const y of loose) {
+      const last = spans.length && spans[spans.length - 1];
+      if (last && last.loose && y - 0.5 <= last[1] + 1e-6) last[1] = y + 0.5;
+      else { const s = [y - 0.5, y + 0.5]; s.loose = true; spans.push(s); }
+    }
+    const [x0, x1] = side === 'L' ? [-bx.LL, BOX_HIT_IN] : [bx.inner - BOX_HIT_IN, bx.inner + bx.RL];
+    for (let [y0, y1] of spans) {
+      if (y0 < BOX_HIT_SNAP) y0 = 0;
+      if (bx.H - y1 < BOX_HIT_SNAP) y1 = bx.H;
+      out.push(toW(x0, y0, x1, y1));
+    }
+  }
+  return out;
+}
 const rectsMeet = (a, b) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
 // The bodies of the boxes drawn over a part: those after it in the list that reach its bounds.
 // Whatever of the part lies under them is hidden and can't be clicked (REV-50).
