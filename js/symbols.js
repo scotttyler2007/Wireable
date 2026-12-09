@@ -102,6 +102,7 @@ const sym = (pins, bounds, draw, extra = {}) => ({
   labelAt: extra.labelAt,
   glyphs: extra.glyphs,
   under: extra.under, // optional layer drawn beneath wires (wires then cross over it)
+  resize: extra.resize, // edges that drag to resize it (js/notes.js; a text block's width, REV-170)
 });
 
 // A boxed area in symbol colour with paper fill, so it hides any line beneath it.
@@ -425,16 +426,21 @@ const BUILDERS = {
   // text and its padding, its top-left corner on the part's point; the text block is centred in it,
   // vertically on the capitals (REV-118). Drawn in screen pixels so small sizes stay crisp; it turns
   // with the part like any symbol. Its color comes from the part (REV-111).
+  // Its width can be set (comp.w, grid units, REV-170): dragging its right edge, as a notes block's;
+  // the text then wraps inside it and the block grows downward. With none, it fits its text.
   text: (p) => {
     const size = p.size > 0 ? p.size : TEXT_SIZE;
     const css = `${p.italic ? 'italic ' : ''}${p.bold ? 700 : 500} ${size}px ${FF}`;
-    const lines = String(p.text ?? 'Text').split('\n');
+    const padX = p.frame ? 8 : 3, padY = p.frame ? 6 : 3;
+    const fixW = p.w > 0 ? p.w : 0;
+    const lines = fixW ? wrapText(String(p.text ?? 'Text'), css, fixW * G - 2 * padX) : String(p.text ?? 'Text').split('\n');
     mctx.font = css;
     const ws = lines.map((t) => mctx.measureText(t).width);
     const capH = mctx.measureText('H').actualBoundingBoxAscent || size * 0.7;
-    const lh = size * 1.25, maxW = Math.max(G * 0.5, ...ws), textH = (lines.length - 1) * lh + capH;
-    const padX = p.frame ? 8 : 3, padY = p.frame ? 6 : 3;
-    const W = Math.max(1, Math.ceil((maxW + 2 * padX) / G)), H = Math.max(1, Math.ceil((textH + 2 * padY) / G));
+    const lh = size * 1.25, textH = (lines.length - 1) * lh + capH;
+    const W = fixW || Math.max(1, Math.ceil((Math.max(G * 0.5, ...ws) + 2 * padX) / G)), H = Math.max(1, Math.ceil((textH + 2 * padY) / G));
+    // wrapped, the lines sit inside the padding; fitted, the block of text is centred
+    const maxW = fixW ? W * G - 2 * padX : Math.max(G * 0.5, ...ws);
     const al = p.align === 'center' ? 0.5 : p.align === 'right' ? 1 : 0;
     const left = (W * G - maxW) / 2, top = (H * G - textH) / 2 + capH;
     return sym([], { x0: 0, y0: 0, x1: W, y1: H }, (c) => {
@@ -443,7 +449,7 @@ const BUILDERS = {
       c.font = css; c.textAlign = 'left'; c.textBaseline = 'alphabetic';
       lines.forEach((t, i) => c.fillText(t, left + (maxW - ws[i]) * al, top + i * lh));
       c.restore();
-    }, { center: { x: 0, y: 0 } });
+    }, { center: { x: 0, y: 0 }, resize: { x: true, y: false, minW: 2 } });
   },
 
   // Terminal strip and terminal block: a rectangle with its connection points inside, one pole per

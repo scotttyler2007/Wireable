@@ -741,7 +741,7 @@ function initTables() {
       <button data-tp="print" title="Print this table, or export it as PDF (Ctrl+P)">Print or PDF</button>
       <button class="tp-close" data-tp="close" title="Close (E)">×</button>
     </header>
-    <div class="tp-wrap"><div class="tp-scroll"></div><nav class="tp-marks" hidden aria-label="Page markers"></nav></div>`;
+    <div class="tp-wrap"><nav class="tp-marks" hidden aria-label="Page markers"></nav><div class="tp-scroll"></div></div>`;
   document.getElementById('stage').appendChild(p);
   p.addEventListener('click', onTablesClick);
   p.querySelector('.tp-resize').addEventListener('pointerdown', tpStartResize);
