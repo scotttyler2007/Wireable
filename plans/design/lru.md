@@ -821,6 +821,7 @@ Decisions with the fixes: a wire end counts as placed on another wire's end with
 | REV-165 | **Pin table in the interconnect table's order** (REV-160 continued): the LRUs are listed the same way, the primary first, then left to right as drawn. | Must |
 | REV-166 | **Interconnect table runs:** where a column has the same value in several rows in a row, the first shows it and the rest show a vertical line ending in a down arrow head at the run's last row, so long runs read at a glance. On screen and in print; the CSV keeps every value. | Should |
 | REV-167 | **Group colors unique per connector** (REV-162 revised): templates have up to 19 groups, more than the palette reads well. A color is unique among the groups on each connector, and may repeat on another connector; a group that spans connectors keeps one color on all of them. A group keeps its color when no earlier group on its connectors has it. The repository's templates are recolored this way, starting from their colors before REV-162. | Must |
+| REV-168 | **Primary LRU section wording:** the inspector section is headed "Primary LRU" and has only its button; the explanation is in its (i), with no note under the heading. | Should |
 
 ## 17. Notes and flags (REV-148)
 
