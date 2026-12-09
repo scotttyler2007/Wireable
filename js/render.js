@@ -545,10 +545,13 @@ function drawScene(ctx, opts = {}) {
 
   // hover underlay for components
   if (hov && (hov.t === 'comp' || hov.t === 'clabel' || hov.t === 'plabel' || hov.t === 'flabel') && !isSelComp(hov.comp)) {
-    const b = worldBounds(hov.comp);
+    // an LRU's halo is its hit areas (REV-207): its body and the flanks it has, filled as one shape
+    // (the rectangles wind the same way, so where they overlap is tinted once); anything else its bounds
+    const R = boxHitRects(hov.comp) || [worldBounds(hov.comp)];
     ctx.fillStyle = COLORS.accentFaint;
-    roundRect(ctx, (b.x0 - 0.3) * G, (b.y0 - 0.3) * G, (b.x1 - b.x0 + 0.6) * G, (b.y1 - b.y0 + 0.6) * G, 6);
-    ctx.fill();
+    ctx.beginPath();
+    for (const b of R) ctx.roundRect((b.x0 - 0.3) * G, (b.y0 - 0.3) * G, (b.x1 - b.x0 + 0.6) * G, (b.y1 - b.y0 + 0.6) * G, 6);
+    ctx.fill('nonzero');
   }
 
   // an LRU whose template is being edited in place (TPL-3): an accent outline, rounded, with a tag
