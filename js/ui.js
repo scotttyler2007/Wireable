@@ -1585,10 +1585,10 @@ function bound(input) {
 // drawing; a view has its own.
 function primaryHtml(c) {
   const on = !!c.primary;
-  const tip = infoTip("The interconnect table reads left to right: a connection between two LRUs is listed from the one further left on the canvas, and the rows go A to B, then A to C, then B to C. The <b>primary</b> LRU is taken first wherever it is drawn. In a view, the view's own places and its own primary count.");
-  const note = on ? 'Primary: listed first, its connections read from it.' : 'Listed by its place on the canvas, left to right.';
-  const btn = on ? '<button data-act="primary-off">Clear primary</button>' : '<button data-act="primary-on" title="List this LRU first in the interconnect table, its connections read from it">Make primary</button>';
-  return sec(`${secHead('Interconnect table', tip)}<p class="insp-note">${note}</p>${actRow(btn)}`);
+  // the explanation is in the (i) only (REV-168)
+  const tip = infoTip("The interconnect and pin tables take LRUs left to right as drawn: a connection between two LRUs is listed from the one further left, and the rows go A to B, then A to C, then B to C. The <b>primary</b> LRU is taken first wherever it is drawn, with its connections read from it. In a view, the view's own places and its own primary count.");
+  const btn = on ? '<button data-act="primary-off">Clear primary</button>' : '<button data-act="primary-on" title="List this LRU first in the interconnect and pin tables, its connections read from it">Make primary</button>';
+  return sec(`${secHead('Primary LRU', tip)}${actRow(btn)}`);
 }
 function setPrimary(it, on) {
   const c = it && getComp(it.id);
