@@ -8,8 +8,9 @@ const COLORS = {
   paper: '#fbfbf8',
   boxFill: '#ffffff',
   accent: '#2563eb',
-  accentSoft: 'rgba(37, 99, 235, 0.16)',
-  accentFaint: 'rgba(37, 99, 235, 0.07)',
+  // highlights (REV-201: stronger, so a selection reads at a glance): picked/selected, then hover
+  accentSoft: 'rgba(37, 99, 235, 0.3)',
+  accentFaint: 'rgba(37, 99, 235, 0.14)',
   muted: '#5f6670',
   danger: '#c8423b',
   version: '#8a9099',

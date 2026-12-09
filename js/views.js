@@ -775,7 +775,14 @@ function drawFaces(ctx, exp) {
         ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         ctx.fillStyle = on ? '#ffffff' : unused ? '#9aa0a6' : COLORS.ink;
         ctx.fillText(k.name, p.x * G, p.y * G + 0.5);
-        if (pk && pin && pk.comp === f.c.id && pk.pins.includes(pin.id)) strokeCircle(ctx, p, r + 4, COLORS.accent, 2);
+      }
+      // picked contacts (REV-201), drawn after every contact so none covers a ring: a white gap then
+      // a thick accent ring, which reads on any fence color
+      if (pk && pk.comp === f.c.id) for (const k of s.contacts) {
+        if (!k.pin || !pk.pins.includes(k.pin.id)) continue;
+        const p = { x: k.x, y: k.y }, r = FACE_R * G;
+        strokeCircle(ctx, p, r + 3.5, '#ffffff', 5);
+        strokeCircle(ctx, p, r + 3.5, COLORS.accent, 3);
       }
     });
     // the face block picked to move (REV-180): a rounded accent outline round it
