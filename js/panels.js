@@ -369,18 +369,19 @@ function pinTableHtml(data, { print = false } = {}) {
         const meta = g ? [t ? t.name : g.type, g.gender && optName(CONN_GENDERS, g.gender), g.contacts ? `${g.contacts} contacts` : '',
           g.plug && `mating plug ${g.plug}`, g.backshell && `backshell ${g.backshell}`] : [];
         meta.push(`${K.used} of ${K.count} used`);
-        body += head('tp-hk', K.key, `<span class="tp-name">${tpEsc(K.name)}</span><span class="tp-meta">${meta.filter(Boolean).map(tpEsc).join(' · ')}</span>`);
+        const hs = print ? '' : ` data-hsec="${tpEsc(K.key)}"`;
+        body += head('tp-hk', K.key, `<span class="tp-name">${tpEsc(K.name)}</span><span class="tp-meta">${meta.filter(Boolean).map(tpEsc).join(' · ')}</span>`, hs);
         if (!open(K.key)) continue;
         for (const it of K.items) {
           if (it.row) { body += tpPinRowHtml(it.row); continue; }
           const G = it.G, hex = groupColorHex(G.g.color);
           const sw = `<span class="tp-sw"${hex ? ` style="background:${hex}"` : ''}></span>`;
-          body += head('tp-hg', G.key, `${sw}<span class="tp-name">${tpEsc(G.g.name || 'Group')}</span><span class="tp-meta">${tpPlural(G.count, 'pin')}</span>`);
+          body += head('tp-hg', G.key, `${sw}<span class="tp-name">${tpEsc(G.g.name || 'Group')}</span><span class="tp-meta">${tpPlural(G.count, 'pin')}</span>`, print ? '' : ` data-hsec="${tpEsc(G.key)}"`);
           if (!open(G.key)) continue;
           for (const gi of G.items) {
             if (gi.row) { body += tpPinRowHtml(gi.row); continue; }
             const S = gi.S;
-            body += head('tp-hs', S.key, `<span class="tp-bar"${hex ? ` style="background:${hex}"` : ''}></span><span class="tp-name">${tpEsc(S.s.name || 'Sub-group')}</span><span class="tp-meta">${tpPlural(S.rows.length, 'pin')}</span>`);
+            body += head('tp-hs', S.key, `<span class="tp-bar"${hex ? ` style="background:${hex}"` : ''}></span><span class="tp-name">${tpEsc(S.s.name || 'Sub-group')}</span><span class="tp-meta">${tpPlural(S.rows.length, 'pin')}</span>`, print ? '' : ` data-hsec="${tpEsc(S.key)}"`);
             if (open(S.key)) body += S.rows.map(tpPinRowHtml).join('');
           }
         }
@@ -581,6 +582,11 @@ function tpHighlight() {
     tr.classList.toggle('wsel', !picked.has(tr.dataset.pin) && wirePins.has(tr.dataset.pin));
   }
   for (const tr of sc.querySelectorAll('tr[data-comp]')) mark(tr, comps.has(Number(tr.dataset.comp)) && !picked.size);
+  // a connector, group or sub-group header whose pins are all picked (REV-203)
+  for (const tr of sc.querySelectorAll('tr[data-hsec]')) {
+    const s = picked.size && tpSecPins(tr.dataset.hsec);
+    tr.classList.toggle('sel', !!s && s.ids.length > 0 && s.ids.every((id) => picked.has(`${s.c.id}:${id}`)));
+  }
   // a picked pin's wires, in the interconnect table
   const pickWires = new Set();
   if (picked.size) for (const w of state.doc.wires) if (picked.has(`${w.a.c}:${w.a.p}`) || picked.has(`${w.b.c}:${w.b.p}`)) pickWires.add(w.id);
@@ -629,6 +635,31 @@ function tpClickPin(key, e) {
   tpReveal([pinWorld({ c: c.id, p: pid }) || (() => { const b = worldBounds(c); return { x: (b.x0 + b.x1) / 2, y: (b.y0 + b.y1) / 2 }; })()]);
   emit(); invalidate();
 }
+// The pins under a connector, group or sub-group header of the pin table, by its section key:
+// { c, ids } or null (REV-203).
+function tpSecPins(key) {
+  const rowsOf = (items) => items.flatMap((it) => (it.row ? [it.row] : it.G ? rowsOf(it.G.items) : it.S ? it.S.rows : []));
+  for (const L of tp.pins || []) for (const K of L.conns) {
+    let rows = K.key === key ? rowsOf(K.items) : null;
+    for (const it of rows ? [] : K.items) {
+      if (!it.G) continue;
+      if (it.G.key === key) { rows = rowsOf(it.G.items); break; }
+      const S = it.G.items.find((gi) => gi.S && gi.S.key === key);
+      if (S) { rows = S.S.rows; break; }
+    }
+    if (rows) return { c: L.c, ids: rows.map((r) => r.p.id) };
+  }
+  return null;
+}
+// A header row clicked: pick its pins, as the inspector's lists do (Ctrl toggles them, Shift adds them).
+function tpClickSec(key, e) {
+  const s = tpSecPins(key), c = s && getComp(s.c.id);
+  if (!c || !s.ids.length) return;
+  if (!editingBox(c)) selectOnly({ t: 'comp', id: c.id });
+  pickPins(c, s.ids, e.ctrlKey || e.metaKey ? 'toggle' : e.shiftKey ? 'add' : null);
+  tpReveal(s.ids.map((id) => pinWorld({ c: c.id, p: id })).filter(Boolean));
+  emit(); invalidate();
+}
 function tpClickWire(id, e) {
   const w = getWire(id);
   if (!w) return;
@@ -649,7 +680,7 @@ function tpClickComp(id) {
 }
 
 function onTablesClick(e) {
-  const t = e.target.closest('[data-tp-sec],[data-tp-tab],[data-tp-mark],[data-tp],tr[data-pin],tr[data-wire],tr[data-comp]');
+  const t = e.target.closest('[data-tp-sec],[data-tp-tab],[data-tp-mark],[data-tp],tr[data-pin],tr[data-wire],tr[data-comp],tr[data-hsec]');
   if (!t) return;
   const d = t.dataset;
   if (d.tpSec) {
@@ -678,6 +709,7 @@ function onTablesClick(e) {
   if (d.pin) tpClickPin(d.pin, e);
   else if (d.wire) tpClickWire(Number(d.wire), e);
   else if (d.comp) tpClickComp(Number(d.comp));
+  else if (d.hsec) tpClickSec(d.hsec, e);
   state.canvas.focus({ preventScroll: true });
 }
 

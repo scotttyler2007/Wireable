@@ -5,7 +5,7 @@
   --ink: #1d2125;
   --muted: #6b7178;
   --accent: #2563eb;
-  --accent-soft: #e9f0ff;
+  --accent-soft: #d9e6ff; /* REV-201: stronger, was #e9f0ff */
   --danger: #c62828;
   --font: "Segoe UI", Inter, system-ui, -apple-system, sans-serif;
 }
