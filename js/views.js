@@ -635,6 +635,15 @@ function faceBlockHit(w) {
   }
   return null;
 }
+// interact.js hitTest: in a face view, a contact ('facepin', the normal cursor: a click picks its
+// pin) or anywhere else on a face block ('faceblock', the four-way cursor: a drag moves it) (REV-183)
+function faceHitTest(w) {
+  if (!vw.id || activeView()?.type !== 'face') return null;
+  const k = faceHit(w);
+  if (k) return { t: 'facepin', comp: k.c, face: k };
+  const f = faceBlockHit(w);
+  return f ? { t: 'faceblock', comp: f.c, face: f } : null;
+}
 // Put a face block at the front face's top left (grid units), in this view only.
 function setFaceAt(c, gid, x, y) {
   c.faceAt = { ...(c.faceAt || {}), [gid]: { x: Math.round(x), y: Math.round(y) } };
@@ -1321,7 +1330,6 @@ function bindViewInput() {
         return;
       }
     }
-    if (e.key === 'Escape' && vw.faceSel) { vw.faceSel = null; invalidate(); }
     if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
     const k = e.key.toLowerCase();
     if (k === VIEW_KEY && state.tool === 'select' && !editorOpen()) { e.preventDefault(); e.stopImmediatePropagation(); newView(); return; }
