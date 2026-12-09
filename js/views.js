@@ -40,7 +40,8 @@ const VIEW_KEY = 'v'; // New view (no part's key sequence uses V)
 const PROTECT_KINDS = new Set(['fuse', 'breaker', 'fuselink', 'limiter']);
 const SUPPLY_KINDS = new Set(['source', 'battery', 'altrear', 'terminal', 'tstrip', 'tblock']);
 const COMP_LAYOUT = ['x', 'y', 'rot', 'mir', 'viewFlip'];
-const COMP_KEEP = ['viewPins', 'host', 'auto']; // the view's own copy of these is never sent to the master
+// the view's own copy of these is never sent to the master; hiddenPins is the view's own hidden list (REV-155)
+const COMP_KEEP = ['viewPins', 'hiddenPins', 'host', 'auto'];
 const WIRE_LAYOUT = ['pts', 'mid', 'labelSeg', 'labelT'];
 const CABLE_LAYOUT = ['pts', 'labelSeg', 'labelT'];
 
@@ -256,7 +257,12 @@ function buildViewDoc(v, M) {
   for (const c of comps) {
     if (!inc.comps.has(c.id)) continue;
     const k = structuredClone(c), at = L.comps[c.id];
-    if (isBoxComp(k)) k.viewPins = [...inc.comps.get(c.id)];
+    if (isBoxComp(k)) {
+      k.viewPins = [...inc.comps.get(c.id)];
+      // the view's own hidden list, not the master's (REV-155)
+      const hid = L.hidden?.[c.id];
+      if (hid?.length) k.hiddenPins = [...hid]; else delete k.hiddenPins;
+    }
     if (at && Number.isFinite(at.x) && Number.isFinite(at.y)) {
       k.x = at.x; k.y = at.y;
       if (at.rot != null) k.rot = at.rot;
@@ -297,6 +303,7 @@ function storeLayout(v, doc) {
     if (c.mir) at.mir = true;
     if (c.viewFlip) at.flip = true;
     L.comps[c.id] = at;
+    if (c.hiddenPins?.length) (L.hidden ||= {})[c.id] = [...c.hiddenPins];
   }
   for (const w of doc.wires) {
     L.wires[w.id] = { pts: structuredClone(w.pts) };
@@ -497,9 +504,26 @@ function routeWires(placed) {
   }
 }
 
+// A box's pins with a wire, for Hide unused and Show unused (REV-155): in a view, wired in the master
+// (a face view draws no wires); on the master, its own wires.
+function viewWiredPins(c) {
+  if (!vw.id || !shownMaster || !vw.masterConn) return boxWiredPins(c);
+  return new Set((c.pins || []).filter((p) => vw.masterConn.get(`${c.id}:${p.id}`)).map((p) => p.id));
+}
+
 // ---------- connector faces (LRU-53) ----------
-const FACE_P = 1.5; // contact pitch, grid units
-const FACE_R = 0.5; // a contact's radius
+const FACE_P = 1.8; // contact pitch, grid units
+const FACE_R = 0.62; // a contact's radius
+const FACE_PAD = 0.9; // from the outline to the outermost contacts: room for a picked contact's ring (REV-157)
+const FENCE_R = FACE_R + 0.2; // a group's fence around each of its contacts (REV-158)
+// The faces' text, sized to the contacts and outlines (REV-156)
+const FACE_FONTS = {
+  title: { weight: 700, size: 15 },
+  info: { weight: 500, size: 12 },
+  legend: { weight: 600, size: 12 },
+  contact: { weight: 600, size: 12 },
+  contactSmall: { weight: 600, size: 10 },
+};
 // The contact rows of a connector's face: its type's (connFace: the wide row first, sockets mirrored,
 // mounting rotation applied), or for a type with no standard face, its contacts in rows of up to 12.
 function faceRows(c, g) {
@@ -531,23 +555,23 @@ function faceSpecs(c) {
   for (const g of faceConnsOf(c)) {
     const { rows, std } = faceRows(c, g);
     const K = Math.max(1, ...rows.map((r) => r.length));
-    const w = K * FACE_P + 1.2, h = Math.max(1, rows.length) * FACE_P + 1.2;
-    const x0 = Math.ceil(right + 4), top = y + 1.4;
+    const w = K * FACE_P + 2 * FACE_PAD, h = Math.max(1, rows.length) * FACE_P + 2 * FACE_PAD;
+    const x0 = Math.ceil(right + 4), top = y + 2;
     const pins = new Map();
     for (const p of c.pins) if (p.conn === g.id && String(p.label || '').trim()) pins.set(String(p.label).trim(), p);
     const contacts = (mirror, x) => rows.flatMap((row, i) => row.map((name, j) => {
       const jj = mirror ? row.length - 1 - j : j;
-      return { name, pin: pins.get(name) || null, x: x + 0.6 + FACE_P / 2 + ((K - row.length) * FACE_P) / 2 + jj * FACE_P, y: top + 0.6 + FACE_P / 2 + i * FACE_P };
+      return { name, pin: pins.get(name) || null, x: x + FACE_PAD + FACE_P / 2 + ((K - row.length) * FACE_P) / 2 + jj * FACE_P, y: top + FACE_PAD + FACE_P / 2 + i * FACE_P };
     }));
     const front = { x: x0, y: top, w, h, contacts: contacts(false, x0), title: `${g.name || 'Connector'} front (mating side)` };
-    const rx = x0 + w + 3;
+    const rx = x0 + w + 4;
     const rear = { x: rx, y: top, w, h, contacts: contacts(true, rx), title: 'rear (wire side)' };
     // the groups on this connector with a color: a legend under the faces
     const legend = (c.groups || []).filter((gr) => gr.color && c.pins.some((p) => p.conn === g.id && p.group === gr.id)).map((gr) => ({ name: gr.name || 'Group', color: groupColorHex(gr.color) }));
     const info = [g.type ? connType(g.type)?.name || g.type : 'No connector type', g.gender ? optName(CONN_GENDERS, g.gender) : '', Number(g.rot) === 180 ? 'mounted at 180°' : '', std ? '' : 'contacts in order (no standard face)'].filter(Boolean).join(' · ');
-    const bottom = top + h + 1.2 + (legend.length ? 1 : 0);
+    const bottom = top + h + 1.6 + (legend.length ? 1.4 : 0);
     out.push({ c, g, front, rear, info, legend, x0, x1: rx + w, y0: y, y1: bottom, std, rows, K });
-    y = bottom + 1.4;
+    y = bottom + 1.6;
   }
   return out;
 }
@@ -569,12 +593,13 @@ function faceHit(w) {
   }
   return null;
 }
-// A connector's outline: a D-sub's shell is a trapezoid (narrower at the bottom); anything else a
-// rounded rectangle. Corners are rounded either way.
-function traceFace(ctx, s, dsub) {
+// A connector's outline: a D-sub's shell is a trapezoid, wide on the side of its longest row (the
+// bottom for one mounted at 180°, REV-157); anything else a rounded rectangle. Corners are rounded
+// either way.
+function traceFace(ctx, s, dsub, wideBottom) {
   const x0 = s.x * G, y0 = s.y * G, x1 = (s.x + s.w) * G, y1 = (s.y + s.h) * G, r = 0.6 * G;
-  const inset = dsub ? Math.min((s.w * G) / 4, 0.75 * FACE_P * G) : 0;
-  const P = [[x0, y0], [x1, y0], [x1 - inset, y1], [x0 + inset, y1]];
+  const inset = dsub ? Math.min((s.w * G) / 4, 0.5 * FACE_P * G) : 0;
+  const P = wideBottom ? [[x0 + inset, y0], [x1 - inset, y0], [x1, y1], [x0, y1]] : [[x0, y0], [x1, y0], [x1 - inset, y1], [x0 + inset, y1]];
   ctx.beginPath();
   ctx.moveTo((P[0][0] + P[1][0]) / 2, y0);
   for (let i = 1; i <= 4; i++) { const a = P[i % 4], b = P[(i + 1) % 4]; ctx.arcTo(a[0], a[1], b[0], b[1], r); }
@@ -587,35 +612,74 @@ function drawFaces(ctx, exp) {
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   for (const f of allFaces()) {
     const dsub = f.std && /^D/.test(f.g.type || '');
+    const wideBottom = f.rows.length > 1 && f.rows[f.rows.length - 1].length > f.rows[0].length;
+    const hid = hiddenSet(f.c); // pins hidden in this view aren't colored or fenced (REV-155)
+    const groupOf = (pin) => (pin && !hid?.has(pin.id) ? boxGroup(f.c, pin.group) : null);
     for (const s of [f.front, f.rear]) {
-      traceFace(ctx, s, dsub);
+      traceFace(ctx, s, dsub, wideBottom);
       ctx.fillStyle = '#ffffff'; ctx.fill();
       ctx.strokeStyle = COLORS.ink; ctx.lineWidth = 1.6; ctx.stroke();
-      haloText(ctx, s.title, s.x * G, (s.y - 0.7) * G, FONTS.conn, 'left', COLORS.ink);
+      haloText(ctx, s.title, s.x * G, (s.y - 0.9) * G, FACE_FONTS.title, 'left', COLORS.ink);
+      drawFences(ctx, s.contacts, groupOf);
       for (const k of s.contacts) {
         const p = { x: k.x, y: k.y }, r = FACE_R * G; // grid point, radius in px
-        const pin = k.pin, gr = pin && boxGroup(f.c, pin.group);
+        const pin = k.pin, gr = groupOf(pin);
         const color = (gr && groupColorHex(gr.color)) || COLORS.ink;
-        const unused = !pin || ['unused', 'nc'].includes(pin.state);
-        const on = !!pin && !!conn.get(`${f.c.id}:${pin.id}`);
+        const unused = !pin || ['unused', 'nc'].includes(pin.state) || !!hid?.has(pin.id);
+        const on = !unused && !!conn.get(`${f.c.id}:${pin.id}`);
         // the connection-mark rule: filled when connected, an empty circle when not; a contact with
-        // nothing assigned is an empty grey circle
+        // nothing assigned (or hidden in this view) is an empty grey circle
         if (on) { fillCircle(ctx, p, r, color); }
-        else { fillCircle(ctx, p, r, '#ffffff'); strokeCircle(ctx, p, r - 0.8, unused ? '#b8bcc2' : color, 1.6); }
-        ctx.font = fontCss({ weight: 600, size: k.name.length > 2 ? 7 : 8.5 });
+        else { fillCircle(ctx, p, r, '#ffffff'); strokeCircle(ctx, p, r - 0.8, unused ? '#b8bcc2' : color, 1.8); }
+        ctx.font = fontCss(k.name.length > 2 ? FACE_FONTS.contactSmall : FACE_FONTS.contact);
         ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         ctx.fillStyle = on ? '#ffffff' : unused ? '#9aa0a6' : COLORS.ink;
         ctx.fillText(k.name, p.x * G, p.y * G + 0.5);
         if (pk && pin && pk.comp === f.c.id && pk.pins.includes(pin.id)) strokeCircle(ctx, p, r + 4, COLORS.accent, 2);
       }
     }
-    haloText(ctx, f.info, f.front.x * G, (f.front.y + f.front.h + 0.7) * G, FONTS.ver, 'left', COLORS.muted);
+    haloText(ctx, f.info, f.front.x * G, (f.front.y + f.front.h + 0.9) * G, FACE_FONTS.info, 'left', COLORS.muted);
     let lx = f.front.x * G;
-    const ly = (f.front.y + f.front.h + 1.6) * G;
+    const ly = (f.front.y + f.front.h + 2.2) * G;
     for (const l of f.legend) {
-      fillCircle(ctx, { x: (lx + 4) / G, y: ly / G }, 4, l.color);
-      haloText(ctx, l.name, lx + 12, ly, FONTS.ver, 'left', COLORS.ink);
-      lx += 22 + measure(l.name, FONTS.ver);
+      fillCircle(ctx, { x: (lx + 6) / G, y: ly / G }, 6, l.color);
+      haloText(ctx, l.name, lx + 16, ly, FACE_FONTS.legend, 'left', COLORS.ink);
+      lx += 30 + measure(l.name, FACE_FONTS.legend);
+    }
+  }
+  ctx.restore();
+}
+// A group's fence (REV-158): its contacts on one face wrapped in one rounded fill, a light tint of the
+// group's legend color, so the groups read at a glance. Neighbours in the group (the next contact in a
+// row, or one half a pitch over in the next row) are joined. Pre-mixed with white, so overlaps don't
+// darken.
+const tintHex = (hex, k = 0.3) => {
+  const n = parseInt(String(hex).slice(1), 16);
+  if (!Number.isFinite(n) || String(hex).length !== 7) return null;
+  const mix = (v) => Math.round(255 - (255 - v) * k);
+  return `rgb(${mix((n >> 16) & 255)}, ${mix((n >> 8) & 255)}, ${mix(n & 255)})`;
+};
+function drawFences(ctx, contacts, groupOf) {
+  const byGroup = new Map();
+  for (const k of contacts) {
+    const gr = groupOf(k.pin);
+    if (!gr?.color || ['unused', 'nc'].includes(k.pin.state)) continue;
+    if (!byGroup.has(gr)) byGroup.set(gr, []);
+    byGroup.get(gr).push(k);
+  }
+  ctx.save();
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  for (const [gr, ks] of byGroup) {
+    const fill = tintHex(groupColorHex(gr.color));
+    if (!fill) continue;
+    ctx.fillStyle = ctx.strokeStyle = fill;
+    ctx.lineWidth = 2 * FENCE_R * G;
+    for (let i = 0; i < ks.length; i++) {
+      fillCircle(ctx, ks[i], FENCE_R * G, fill);
+      for (let j = i + 1; j < ks.length; j++) {
+        if (Math.hypot(ks[i].x - ks[j].x, ks[i].y - ks[j].y) > 1.2 * FACE_P) continue;
+        ctx.beginPath(); ctx.moveTo(ks[i].x * G, ks[i].y * G); ctx.lineTo(ks[j].x * G, ks[j].y * G); ctx.stroke();
+      }
     }
   }
   ctx.restore();

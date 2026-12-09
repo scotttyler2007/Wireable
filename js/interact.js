@@ -64,10 +64,8 @@ function nearestSeg(path, w, skip = -1) {
   return best;
 }
 // Is world point w on a label laid out along a line (wireLabelLayout / cableLabelLayout)?
-function onRotatedLabel(L, w) {
-  const dx = w.x * G - L.x, dy = w.y * G - L.y, cs = Math.cos(L.angle), sn = Math.sin(L.angle);
-  return Math.abs(dx * cs + dy * sn) <= L.w / 2 + 3 && Math.abs(-dx * sn + dy * cs) <= L.h / 2 + 2;
-}
+// A wire's or cable's label layout as a label frame (REV-153)
+const layoutFrame = (L) => (L ? { x: L.x, y: L.y, w: L.w, h: L.h, angle: L.angle } : null);
 
 // Pin grab radius: at least ~9 screen px, but under half a grid so neighbouring pins never overlap.
 const pinRadius = () => clamp(9 / (G * state.view.zoom), 0.34, 0.45);
@@ -119,12 +117,20 @@ function hitShieldPin(w, rimOnly = false) {
 }
 
 function hitCableLabel(w) {
-  const cb = state.doc.cables.find((cb) => cableText(cb) && !isSolo(cb) && onRotatedLabel(cableLabelLayout(cb), w));
-  return cb ? { t: 'cblabel', cable: cb } : null;
+  for (const cb of state.doc.cables) {
+    if (!cableText(cb) || isSolo(cb)) continue;
+    const F = layoutFrame(cableLabelLayout(cb));
+    if (onLabel(F, w.x, w.y)) return { t: 'cblabel', cable: cb, F };
+  }
+  return null;
 }
 function hitWireLabel(w) {
-  const wire = state.doc.wires.find((wire) => { if (!wireText(wire)) return false; const L = wireLabelLayout(wire); return L && onRotatedLabel(L, w); });
-  return wire ? { t: 'wlabel', wire } : null;
+  for (const wire of state.doc.wires) {
+    if (!wireText(wire)) continue;
+    const F = layoutFrame(wireLabelLayout(wire));
+    if (onLabel(F, w.x, w.y)) return { t: 'wlabel', wire, F };
+  }
+  return null;
 }
 
 // spliceable: only stretches a wire end can splice onto (the wire tool, a dropped end). Every wire's,
@@ -231,24 +237,20 @@ function hitBoxLead(w) {
     const [lo, hi] = p.side === 'L' ? [p.x + BOX_TIP, -BOX_DEL_R] : [inner + BOX_DEL_R, p.x - BOX_TIP];
     if (l.x >= lo && l.x <= hi) return { t: 'blead', comp: c, pin: p.id };
   }
-  const mx = w.x * G, my = w.y * G, labels = compLabels(c);
+  const labels = compLabels(c);
+  // a group's or sub-group's name (its handle), then the pins' own labels: every one hit on its
+  // label frame (REV-153)
+  for (const h of handleFrames(c)) if (onLabel(h.F, w.x, w.y)) return h.sub ? { t: 'grun', comp: c, run: h.run, sub: h.sub, F: h.F } : { t: 'grun', comp: c, run: h.run, F: h.F };
   for (const it of labels) {
-    if ((it.type === 'pin' || it.type === 'func') && it.text && inRect(mx, my, it.rect, 2)) return { t: 'blead', comp: c, pin: it.pin };
+    if ((it.type === 'pin' || it.type === 'func') && it.text) { const F = rectFrame(it.rect); if (onLabel(F, w.x, w.y)) return { t: 'blead', comp: c, pin: it.pin, F }; }
+  }
+  for (const it of labels) {
+    if (it.type === 'cnlabel') { const F = rectFrame(it.rect); if (onLabel(F, w.x, w.y)) return { t: 'chead', comp: c, conn: it.conn, side: it.side, F }; }
   }
   for (const o of sym.box.outlines) {
     if (Math.abs(l.y - o.top) > 0.3) continue;
     const [lo, hi] = o.side === 'L' ? [o.x0, -BOX_DEL_R] : [inner + BOX_DEL_R, o.x1];
     if (l.x >= lo && l.x <= hi) return { t: 'chead', comp: c, conn: o.conn, side: o.side };
-  }
-  // a group's handle: its name, inside the box above the group's run of pins
-  for (const r of sym.box.runs) {
-    const hd = r.handle;
-    // each sub-group's name sits by its own bar (or after the group's name, on its row)
-    for (const s of hd.subs) if (l.y >= s.y0 && l.y <= s.y1 && l.x >= s.x0 - 0.1 && l.x <= s.x1 + 0.1) return { t: 'grun', comp: c, run: r, sub: s.id };
-    if (l.y >= hd.y0 && l.y <= hd.y1 && l.x >= hd.x0 - 0.15 && l.x <= hd.x1 + 0.15) return { t: 'grun', comp: c, run: r };
-  }
-  for (const it of labels) {
-    if (it.type === 'cnlabel' && inRect(mx, my, it.rect, 2)) return { t: 'chead', comp: c, conn: it.conn, side: it.side };
   }
   return null;
 }
@@ -345,7 +347,13 @@ function hitTest(w, mode = 'select') {
   // Wires and cables are drawn above parts (REV-30), and an object always wins over a label
   // (REV-32): a wire is hit before any part and before any label.
   const wireHit = hitWireSeg(w) || hitCableBand(w);
-  if (wireHit) return wireHit;
+  if (wireHit) {
+    // a label drawn on its own wire or band: the wire wins, but the label still shows its halo (REV-153)
+    const F = wireHit.t === 'cable' ? (cableText(wireHit.cable) && !isSolo(wireHit.cable) ? layoutFrame(cableLabelLayout(wireHit.cable)) : null)
+      : wireHit.wire && wireText(wireHit.wire) ? layoutFrame(wireLabelLayout(wireHit.wire)) : null;
+    if (F && onLabel(F, w.x, w.y)) wireHit.F = F;
+    return wireHit;
+  }
 
   // a part's own text (a box's pin numbers and functions, its name) is part of the part, but
   // never takes a click meant for another part's body
@@ -357,9 +365,11 @@ function hitTest(w, mode = 'select') {
     const c = doc.comps[i];
     if ((body && body !== c) || isFreePoint(c)) continue;
     for (const it of compLabels(c)) {
-      if (!it.text || it.type === 'ver' || it.type === 'hidden' || !inRect(mx, my, it.rect, 2)) continue;
-      if (it.type === 'cnlabel') return { t: 'comp', comp: c };
-      return { t: it.type === 'comp' ? 'clabel' : it.type === 'pin' ? 'plabel' : 'flabel', comp: c, pin: it.pin };
+      if (!it.text || it.type === 'ver' || it.type === 'hidden') continue;
+      const F = rectFrame(it.rect);
+      if (!onLabel(F, w.x, w.y)) continue;
+      if (it.type === 'cnlabel') return { t: 'comp', comp: c, F };
+      return { t: it.type === 'comp' ? 'clabel' : it.type === 'pin' ? 'plabel' : 'flabel', comp: c, pin: it.pin, F };
     }
   }
   if (body) return { t: 'comp', comp: body };
@@ -2443,12 +2453,11 @@ function onDblClick(e) {
   if (state.tool !== 'select') return;
   // A black box's pin names and function labels edit the same way whether or not the box is
   // selected: double-click the text (or a pin's leader, for its name).
-  const mx = w.x * G, my = w.y * G;
   for (let i = state.doc.comps.length - 1; i >= 0; i--) {
     const c = state.doc.comps[i];
     if (kindOf(c) !== 'box') continue;
     for (const it of compLabels(c)) {
-      if (!inRect(mx, my, it.rect, 2)) continue;
+      if (!onLabel(rectFrame(it.rect), w.x, w.y)) continue;
       if (it.type === 'pin') { openEditor({ kind: 'bpin', id: c.id, pin: it.pin, field: 'label' }); return; }
       if (it.type === 'func' && it.text) { openEditor({ kind: 'bpin', id: c.id, pin: it.pin, field: 'func' }); return; }
       if (it.type === 'cnlabel') { openEditor({ kind: 'conn', id: c.id, conn: it.conn, side: it.side }); return; }

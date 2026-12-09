@@ -944,8 +944,9 @@ function syncHiddenPins() {
 // Is this pin hidden? (On the box's list and not wired.)
 function pinHidden(c, p, wired) {
   if (p.ghost) return false; // where a dragged pin was, drawn faintly while it's dragged (LRU-202)
-  // a box in a view shows the pins the view is about (c.viewPins, see js/views.js), and its wired ones
-  if (c.viewPins) return !c.viewPins.includes(p.id) && !wired.has(p.id);
+  // a box in a view shows the pins the view is about (c.viewPins, see js/views.js), less the ones on
+  // the view's own hidden list (REV-155), and its wired ones
+  if (c.viewPins) return (!c.viewPins.includes(p.id) || !!hiddenSet(c)?.has(p.id)) && !wired.has(p.id);
   return !!hiddenSet(c)?.has(p.id) && !wired.has(p.id);
 }
 // Does anything on the box hide pins? (Then the wired pins are needed to tell which show.)
