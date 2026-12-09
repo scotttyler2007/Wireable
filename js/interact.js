@@ -1344,7 +1344,7 @@ function boxPicks() {
   const pk = state.pick, c = pk && getComp(pk.comp);
   if (!c || !editingBox(c)) return null;
   const ids = pk.pins.filter((id) => c.pins.some((p) => p.id === id));
-  return ids.length ? { comp: c, pins: ids } : null;
+  return ids.length ? { comp: c, pins: ids, side: pk.side || null, anchor: pk.anchor } : null;
 }
 // The box's pins in drawn order: the left side top to bottom, then the right; hidden pins left out.
 function drawnPins(c) {
@@ -1400,6 +1400,13 @@ function selectedBoxPins() {
 function arrowPins(k, rehome = false) {
   const sp = selectedBoxPins();
   if (!sp) return false;
+  // a pick on both sides (a connector or group split across the box) moves as a drag does: the
+  // half on the side clicked, else the side of the first pin picked (REV-179)
+  const sideOf = (id) => sp.comp.pins.find((p) => p.id === id)?.side;
+  if (new Set(sp.pins.map(sideOf)).size > 1) {
+    const s = sp.side || sideOf(sp.anchor) || sideOf(sp.pins[0]);
+    sp.pins = sp.pins.filter((id) => sideOf(id) === s);
+  }
   if (rehome && lruLocked(sp.comp)) { lockHint('What its pins belong to'); return true; }
   const snap = snapshot();
   const moved = k === 'ArrowUp' || k === 'ArrowDown' ? stepMove(sp.comp, sp.pins, k === 'ArrowUp' ? -1 : 1, rehome)
@@ -2240,7 +2247,10 @@ function onPointerUp(e) {
     // a click on a group's name picks the whole group, in every connector, hidden pins included;
     // a click on a connector's header picks all its pins, on both sides, hidden ones included
     else if (d.kind === 'pendingReorder' && d.run) pickPins(d.comp, d.sub ? memberPins(d.comp, 'sub', d.sub) : memberPins(d.comp, 'group', d.group), d.mode);
-    else if (d.kind === 'pendingConn') pickPins(d.comp, memberPins(d.comp, 'conn', d.cid), d.mode);
+    else if (d.kind === 'pendingConn') {
+      pickPins(d.comp, memberPins(d.comp, 'conn', d.cid), d.mode);
+      if (state.pick) state.pick.side = d.side; // the half clicked: the one the arrows move (REV-179)
+    }
     else if (d.kind === 'pendingReorder') pickPin(d.comp, d.pin, d.mode);
     else if (d.kind === 'wiredrag') {
       // released somewhere else after dragging out: the wire ends here
