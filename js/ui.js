@@ -1230,6 +1230,7 @@ function lruPanelHtml(c, title, rot) {
     <div class="field-pair">${textField('Unit part number', 'unitpn', c.unitPn || '', linked && tp.partNumber ? tp.partNumber : 'e.g. 011-03303-00')}${textField('Mod level', 'modlevel', c.modLevel || '', 'e.g. Mod 2')}</div>`)}
     ${tplPart}
     ${boxPinsHtml(c)}
+    ${primaryHtml(c)}
     ${cfgable ? sec(`${secHead('Configuration', infoTip('The configuration settings of this unit, as the installer enters them (LRU-4), one per line, for example <i>RS-232 1: MapMX</i>. They belong to this job, not the template.'))}<label class="field"><textarea data-bind="config" rows="2" aria-label="Configuration" placeholder="e.g. RS-232 1: MapMX">${esc(c.config || '')}</textarea></label>`) : ''}
     ${sec(`${secHead('Job notes', infoTip('Notes about this unit on this job: installation notes, configuration, mod level. They belong to the drawing, not the template, so other LRUs made from the same template do not get them. The template notes are under <b>Template notes</b>.'))}<label class="field"><textarea data-bind="jobnotes" rows="2" aria-label="Job notes" placeholder="This unit on this job: installation notes, configuration, mod level">${esc(c.jobNotes || '')}</textarea></label>`)}
     ${jointsHtml(c)}
@@ -1580,6 +1581,23 @@ function bound(input) {
     set: (v) => { for (const p of pins) { if (optional && !v.trim()) delete p[key]; else p[key] = v; } },
   };
 }
+// The interconnect table's primary LRU (REV-160): taken first, its connections read from it. One per
+// drawing; a view has its own.
+function primaryHtml(c) {
+  const on = !!c.primary;
+  const tip = infoTip("The interconnect table reads left to right: a connection between two LRUs is listed from the one further left on the canvas, and the rows go A to B, then A to C, then B to C. The <b>primary</b> LRU is taken first wherever it is drawn. In a view, the view's own places and its own primary count.");
+  const note = on ? 'Primary: listed first, its connections read from it.' : 'Listed by its place on the canvas, left to right.';
+  const btn = on ? '<button data-act="primary-off">Clear primary</button>' : '<button data-act="primary-on" title="List this LRU first in the interconnect table, its connections read from it">Make primary</button>';
+  return sec(`${secHead('Interconnect table', tip)}<p class="insp-note">${note}</p>${actRow(btn)}`);
+}
+function setPrimary(it, on) {
+  const c = it && getComp(it.id);
+  if (!c) return;
+  const snap = snapshot();
+  for (const k of state.doc.comps) if (k.primary) delete k.primary;
+  if (on) c.primary = true;
+  pushUndoIfChanged(snap); touch();
+}
 // The box pins an inspector field edits: the one selected pin, or the picked pins.
 function pinsHideShow(it, hide) {
   const c = it && getComp(it.id);
@@ -1894,6 +1912,9 @@ const INSPECTOR_ACTIONS = {
   'pick-none'() { state.pick = null; emit(); invalidate(); state.canvas.focus(); },
   // REV-151: on the picked pins, else every pin of the LRU
   'pins-hide'({ it }) { pinsHideShow(it, true); },
+  // REV-160: the interconnect table's primary LRU
+  'primary-on'({ it }) { setPrimary(it, true); },
+  'primary-off'({ it }) { setPrimary(it, false); },
   'pins-show'({ it }) { pinsHideShow(it, false); },
   'pick-all'({ it }) { const c = getComp(it.id); if (c) pickPins(c, ['L', 'R'].flatMap((s) => sidePins(c, s)).map((p) => p.id)); state.canvas.focus(); },
   // Save as template, on a box built from scratch: the form, then (after a confirmation) the save

@@ -770,7 +770,12 @@ const SHIELD_ENDS = [['', 'Not stated'], ['unit', 'At this unit'], ['far', 'At t
 const GROUP_COLORS = [
   ['red', 'Red', '#d64541'], ['orange', 'Orange', '#e8822a'], ['yellow', 'Yellow', '#d9b21c'], ['green', 'Green', '#3a9b4f'],
   ['teal', 'Teal', '#1f9a96'], ['blue', 'Blue', '#2f6fdb'], ['violet', 'Violet', '#8250c8'], ['pink', 'Pink', '#d4569a'],
-  ['brown', 'Brown', '#8a5a36'], ['gray', 'Gray', '#7d8288'],
+  ['brown', 'Brown', '#8a5a36'],
+  // ten more, so a template's groups can each have their own (REV-162)
+  ['sky', 'Sky', '#38a8e4'], ['navy', 'Navy', '#24408e'], ['lime', 'Lime', '#86c232'], ['coral', 'Coral', '#f07a62'],
+  ['plum', 'Plum', '#6e2f70'], ['olive', 'Olive', '#717c26'], ['maroon', 'Maroon', '#8e2436'], ['mint', 'Mint', '#4fcaa8'],
+  ['tan', 'Tan', '#c4a078'], ['slate', 'Slate', '#55667e'],
+  ['gray', 'Gray', '#7d8288'], // last: kept for unused pins
 ];
 const groupColorHex = (v) => GROUP_COLORS.find((g) => g[0] === v)?.[2] || null;
 const optName = (list, v) => list.find((o) => o[0] === v)?.[1] || v || '';

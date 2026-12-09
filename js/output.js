@@ -188,8 +188,8 @@ function pinTableCsv(data = pinTableData()) {
   return csvLines(rows);
 }
 function wireTableCsv(data = wireTableData()) {
-  const rows = [['From LRU', 'From connector', 'From pin', 'From function', 'Wire', 'Gauge', 'Color', 'Cable, shield, pair', 'To LRU', 'To connector', 'To pin', 'To function']];
-  for (const r of data) rows.push([r.from.lru, r.from.conn, r.from.pin, r.from.fn, r.wire.num, r.wire.gauge, r.wire.color, r.wire.extra, r.to.lru, r.to.conn, r.to.pin, r.to.fn]);
+  const rows = [['From LRU', 'From connector', 'From pin', 'From function', 'To LRU', 'To connector', 'To pin', 'To function', 'Wire', 'Gauge', 'Color', 'Cable, shield, pair']];
+  for (const r of data) rows.push([r.from.lru, r.from.conn, r.from.pin, r.from.fn, r.to.lru, r.to.conn, r.to.pin, r.to.fn, r.wire.num, r.wire.gauge, r.wire.color, r.wire.extra]);
   return csvLines(rows);
 }
 function exportTableCsv(kind) {

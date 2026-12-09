@@ -6,7 +6,7 @@
  "maker": "S-TEC",
  "model": "System 60-2/65/60 PSS pitch flight guidance computer (PFGC)",
  "partNumber": "0110-( )",
- "version": "1.1",
+ "version": "1.2",
  "keywords": [
   "s-tec",
   "stec",
@@ -38,33 +38,40 @@
    "color": "red"
   },
   {
-   "name": "Panel"
+   "name": "Panel",
+   "color": "yellow"
   },
   {
    "name": "Glideslope",
    "color": "pink"
   },
   {
-   "name": "Altitude transducer"
+   "name": "Altitude transducer",
+   "color": "green"
   },
   {
-   "name": "Flap position"
+   "name": "Flap position",
+   "color": "teal"
   },
   {
    "name": "Trim",
    "color": "orange"
   },
   {
-   "name": "Programmer"
+   "name": "Programmer",
+   "color": "blue"
   },
   {
-   "name": "Option connector"
+   "name": "Option connector",
+   "color": "violet"
   },
   {
-   "name": "Pitch servo"
+   "name": "Pitch servo",
+   "color": "brown"
   },
   {
-   "name": "Trim servo"
+   "name": "Trim servo",
+   "color": "sky"
   }
  ],
  "pins": [

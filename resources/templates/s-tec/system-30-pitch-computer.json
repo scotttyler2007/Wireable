@@ -6,7 +6,7 @@
  "maker": "S-TEC",
  "model": "System 30 / 30 ALT pitch computer",
  "partNumber": "01261-( )",
- "version": "1.1",
+ "version": "1.2",
  "keywords": [
   "s-tec",
   "stec",
@@ -36,23 +36,28 @@
    "color": "red"
   },
   {
-   "name": "Roll computer"
+   "name": "Roll computer",
+   "color": "orange"
   },
   {
    "name": "Lighting",
    "color": "yellow"
   },
   {
-   "name": "Panel"
+   "name": "Panel",
+   "color": "green"
   },
   {
-   "name": "Alarm"
+   "name": "Alarm",
+   "color": "teal"
   },
   {
-   "name": "Altitude transducer"
+   "name": "Altitude transducer",
+   "color": "blue"
   },
   {
-   "name": "Pitch servo"
+   "name": "Pitch servo",
+   "color": "violet"
   }
  ],
  "pins": [

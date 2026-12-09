@@ -41,7 +41,8 @@ const PROTECT_KINDS = new Set(['fuse', 'breaker', 'fuselink', 'limiter']);
 const SUPPLY_KINDS = new Set(['source', 'battery', 'altrear', 'terminal', 'tstrip', 'tblock']);
 const COMP_LAYOUT = ['x', 'y', 'rot', 'mir', 'viewFlip'];
 // the view's own copy of these is never sent to the master; hiddenPins is the view's own hidden list (REV-155)
-const COMP_KEEP = ['viewPins', 'hiddenPins', 'host', 'auto'];
+// primary: the view's own primary LRU for the interconnect table (REV-160)
+const COMP_KEEP = ['viewPins', 'hiddenPins', 'primary', 'host', 'auto'];
 const WIRE_LAYOUT = ['pts', 'mid', 'labelSeg', 'labelT'];
 const CABLE_LAYOUT = ['pts', 'labelSeg', 'labelT'];
 
@@ -242,6 +243,30 @@ function viewContent(v, M) {
 }
 
 // ---------- the view's drawing ----------
+// A box's arrangement (REV-163): each pin's side and row, and the order of its connectors, groups and
+// sub-groups. A view keeps its own when it differs from the master's; the master keeps its own.
+// `flip`: as drawn in a view that shows the box flipped (sides swapped).
+function boxArrangement(c, flip = false) {
+  const sw = (s) => (flip ? (s === 'L' ? 'R' : 'L') : s);
+  const pins = {};
+  for (const p of c.pins || []) pins[p.id] = [sw(p.side), p.row];
+  const subs = {};
+  for (const g of c.groups || []) if (g.subs?.length) subs[g.id] = g.subs.map((s) => s.id);
+  return { pins, order: (c.pins || []).map((p) => p.id), conns: (c.conns || []).map((g) => g.id), groups: (c.groups || []).map((g) => g.id), subs };
+}
+// a list in the order of `ids`, anything not in it after, as it was
+const orderLike = (list, ids) => {
+  const at = (x) => { const i = ids.indexOf(x.id); return i < 0 ? ids.length : i; };
+  return list.map((x, i) => [x, i]).sort((a, b) => at(a[0]) - at(b[0]) || a[1] - b[1]).map((e) => e[0]);
+};
+function applyArrangement(c, A) {
+  for (const p of c.pins || []) { const s = A.pins?.[p.id]; if (s) { p.side = s[0]; p.row = s[1]; } }
+  if (A.order) c.pins = orderLike(c.pins || [], A.order);
+  if (A.conns) c.conns = orderLike(c.conns || [], A.conns);
+  if (A.groups) c.groups = orderLike(c.groups || [], A.groups);
+  for (const g of c.groups || []) if (g.subs && A.subs?.[g.id]) g.subs = orderLike(g.subs, A.subs[g.id]);
+  packBox(c);
+}
 function flipPins(c) {
   for (const p of c.pins || []) p.side = p.side === 'L' ? 'R' : 'L';
   c.viewFlip = !c.viewFlip;
@@ -263,6 +288,7 @@ function buildViewDoc(v, M) {
       const hid = L.hidden?.[c.id];
       if (hid?.length) k.hiddenPins = [...hid]; else delete k.hiddenPins;
     }
+    if (L.primary === c.id) k.primary = true; else delete k.primary;
     if (at && Number.isFinite(at.x) && Number.isFinite(at.y)) {
       k.x = at.x; k.y = at.y;
       if (at.rot != null) k.rot = at.rot;
@@ -270,6 +296,9 @@ function buildViewDoc(v, M) {
       if (at.flip && isBoxComp(k)) flipPins(k);
       placed.comps.add(c.id);
     }
+    // the view's own arrangement of the box, if it has one (REV-163)
+    const arr = L.boxes?.[c.id];
+    if (arr && isBoxComp(k)) applyArrangement(k, arr);
     doc.comps.push(k);
   }
   for (const w of wires) {
@@ -304,6 +333,13 @@ function storeLayout(v, doc) {
     if (c.viewFlip) at.flip = true;
     L.comps[c.id] = at;
     if (c.hiddenPins?.length) (L.hidden ||= {})[c.id] = [...c.hiddenPins];
+    if (c.primary) L.primary = c.id;
+    // a box arranged differently from the master's (REV-163)
+    const m = isBoxComp(c) && shownMaster?.comps.find((x) => x.id === c.id);
+    if (m) {
+      const mine = boxArrangement(c);
+      if (JSON.stringify(mine) !== JSON.stringify(boxArrangement(m, !!c.viewFlip))) (L.boxes ||= {})[c.id] = mine;
+    }
   }
   for (const w of doc.wires) {
     L.wires[w.id] = { pts: structuredClone(w.pts) };
@@ -718,7 +754,13 @@ function viewConnections(conn) {
 function compData(c) {
   const d = { ...c };
   for (const k of [...COMP_LAYOUT, ...COMP_KEEP]) delete d[k];
-  if (c.viewFlip && Array.isArray(c.pins)) d.pins = c.pins.map((p) => ({ ...p, side: p.side === 'L' ? 'R' : 'L' }));
+  // a box's arrangement is the view's own (REV-163): only what its pins, connectors and groups say
+  if (Array.isArray(c.pins)) {
+    const byId = (a, b) => String(a.id).localeCompare(String(b.id));
+    d.pins = c.pins.map((p) => omit(p, ['side', 'row'])).sort(byId);
+    if (Array.isArray(c.conns)) d.conns = [...c.conns].sort(byId);
+    if (Array.isArray(c.groups)) d.groups = c.groups.map((g) => (g.subs ? { ...g, subs: [...g.subs].sort(byId) } : g)).sort(byId);
+  }
   return d;
 }
 const omit = (o, keys) => { const d = { ...o }; for (const k of keys) delete d[k]; return d; };
@@ -752,8 +794,11 @@ function applyData(before, after) {
     if (JSON.stringify(d) === JSON.stringify(compData(find(before.comps, c.id)))) continue;
     const i = M.comps.findIndex((x) => x.id === c.id);
     if (i < 0) continue;
-    const m = M.comps[i], next = d;
-    for (const k of ['x', 'y', 'rot', 'mir', 'host', 'auto']) { if (k in m) next[k] = m[k]; else delete next[k]; }
+    const m = M.comps[i], next = structuredClone(d);
+    // the master keeps its own places, hidden pins and primary (REV-164)
+    for (const k of ['x', 'y', 'rot', 'mir', ...COMP_KEEP]) { if (k in m) next[k] = structuredClone(m[k]); else delete next[k]; }
+    // and its own arrangement of a box (REV-163)
+    if (Array.isArray(next.pins) && Array.isArray(m.pins)) applyArrangement(next, boxArrangement(m));
     if (Array.isArray(next.pins)) {
       const ids = new Set(next.pins.map((p) => p.id));
       if (M.wires.some((w) => [w.a, w.b].some((r) => r.c === c.id && !isShieldPin(r) && !ids.has(r.p)))) return 'That pin has a wire in the master: remove the wire there first.';

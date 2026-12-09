@@ -6,7 +6,7 @@
  "maker": "S-TEC",
  "model": "S-TEC absolute pressure (altitude) transducer",
  "partNumber": "0111-( )",
- "version": "1.0",
+ "version": "1.1",
  "keywords": [
   "s-tec",
   "stec",
@@ -29,7 +29,8 @@
  ],
  "groups": [
   {
-   "name": "Transducer"
+   "name": "Transducer",
+   "color": "red"
   }
  ],
  "pins": [

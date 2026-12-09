@@ -6,7 +6,7 @@
  "maker": "S-TEC",
  "model": "System 65 remote annunciator",
  "partNumber": "",
- "version": "1.1",
+ "version": "1.2",
  "keywords": [
   "s-tec",
   "stec",
@@ -35,22 +35,28 @@
    "color": "red"
   },
   {
-   "name": "Panel"
+   "name": "Panel",
+   "color": "orange"
   },
   {
-   "name": "Option connector"
+   "name": "Option connector",
+   "color": "yellow"
   },
   {
-   "name": "Jumpers"
+   "name": "Jumpers",
+   "color": "green"
   },
   {
-   "name": "Programmer"
+   "name": "Programmer",
+   "color": "teal"
   },
   {
-   "name": "Roll computer"
+   "name": "Roll computer",
+   "color": "blue"
   },
   {
-   "name": "Pitch computer"
+   "name": "Pitch computer",
+   "color": "violet"
   }
  ],
  "pins": [

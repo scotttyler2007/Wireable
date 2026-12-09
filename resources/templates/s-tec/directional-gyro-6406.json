@@ -6,7 +6,7 @@
  "maker": "S-TEC",
  "model": "S-TEC directional gyro 6401 / 6406-( )",
  "partNumber": "6401, 6406-( )",
- "version": "1.0",
+ "version": "1.1",
  "keywords": [
   "s-tec",
   "stec",
@@ -31,7 +31,8 @@
  ],
  "groups": [
   {
-   "name": "Heading"
+   "name": "Heading",
+   "color": "red"
   }
  ],
  "pins": [

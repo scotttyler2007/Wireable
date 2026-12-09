@@ -281,17 +281,29 @@ function tpEndInfo(doc, nets, ref, other) {
 // from an LRU pin, read as the instructions for making it: the pin, the wire on that pin, and the
 // real far end its wiring leads to through splices, nodes and stacked ends. A wire that fans out
 // gives a row per destination, each with the LRU-side wire. Wiring that touches no LRU is not
-// listed. Rows follow the LRUs (by name) and each box's drawn pin order; a connection between two
-// LRUs is listed once, from the first of them.
-// With `lruOnly` off (REV-131) every part is a start, after the LRUs: all the wiring between real
-// ends is listed, each connection once. [{ w, key, from, to, wire }]
-function wireTableData(subject = panelSubject(), lruOnly = tp.lruOnly) { return withMaster(() => wireTableRows(subject, lruOnly)); }
-function wireTableRows(subject, lruOnly = true) {
+// listed. The LRUs are taken left to right as drawn (REV-160; the primary LRU first): a connection
+// between two LRUs is listed once, from the one further left, and the rows go by that pair, A to B,
+// then A to C, then B to C, each in the From LRU's drawn pin order.
+// With `lruOnly` off (REV-131) every part is a start, after the LRUs and also left to right: all the
+// wiring between real ends is listed, each connection once. [{ w, key, from, to, wire }]
+function wireTableData(subject = panelSubject(), lruOnly = tp.lruOnly) {
+  const rank = tpPartRanks(); // from the drawing on screen: in a view, the view's places
+  return withMaster(() => wireTableRows(subject, lruOnly, rank));
+}
+// Every part's place in the table's order (REV-160): the primary LRU (c.primary) first, then the
+// LRUs left to right (top to bottom when level), then the other parts the same way. Map id -> rank.
+function tpPartRanks(doc = state.doc) {
+  const at = (c) => { try { return worldBounds(c); } catch { return { x0: c.x || 0, y0: c.y || 0 }; } };
+  const key = (c) => [tpIsBox(c) ? (c.primary ? 0 : 1) : 2, at(c).x0, at(c).y0];
+  const list = doc.comps.map((c) => ({ c, k: key(c) })).sort((a, b) => a.k[0] - b.k[0] || a.k[1] - b.k[1] || a.k[2] - b.k[2] || tpNat(chkCompName(a.c), chkCompName(b.c)));
+  return new Map(list.map((x, i) => [x.c.id, i]));
+}
+function wireTableRows(subject, lruOnly = true, rank = tpPartRanks()) {
   const doc = state.doc, nets = buildNets(doc), rt = tpRouting(doc, nets);
   const inView = new Set(subject.wires.map((w) => w.id)), byPin = tpWiresByPin(doc.wires);
-  const lrus = subject.comps.filter(tpIsBox).sort((a, b) => tpNat(tpBoxName(a), tpBoxName(b)));
-  const others = lruOnly ? [] : subject.comps.filter((c) => !tpIsBox(c) && !isPointish(c) && kindOf(c) !== 'text')
-    .sort((a, b) => tpNat(chkCompName(a), chkCompName(b)));
+  const rk = (id) => rank.get(id) ?? Infinity, byRank = (a, b) => rk(a.id) - rk(b.id);
+  const lrus = subject.comps.filter(tpIsBox).sort(byRank);
+  const others = lruOnly ? [] : subject.comps.filter((c) => !tpIsBox(c) && !isPointish(c) && kindOf(c) !== 'text').sort(byRank);
   // a part's pins that have wires, in order (an LRU's in its drawn order)
   const pinsOf = (c) => tpIsBox(c) ? [...c.pins].sort(tpDrawn).map((p) => p.id)
     : [...new Set(doc.wires.flatMap((w) => [w.a, w.b]).filter((r) => r.c === c.id).map((r) => r.p))].sort((a, b) => tpNat(String(a), String(b)));
@@ -311,12 +323,13 @@ function wireTableRows(subject, lruOnly = true) {
             if (pairs.has(pair)) continue;
             pairs.add(pair);
           }
-          rows.push({ w, key: `${w.id}>${dk}`, from, to: tpEndInfo(doc, nets, d.ref, ref), wire: tpWireInfo(w) });
+          rows.push({ w, key: `${w.id}>${dk}`, from, to: tpEndInfo(doc, nets, d.ref, ref), wire: tpWireInfo(w), ra: rk(c.id), rb: rk(d.ref.c) });
         }
       }
     }
   }
-  return rows;
+  // by From part, then To part; within a pair the From LRU's pin order stays (a stable sort)
+  return rows.sort((a, b) => a.ra - b.ra || a.rb - b.rb);
 }
 
 // ---------- HTML ----------
@@ -373,11 +386,12 @@ function pinTableHtml(data, { print = false } = {}) {
   if (!data.length) body = `<tbody><tr><td colspan="${n}" class="tp-empty">No LRUs in this view. Place one with B (a plain black box) or B B (template search).</td></tr></tbody>`;
   return `<table class="tp-table tp-pins"><thead><tr>${PIN_COLS.map((h) => `<th>${h}</th>`).join('')}</tr></thead>${body}</table>`;
 }
-const WIRE_COLS = [['LRU', 'from'], ['Conn', 'from'], ['Pin', 'from'], ['Function', 'from'], ['Wire', 'wire'], ['Gauge', 'wire'], ['Color', 'wire'], ['Cable, shield, pair', 'wire'], ['LRU', 'to'], ['Conn', 'to'], ['Pin', 'to'], ['Function', 'to']];
+// From, To, then Wire (REV-161)
+const WIRE_COLS = [['LRU', 'from'], ['Conn', 'from'], ['Pin', 'from'], ['Function', 'from'], ['LRU', 'to'], ['Conn', 'to'], ['Pin', 'to'], ['Function', 'to'], ['Wire', 'wire'], ['Gauge', 'wire'], ['Color', 'wire'], ['Cable, shield, pair', 'wire']];
 function wireTableHtml(data) {
   const end = (e) => `<td class="tp-e1">${tpEsc(e.lru)}</td><td>${tpEsc(e.conn)}</td><td class="tp-num">${tpEsc(e.pin)}</td><td class="tp-efn${e.splice ? ' muted' : ''}">${tpEsc(e.fn)}</td>`;
-  const rows = data.map((r) => `<tr class="tp-wire" data-wire="${r.w.id}">${end(r.from)}<td class="tp-w1">${tpEsc(r.wire.num)}</td><td>${tpEsc(r.wire.gauge && `${r.wire.gauge} AWG`)}</td><td>${tpEsc(r.wire.color)}</td><td>${tpEsc(r.wire.extra)}</td>${end(r.to)}</tr>`).join('');
-  const groups = '<tr class="tp-cols"><th colspan="4" class="tp-e1">From</th><th colspan="4" class="tp-w1">Wire</th><th colspan="4" class="tp-e1">To</th></tr>';
+  const rows = data.map((r) => `<tr class="tp-wire" data-wire="${r.w.id}">${end(r.from)}${end(r.to)}<td class="tp-w1">${tpEsc(r.wire.num)}</td><td>${tpEsc(r.wire.gauge && `${r.wire.gauge} AWG`)}</td><td>${tpEsc(r.wire.color)}</td><td>${tpEsc(r.wire.extra)}</td></tr>`).join('');
+  const groups = '<tr class="tp-cols"><th colspan="4" class="tp-e1">From</th><th colspan="4" class="tp-e1">To</th><th colspan="4" class="tp-w1">Wire</th></tr>';
   return `<table class="tp-table tp-wires"><thead>${groups}<tr>${WIRE_COLS.map(([h, part]) => `<th class="${part === 'wire' && h === 'Wire' ? 'tp-w1' : (h === 'LRU' ? 'tp-e1' : '')}">${h}</th>`).join('')}</tr></thead><tbody>${rows || `<tr><td colspan="12" class="tp-empty">${tp.lruOnly ? 'No connections from LRUs in this view. Turn off <b>LRUs only</b> to list all the wiring.' : 'No connections in this view.'}</td></tr>`}</tbody></table>`;
 }
 

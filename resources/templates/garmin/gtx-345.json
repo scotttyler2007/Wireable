@@ -6,7 +6,7 @@
  "maker": "Garmin",
  "model": "GTX 345",
  "partNumber": "",
- "version": "1.2",
+ "version": "1.3",
  "keywords": [
   "transponder",
   "xpdr",
@@ -101,7 +101,7 @@
   },
   {
    "name": "RS-422",
-   "color": "violet"
+   "color": "brown"
   },
   {
    "name": "Ethernet",
@@ -123,7 +123,7 @@
   },
   {
    "name": "USB",
-   "color": "teal"
+   "color": "sky"
   },
   {
    "name": "Temperature probe",
@@ -131,19 +131,19 @@
   },
   {
    "name": "Time mark",
-   "color": "orange"
+   "color": "navy"
   },
   {
    "name": "Config module",
-   "color": "teal"
+   "color": "lime"
   },
   {
    "name": "Discretes",
-   "color": "orange"
+   "color": "coral"
   },
   {
    "name": "Suppression bus",
-   "color": "orange"
+   "color": "plum"
   },
   {
    "name": "Unused",

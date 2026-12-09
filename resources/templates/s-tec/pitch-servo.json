@@ -6,7 +6,7 @@
  "maker": "S-TEC",
  "model": "S-TEC pitch servo",
  "partNumber": "0107-( ), 0108-( )",
- "version": "1.0",
+ "version": "1.1",
  "keywords": [
   "s-tec",
   "stec",
@@ -30,10 +30,12 @@
  ],
  "groups": [
   {
-   "name": "Servo"
+   "name": "Servo",
+   "color": "red"
   },
   {
-   "name": "Trim sensor"
+   "name": "Trim sensor",
+   "color": "orange"
   }
  ],
  "pins": [

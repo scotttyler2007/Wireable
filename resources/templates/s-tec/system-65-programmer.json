@@ -6,7 +6,7 @@
  "maker": "S-TEC",
  "model": "System 65 programmer",
  "partNumber": "",
- "version": "1.1",
+ "version": "1.2",
  "keywords": [
   "s-tec",
   "stec",
@@ -35,7 +35,8 @@
    "color": "yellow"
   },
   {
-   "name": "Annunciator"
+   "name": "Annunciator",
+   "color": "orange"
   }
  ],
  "pins": [

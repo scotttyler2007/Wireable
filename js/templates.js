@@ -46,6 +46,26 @@ function copyConnFields(src, out) {
   return out;
 }
 const groupColorKey = (v) => (GROUP_COLORS.some((g) => g[0] === v) ? v : '');
+// Every group of a template has its own color (REV-162), so a connector face tells them apart. A
+// group keeps its color unless an earlier group has it; the rest take the palette's free colors in
+// order. Gray goes to a hidden or "Unused" group first, and to the others only when nothing else is
+// free; past the palette's length colors repeat.
+function uniqueGroupColors(groups) {
+  const used = new Set(), need = [];
+  for (const g of groups) {
+    if (g.color && !used.has(g.color)) used.add(g.color);
+    else need.push(g);
+  }
+  const keys = GROUP_COLORS.map((c) => c[0]), plain = keys.filter((k) => k !== 'gray');
+  const spare = (g) => g.hidden || /^unused/i.test(g.name || '');
+  let wrap = 0;
+  for (const g of need) {
+    const order = spare(g) ? ['gray', ...plain] : [...plain, 'gray'];
+    const k = order.find((x) => !used.has(x)) || plain[wrap++ % plain.length];
+    g.color = k; used.add(k);
+  }
+  return groups;
+}
 
 // Check a template object and return a clean copy, or throw an Error saying what's wrong.
 // A template's source (LRU-5): the manual's title, document number, revision, the table or figure,
@@ -80,6 +100,7 @@ function checkTemplate(t) {
     if (subs.length) out.subs = subs;
     return out;
   });
+  uniqueGroupColors(groups);
   const hideUnused = v1 ? (Array.isArray(t.groups) && t.groups.some((g) => g?.hideUnused)) : !!t.hideUnused;
   const nameIn = (list, v) => {
     const n = v == null ? '' : String(v).trim();
@@ -743,6 +764,8 @@ async function saveBoxAsTemplate(c, m) {
   const snap = snapshot();
   for (const p of c.pins) delete p.cfg; // a configured function is job data, never the template's
   const t = templateFromBox({ ...c, template: { ref: meta.source } }, { ...meta, id: freshTemplateId(slug(`${meta.maker} ${meta.name}`)) });
+  // the box takes the template's group colors, each group its own (REV-162)
+  for (const g of c.groups || []) { const tg = t.groups.find((x) => x.name === g.name); if (tg?.color) g.color = tg.color; }
   c.template = templateLink(t, 'mine');
   c.ref = refFromBox(c, t.label);
   const savedAt = Date.now();
