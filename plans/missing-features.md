@@ -5,46 +5,12 @@ far.
 
 ## 1. Splitting a connector across both sides of a black box
 
-**Where it stands.** The model, drawing and templates support split connectors: a group can have
-pins on both sides, and each side draws its own outline and name (`packBox` and `boxLayout` in
-`js/model.js`). Once a connector is split, it can be edited by drag: a pin dragged into either half
-joins it, each half's top edge drags that half on its own, and dropping one half onto the other
-half's outline makes them one block again (dropped anywhere else on that side, it stays put, so
-the halves don't merge by surprise).
+**Done.** Picked pins, a whole connector or one half of it go to the other side with **Other side**
+in the inspector, the left and right arrow keys, or a drag across the box; pins in a connector stay
+in it, splitting it, and a half dropped onto the other half joins it again (REV-179 made the arrows
+move the half clicked, as a drag does).
 
-**What's missing** is a way to *create* the split in the app. Today only a template can. Dragging a
-pin to the other side doesn't work: outside a group's outline a dropped pin leaves the group, which
-is right for every other case.
-
-**Ideas** (best guesses first):
-
-1. **A modifier on the drag (recommended).** Holding `Alt` while dragging a grouped pin keeps it in
-   its connector wherever it's dropped. On the other side it starts the connector's second half
-   (with its own outline and name), or joins that half if one exists. While `Alt` is held, the
-   drop preview shows the outline it will make. This is cheap to build (one flag passed to
-   `dropPin`) and also works for a run of picked pins. It's hidden, though: it needs a hint in the
-   pin's tooltip and in the inspector's connector note.
-2. **"Move to other side" in the inspector.** With pins picked (the existing pin-pick flow), a
-   button **Move to other side (keep connector)** moves them across as the connector's other half.
-   Discoverable, works on many pins at once, and pairs with idea 1 for people who prefer the
-   mouse. A matching `Ctrl`+`→`/`Ctrl`+`←` shortcut could do the same.
-3. **A split handle on the outline.** Hovering a connector's outline shows a small ⇄ button on its
-   bottom edge. Clicking it splits the connector at the hovered row: the rows below move to the
-   other side. Very visual, but it only splits at one place, and the outline already has a −
-   button, so the two could be confused.
-4. **Drop zones on the other side.** While a grouped pin is dragged, the other side shows a dashed
-   "J1 (other side)" ghost outline as a drop target. Dropping inside it keeps the group, and
-   anywhere else ungroups as now. No modifier is needed and it's self-explaining, but it adds a
-   ghost outline per connector during every pin drag, which could clutter a big box.
-5. **A per-pin side in the connectors panel.** Each connector row in the inspector expands to its
-   pin list with an L/R toggle per pin. Precise and good for large connectors, but it's slow for
-   many pins and duplicates what the canvas already shows.
-
-**Suggested first version:** ideas 1 and 2 together. They share one model function, something like
-`movePinsAcross(c, pinIds, keepGroup)`, built on `insertPins`. Idea 4 can be tried later if the
-modifier turns out too hidden.
-
-**Also decide:** should the halves be able to show different names (e.g. "J1 (cont.)" on the
+**Still open:** should the halves be able to show different names (e.g. "J1 (cont.)" on the
 right)? Today both halves show the connector's name. A per-side suffix could be a display option
 rather than a second group.
 
@@ -82,3 +48,58 @@ already known:
   while placing, not in the inspector.
 - The symbols (bar positions, the double throw's common branch, label places) haven't been
   reviewed against a reference drawing.
+
+## 5. Diagrams made by other agents, from one prompt
+
+**The goal.** A user asks any coding agent (Claude Code, Codex, Cursor...) for a diagram in one
+prompt, in one of two ways:
+- **The outcome:** "a GNS 430W and GMA 340 audio interconnect". The agent finds the units in the
+  repo's templates, reads the manuals' interconnect drawings for the connections, and makes the
+  diagram.
+- **A reference diagram:** the user gives a drawing (a manual's interconnect figure, a photo of a
+  hand sketch) and the agent transcribes it.
+
+**Why instructions alone aren't enough.** A drawing file holds what an agent can't produce well: each
+LRU's internal pin and connector ids, places, wire bend points, cable members. An agent writing that
+by hand guesses ids and lays out badly. What it does well is the connection list.
+
+**The plan** (three parts, in this order):
+1. **A netlist file**, `name.wireable-netlist.json`: what a person would name and nothing more.
+   LRUs by template id with a reference designator and label; wires as `"A1 P4006-15"` to
+   `"A2 J1-10"` (unit, connector, contact, as manuals name them), with gauge, color, cable, and a
+   `source` (where each wire came from); the views wanted.
+
+   ```json
+   {
+     "wireable": "netlist",
+     "name": "GNS 430W to GMA 340 audio",
+     "lrus": [
+       { "ref": "A1", "template": "garmin-gns-430w", "label": "GNS 430W" },
+       { "ref": "A2", "template": "garmin-gma-340" }
+     ],
+     "wires": [
+       { "from": "A1 P4006-15", "to": "A2 J1-10", "gauge": "22", "cable": "C1", "source": "GMA 340 IM fig 2-3" }
+     ],
+     "views": [{ "type": "power" }, { "type": "interconnect", "lrus": ["A1", "A2"] }]
+   }
+   ```
+
+   With it, `node tools/check-netlist.mjs file`: checks the file against the repo's templates
+   without the browser (unknown template, a pin that doesn't exist, a pin used twice, a wire with
+   no source) and says exactly what's wrong, so the agent fixes and reruns until it's clean. That
+   loop is what makes one prompt reliable.
+2. **An importer in the app:** **Open** takes a netlist as it takes a project file (REV-178). It
+   places each LRU from its template, lays the boxes out (the views' arrangement code), draws the
+   wires and cables, makes the views, and stores the result as a project. The real work is a
+   layout that reads well.
+3. **The instructions:** `AGENTS.md` at the repo root (read by most agents) and a `CLAUDE.md`
+   pointing to a full guide, `docs/agent-diagrams.md`: the two workflows; finding units in
+   `resources/templates/index.json`; the template rules of `plans/templates.md` (a missing unit's
+   template is made only from a real manual, recorded in its source and marked unchecked; a pin that
+   can't be confirmed is left out and listed for the user, never guessed); one worked example and
+   the checker command. Tested by having an agent rebuild the GNS 430W / GMA 340 example from its
+   manual.
+
+**Also decide:** whether unconfirmed wires should come in marked (a Checks item, like REV-148's
+flags) rather than left out; and whether a Claude Code skill is wanted too (skills live in
+`.claude/`, which is kept out of the repo, so `AGENTS.md` comes first).
