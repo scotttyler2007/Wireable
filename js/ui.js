@@ -2207,11 +2207,13 @@ function bindInspector() {
     e.stopPropagation();
   });
   // The mouse wheel over a number field steps it like its arrows: up a size wheeling up. A touchpad's
-  // small deltas add up, so one swipe doesn't race through every size.
+  // small deltas add up, so one swipe doesn't race through every size. Only a field that has focus
+  // (clicked into) takes the wheel (REV-173): otherwise the wheel scrolls the panel, so scrolling
+  // past a field never changes it.
   let wheelSum = 0;
   el.addEventListener('wheel', (e) => {
     const input = e.target.closest('.step-field')?.querySelector('input[data-bind]');
-    if (!input) return;
+    if (!input || document.activeElement !== input) return;
     e.preventDefault();
     wheelSum += e.deltaMode ? e.deltaY * 40 : e.deltaY;
     if (Math.abs(wheelSum) < 40) return;

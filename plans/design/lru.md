@@ -825,6 +825,8 @@ Decisions with the fixes: a wire end counts as placed on another wire's end with
 | REV-169 | **Page markers on the left:** the tables' page markers (LRU-163) sit on the panel's left edge, left of the table, their tabs facing the table. | Should |
 | REV-170 | **Text blocks resize like the notes block:** a text block's width can be dragged on its right edge (the blue ring handle); the text then wraps inside it and the block grows downward. A block never resized keeps fitting its text. The width is optional: double-clicking the handle switches between a set width (wrapping) and none (the block fits its text, growing sideways). | Must |
 | REV-171 | **S-TEC System 55X programmer/computer template:** P1 (39123) and P2 (39122) are DD-50 connectors, pins (male). Template version 1.4. | Must |
+| REV-172 | **Ctrl- and Shift-clicks select on release:** nothing joins the selection until the mouse button comes up. Parts already worked this way; a wire, a wire's label or bend point, a cable, its label or its route now do too. A press that becomes a drag takes the thing alone, as a part's does. | Must |
+| REV-173 | **The wheel changes a number field only when it has focus:** scrolling the inspector over a full-width number field (text size, say) changed its value by accident. A field takes the wheel only once clicked into; otherwise the wheel scrolls the panel. | Must |
 
 ## 17. Notes and flags (REV-148)
 
