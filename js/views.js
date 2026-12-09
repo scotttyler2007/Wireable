@@ -42,7 +42,7 @@ const SUPPLY_KINDS = new Set(['source', 'battery', 'altrear', 'terminal', 'tstri
 const COMP_LAYOUT = ['x', 'y', 'rot', 'mir', 'viewFlip'];
 // the view's own copy of these is never sent to the master; hiddenPins is the view's own hidden list (REV-155)
 // primary: the view's own primary LRU for the interconnect table (REV-160)
-const COMP_KEEP = ['viewPins', 'hiddenPins', 'primary', 'host', 'auto'];
+const COMP_KEEP = ['viewPins', 'hiddenPins', 'primary', 'host', 'auto', 'faceAt'];
 const WIRE_LAYOUT = ['pts', 'mid', 'labelSeg', 'labelT'];
 const CABLE_LAYOUT = ['pts', 'labelSeg', 'labelT'];
 
@@ -299,6 +299,8 @@ function buildViewDoc(v, M) {
       if (hid?.length) k.hiddenPins = [...hid]; else delete k.hiddenPins;
     }
     if (L.primary === c.id) k.primary = true; else delete k.primary;
+    // where the view's connector faces were moved to (REV-180)
+    if (L.faces?.[c.id]) k.faceAt = structuredClone(L.faces[c.id]); else delete k.faceAt;
     if (at && Number.isFinite(at.x) && Number.isFinite(at.y)) {
       k.x = at.x; k.y = at.y;
       if (at.rot != null) k.rot = at.rot;
@@ -344,6 +346,7 @@ function storeLayout(v, doc) {
     L.comps[c.id] = at;
     if (c.hiddenPins?.length) (L.hidden ||= {})[c.id] = [...c.hiddenPins];
     if (c.primary) L.primary = c.id;
+    if (c.faceAt && Object.keys(c.faceAt).length) (L.faces ||= {})[c.id] = structuredClone(c.faceAt);
     // a box arranged differently from the master's (REV-163)
     const m = isBoxComp(c) && shownMaster?.comps.find((x) => x.id === c.id);
     if (m) {
@@ -592,7 +595,8 @@ function faceConnsOf(c) {
   const ids = new Set(v.subject.conns.filter((k) => k.c === c.id).map((k) => k.conn));
   return (c.conns || []).filter((g) => ids.has(g.id));
 }
-// Where each face goes: beside its LRU, front then rear, one connector under the other.
+// Where each face goes: beside its LRU, front then rear, one connector under the other; or where it
+// was moved to in this view (c.faceAt[connector id]: the front face's top left, REV-180).
 function faceSpecs(c) {
   const out = [], b = worldBounds(c);
   let right = b.x1;
@@ -602,7 +606,8 @@ function faceSpecs(c) {
     const { rows, std } = faceRows(c, g);
     const K = Math.max(1, ...rows.map((r) => r.length));
     const w = K * FACE_P + 2 * FACE_PAD, h = Math.max(1, rows.length) * FACE_P + 2 * FACE_PAD;
-    const x0 = Math.ceil(right + 4), top = y + 2;
+    const at = c.faceAt?.[g.id];
+    const x0 = at ? at.x : Math.ceil(right + 4), top = at ? at.y : y + 2;
     const pins = new Map();
     for (const p of c.pins) if (p.conn === g.id && String(p.label || '').trim()) pins.set(String(p.label).trim(), p);
     const contacts = (mirror, x) => rows.flatMap((row, i) => row.map((name, j) => {
@@ -616,10 +621,23 @@ function faceSpecs(c) {
     const legend = (c.groups || []).filter((gr) => gr.color && c.pins.some((p) => p.conn === g.id && p.group === gr.id)).map((gr) => ({ name: gr.name || 'Group', color: groupColorHex(gr.color) }));
     const info = [g.type ? connType(g.type)?.name || g.type : 'No connector type', g.gender ? optName(CONN_GENDERS, g.gender) : '', Number(g.rot) === 180 ? 'mounted at 180°' : '', std ? '' : 'contacts in order (no standard face)'].filter(Boolean).join(' · ');
     const bottom = top + h + 1.6 + (legend.length ? 1.4 : 0);
-    out.push({ c, g, front, rear, info, legend, x0, x1: rx + w, y0: y, y1: bottom, std, rows, K });
-    y = bottom + 1.6;
+    out.push({ c, g, front, rear, info, legend, x0, x1: rx + w, y0: at ? top - 2 : y, y1: bottom, std, rows, K });
+    if (!at) y = bottom + 1.6; // a moved face leaves no gap in the column
   }
   return out;
+}
+// A face's whole block (both faces, titles, info and legend) under the pointer: what a drag moves.
+function faceBlockHit(w) {
+  const fs = allFaces();
+  for (let i = fs.length - 1; i >= 0; i--) {
+    const f = fs[i];
+    if (w.x >= f.x0 - 0.4 && w.x <= f.x1 + 0.4 && w.y >= f.front.y - 1.8 && w.y <= f.y1 + 0.4) return f;
+  }
+  return null;
+}
+// Put a face block at the front face's top left (grid units), in this view only.
+function setFaceAt(c, gid, x, y) {
+  c.faceAt = { ...(c.faceAt || {}), [gid]: { x: Math.round(x), y: Math.round(y) } };
 }
 function faceBottom(c) {
   const f = faceSpecs(c);
@@ -683,6 +701,12 @@ function drawFaces(ctx, exp) {
         ctx.fillText(k.name, p.x * G, p.y * G + 0.5);
         if (pk && pin && pk.comp === f.c.id && pk.pins.includes(pin.id)) strokeCircle(ctx, p, r + 4, COLORS.accent, 2);
       }
+    }
+    // the face block picked to move (REV-180): a rounded accent outline round it
+    if (!exp && vw.faceSel && vw.faceSel.c === f.c.id && vw.faceSel.g === f.g.id) {
+      const x0 = (f.x0 - 0.6) * G, y0 = (f.front.y - 2) * G, x1 = (f.x1 + 0.6) * G, y1 = (f.y1 + 0.4) * G;
+      ctx.beginPath(); ctx.roundRect(x0, y0, x1 - x0, y1 - y0, 8);
+      ctx.strokeStyle = COLORS.accent; ctx.lineWidth = 2; ctx.setLineDash([6, 4]); ctx.stroke(); ctx.setLineDash([]);
     }
     haloText(ctx, f.info, f.front.x * G, (f.front.y + f.front.h + 0.9) * G, FACE_FONTS.info, 'left', COLORS.muted);
     let lx = f.front.x * G;
@@ -1269,6 +1293,18 @@ function bindViewInput() {
     const tag = e.target.tagName;
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.target.isContentEditable) return;
     if (document.querySelector('.prj-ask') || !document.getElementById('help')?.hidden) return;
+    // a picked connector face moves one grid step with the arrows (REV-180)
+    if (vw.faceSel && e.key.startsWith('Arrow') && !e.ctrlKey && !e.metaKey && !e.altKey && activeView()?.type === 'face') {
+      const c = getComp(vw.faceSel.c), f = c && faceSpecs(c).find((x) => x.g.id === vw.faceSel.g);
+      if (f) {
+        e.preventDefault(); e.stopImmediatePropagation();
+        const [dx, dy] = arrowDelta(e.key), snap = snapshot();
+        setFaceAt(c, f.g.id, f.front.x + dx, f.front.y + dy);
+        pushUndo(snap); touch();
+        return;
+      }
+    }
+    if (e.key === 'Escape' && vw.faceSel) { vw.faceSel = null; invalidate(); }
     if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
     const k = e.key.toLowerCase();
     if (k === VIEW_KEY && state.tool === 'select' && !editorOpen()) { e.preventDefault(); e.stopImmediatePropagation(); newView(); return; }
@@ -1291,14 +1327,51 @@ function bindViewInput() {
       state.canvas.focus();
       if (!h.pin) { viewHint(`Contact ${h.name} has no pin on this LRU.`); return; }
       const mode = modOf(e);
+      vw.faceSel = null;
       if (!editingBox(h.c)) { selectOnly({ t: 'comp', id: h.c.id }); pickPin(h.c, h.pin.id); } else pickPin(h.c, h.pin.id, mode);
       return;
     }
+    // anywhere else on a face block (its outline, titles, legend): pick the block, and drag it (REV-180)
+    const fb = activeView()?.type === 'face' ? faceBlockHit(w) : null;
+    if (fb) {
+      e.preventDefault(); e.stopImmediatePropagation();
+      if (editorOpen()) closeEditor();
+      state.canvas.focus();
+      selectOnly(null);
+      vw.faceSel = { c: fb.c.id, g: fb.g.id };
+      faceDrag(e, fb, w);
+      invalidate();
+      return;
+    }
+    if (vw.faceSel) { vw.faceSel = null; invalidate(); }
     if (hitTest(w)?.t === 'boxadd') {
       e.preventDefault(); e.stopImmediatePropagation();
       viewHint("An LRU's pins are added on the Master tab.");
     }
   }, true);
+}
+
+// Dragging a face block: it follows the pointer on the grid; one undo step for the move.
+function faceDrag(e0, f, w0) {
+  const c = f.c, gid = f.g.id, x0 = f.front.x, y0 = f.front.y, snap = snapshot();
+  let moved = false;
+  state.canvas.setPointerCapture?.(e0.pointerId);
+  const move = (e) => {
+    const { w } = eventPos(e);
+    const x = Math.round(x0 + w.x - w0.x), y = Math.round(y0 + w.y - w0.y), at = c.faceAt?.[gid];
+    if (!moved && x === x0 && y === y0) return;
+    if (at && at.x === x && at.y === y) return;
+    moved = true;
+    setFaceAt(c, gid, x, y);
+    invalidate();
+  };
+  const up = () => {
+    window.removeEventListener('pointermove', move, true);
+    window.removeEventListener('pointerup', up, true);
+    if (moved) { pushUndoIfChanged(snap); touch(); }
+  };
+  window.addEventListener('pointermove', move, true);
+  window.addEventListener('pointerup', up, true);
 }
 
 // ---------- help ----------
