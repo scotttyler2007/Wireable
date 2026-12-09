@@ -362,7 +362,9 @@ function hitTest(w, mode = 'select') {
   // never takes a click meant for another part's body
   const mx = w.x * G, my = w.y * G;
   // a free point has no body and no labels: it is its wires' ends (REV-38)
-  const bodyOf = (pt) => { for (let i = doc.comps.length - 1; i >= 0; i--) if (kindOf(doc.comps[i]) !== 'node' && inRect(pt.x, pt.y, worldBounds(doc.comps[i]), 0.15)) return doc.comps[i]; return null; };
+  // a box is its body and its connectors' areas, not the whole rectangle round them (REV-204)
+  const inPart = (pt, c) => (boxHitRects(c) || [worldBounds(c)]).some((r) => inRect(pt.x, pt.y, r, 0.15));
+  const bodyOf = (pt) => { for (let i = doc.comps.length - 1; i >= 0; i--) if (kindOf(doc.comps[i]) !== 'node' && inPart(pt, doc.comps[i])) return doc.comps[i]; return null; };
   const body = bodyOf(w);
   for (let i = doc.comps.length - 1; i >= 0; i--) {
     const c = doc.comps[i];

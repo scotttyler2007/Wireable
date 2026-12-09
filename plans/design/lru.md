@@ -857,6 +857,7 @@ Decisions with the fixes: a wire end counts as placed on another wire's end with
 | REV-201 | **Highlights too subtle to see:** picked pins on a connector face were a thin ring that was hard to find, and highlighting through the app was faint. The canvas highlight colors are about twice as strong (selected and hover), as is the panels' selected background; a picked contact on a face gets a thick accent ring with a white gap, drawn after every contact so it reads on any fence color. | Must |
 | REV-202 | **Tables too tall for a 1080p screen:** the tables panel is denser: less padding in the bar, the header rows and the cells (a pin row is 17 px, was about 25), and direction, signal and state stay on one line. | Must |
 | REV-203 | **Every table header row selects:** only an LRU's header row selected it; now a connector, group or sub-group header picks its pins (Ctrl toggles them, Shift adds them), and shows selected when all its pins are picked. | Must |
+| REV-204 | **An LRU's hit area follows its content:** an LRU was one rectangle round its body and both sides' connectors, so a lopsided box took clicks in the empty space beside its shorter side. Now it is hit on its body and, beside it, one area per connector (box edge to pin tips, its name's row included) and per run of pins in no connector, each reaching a little into the body so there's no seam; a top or bottom edge within 24 px (1.2 grid) of the body's is taken to it. These areas are the LRU's only: a connector is still picked by its own name label. | Must |
 
 ## 17. Notes and flags (REV-148)
 
