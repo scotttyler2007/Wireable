@@ -212,6 +212,15 @@ function resizeTo(c, axis, w) {
   if (changed) touch();
 }
 
+// A text block's width is optional (REV-170): double-click its resize handle to switch between a
+// set width (the text wraps, the block grows downward) and none (the block fits its text, growing
+// sideways). Set, it starts at the width the block has now.
+function toggleTextWidth(c) {
+  const snap = snapshot();
+  if (c.w > 0) delete c.w; else c.w = Math.max(2, Math.round(symbolFor(c).bounds.x1));
+  pushUndo(snap); touch();
+}
+
 // ---------- placing ----------
 function placeNotesBlock(w) {
   const c = addComp('AN', Math.round(w.x), Math.round(w.y), { w: NOTES_W, title: 'NOTES', shape: 'tri', notes: [{ id: uid(), text: '' }] });
