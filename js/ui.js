@@ -2399,9 +2399,13 @@ function bindTopbar() {
     const f = e.target.files[0];
     e.target.value = '';
     if (!f) return;
+    let data;
+    try { data = JSON.parse(await f.text()); } catch (err) { prjAlert(`Could not open ${f.name}: it is not a JSON file (${err.message}).`); return; }
+    // a project file (.wireable-project.json) opens as a project, as from the Projects panel (REV-178)
+    if (data?.wireable === 'project' && typeof openProjectFile === 'function') { await openProjectFile(f); return; }
     if (!(await okToDiscard())) return;
     try {
-      openDocument(JSON.parse(await f.text()), f.name.replace(/\.wireable\.json$|\.json$/i, ''));
+      openDocument(data, f.name.replace(/\.wireable\.json$|\.json$/i, ''));
     } catch (err) {
       prjAlert(`Could not open ${f.name}: ${err.message}`);
     }
