@@ -70,6 +70,11 @@
 .tp-req { margin-left: 4px; padding: 0 5px; border-radius: 8px; background: #fbefc9; color: #7a5800; font-size: 10.5px; }
 .tp-e1, .tp-w1 { border-left: 1px solid var(--border); }
 .tp-efn.muted { font-size: 11.5px; }
+/* a run of the same value (REV-166): a line down the cell, a down arrow head on the run's last row */
+.tp-run { position: relative; }
+.tp-run::before { content: ''; position: absolute; left: 14px; top: 0; bottom: 0; border-left: 1.5px solid #9aa0a6; }
+.tp-run.end::before { bottom: 7px; }
+.tp-run.end::after { content: ''; position: absolute; left: 10.25px; bottom: 4px; border: 4.5px solid transparent; border-bottom: 0; border-top: 6px solid #9aa0a6; }
 .tp-empty { padding: 16px 8px; color: var(--muted); }
 
 /* header rows: an LRU, a connector, a group and a sub-group, each collapsible */

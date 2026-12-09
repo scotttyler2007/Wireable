@@ -6,7 +6,7 @@
  "maker": "Bendix/King",
  "model": "KX 165A",
  "partNumber": "069-01033-0101, 069-01033-0201",
- "version": "1.2",
+ "version": "1.3",
  "keywords": [
   "nav",
   "com",
@@ -154,7 +154,7 @@
   },
   {
    "name": "Glideslope",
-   "color": "blue"
+   "color": "orange"
   },
   {
    "name": "OBI",
@@ -166,11 +166,11 @@
   },
   {
    "name": "NAV audio",
-   "color": "brown"
+   "color": "orange"
   },
   {
    "name": "DME",
-   "color": "sky"
+   "color": "blue"
   },
   {
    "name": "RS-232",
@@ -178,7 +178,7 @@
   },
   {
    "name": "Discretes",
-   "color": "orange"
+   "color": "brown"
   },
   {
    "name": "Unused",

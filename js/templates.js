@@ -46,23 +46,26 @@ function copyConnFields(src, out) {
   return out;
 }
 const groupColorKey = (v) => (GROUP_COLORS.some((g) => g[0] === v) ? v : '');
-// Every group of a template has its own color (REV-162), so a connector face tells them apart. A
-// group keeps its color unless an earlier group has it; the rest take the palette's free colors in
-// order. Gray goes to a hidden or "Unused" group first, and to the others only when nothing else is
-// free; past the palette's length colors repeat.
-function uniqueGroupColors(groups) {
-  const used = new Set(), need = [];
-  for (const g of groups) {
-    if (g.color && !used.has(g.color)) used.add(g.color);
-    else need.push(g);
-  }
+// A template's group colors (REV-162, REV-167): unique among the groups on each connector, so a
+// connector face tells its groups apart; a color may repeat on another connector, and a group that
+// spans connectors has one color on all of them. A group keeps its color unless an earlier group on
+// one of its connectors has it; the rest take the palette's first color free on all their
+// connectors. Gray goes to a hidden or "Unused" group first, and to the others only when nothing
+// else is free; past the palette's length colors repeat. Pins in no connector count as one.
+function groupColorsByConnector(groups, pins) {
+  const connsOf = new Map(groups.map((g) => [g.name, new Set()]));
+  for (const p of pins) if (p.group && connsOf.has(p.group)) connsOf.get(p.group).add(p.connector || '');
+  const usedOn = new Map(); // connector -> colors taken there
   const keys = GROUP_COLORS.map((c) => c[0]), plain = keys.filter((k) => k !== 'gray');
-  const spare = (g) => g.hidden || /^unused/i.test(g.name || '');
-  let wrap = 0;
-  for (const g of need) {
-    const order = spare(g) ? ['gray', ...plain] : [...plain, 'gray'];
-    const k = order.find((x) => !used.has(x)) || plain[wrap++ % plain.length];
-    g.color = k; used.add(k);
+  const spare = (g) => g.hidden || /^unused/i.test(g.name || '');
+  for (const g of groups) {
+    const cs = [...connsOf.get(g.name)];
+    const taken = (k) => cs.some((cn) => usedOn.get(cn)?.has(k));
+    if (!g.color || taken(g.color)) {
+      const order = spare(g) ? ['gray', ...plain] : [...plain, 'gray'];
+      g.color = order.find((k) => !taken(k)) || plain[groups.indexOf(g) % plain.length];
+    }
+    for (const cn of cs) { if (!usedOn.has(cn)) usedOn.set(cn, new Set()); usedOn.get(cn).add(g.color); }
   }
   return groups;
 }
@@ -100,7 +103,6 @@ function checkTemplate(t) {
     if (subs.length) out.subs = subs;
     return out;
   });
-  uniqueGroupColors(groups);
   const hideUnused = v1 ? (Array.isArray(t.groups) && t.groups.some((g) => g?.hideUnused)) : !!t.hideUnused;
   const nameIn = (list, v) => {
     const n = v == null ? '' : String(v).trim();
@@ -124,6 +126,7 @@ function checkTemplate(t) {
     }
     return out;
   });
+  groupColorsByConnector(groups, pins);
   // links name their pins by connector and number: ["J1", "12"], or just "12" for a pin in no connector
   const pinRef = (r) => {
     const [cn, lb] = Array.isArray(r) ? [str(r[0]), str(r[1])] : ['', str(r)];

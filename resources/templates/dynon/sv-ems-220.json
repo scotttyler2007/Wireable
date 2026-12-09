@@ -6,7 +6,7 @@
  "maker": "Dynon",
  "model": "SV-EMS-220",
  "partNumber": "",
- "version": "1.2",
+ "version": "1.3",
  "keywords": [
   "ems",
   "engine monitor",
@@ -52,35 +52,35 @@
   },
   {
    "name": "Thermocouples",
-   "color": "orange"
+   "color": "pink"
   },
   {
    "name": "RPM",
-   "color": "yellow"
+   "color": "red"
   },
   {
    "name": "Fuel flow",
-   "color": "green"
+   "color": "orange"
   },
   {
    "name": "Manifold pressure",
-   "color": "teal"
+   "color": "yellow"
   },
   {
    "name": "Current",
-   "color": "blue"
+   "color": "green"
   },
   {
    "name": "Voltmeters",
-   "color": "violet"
+   "color": "teal"
   },
   {
    "name": "General purpose inputs",
-   "color": "sky"
+   "color": "blue"
   },
   {
    "name": "Sensor power",
-   "color": "red"
+   "color": "violet"
   },
   {
    "name": "Signal ground",

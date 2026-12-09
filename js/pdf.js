@@ -246,6 +246,13 @@ function pdfTablePages({ title, sub, foot, cols, groups, rows, land }) {
     if (y + h > bottom) newPage();
     lines.forEach((ls, i) => ls.forEach((l, k) => pg.text(xs[i] + padX, y + padY + k * lh + fs * 0.85, l,
       { size: fs, bold: cols[i].bold, color: r.muted || r.mutedCols?.includes(i) ? PDF_MUTED : PDF_INK })));
+    // a run's repeats (REV-166): a line down the cell, ending in an arrow head on the run's last row
+    (r.runs || []).forEach((m, i) => {
+      if (!m) return;
+      const x = xs[i] + padX + 3, y1 = m === 'end' ? y + h - padY : y + h;
+      pg.line(x, y, x, y1, PDF_MUTED, 0.7);
+      if (m === 'end') { pg.line(x - 2.2, y1 - 3, x, y1, PDF_MUTED, 0.7); pg.line(x + 2.2, y1 - 3, x, y1, PDF_MUTED, 0.7); }
+    });
     y += h;
     pg.line(mx, y, mx + avail, y, PDF_LINE, 0.5);
     for (const g of groups || []) if (g.from) pg.line(xs[g.from], y - h, xs[g.from], y, PDF_SOFT, 0.8);
@@ -296,9 +303,11 @@ function pdfPinRows(data) {
   return rows;
 }
 function pdfWireRows(data) {
-  const rows = data.map((r) => ({
+  const runs = tableRuns(data); // REV-166: a run's repeats drawn as a line and a down arrow
+  const rows = data.map((r, i) => ({
     mutedCols: [r.from.splice ? 3 : -1, r.to.splice ? 7 : -1],
-    cells: [r.from.lru, r.from.conn, r.from.pin, r.from.fn, r.to.lru, r.to.conn, r.to.pin, r.to.fn, r.wire.num, r.wire.gauge && `${r.wire.gauge} AWG`, r.wire.color, r.wire.extra],
+    runs: runs[i],
+    cells: wireCells(r).map((v, k) => (runs[i][k] ? '' : v)),
   }));
   rows.empty = tp.lruOnly ? 'No connections from LRUs in this view.' : 'No connections in this view.';
   return rows;

@@ -6,7 +6,7 @@
  "maker": "Garmin",
  "model": "GNS 530W",
  "partNumber": "",
- "version": "1.3",
+ "version": "1.4",
  "keywords": [
   "gps",
   "nav",
@@ -98,7 +98,7 @@
   },
   {
    "name": "VOR/LOC indicator",
-   "color": "brown",
+   "color": "pink",
    "subs": [
     {
      "name": "Deviation"
@@ -116,7 +116,7 @@
   },
   {
    "name": "Glideslope indicator",
-   "color": "sky"
+   "color": "orange"
   },
   {
    "name": "COM",
@@ -124,7 +124,7 @@
   },
   {
    "name": "Audio",
-   "color": "navy"
+   "color": "green"
   },
   {
    "name": "OBI",
@@ -140,15 +140,15 @@
   },
   {
    "name": "DME",
-   "color": "lime"
+   "color": "yellow"
   },
   {
    "name": "Altitude encoder",
-   "color": "coral"
+   "color": "blue"
   },
   {
    "name": "ARINC 429",
-   "color": "blue",
+   "color": "violet",
    "subs": [
     {
      "name": "GPS Out"
@@ -169,7 +169,7 @@
   },
   {
    "name": "RS-232",
-   "color": "violet",
+   "color": "brown",
    "subs": [
     {
      "name": "Port 1"
@@ -187,11 +187,11 @@
   },
   {
    "name": "Time mark",
-   "color": "plum"
+   "color": "sky"
   },
   {
    "name": "Discretes",
-   "color": "olive"
+   "color": "navy"
   },
   {
    "name": "Unused",

@@ -6,7 +6,7 @@
  "maker": "Garmin",
  "model": "GMA 345 / GMA 342",
  "partNumber": "",
- "version": "1.3",
+ "version": "1.4",
  "keywords": [
   "audio panel",
   "intercom",
@@ -63,19 +63,19 @@
   },
   {
    "name": "COM 2",
-   "color": "teal"
+   "color": "red"
   },
   {
    "name": "COM 3 / telephone",
-   "color": "blue"
+   "color": "orange"
   },
   {
    "name": "Receivers",
-   "color": "pink"
+   "color": "yellow"
   },
   {
    "name": "Alert audio",
-   "color": "brown",
+   "color": "teal",
    "subs": [
     {
      "name": "Alert 1"
@@ -87,7 +87,7 @@
   },
   {
    "name": "Mic inputs",
-   "color": "sky",
+   "color": "blue",
    "subs": [
     {
      "name": "Pilot"
@@ -111,7 +111,7 @@
   },
   {
    "name": "Headsets",
-   "color": "navy",
+   "color": "violet",
    "subs": [
     {
      "name": "Pilot"
@@ -126,19 +126,19 @@
   },
   {
    "name": "Music",
-   "color": "lime"
+   "color": "green"
   },
   {
    "name": "Speaker",
-   "color": "coral"
+   "color": "orange"
   },
   {
    "name": "Marker beacon",
-   "color": "plum"
+   "color": "pink"
   },
   {
    "name": "Discretes",
-   "color": "orange",
+   "color": "brown",
    "subs": [
     {
      "name": "Inputs"
@@ -150,7 +150,7 @@
   },
   {
    "name": "RS-232",
-   "color": "violet"
+   "color": "pink"
   },
   {
    "name": "Unused",

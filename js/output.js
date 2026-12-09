@@ -113,6 +113,10 @@ function tablePrintHtml(kind, orient) {
     .tp-sw { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #c9ccc6; }
     .tp-bar { display: inline-block; width: 3px; height: 9px; border-radius: 2px; background: #c9ccc6; }
     .tp-num { font-weight: 600; white-space: nowrap; }
+    .tp-run { position: relative; }
+    .tp-run::before { content: ''; position: absolute; left: 9px; top: 0; bottom: 0; border-left: 1px solid #9aa0a6; }
+    .tp-run.end::before { bottom: 5px; }
+    .tp-run.end::after { content: ''; position: absolute; left: 6.5px; bottom: 2px; border: 3px solid transparent; border-bottom: 0; border-top: 4px solid #9aa0a6; }
     .tp-ref, .tp-req, .muted { color: #6b7178; }
     .tp-ref { font-size: 6.5pt; }
     .tp-req { font-size: 6.5pt; text-transform: uppercase; }

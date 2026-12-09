@@ -6,7 +6,7 @@
  "maker": "Bendix/King",
  "model": "KX 155A",
  "partNumber": "069-01032-0101, 069-01032-0201",
- "version": "1.2",
+ "version": "1.3",
  "keywords": [
   "nav",
   "com",
@@ -152,7 +152,7 @@
   },
   {
    "name": "Glideslope",
-   "color": "blue"
+   "color": "pink"
   },
   {
    "name": "OBI",
@@ -164,15 +164,15 @@
   },
   {
    "name": "NAV audio",
-   "color": "brown"
+   "color": "orange"
   },
   {
    "name": "Audio",
-   "color": "sky"
+   "color": "orange"
   },
   {
    "name": "DME",
-   "color": "navy"
+   "color": "blue"
   },
   {
    "name": "RS-232",
@@ -180,7 +180,7 @@
   },
   {
    "name": "Discretes",
-   "color": "orange"
+   "color": "brown"
   },
   {
    "name": "Unused",
