@@ -565,6 +565,8 @@ const FACE_P = 1.8; // contact pitch, grid units
 const FACE_R = 0.62; // a contact's radius
 const FACE_PAD = 0.9; // from the outline to the outermost contacts: room for a picked contact's ring (REV-157)
 const FENCE_R = FACE_R + 0.2; // a group's fence around each of its contacts (REV-158)
+const FENCE_INSET = 0.1; // a sub-group's fence sits this far inside its group's (REV-198)
+const FENCE_SUB_TINT = 0.55; // how much of its shade a sub-group's fence fill takes (the group's takes 0.3)
 // The faces' text, sized to the contacts and outlines (REV-156)
 const FACE_FONTS = {
   title: { weight: 700, size: 15 },
@@ -604,15 +606,24 @@ function faceSpecs(c) {
   let y = b.y0;
   for (const g of faceConnsOf(c)) {
     const { rows, std } = faceRows(c, g);
-    const K = Math.max(1, ...rows.map((r) => r.length));
-    const w = K * FACE_P + 2 * FACE_PAD, h = Math.max(1, rows.length) * FACE_P + 2 * FACE_PAD;
+    // each row's start in contacts from the left: a standard type's (a high density D-sub's rows
+    // are offset), else centred
+    const fs = std ? connFaceStarts(g) : null;
+    const K = fs ? fs.width : Math.max(1, ...rows.map((r) => r.length));
+    const starts = rows.map((r, i) => (fs ? fs.starts[i] : (K - r.length) / 2));
+    // staggered rows (each half a contact over from the last, a D-sub's) are close packed: a
+    // honeycomb, rows sqrt(3)/2 of a pitch apart, so a contact's neighbours are level or at 60° (REV-198)
+    const stagger = rows.length > 1 && starts.every((s, i) => !i || Math.abs(Math.abs(s - starts[i - 1]) % 1 - 0.5) < 1e-6);
+    const RP = stagger ? (FACE_P * Math.sqrt(3)) / 2 : FACE_P;
+    const w = K * FACE_P + 2 * FACE_PAD, h = (Math.max(1, rows.length) - 1) * RP + FACE_P + 2 * FACE_PAD;
     const at = c.faceAt?.[g.id];
     const x0 = at ? at.x : Math.ceil(right + 4), top = at ? at.y : y + 2;
     const pins = new Map();
     for (const p of c.pins) if (p.conn === g.id && String(p.label || '').trim()) pins.set(String(p.label).trim(), p);
     const contacts = (mirror, x) => rows.flatMap((row, i) => row.map((name, j) => {
       const jj = mirror ? row.length - 1 - j : j;
-      return { name, pin: pins.get(name) || null, x: x + FACE_PAD + FACE_P / 2 + ((K - row.length) * FACE_P) / 2 + jj * FACE_P, y: top + FACE_PAD + FACE_P / 2 + i * FACE_P };
+      const st = mirror ? K - starts[i] - row.length : starts[i];
+      return { name, c, pin: pins.get(name) || null, x: x + FACE_PAD + FACE_P / 2 + st * FACE_P + jj * FACE_P, y: top + FACE_PAD + FACE_P / 2 + i * RP };
     }));
     const front = { x: x0, y: top, w, h, contacts: contacts(false, x0), title: `${g.name || 'Connector'} front (mating side)` };
     const rx = x0 + w + 4;
@@ -621,7 +632,7 @@ function faceSpecs(c) {
     // the groups on this connector with a color, each followed by its sub-groups in their shades (REV-193)
     const legend = (c.groups || []).filter((gr) => gr.color && c.pins.some((p) => p.conn === g.id && p.group === gr.id)).flatMap((gr) => [
       { name: gr.name || 'Group', color: groupColorHex(gr.color) },
-      ...(gr.subs || []).filter((s) => c.pins.some((p) => p.conn === g.id && p.sub === s.id)).map((s) => ({ name: s.name || 'Sub-group', color: subColorHex(c, s.id), sub: true })),
+      ...(gr.subs || []).filter((s) => c.pins.some((p) => p.conn === g.id && p.sub === s.id)).map((s) => ({ name: s.name || 'Sub-group', color: tintHex(subColorHex(c, s.id), FENCE_SUB_TINT), sub: true })),
     ]);
     const info = [g.type ? connType(g.type)?.name || g.type : 'No connector type', g.gender ? optName(CONN_GENDERS, g.gender) : '', Number(g.rot) === 180 ? 'mounted at 180°' : '', std ? '' : 'contacts in order (no standard face)'].filter(Boolean).join(' · ');
     const bottom = top + h + 1.6 + (legend.length ? 1.4 : 0);
@@ -704,7 +715,7 @@ function faceHit(w) {
 // A connector's outline: a D-sub's shell is a trapezoid, wide on the side of its longest row (the
 // bottom for one mounted at 180°, REV-157); anything else a rounded rectangle. Corners are rounded
 // either way.
-const FACE_DSUB_INSET = 0.28; // how far a D-sub's sides come in, in contact pitches: steeper sides (REV-196)
+const FACE_DSUB_INSET = 0.85; // how far a D-sub's sides come in, in contact pitches: more slant (REV-196, REV-199)
 function traceFace(ctx, s, dsub, wideBottom) {
   const x0 = s.x * G, y0 = s.y * G, x1 = (s.x + s.w) * G, y1 = (s.y + s.h) * G, r = 0.6 * G;
   const inset = dsub ? Math.min((s.w * G) / 4, FACE_DSUB_INSET * FACE_P * G) : 0;
@@ -740,7 +751,7 @@ function drawFaces(ctx, exp) {
       for (const k of s.contacts) {
         const p = { x: k.x, y: k.y }, r = FACE_R * G; // grid point, radius in px
         const pin = k.pin, gr = groupOf(pin);
-        const color = (gr && ((pin.sub && subColorHex(f.c, pin.sub)) || groupColorHex(gr.color))) || COLORS.ink; // a sub-group's contacts in its shade (REV-193)
+        const color = (gr && groupColorHex(gr.color)) || COLORS.ink; // a sub-group's shade is its fence's (REV-198)
         const unused = !pin || ['unused', 'nc'].includes(pin.state) || !!hid?.has(pin.id);
         const on = !unused && !!conn.get(`${f.c.id}:${pin.id}`);
         // the connection-mark rule: filled when connected, an empty circle when not; a contact with
@@ -794,34 +805,46 @@ function drawFences(ctx, contacts, groupOf) {
   for (const [gr, ks] of byGroup) {
     const fill = tintHex(groupColorHex(gr.color));
     if (!fill) continue;
-    ctx.fillStyle = ctx.strokeStyle = fill;
-    ctx.lineWidth = 2 * FENCE_R * G;
-    const near = ks.map(() => new Set());
-    for (let i = 0; i < ks.length; i++) {
-      fillCircle(ctx, ks[i], FENCE_R * G, fill);
-      for (let j = i + 1; j < ks.length; j++) {
-        if (Math.hypot(ks[i].x - ks[j].x, ks[i].y - ks[j].y) > 1.2 * FACE_P) continue;
-        near[i].add(j); near[j].add(i);
-        ctx.beginPath(); ctx.moveTo(ks[i].x * G, ks[i].y * G); ctx.lineTo(ks[j].x * G, ks[j].y * G); ctx.stroke();
-      }
+    fenceShape(ctx, ks, FENCE_R, fill);
+    // each sub-group fenced inside it, filled with its shade of the group's color (REV-198)
+    const c = ks[0].c;
+    for (const s of gr.subs || []) {
+      const sk = ks.filter((k) => k.pin.sub === s.id);
+      const shade = c && sk.length ? subColorHex(c, s.id) : null;
+      if (shade) fenceShape(ctx, sk, FENCE_R - FENCE_INSET, tintHex(shade, FENCE_SUB_TINT));
     }
-    // the joins leave a hole where three contacts all join (staggered rows) or four join in a ring
-    // (a square): those are filled too, so a fence is solid (REV-182)
-    const poly = (ids) => { ctx.beginPath(); ids.forEach((n, m) => ctx[m ? 'lineTo' : 'moveTo'](ks[n].x * G, ks[n].y * G)); ctx.closePath(); ctx.fill(); };
-    for (let i = 0; i < ks.length; i++) {
-      for (const j of near[i]) {
-        if (j <= i) continue;
-        for (const k of near[j]) {
-          if (k === i) continue;
-          if (k > j && near[i].has(k)) poly([i, j, k]); // a triangle, once
-          else if (!near[i].has(k)) {
-            for (const l of near[k]) if (l !== j && l > i && near[i].has(l) && !near[j].has(l)) poly([i, j, k, l]); // a ring of four
-          }
+  }
+  ctx.restore();
+}
+// One fence: the contacts given, each a circle of radius R, neighbours (a contact pitch apart, which
+// on a honeycomb face is level or at 60°) joined by a band as wide, and the triangles (and squares,
+// on a grid) between neighbours that all join filled. Its walls are so at 0° and 60° with round
+// ends, as Garmin fences its contacts (REV-182, REV-198).
+function fenceShape(ctx, ks, R, fill) {
+  ctx.fillStyle = ctx.strokeStyle = fill;
+  ctx.lineWidth = 2 * R * G;
+  const near = ks.map(() => new Set());
+  for (let i = 0; i < ks.length; i++) {
+    fillCircle(ctx, ks[i], R * G, fill);
+    for (let j = i + 1; j < ks.length; j++) {
+      if (Math.hypot(ks[i].x - ks[j].x, ks[i].y - ks[j].y) > 1.05 * FACE_P) continue;
+      near[i].add(j); near[j].add(i);
+      ctx.beginPath(); ctx.moveTo(ks[i].x * G, ks[i].y * G); ctx.lineTo(ks[j].x * G, ks[j].y * G); ctx.stroke();
+    }
+  }
+  const poly = (ids) => { ctx.beginPath(); ids.forEach((n, m) => ctx[m ? 'lineTo' : 'moveTo'](ks[n].x * G, ks[n].y * G)); ctx.closePath(); ctx.fill(); };
+  for (let i = 0; i < ks.length; i++) {
+    for (const j of near[i]) {
+      if (j <= i) continue;
+      for (const k of near[j]) {
+        if (k === i) continue;
+        if (k > j && near[i].has(k)) poly([i, j, k]); // a triangle, once
+        else if (!near[i].has(k)) {
+          for (const l of near[k]) if (l !== j && l > i && near[i].has(l) && !near[j].has(l)) poly([i, j, k, l]); // a ring of four
         }
       }
     }
   }
-  ctx.restore();
 }
 // A breaker's or fuse's rating, by the part, when its label doesn't already say it (LRU-54).
 function drawRatings(ctx) {

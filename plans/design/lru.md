@@ -851,6 +851,8 @@ Decisions with the fixes: a wire end counts as placed on another wire's end with
 | REV-195 | **A second click on an (i) closes its bubble.** | Must |
 | REV-196 | **Steeper D-sub sides:** a D-sub face's outline comes in less towards its narrow side. | Must |
 | REV-197 | **Double-click a face's title to put it back:** where it was worked out to go beside its LRU, as Reset place does. | Must |
+| REV-198 | **Honeycomb faces and Garmin-style fences:** a D-sub's staggered rows are close packed, rows sqrt(3)/2 of a pitch apart, so each contact's neighbours are level or at 60°, and a fence's walls run at 0° and 60° with round ends, as Garmin fences its contacts (reference/garmin pin fencing style.png). High density types now offset their middle row half a contact (the last row under the first), as the real connectors are. Each sub-group is fenced inside its group's fence, filled with its shade of the group's color (REV-193); contacts keep the group's color, and the legend's sub-group dots show the fence fill. | Must |
+| REV-199 | **More slant on D-sub sides:** REV-196 read "steeper" the wrong way; a D-sub's outline now comes in more towards its narrow side. | Must |
 
 ## 17. Notes and flags (REV-148)
 
