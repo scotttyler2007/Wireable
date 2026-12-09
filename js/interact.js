@@ -298,6 +298,9 @@ function hitSplice(w) {
 function hitTest(w, mode = 'select') {
   const doc = state.doc;
   if (mode === 'wire') return hitShieldPin(w) || hitPin(w, true) || hitStackedEnd(w) || hitWireSeg(w, true);
+  // a face view's connector faces (views.js): a contact, or the block around it (REV-183)
+  const fh = typeof faceHitTest === 'function' ? faceHitTest(w) : null;
+  if (fh) return fh;
 
   // a selected wire's controls take priority: its end points can be dragged to reconnect them
   for (const wire of selectedWires()) {
@@ -1305,6 +1308,8 @@ function cancelAction(all = false) {
   // right-click ends it loose instead
   if (state.cond) { cancelConductor(); return; }
   if (stopFlags()) return;
+  // a picked connector face (views.js): Esc lets it go; a right-click lets everything go (REV-183)
+  if (typeof vw !== 'undefined' && vw.faceSel) { vw.faceSel = null; invalidate(); if (!all) return; }
   if (!all && boxPicks()) { state.pick = null; invalidate(); emit(); return; }
   if (!all && selNote()) { state.noteSel = null; invalidate(); emit(); return; }
   if (state.wire) { cancelWire(); return; }
@@ -1751,6 +1756,7 @@ const PLUS_CURSOR = `url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="h
 const HOVER_CURSORS = {
   pin: 'crosshair', spin: 'crosshair',
   boxadd: PLUS_CURSOR, boxdel: 'pointer', wire: 'pointer', cable: 'pointer',
+  facepin: 'default', faceblock: 'move', // a face's contact picks its pin; the block around it drags (REV-183)
   blead: 'grab', chead: 'grab', grun: 'grab', leader: 'grab', resize: 'ew-resize',
   cblabel: 'ew-resize', wlabel: 'ew-resize',
 };

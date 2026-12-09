@@ -612,7 +612,9 @@ function hideShowRow(c, ids) {
     return `<button data-act="${act}" title="${tip}"${k ? '' : ' disabled'}>${label}${k ? ` (${k})` : ''}</button>`;
   };
   const hideTip = pinsInView(c) ? 'Hide the picked pins in this view, with their wires. Show hidden brings them back.' : 'Hide the picked pins. A pin with a wire stays: take the wire off first.';
-  return actRow(`${picked ? btn('pins-hidesel', 'sel', 'Hide', hideTip) : ''}${btn('pins-hide', 'unused', 'Hide unused', `Hide ${scope} pins that have no wire. They stay hidden until shown again; a wire put on one shows it.`)}${btn('pins-show', 'show', 'Show hidden', `Show ${scope} hidden pins again`)}`, 'wrap');
+  // with pins picked, Hide (Hide unused would hide the same pins on the master); with none, the
+  // LRU's Hide unused (Hide would be every pin) (REV-184)
+  return actRow(`${picked ? btn('pins-hidesel', 'sel', 'Hide', hideTip) : btn('pins-hide', 'unused', 'Hide unused', `Hide ${scope} pins that have no wire. They stay hidden until shown again; a wire put on one shows it.`)}${btn('pins-show', 'show', 'Show hidden', `Show ${scope} hidden pins again`)}`, 'wrap');
 }
 // Are the picked pins exactly this connector's (key 'conn'), group's ('group') or sub-group's
 // ('sub') pins?

@@ -836,6 +836,8 @@ Decisions with the fixes: a wire end counts as placed on another wire's end with
 | REV-180 | **Connector faces can be rearranged in a face view:** a face view put each connector's faces beside its LRU, one under the other, with no way to move them. A click on a face block (anywhere but a contact) picks it, outlined; a drag moves it on the grid and the arrow keys move it a step. Where it was put is the view's own, saved with the view; the master is untouched. Clicking a contact still picks its pin. | Must |
 | REV-181 | **Make primary updates at once:** after Make primary (or Clear primary) the inspector kept the old button until it was rebuilt some other way; it now flips straight away. | Must |
 | REV-182 | **Group fences fill solid:** a group's fence on a connector face joined neighbouring contacts with thick lines, which left a small unfilled spot where three contacts all neighbour each other (staggered rows) or four make a square; obvious on the GTX 345. Those spots are filled now. | Must |
+| REV-183 | **Connector faces move like parts:** hovering a face block shows the four-way cursor (a drag moves it); over a contact the cursor is the normal one (a click picks its pin). Esc lets a picked face go, and a right-click does too, as for everything else: faces now go through the drawing's own hover and cancel. | Must |
+| REV-184 | **One Hide button at a time:** with pins picked, Hide and Hide unused hid the same pins on the master (the picked pins with no wire), and with no pins picked Hide had nothing of its own to do. Picked pins now get Hide and Show hidden; the LRU alone gets Hide unused and Show hidden. | Must |
 
 ## 17. Notes and flags (REV-148)
 
