@@ -823,7 +823,7 @@ Decisions with the fixes: a wire end counts as placed on another wire's end with
 | REV-167 | **Group colors unique per connector** (REV-162 revised): templates have up to 19 groups, more than the palette reads well. A color is unique among the groups on each connector, and may repeat on another connector; a group that spans connectors keeps one color on all of them. A group keeps its color when no earlier group on its connectors has it. The repository's templates are recolored this way, starting from their colors before REV-162. | Must |
 | REV-168 | **Primary LRU section wording:** the inspector section is headed "Primary LRU" and has only its button; the explanation is in its (i), with no note under the heading. | Should |
 | REV-169 | **Page markers on the left:** the tables' page markers (LRU-163) sit on the panel's left edge, left of the table, their tabs facing the table. | Should |
-| REV-170 | **Text blocks resize like the notes block:** a text block's width can be dragged on its right edge (the blue ring handle); the text then wraps inside it and the block grows downward. A block never resized keeps fitting its text. | Must |
+| REV-170 | **Text blocks resize like the notes block:** a text block's width can be dragged on its right edge (the blue ring handle); the text then wraps inside it and the block grows downward. A block never resized keeps fitting its text. The width is optional: double-clicking the handle switches between a set width (wrapping) and none (the block fits its text, growing sideways). | Must |
 | REV-171 | **S-TEC System 55X programmer/computer template:** P1 (39123) and P2 (39122) are DD-50 connectors, pins (male). Template version 1.4. | Must |
 
 ## 17. Notes and flags (REV-148)

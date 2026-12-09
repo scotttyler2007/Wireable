@@ -2451,6 +2451,9 @@ function onDblClick(e) {
   if (state.tool === 'wire') { if (state.wire) finishLoose(); return; }
   if (state.tool === 'conductor') { condFinishLoose(); return; }
   if (state.tool !== 'select') return;
+  // a text block's resize handle: set width or fit the text (REV-170)
+  const rh = resizeHit(w);
+  if (rh && kindOf(rh.comp) === 'text') { toggleTextWidth(rh.comp); return; }
   // A black box's pin names and function labels edit the same way whether or not the box is
   // selected: double-click the text (or a pin's leader, for its name).
   for (let i = state.doc.comps.length - 1; i >= 0; i--) {
