@@ -6,7 +6,7 @@
  "maker": "S-TEC",
  "model": "System 60-1/60-2/65 roll flight guidance computer (RFGC)",
  "partNumber": "0109-( )",
- "version": "1.1",
+ "version": "1.2",
  "keywords": [
   "s-tec",
   "stec",
@@ -37,28 +37,36 @@
    "color": "red"
   },
   {
-   "name": "Nav receiver"
+   "name": "Nav receiver",
+   "color": "orange"
   },
   {
-   "name": "Heading system"
+   "name": "Heading system",
+   "color": "yellow"
   },
   {
-   "name": "Directional gyro"
+   "name": "Directional gyro",
+   "color": "green"
   },
   {
-   "name": "Jumpers"
+   "name": "Jumpers",
+   "color": "teal"
   },
   {
-   "name": "Rate gyro"
+   "name": "Rate gyro",
+   "color": "blue"
   },
   {
-   "name": "Programmer"
+   "name": "Programmer",
+   "color": "violet"
   },
   {
-   "name": "Flight director"
+   "name": "Flight director",
+   "color": "pink"
   },
   {
-   "name": "Roll servo"
+   "name": "Roll servo",
+   "color": "brown"
   }
  ],
  "pins": [

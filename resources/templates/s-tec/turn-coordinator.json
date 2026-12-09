@@ -6,7 +6,7 @@
  "maker": "S-TEC",
  "model": "S-TEC turn coordinator / rate gyro (Sys 40/50/55/60/65)",
  "partNumber": "",
- "version": "1.1",
+ "version": "1.2",
  "keywords": [
   "s-tec",
   "stec",
@@ -34,7 +34,8 @@
    "color": "red"
   },
   {
-   "name": "Rate gyro"
+   "name": "Rate gyro",
+   "color": "orange"
   }
  ],
  "pins": [

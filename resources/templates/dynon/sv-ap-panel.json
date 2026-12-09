@@ -6,7 +6,7 @@
  "maker": "Dynon",
  "model": "SV-AP-PANEL",
  "partNumber": "",
- "version": "1.1",
+ "version": "1.2",
  "keywords": [
   "autopilot",
   "control panel",
@@ -45,7 +45,7 @@
   },
   {
    "name": "Trim motor",
-   "color": "red"
+   "color": "yellow"
   },
   {
    "name": "Unused",

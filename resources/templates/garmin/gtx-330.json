@@ -6,7 +6,7 @@
  "maker": "Garmin",
  "model": "GTX 330",
  "partNumber": "",
- "version": "1.2",
+ "version": "1.3",
  "keywords": [
   "transponder",
   "xpdr",
@@ -95,7 +95,7 @@
   },
   {
    "name": "Discretes",
-   "color": "orange",
+   "color": "teal",
    "subs": [
     {
      "name": "Inputs"

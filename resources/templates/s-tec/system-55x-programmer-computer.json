@@ -6,7 +6,7 @@
  "maker": "S-TEC",
  "model": "System 55X (and 55) programmer/computer",
  "partNumber": "01192-( )",
- "version": "1.1",
+ "version": "1.2",
  "keywords": [
   "s-tec",
   "stec",
@@ -41,62 +41,76 @@
    "color": "red"
   },
   {
-   "name": "Panel"
+   "name": "Panel",
+   "color": "teal"
   },
   {
    "name": "Lighting",
    "color": "yellow"
   },
   {
-   "name": "Nav receiver"
+   "name": "Nav receiver",
+   "color": "blue"
   },
   {
    "name": "Glideslope",
    "color": "pink"
   },
   {
-   "name": "Heading system"
+   "name": "Heading system",
+   "color": "violet"
   },
   {
-   "name": "Directional gyro"
+   "name": "Directional gyro",
+   "color": "brown"
   },
   {
-   "name": "Jumpers"
+   "name": "Jumpers",
+   "color": "sky"
   },
   {
-   "name": "Rate gyro"
+   "name": "Rate gyro",
+   "color": "navy"
   },
   {
-   "name": "Altitude transducer"
+   "name": "Altitude transducer",
+   "color": "lime"
   },
   {
    "name": "Audio",
    "color": "green"
   },
   {
-   "name": "GPSS"
+   "name": "GPSS",
+   "color": "coral"
   },
   {
    "name": "Trim",
    "color": "orange"
   },
   {
-   "name": "Annunciator"
+   "name": "Annunciator",
+   "color": "plum"
   },
   {
-   "name": "Roll servo"
+   "name": "Roll servo",
+   "color": "olive"
   },
   {
-   "name": "Pitch servo"
+   "name": "Pitch servo",
+   "color": "maroon"
   },
   {
-   "name": "Trim servo"
+   "name": "Trim servo",
+   "color": "mint"
   },
   {
-   "name": "FD/altitude selector option"
+   "name": "FD/altitude selector option",
+   "color": "tan"
   },
   {
-   "name": "Flap comp/CWS option"
+   "name": "Flap comp/CWS option",
+   "color": "slate"
   }
  ],
  "pins": [

@@ -6,7 +6,7 @@
  "maker": "S-TEC",
  "model": "System 55 programmer/computer",
  "partNumber": "01192-( )",
- "version": "1.1",
+ "version": "1.2",
  "keywords": [
   "s-tec",
   "stec",
@@ -37,33 +37,40 @@
    "color": "red"
   },
   {
-   "name": "Panel"
+   "name": "Panel",
+   "color": "teal"
   },
   {
    "name": "Lighting",
    "color": "yellow"
   },
   {
-   "name": "Nav receiver"
+   "name": "Nav receiver",
+   "color": "blue"
   },
   {
    "name": "Glideslope",
    "color": "pink"
   },
   {
-   "name": "Heading system"
+   "name": "Heading system",
+   "color": "violet"
   },
   {
-   "name": "Directional gyro"
+   "name": "Directional gyro",
+   "color": "brown"
   },
   {
-   "name": "Jumpers"
+   "name": "Jumpers",
+   "color": "sky"
   },
   {
-   "name": "Rate gyro"
+   "name": "Rate gyro",
+   "color": "navy"
   },
   {
-   "name": "Altitude transducer"
+   "name": "Altitude transducer",
+   "color": "lime"
   },
   {
    "name": "Audio",
@@ -74,22 +81,28 @@
    "color": "orange"
   },
   {
-   "name": "Annunciator"
+   "name": "Annunciator",
+   "color": "coral"
   },
   {
-   "name": "Roll servo"
+   "name": "Roll servo",
+   "color": "plum"
   },
   {
-   "name": "Pitch servo"
+   "name": "Pitch servo",
+   "color": "olive"
   },
   {
-   "name": "Trim servo"
+   "name": "Trim servo",
+   "color": "maroon"
   },
   {
-   "name": "FD/altitude selector option"
+   "name": "FD/altitude selector option",
+   "color": "mint"
   },
   {
-   "name": "Flap comp/CWS option"
+   "name": "Flap comp/CWS option",
+   "color": "tan"
   }
  ],
  "pins": [

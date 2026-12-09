@@ -6,7 +6,7 @@
  "maker": "Dynon",
  "model": "SV-XPNDR-261",
  "partNumber": "",
- "version": "1.1",
+ "version": "1.2",
  "keywords": [
   "transponder",
   "mode s",
@@ -51,7 +51,7 @@
   },
   {
    "name": "Discretes",
-   "color": "orange"
+   "color": "yellow"
   },
   {
    "name": "Unused",

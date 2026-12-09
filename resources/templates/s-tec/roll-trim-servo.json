@@ -6,7 +6,7 @@
  "maker": "S-TEC",
  "model": "S-TEC roll servo / trim servo",
  "partNumber": "",
- "version": "1.0",
+ "version": "1.1",
  "keywords": [
   "s-tec",
   "stec",
@@ -29,7 +29,8 @@
  ],
  "groups": [
   {
-   "name": "Servo"
+   "name": "Servo",
+   "color": "red"
   }
  ],
  "pins": [

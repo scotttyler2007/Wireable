@@ -297,8 +297,8 @@ function pdfPinRows(data) {
 }
 function pdfWireRows(data) {
   const rows = data.map((r) => ({
-    mutedCols: [r.from.splice ? 3 : -1, r.to.splice ? 11 : -1],
-    cells: [r.from.lru, r.from.conn, r.from.pin, r.from.fn, r.wire.num, r.wire.gauge && `${r.wire.gauge} AWG`, r.wire.color, r.wire.extra, r.to.lru, r.to.conn, r.to.pin, r.to.fn],
+    mutedCols: [r.from.splice ? 3 : -1, r.to.splice ? 7 : -1],
+    cells: [r.from.lru, r.from.conn, r.from.pin, r.from.fn, r.to.lru, r.to.conn, r.to.pin, r.to.fn, r.wire.num, r.wire.gauge && `${r.wire.gauge} AWG`, r.wire.color, r.wire.extra],
   }));
   rows.empty = tp.lruOnly ? 'No connections from LRUs in this view.' : 'No connections in this view.';
   return rows;
@@ -314,8 +314,8 @@ function pdfTableDoc(kind, orient) {
     count = tpPlural(data.length, 'LRU');
   } else {
     const data = wireTableData(subj);
-    cols = WIRE_COLS.map(([t], i) => ({ title: t, bold: i === 2 || i === 4 || i === 10 }));
-    groups = [{ title: 'From', from: 0 }, { title: 'Wire', from: 4 }, { title: 'To', from: 8 }];
+    cols = WIRE_COLS.map(([t], i) => ({ title: t, bold: i === 2 || i === 6 || i === 8 }));
+    groups = [{ title: 'From', from: 0 }, { title: 'To', from: 4 }, { title: 'Wire', from: 8 }];
     rows = pdfWireRows(data);
     count = tpPlural(data.length, 'connection');
   }

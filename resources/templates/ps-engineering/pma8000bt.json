@@ -6,7 +6,7 @@
  "maker": "PS Engineering",
  "model": "PMA8000BT",
  "partNumber": "",
- "version": "1.1",
+ "version": "1.2",
  "keywords": [
   "audio panel",
   "intercom",
@@ -57,39 +57,39 @@
   },
   {
    "name": "COM 2",
-   "color": "green"
+   "color": "teal"
   },
   {
    "name": "COM 3 / telephone",
-   "color": "green"
+   "color": "blue"
   },
   {
    "name": "Receivers",
-   "color": "green"
+   "color": "violet"
   },
   {
    "name": "Marker beacon",
-   "color": "green"
+   "color": "pink"
   },
   {
    "name": "Pilot",
-   "color": "green"
+   "color": "brown"
   },
   {
    "name": "Copilot",
-   "color": "green"
+   "color": "sky"
   },
   {
    "name": "Passengers",
-   "color": "green"
+   "color": "navy"
   },
   {
    "name": "Music",
-   "color": "green"
+   "color": "lime"
   },
   {
    "name": "Speaker",
-   "color": "green"
+   "color": "coral"
   },
   {
    "name": "Control",

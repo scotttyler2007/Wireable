@@ -6,7 +6,7 @@
  "maker": "S-TEC",
  "model": "System 40 / System 50 programmer/computer",
  "partNumber": "0129-( ), 0130-( ) (Sys 40); 0131-( ), 0132-( ) (Sys 50)",
- "version": "1.1",
+ "version": "1.2",
  "keywords": [
   "s-tec",
   "stec",
@@ -39,35 +39,44 @@
    "color": "red"
   },
   {
-   "name": "Panel"
+   "name": "Panel",
+   "color": "orange"
   },
   {
    "name": "Lighting",
    "color": "yellow"
   },
   {
-   "name": "Nav receiver"
+   "name": "Nav receiver",
+   "color": "green"
   },
   {
-   "name": "Heading system"
+   "name": "Heading system",
+   "color": "teal"
   },
   {
-   "name": "Directional gyro"
+   "name": "Directional gyro",
+   "color": "blue"
   },
   {
-   "name": "Jumpers"
+   "name": "Jumpers",
+   "color": "violet"
   },
   {
-   "name": "Turn coordinator"
+   "name": "Turn coordinator",
+   "color": "pink"
   },
   {
-   "name": "Altitude transducer"
+   "name": "Altitude transducer",
+   "color": "brown"
   },
   {
-   "name": "Roll servo"
+   "name": "Roll servo",
+   "color": "sky"
   },
   {
-   "name": "Pitch servo"
+   "name": "Pitch servo",
+   "color": "navy"
   }
  ],
  "pins": [
