@@ -5,7 +5,7 @@
  "name": "Sample LRU",
  "maker": "Wireable",
  "model": "Example only",
- "version": "1.1",
+ "version": "1.2",
  "keywords": [
   "example",
   "sample",
@@ -24,6 +24,10 @@
  "groups": [
   {
    "name": "Power",
+   "color": "red"
+  },
+  {
+   "name": "Power (J2)",
    "color": "red"
   },
   {
@@ -63,7 +67,7 @@
   {
    "side": "R",
    "connector": "J2",
-   "group": "Power",
+   "group": "Power (J2)",
    "label": "6",
    "func": "SIGNAL GND",
    "sig": "ground"

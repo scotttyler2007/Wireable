@@ -377,7 +377,7 @@ button.primary { background: var(--accent); color: #fff; border-color: var(--acc
 #inspector .insp-crumbs { margin-top: -4px; font-size: 12px; line-height: 1.5; color: var(--muted); }
 #inspector .insp-crumbs .crumb { white-space: nowrap; }
 #inspector .insp-crumbs .crumb:first-child { color: var(--ink); }
-#inspector .insp-crumbs .sep { color: var(--muted); }
+#inspector .insp-crumbs .sep { color: var(--muted); width: auto; height: auto; background: none; margin: 0 2px; } /* not the toolbar's divider (REV-190) */
 #inspector .insp-crumbs button.link { font-size: 12px; }
 #inspector .insp-note, #inspector .check { overflow-wrap: anywhere; }
 

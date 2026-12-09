@@ -6,7 +6,7 @@
  "maker": "Garmin",
  "model": "GTX 345",
  "partNumber": "",
- "version": "1.4",
+ "version": "1.5",
  "keywords": [
   "transponder",
   "xpdr",
@@ -93,7 +93,13 @@
     },
     {
      "name": "Port 3"
-    },
+    }
+   ]
+  },
+  {
+   "name": "RS-232 (P3252)",
+   "color": "violet",
+   "subs": [
     {
      "name": "Port 4"
     }
@@ -139,6 +145,10 @@
   },
   {
    "name": "Discretes",
+   "color": "navy"
+  },
+  {
+   "name": "Discretes (P3252)",
    "color": "navy"
   },
   {
@@ -538,7 +548,7 @@
   {
    "side": "R",
    "connector": "P3252",
-   "group": "RS-232",
+   "group": "RS-232 (P3252)",
    "sub": "Port 4",
    "label": "5",
    "func": "RS-232 OUT 4",
@@ -548,7 +558,7 @@
   {
    "side": "R",
    "connector": "P3252",
-   "group": "RS-232",
+   "group": "RS-232 (P3252)",
    "sub": "Port 4",
    "label": "10",
    "func": "RS-232 IN 4",
@@ -558,7 +568,7 @@
   {
    "side": "R",
    "connector": "P3252",
-   "group": "RS-232",
+   "group": "RS-232 (P3252)",
    "sub": "Port 4",
    "label": "15",
    "func": "RS-232 GND 4",
@@ -866,7 +876,7 @@
   {
    "side": "R",
    "connector": "P3252",
-   "group": "Discretes",
+   "group": "Discretes (P3252)",
    "label": "13",
    "func": "CONFIGURABLE DISCRETE 11*",
    "dir": "bidir",
@@ -875,7 +885,7 @@
   {
    "side": "R",
    "connector": "P3252",
-   "group": "Discretes",
+   "group": "Discretes (P3252)",
    "label": "14",
    "func": "CONFIGURABLE DISCRETE 12*",
    "dir": "bidir",

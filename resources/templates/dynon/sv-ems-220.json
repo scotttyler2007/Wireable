@@ -6,7 +6,7 @@
  "maker": "Dynon",
  "model": "SV-EMS-220",
  "partNumber": "",
- "version": "1.3",
+ "version": "1.4",
  "keywords": [
   "ems",
   "engine monitor",
@@ -88,6 +88,11 @@
   },
   {
    "name": "Unused",
+   "color": "gray",
+   "hidden": true
+  },
+  {
+   "name": "Unused (D25 TC)",
    "color": "gray",
    "hidden": true
   }
@@ -578,7 +583,7 @@
   {
    "side": "R",
    "connector": "D25 TC",
-   "group": "Unused",
+   "group": "Unused (D25 TC)",
    "label": "1",
    "func": "DO NOT CONNECT",
    "state": "nc"

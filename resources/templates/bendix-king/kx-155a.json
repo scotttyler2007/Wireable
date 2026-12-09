@@ -6,7 +6,7 @@
  "maker": "Bendix/King",
  "model": "KX 155A",
  "partNumber": "069-01032-0101, 069-01032-0201",
- "version": "1.3",
+ "version": "1.4",
  "keywords": [
   "nav",
   "com",
@@ -143,6 +143,10 @@
    "color": "red"
   },
   {
+   "name": "Power (P155A2)",
+   "color": "red"
+  },
+  {
    "name": "Lighting",
    "color": "yellow"
   },
@@ -160,6 +164,10 @@
   },
   {
    "name": "COM",
+   "color": "green"
+  },
+  {
+   "name": "COM (P155A2)",
    "color": "green"
   },
   {
@@ -184,6 +192,11 @@
   },
   {
    "name": "Unused",
+   "color": "gray",
+   "hidden": true
+  },
+  {
+   "name": "Unused (P155A2)",
    "color": "gray",
    "hidden": true
   }
@@ -248,7 +261,7 @@
   {
    "side": "R",
    "connector": "P155A2",
-   "group": "Power",
+   "group": "Power (P155A2)",
    "label": "L",
    "func": "A/C GROUND",
    "sig": "ground"
@@ -470,7 +483,7 @@
   {
    "side": "R",
    "connector": "P155A2",
-   "group": "COM",
+   "group": "COM (P155A2)",
    "label": "C",
    "func": "COMM MIC KEY"
   },
@@ -829,7 +842,7 @@
   {
    "side": "R",
    "connector": "P155A2",
-   "group": "Unused",
+   "group": "Unused (P155A2)",
    "label": "E",
    "func": "RESERVED",
    "state": "reserved"
@@ -837,7 +850,7 @@
   {
    "side": "R",
    "connector": "P155A2",
-   "group": "Unused",
+   "group": "Unused (P155A2)",
    "label": "N",
    "func": "SPARE",
    "state": "unused"
@@ -845,7 +858,7 @@
   {
    "side": "R",
    "connector": "P155A2",
-   "group": "Unused",
+   "group": "Unused (P155A2)",
    "label": "3",
    "func": "RESERVED",
    "state": "reserved"
@@ -853,7 +866,7 @@
   {
    "side": "R",
    "connector": "P155A2",
-   "group": "Unused",
+   "group": "Unused (P155A2)",
    "label": "12",
    "func": "SPARE",
    "state": "unused"

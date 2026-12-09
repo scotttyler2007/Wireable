@@ -6,7 +6,7 @@
  "maker": "Bendix/King",
  "model": "KX 165A",
  "partNumber": "069-01033-0101, 069-01033-0201",
- "version": "1.3",
+ "version": "1.4",
  "keywords": [
   "nav",
   "com",
@@ -145,11 +145,19 @@
    "color": "red"
   },
   {
+   "name": "Power (P165A2)",
+   "color": "red"
+  },
+  {
    "name": "Lighting",
    "color": "yellow"
   },
   {
    "name": "Nav indicator",
+   "color": "pink"
+  },
+  {
+   "name": "Nav indicator (P165A1)",
    "color": "pink"
   },
   {
@@ -182,6 +190,11 @@
   },
   {
    "name": "Unused",
+   "color": "gray",
+   "hidden": true
+  },
+  {
+   "name": "Unused (P165A2)",
    "color": "gray",
    "hidden": true
   }
@@ -246,7 +259,7 @@
   {
    "side": "R",
    "connector": "P165A2",
-   "group": "Power",
+   "group": "Power (P165A2)",
    "label": "M",
    "func": "A/C GROUND",
    "sig": "ground"
@@ -254,7 +267,7 @@
   {
    "side": "R",
    "connector": "P165A2",
-   "group": "Power",
+   "group": "Power (P165A2)",
    "label": "P",
    "func": "A/C GROUND",
    "sig": "ground"
@@ -278,21 +291,21 @@
   {
    "side": "L",
    "connector": "P165A1",
-   "group": "Nav indicator",
+   "group": "Nav indicator (P165A1)",
    "label": "7",
    "func": "NAV IF AGC"
   },
   {
    "side": "L",
    "connector": "P165A1",
-   "group": "Nav indicator",
+   "group": "Nav indicator (P165A1)",
    "label": "8",
    "func": "LOC ENERGIZE"
   },
   {
    "side": "L",
    "connector": "P165A1",
-   "group": "Nav indicator",
+   "group": "Nav indicator (P165A1)",
    "label": "H",
    "func": "VOR/LOC COMPOSITE OUT",
    "sig": "analog"
@@ -821,7 +834,7 @@
   {
    "side": "R",
    "connector": "P165A2",
-   "group": "Unused",
+   "group": "Unused (P165A2)",
    "label": "D",
    "func": "SPARE",
    "state": "unused"
@@ -829,7 +842,7 @@
   {
    "side": "R",
    "connector": "P165A2",
-   "group": "Unused",
+   "group": "Unused (P165A2)",
    "label": "E",
    "func": "RESERVED",
    "state": "reserved"
@@ -837,7 +850,7 @@
   {
    "side": "R",
    "connector": "P165A2",
-   "group": "Unused",
+   "group": "Unused (P165A2)",
    "label": "N",
    "func": "SPARE",
    "state": "unused"
@@ -845,7 +858,7 @@
   {
    "side": "R",
    "connector": "P165A2",
-   "group": "Unused",
+   "group": "Unused (P165A2)",
    "label": "4",
    "func": "SPARE",
    "state": "unused"
@@ -853,7 +866,7 @@
   {
    "side": "R",
    "connector": "P165A2",
-   "group": "Unused",
+   "group": "Unused (P165A2)",
    "label": "12",
    "func": "SPARE",
    "state": "unused"

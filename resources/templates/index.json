@@ -47,7 +47,7 @@
    "maker": "Bendix/King",
    "model": "KX 155A",
    "partNumber": "069-01032-0101, 069-01032-0201",
-   "version": "1.3",
+   "version": "1.4",
    "keywords": [
     "nav",
     "com",
@@ -69,7 +69,7 @@
    "maker": "Bendix/King",
    "model": "KX 165A",
    "partNumber": "069-01033-0101, 069-01033-0201",
-   "version": "1.3",
+   "version": "1.4",
    "keywords": [
     "nav",
     "com",
@@ -193,7 +193,7 @@
    "maker": "Dynon",
    "model": "SV-EMS-220",
    "partNumber": "",
-   "version": "1.3",
+   "version": "1.4",
    "keywords": [
     "ems",
     "engine monitor",
@@ -253,7 +253,7 @@
    "maker": "Wireable",
    "model": "Example only",
    "partNumber": "",
-   "version": "1.1",
+   "version": "1.2",
    "keywords": [
     "example",
     "sample",
@@ -327,7 +327,7 @@
    "maker": "Garmin",
    "model": "GAD 29 / GAD 29B / GAD 29D",
    "partNumber": "",
-   "version": "1.2",
+   "version": "1.3",
    "keywords": [
     "adapter",
     "arinc 429",
@@ -346,7 +346,7 @@
    "maker": "Garmin",
    "model": "GMA 340",
    "partNumber": "",
-   "version": "1.4",
+   "version": "1.5",
    "keywords": [
     "audio panel",
     "intercom",
@@ -365,7 +365,7 @@
    "maker": "Garmin",
    "model": "GMA 345 / GMA 342",
    "partNumber": "",
-   "version": "1.4",
+   "version": "1.5",
    "keywords": [
     "audio panel",
     "intercom",
@@ -401,7 +401,7 @@
    "maker": "Garmin",
    "model": "GNS 430W",
    "partNumber": "",
-   "version": "1.4",
+   "version": "1.5",
    "keywords": [
     "gps",
     "nav",
@@ -424,7 +424,7 @@
    "maker": "Garmin",
    "model": "GNS 530W",
    "partNumber": "",
-   "version": "1.4",
+   "version": "1.5",
    "keywords": [
     "gps",
     "nav",
@@ -504,7 +504,7 @@
    "maker": "Garmin",
    "model": "GTX 345",
    "partNumber": "",
-   "version": "1.4",
+   "version": "1.5",
    "keywords": [
     "transponder",
     "xpdr",
@@ -526,7 +526,7 @@
    "maker": "PS Engineering",
    "model": "PMA8000BT",
    "partNumber": "",
-   "version": "1.3",
+   "version": "1.4",
    "keywords": [
     "audio panel",
     "intercom",
@@ -926,7 +926,7 @@
    "maker": "S-TEC",
    "model": "System 65 remote annunciator",
    "partNumber": "",
-   "version": "1.3",
+   "version": "1.4",
    "keywords": [
     "s-tec",
     "stec",

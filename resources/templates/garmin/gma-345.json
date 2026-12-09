@@ -6,7 +6,7 @@
  "maker": "Garmin",
  "model": "GMA 345 / GMA 342",
  "partNumber": "",
- "version": "1.4",
+ "version": "1.5",
  "keywords": [
   "audio panel",
   "intercom",
@@ -79,7 +79,13 @@
    "subs": [
     {
      "name": "Alert 1"
-    },
+    }
+   ]
+  },
+  {
+   "name": "Alert audio (J3402)",
+   "color": "teal",
+   "subs": [
     {
      "name": "Alert 2 / failsafe"
     }
@@ -89,9 +95,6 @@
    "name": "Mic inputs",
    "color": "blue",
    "subs": [
-    {
-     "name": "Pilot"
-    },
     {
      "name": "Copilot"
     },
@@ -110,6 +113,15 @@
    ]
   },
   {
+   "name": "Mic inputs (J3401)",
+   "color": "blue",
+   "subs": [
+    {
+     "name": "Pilot"
+    }
+   ]
+  },
+  {
    "name": "Headsets",
    "color": "violet",
    "subs": [
@@ -118,7 +130,13 @@
     },
     {
      "name": "Copilot"
-    },
+    }
+   ]
+  },
+  {
+   "name": "Headsets (J3401)",
+   "color": "violet",
+   "subs": [
     {
      "name": "Passengers"
     }
@@ -147,6 +165,10 @@
      "name": "Outputs"
     }
    ]
+  },
+  {
+   "name": "Discretes (J3401)",
+   "color": "brown"
   },
   {
    "name": "RS-232",
@@ -425,7 +447,7 @@
   {
    "side": "R",
    "connector": "J3402",
-   "group": "Alert audio",
+   "group": "Alert audio (J3402)",
    "sub": "Alert 2 / failsafe",
    "label": "15",
    "func": "ALERT 2 AUDIO IN HI",
@@ -435,7 +457,7 @@
   {
    "side": "R",
    "connector": "J3402",
-   "group": "Alert audio",
+   "group": "Alert audio (J3402)",
    "sub": "Alert 2 / failsafe",
    "label": "29",
    "func": "FAILSAFE WARN AUDIO IN HI",
@@ -445,7 +467,7 @@
   {
    "side": "R",
    "connector": "J3402",
-   "group": "Alert audio",
+   "group": "Alert audio (J3402)",
    "sub": "Alert 2 / failsafe",
    "label": "14",
    "func": "ALERT 2 LO, FAILSAFE AUDIO IN LO",
@@ -480,7 +502,7 @@
   {
    "side": "L",
    "connector": "J3401",
-   "group": "Mic inputs",
+   "group": "Mic inputs (J3401)",
    "sub": "Pilot",
    "label": "33",
    "func": "PILOT MIC AUDIO IN HI",
@@ -490,7 +512,7 @@
   {
    "side": "L",
    "connector": "J3401",
-   "group": "Mic inputs",
+   "group": "Mic inputs (J3401)",
    "sub": "Pilot",
    "label": "34",
    "func": "PILOT MIC KEY* IN",
@@ -500,7 +522,7 @@
   {
    "side": "L",
    "connector": "J3401",
-   "group": "Mic inputs",
+   "group": "Mic inputs (J3401)",
    "sub": "Pilot",
    "label": "35",
    "func": "PILOT MIC AUDIO IN LO",
@@ -672,7 +694,7 @@
   {
    "side": "L",
    "connector": "J3401",
-   "group": "Headsets",
+   "group": "Headsets (J3401)",
    "sub": "Passengers",
    "label": "40",
    "func": "PASS HEADSET AUDIO OUT LEFT",
@@ -682,7 +704,7 @@
   {
    "side": "L",
    "connector": "J3401",
-   "group": "Headsets",
+   "group": "Headsets (J3401)",
    "sub": "Passengers",
    "label": "41",
    "func": "PASS HEADSET AUDIO OUT RIGHT",
@@ -692,7 +714,7 @@
   {
    "side": "L",
    "connector": "J3401",
-   "group": "Headsets",
+   "group": "Headsets (J3401)",
    "sub": "Passengers",
    "label": "42",
    "func": "PASS HEADSET AUDIO OUT LO",
@@ -823,7 +845,7 @@
   {
    "side": "L",
    "connector": "J3401",
-   "group": "Discretes",
+   "group": "Discretes (J3401)",
    "label": "16",
    "func": "PILOT ICS KEY*",
    "dir": "in",
@@ -872,7 +894,7 @@
   {
    "side": "L",
    "connector": "J3401",
-   "group": "Discretes",
+   "group": "Discretes (J3401)",
    "label": "24",
    "func": "COM ACTIVE* OUT",
    "dir": "out",

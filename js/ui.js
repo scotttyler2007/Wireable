@@ -588,7 +588,7 @@ function childListSec(key, title, items) {
 }
 const groupItems = (c, gs) => gs.map((g) => ({ attr: 'gpick', id: g.id, name: g.name, n: memberPins(c, 'group', g.id).length, color: g.color ? groupColorHex(g.color) : '' }));
 const lruChildLists = (c) => childListSec('conns', 'Connectors', (c.conns || []).map((k) => ({ attr: 'cpick', id: k.id, name: k.name, n: memberPins(c, 'conn', k.id).length })))
-  + childListSec('groups', 'Groups', groupItems(c, c.groups || []));
+  + childListSec('groups', (c.conns || []).length ? 'Groups in no connector' : 'Groups', groupItems(c, (c.groups || []).filter((g) => !groupConn(c, g.id))));
 function boxPinsHtml(c) {
   const lay = boxLayout(c), linked = lruLinked(c) && !c.edit;
   const pinsTip = infoTip(`Inside an LRU only pins are picked. Click a pin's leader, number or function to pick it; <kbd>Ctrl</kbd>-click adds or removes one, <kbd>Shift</kbd>-click picks the run from the last picked pin. Click a connector's name, or a group's or sub-group's name on the box, to pick all its pins (hidden ones too), or drag a selection box over the leaders.<br><br>What you pick decides what this panel shows: exactly a connector's pins show the connector, exactly a group's or sub-group's pins that group, and anything else the pins themselves.<br><br>${linked ? 'On a linked LRU the template\'s connectors, pins and groups are locked: you can move pins, hide unused ones, override a pin\'s function and notes, and mark a pin unused with its red <b>−</b>.' : 'Hover either side of the box and click <b>+</b> (or press <kbd>+</kbd>) to add one pin; the red <b>−</b> beside a pin removes it.'}`);
@@ -693,7 +693,8 @@ function groupPanelHtml(c, group, n, sub, back) {
   const ref = locked ? refGroup(c, group.id) : null;
   const name = `<label class="field"><span>Name</span><input data-gname="${group.id}" value="${esc(group.name)}" placeholder="group" aria-label="Group name"${locked ? ROLOCK : ''}></label>`;
   // inside a connector's panel it's one section; picked alone it has the title and label sections
-  const html = (sub ? '' : titleSec(`Group${tip}`, crumbLine(esc(group.name || 'Group'), [back])) + labelSec(name))
+  const gk = groupConn(c, group.id), klink = gk && `<button class="link" data-cpick="${gk.id}" title="Pick the connector's pins">${esc(gk.name || 'Connector')}</button>`;
+  const html = (sub ? '' : titleSec(`Group${tip}`, crumbLine(esc(group.name || 'Group'), [klink, back])) + labelSec(name))
     + sec(`${sub ? secHead('Group', tip) : secHead('Properties')}
     ${sub ? name : ''}
     ${locked ? groupChipHtml(group) : groupColorsHtml(group)}
@@ -708,7 +709,8 @@ function subPanelHtml(c, s, g, n, sub, back) {
   const ref = locked ? refSub(c, s.id) : null;
   const glink = `<button class="link" data-gpick="${g.id}" title="Pick all the group's pins">${esc(g.name)}</button>`;
   const name = `<label class="field"><span>Name</span><input data-sname="${s.id}" value="${esc(s.name)}" placeholder="sub-group" aria-label="Sub-group name"${locked ? ROLOCK : ''}></label>`;
-  const html = (sub ? '' : titleSec(`Sub-group${tip}`, crumbLine(esc(s.name || 'Sub-group'), [glink, back])) + labelSec(name))
+  const sk = groupConn(c, g.id), sklink = sk && `<button class="link" data-cpick="${sk.id}" title="Pick the connector's pins">${esc(sk.name || 'Connector')}</button>`;
+  const html = (sub ? '' : titleSec(`Sub-group${tip}`, crumbLine(esc(s.name || 'Sub-group'), [glink, sklink, back])) + labelSec(name))
     + sec(`${sub ? secHead('Sub-group', tip) : secHead('Properties')}${sub ? `<p class="insp-note">In ${glink}</p>` : ''}
     ${sub ? name : ''}
     <div class="field inline"><span>Pins</span><span class="val">${n}</span></div>
@@ -859,7 +861,7 @@ function boxPickHtml(c, picked) {
     const plink = (key, o) => `<button class="link" data-${key}pick="${o.id}" title="Pick all its pins">${esc(o.name)}</button>`;
     const path = [s && plink('s', s), g && plink('g', g), k && plink('c', k), back];
     const tip = infoTip(`<kbd>↑</kbd><kbd>↓</kbd> move the pin up and down the box${locked ? ', within its connector' : ', in and out of connectors'}; <kbd>←</kbd><kbd>→</kbd> take it to the other side (a pin in a sub-group takes its sub-group along). <kbd>Enter</kbd> types its ${locked ? 'function' : 'number and function'} on the box${locked ? '' : ' (<kbd>Tab</kbd> switches between them)'}. The red <b>−</b> beside it on the box removes it: a linked LRU's pin is marked unused instead.<br><br><b>Signal type</b> is data for checks and tables: it never colors the drawing.${locked ? '<br><br>On a linked LRU the function, notes and configured function are this job\'s: each shows the template\'s value with <b>Reset</b> when changed. The rest comes from the template.' : ''}`);
-    html += `${titleSec(`Pin${tip}`, crumbLine(esc(p.label || p.func || 'Pin'), path))}
+    html += `${titleSec(`Pin${tip}`, crumbLine(`Pin ${esc(p.label || p.func || '')}`.trim(), path))}
       ${onePinHtml(c, p)}
       ${pinLinksHtml(c, p)}
       ${pinWiringHtml(c, p)}
@@ -1840,7 +1842,7 @@ function ensureBaseSections(el, items) {
     const why = 'This has no label of its own.';
     add(sec(`<label class="field"><span>Label</span><input disabled placeholder="${esc(why)}" aria-label="Label (not available)"></label>`, 'label-sec off'));
   }
-  if (!has('order-sec')) {
+  if (!has('order-sec') && !boxPicks()) { // with pins picked, no Arrange at all: it's the LRU's (REV-192)
     const view = typeof vw !== 'undefined' && vw.id;
     const why = view ? 'Layer order is set in the whole drawing, not in a view.'
       : boxPicks() ? "Layer order is the whole LRU's, not its pins'."

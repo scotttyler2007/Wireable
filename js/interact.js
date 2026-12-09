@@ -1424,6 +1424,9 @@ function arrowPins(k, rehome = false) {
 function groupPicked() {
   const pk = boxPicks();
   if (!pk) { flash(); return; }
+  // a group is in one connector (REV-189)
+  const conns = new Set(pk.comp.pins.filter((p) => pk.pins.includes(p.id)).map((p) => p.conn || ''));
+  if (conns.size > 1) { flash(); notify('A group stays inside one connector: pick pins of one connector to group them.'); return; }
   if (lruLocked(pk.comp)) { lockHint('Its groups and sub-groups'); return; }
   const snap = snapshot();
   const r = groupByContext(pk.comp, pk.pins);
