@@ -744,11 +744,28 @@ function drawFences(ctx, contacts, groupOf) {
     if (!fill) continue;
     ctx.fillStyle = ctx.strokeStyle = fill;
     ctx.lineWidth = 2 * FENCE_R * G;
+    const near = ks.map(() => new Set());
     for (let i = 0; i < ks.length; i++) {
       fillCircle(ctx, ks[i], FENCE_R * G, fill);
       for (let j = i + 1; j < ks.length; j++) {
         if (Math.hypot(ks[i].x - ks[j].x, ks[i].y - ks[j].y) > 1.2 * FACE_P) continue;
+        near[i].add(j); near[j].add(i);
         ctx.beginPath(); ctx.moveTo(ks[i].x * G, ks[i].y * G); ctx.lineTo(ks[j].x * G, ks[j].y * G); ctx.stroke();
+      }
+    }
+    // the joins leave a hole where three contacts all join (staggered rows) or four join in a ring
+    // (a square): those are filled too, so a fence is solid (REV-182)
+    const poly = (ids) => { ctx.beginPath(); ids.forEach((n, m) => ctx[m ? 'lineTo' : 'moveTo'](ks[n].x * G, ks[n].y * G)); ctx.closePath(); ctx.fill(); };
+    for (let i = 0; i < ks.length; i++) {
+      for (const j of near[i]) {
+        if (j <= i) continue;
+        for (const k of near[j]) {
+          if (k === i) continue;
+          if (k > j && near[i].has(k)) poly([i, j, k]); // a triangle, once
+          else if (!near[i].has(k)) {
+            for (const l of near[k]) if (l !== j && l > i && near[i].has(l) && !near[j].has(l)) poly([i, j, k, l]); // a ring of four
+          }
+        }
       }
     }
   }
