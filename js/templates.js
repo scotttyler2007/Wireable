@@ -795,6 +795,16 @@ function refTemplate(c) {
 }
 // The newest version of the box's template that this browser has, if newer than the box's: My
 // templates', or the repo's (loaded on demand).
+// The newest version of a linked box's template this browser knows of, when newer than the box's:
+// My templates' copy, or the repository's index (REV-174). Sync, for Checks and the inspector; the
+// template itself is loaded when Compare with template opens.
+function newerTemplateVersion(c) {
+  const tp = c?.template;
+  if (!tp) return null;
+  const vs = [findMine(tp.id)?.version, tplState.repo.find((e) => (e.id || slug(`${e.maker} ${e.name}`)) === tp.id)?.version].filter(Boolean);
+  const best = vs.sort((a, b) => cmpVersion(b, a))[0];
+  return best && cmpVersion(best, tp.version) > 0 ? best : null;
+}
 async function newerTemplate(c) {
   const tp = c.template;
   if (!tp) return null;

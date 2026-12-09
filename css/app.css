@@ -549,3 +549,5 @@ details.pin-fields > summary { cursor: pointer; list-style-position: inside; }
 .flag-field:focus-within { border-color: var(--accent); }
 .flag-chip { flex: none; margin: 3px; padding: 1px 7px; font-weight: 700; border-radius: 10px; background: rgba(37, 99, 235, 0.12); color: var(--accent); user-select: none; }
 .flag-field input { flex: 1; min-width: 0; border: 0; outline: none; padding: 5px 6px 5px 2px; font: inherit; background: none; }
+/* a newer template version on Compare with template (REV-174) */
+.tpl-new { margin-left: 6px; padding: 1px 6px; border-radius: 8px; background: var(--accent); color: #fff; font-size: 11px; font-weight: 600; }

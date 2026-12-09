@@ -330,7 +330,7 @@ function selectionSig() {
   // a linked LRU: its template, whether it's being edited, and what's moved from the template's order
   const lru = box?.pins ? JSON.stringify([box.template?.id, box.template?.version, box.template?.name, !!box.edit, box.edit?.meta.name, movedPins(box).size, box.labelPos || '']) : '';
   const views = typeof viewInspectorSig === 'function' ? viewInspectorSig() : '';
-  return [...state.sel.keys()].join(',') + '|' + state.tool + '|' + extra + '|' + tplForm + '|' + grp + '|' + joints + '|' + lru + '|' + views + '|' + notesSig() + (arrangeApplies() ? '|A' : ''); // Arrange comes and goes with overlaps (REV-97)
+  return [...state.sel.keys()].join(',') + '|' + state.tool + '|' + extra + '|' + tplForm + '|' + grp + '|' + joints + '|' + lru + '|' + views + '|' + notesSig() + (arrangeApplies() ? '|A' : '') + `|t${tplState.repo.length}`; // the repository's list loaded: newer versions show (REV-174) // Arrange comes and goes with overlaps (REV-97)
 }
 // The cable the selection belongs to, if every selected item is part of one cable.
 function selectedCable(items) {
@@ -589,16 +589,29 @@ function boxPinsHtml(c) {
 // with how many pins it would change, greyed out when none. Nothing else hides a pin.
 // In a view, "unused" means no wire in the master, and the list is the view's own (REV-155).
 const hideWiredPins = (c) => (typeof viewWiredPins === 'function' ? viewWiredPins(c) : boxWiredPins(c));
-function hideShowCounts(c, ids) {
+// Three buttons (REV-177), each on what's picked (a pin, a sub-group, a group, a connector: any pick),
+// else on all the LRU's pins:
+//  - Hide: the picked pins. On the master a pin with a wire stays (a wire never dangles); in a view
+//    any pin can go, and its wires leave the view with it.
+//  - Hide unused: those with no wire (in a view, no wire in the master).
+//  - Show hidden: those hidden, back again (in a view, with the wires Hide took out).
+const pinsInView = (c) => !!c.viewPins && typeof vw !== 'undefined' && !!vw.id;
+function hideTargets(c, ids, how) {
   const wired = hideWiredPins(c), hs = hiddenSet(c) || new Set();
-  const free = ids.filter((id) => !wired.has(id));
-  return { hide: free.filter((id) => !hs.has(id)).length, show: free.filter((id) => hs.has(id)).length };
+  if (how === 'show') return ids.filter((id) => hs.has(id));
+  if (how === 'unused') return ids.filter((id) => !wired.has(id) && !hs.has(id));
+  const onBox = boxWiredPins(c); // 'sel'
+  return ids.filter((id) => !hs.has(id) && (pinsInView(c) || !onBox.has(id)));
 }
 function hideShowRow(c, ids) {
-  const scope = ids.length === c.pins.length ? "the LRU's" : 'the picked';
+  const picked = ids.length !== c.pins.length, scope = picked ? 'the picked' : "the LRU's";
   if (c.viewPins) ids = ids.filter((id) => c.viewPins.includes(id)); // a view's own pins only
-  const n = hideShowCounts(c, ids);
-  return actRow(`<button data-act="pins-hide" title="Hide ${scope} pins that have no wire. They stay hidden until shown again; a wire put on one shows it."${n.hide ? '' : ' disabled'}>Hide unused${n.hide ? ` (${n.hide})` : ''}</button><button data-act="pins-show" title="Show ${scope} hidden pins again"${n.show ? '' : ' disabled'}>Show unused${n.show ? ` (${n.show})` : ''}</button>`);
+  const n = (how) => hideTargets(c, ids, how).length, btn = (act, how, label, tip) => {
+    const k = n(how);
+    return `<button data-act="${act}" title="${tip}"${k ? '' : ' disabled'}>${label}${k ? ` (${k})` : ''}</button>`;
+  };
+  const hideTip = pinsInView(c) ? 'Hide the picked pins in this view, with their wires. Show hidden brings them back.' : 'Hide the picked pins. A pin with a wire stays: take the wire off first.';
+  return actRow(`${picked ? btn('pins-hidesel', 'sel', 'Hide', hideTip) : ''}${btn('pins-hide', 'unused', 'Hide unused', `Hide ${scope} pins that have no wire. They stay hidden until shown again; a wire put on one shows it.`)}${btn('pins-show', 'show', 'Show hidden', `Show ${scope} hidden pins again`)}`, 'wrap');
 }
 // Are the picked pins exactly this connector's (key 'conn'), group's ('group') or sub-group's
 // ('sub') pins?
@@ -1220,7 +1233,7 @@ function lruPanelHtml(c, title, rot) {
   // Configuration only for a unit with configurable pins, or with some already (REV-96)
   const cfgable = !!(c.config || '').trim() || c.pins.some((p) => (p.opts || []).length || p.cfg || p.state === 'config');
   const acts = linked
-    ? `${templateNoteButtons(c)}<button data-act="tpl-compare" title="List this LRU's differences from its template, and a newer version's changes">Compare with template</button>${movedPins(c).size ? '<button data-act="layout-reset" title="Put every pin back where the template has it">Reset layout</button>' : ''}<button data-act="tpl-edit" title="Unlock the template's data on this LRU, to change the template itself">Edit template</button>`
+    ? `${templateNoteButtons(c)}<button data-act="tpl-compare" title="List this LRU's differences from its template, and a newer version's changes">Compare with template${newerTemplateVersion(c) ? ` <span class="tpl-new">v${esc(newerTemplateVersion(c))} available</span>` : ''}</button>${movedPins(c).size ? '<button data-act="layout-reset" title="Put every pin back where the template has it">Reset layout</button>' : ''}<button data-act="tpl-edit" title="Unlock the template's data on this LRU, to change the template itself">Edit template</button>`
     : !tp && tplForm !== c.id ? '<button data-act="tpl-open" title="Save this box to My templates; it becomes a linked LRU">Save as template…</button>' : '';
   return `${titleSec(title.replace(TIP_SLOT, lrTip), linked ? templateMakeLine(c) : '')}
     ${labelSec(`${labelField('label', 'Label', c.label, 'comp', c, 'e.g. GTN 750', labelPosButton(c))}${labelOv}${posOv}`)}
@@ -1599,15 +1612,20 @@ function setPrimary(it, on) {
   pushUndoIfChanged(snap); touch();
 }
 // The box pins an inspector field edits: the one selected pin, or the picked pins.
-function pinsHideShow(it, hide) {
+function pinsHideShow(it, how) {
   const c = it && getComp(it.id);
   if (!c?.pins) return;
-  const pk = boxPicks(), ids = pk && pk.comp === c ? pk.pins : c.pins.map((p) => p.id);
-  const wired = hideWiredPins(c), free = ids.filter((id) => !wired.has(id) && (!c.viewPins || c.viewPins.includes(id)));
+  const pk = boxPicks();
+  let ids = pk && pk.comp === c ? pk.pins : c.pins.map((p) => p.id);
+  if (c.viewPins) ids = ids.filter((id) => c.viewPins.includes(id));
+  const list = hideTargets(c, ids, how);
+  if (!list.length) { flash(); return; }
   const snap = snapshot();
-  if (hide) hidePins(c, free); else showPins(c, free);
-  // the pick stays as it was (hidden pins too), so Show unused is right there to bring them back
+  if (how === 'show') showPins(c, list); else hidePins(c, list);
+  // the pick stays as it was (hidden pins too), so Show hidden is right there to bring them back
   pushUndoIfChanged(snap); touch();
+  // in a view, a pin hidden takes its wires out of the view, and one shown brings them back
+  if (pinsInView(c) && how !== 'unused') viewPinWires(c, list, how === 'show');
 }
 function pickedPinsOf(it) {
   const c = it && getComp(it.id), pk = boxPicks();
@@ -1911,11 +1929,12 @@ const INSPECTOR_ACTIONS = {
   // back to the LRU's own panel, or every one of its pins
   'pick-none'() { state.pick = null; emit(); invalidate(); state.canvas.focus(); },
   // REV-151: on the picked pins, else every pin of the LRU
-  'pins-hide'({ it }) { pinsHideShow(it, true); },
+  'pins-hidesel'({ it }) { pinsHideShow(it, 'sel'); },
+  'pins-hide'({ it }) { pinsHideShow(it, 'unused'); },
   // REV-160: the interconnect table's primary LRU
   'primary-on'({ it }) { setPrimary(it, true); },
   'primary-off'({ it }) { setPrimary(it, false); },
-  'pins-show'({ it }) { pinsHideShow(it, false); },
+  'pins-show'({ it }) { pinsHideShow(it, 'show'); },
   'pick-all'({ it }) { const c = getComp(it.id); if (c) pickPins(c, ['L', 'R'].flatMap((s) => sidePins(c, s)).map((p) => p.id)); state.canvas.focus(); },
   // Save as template, on a box built from scratch: the form, then (after a confirmation) the save
   'tpl-open'({ it }) {
@@ -2259,7 +2278,7 @@ const actions = {
     state.dirty = false;
     emit();
   },
-  exportPng() { closeEditor(); exportPNG(safeName()); },
+  exportPng() { closeEditor(); exportPNG(typeof outFileBase === 'function' ? outFileBase() : safeName()); }, // a view's PNG takes the view's name (REV-175)
   help() { const h = $('#help'); h.hidden = !h.hidden; },
   templates() { openTemplatePanel(); },
 };

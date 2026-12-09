@@ -152,7 +152,16 @@ function walkFrom(g, start, pass = (k) => passable(g, k)) {
 // A pin the power map is about: by its data, else by where it goes.
 const PWR_DIRS = new Set(['pwrin', 'pwrout', 'gnd']), PWR_SIGS = new Set(['power', 'ground']);
 const isPowerPin = (p) => PWR_DIRS.has(p.dir) || PWR_SIGS.has(p.sig);
-const powerStop = (c) => { const k = kindOf(c); return PROTECT_KINDS.has(k) || SUPPLY_KINDS.has(k) || k === 'ground'; };
+// A terminal (or strip) is an off-sheet end: a power end only for a power pin, or when its name
+// says power (a bus, a battery, a voltage, ground); a NAV flag or a GPS output on a terminal is not
+// (REV-176).
+const TERMINAL_KINDS = new Set(['terminal', 'tstrip', 'tblock']);
+const POWER_NAME = /\b(bus|batt|battery|power|pwr|ground|gnd|essential|avionics master)\b|\d\s*v(dc|ac)?\b/i;
+const powerStop = (c, pin = null) => {
+  const k = kindOf(c);
+  if (TERMINAL_KINDS.has(k)) return (!!pin && isPowerPin(pin)) || POWER_NAME.test(chkCompName(c));
+  return PROTECT_KINDS.has(k) || SUPPLY_KINDS.has(k) || k === 'ground';
+};
 // The LRUs a box is wired to (through splices), in the master.
 function partnersOf(M, id) {
   const g = connGraph(M), c = g.comps.get(id), out = new Set();
@@ -185,7 +194,8 @@ function viewContent(v, M) {
         const start = `${id}:${p.id}`, walk = walkFrom(g, start);
         for (const st of walk.stops) {
           const sc = keyComp(g, st);
-          if (!sc || !S.has(sc.id)) continue;
+          // another LRU in the view; a jumper between two of an LRU's own pins isn't an interconnect (REV-176)
+          if (!sc || !S.has(sc.id) || sc.id === id) continue;
           takePath(walk.pathTo(st));
           show(id, p.id); show(sc.id, keyPin(st));
         }
@@ -198,8 +208,8 @@ function viewContent(v, M) {
       show(id);
       for (const p of g.comps.get(id).pins) {
         const start = `${id}:${p.id}`, walk = walkFrom(g, start);
-        const hits = walk.stops.filter((st) => { const sc = keyComp(g, st); return sc && (powerStop(sc) || (S.has(sc.id) && st !== start)); });
-        if (!isPowerPin(p) && !hits.some((st) => powerStop(keyComp(g, st)))) continue;
+        const hits = walk.stops.filter((st) => { const sc = keyComp(g, st); return sc && (powerStop(sc, p) || (S.has(sc.id) && st !== start)); });
+        if (!isPowerPin(p) && !hits.some((st) => powerStop(keyComp(g, st), p))) continue;
         show(id, p.id);
         for (const st of hits) {
           const sc = keyComp(g, st);
@@ -1070,6 +1080,21 @@ function removeFromView() {
   }
   if (JSON.stringify(sub) === before) { notify('That is not part of what this view is made of.'); return; }
   state.sel.clear(); state.pick = null;
+  viewsChanged();
+  rebuildActive();
+}
+// Hide or Show hidden on a box's pins in a view (REV-177): the wires on those pins leave the view
+// (onto its omit list) or come back. The view is then built again.
+function viewPinWires(c, ids, show) {
+  const v = activeView();
+  if (!v || !shownMaster) return;
+  const on = new Set(ids), sub = v.subject, before = JSON.stringify(sub.omit || []);
+  const touches = (w) => [w.a, w.b].some((r) => r.c === c.id && on.has(r.p));
+  sub.omit ||= [];
+  if (show) { const back = new Set(shownMaster.wires.filter(touches).map((w) => w.id)); sub.omit = sub.omit.filter((id) => !back.has(id)); }
+  else for (const w of state.doc.wires) if (touches(w) && !sub.omit.includes(w.id)) sub.omit.push(w.id);
+  if (JSON.stringify(sub.omit) === before) return;
+  storeLayout(v, state.doc); // the hidden list, before the view is built again
   viewsChanged();
   rebuildActive();
 }
