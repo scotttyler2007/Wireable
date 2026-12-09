@@ -6,7 +6,7 @@
  "maker": "S-TEC",
  "model": "System 65 remote annunciator",
  "partNumber": "",
- "version": "1.3",
+ "version": "1.4",
  "keywords": [
   "s-tec",
   "stec",
@@ -32,6 +32,10 @@
  "groups": [
   {
    "name": "Power",
+   "color": "red"
+  },
+  {
+   "name": "Power (P2 (50-pin))",
    "color": "red"
   },
   {
@@ -313,14 +317,14 @@
   {
    "side": "L",
    "connector": "P2 (50-pin)",
-   "group": "Power",
+   "group": "Power (P2 (50-pin))",
    "label": "1",
    "func": "A/P A+"
   },
   {
    "side": "L",
    "connector": "P2 (50-pin)",
-   "group": "Power",
+   "group": "Power (P2 (50-pin))",
    "label": "50",
    "func": "AIRFRAME GND",
    "sig": "ground"

@@ -6,7 +6,7 @@
  "maker": "Garmin",
  "model": "GMA 340",
  "partNumber": "",
- "version": "1.4",
+ "version": "1.5",
  "keywords": [
   "audio panel",
   "intercom",
@@ -72,6 +72,10 @@
    "color": "teal"
   },
   {
+   "name": "Receivers (J2)",
+   "color": "teal"
+  },
+  {
    "name": "Marker beacon",
    "color": "yellow"
   },
@@ -80,11 +84,19 @@
    "color": "blue"
   },
   {
+   "name": "Pilot (J2)",
+   "color": "blue"
+  },
+  {
    "name": "Copilot",
    "color": "green"
   },
   {
    "name": "Passengers",
+   "color": "violet"
+  },
+  {
+   "name": "Passengers (J1)",
    "color": "violet"
   },
   {
@@ -100,7 +112,16 @@
    "color": "brown"
   },
   {
+   "name": "Control (J1)",
+   "color": "brown"
+  },
+  {
    "name": "Unused",
+   "color": "gray",
+   "hidden": true
+  },
+  {
+   "name": "Unused (J1)",
    "color": "gray",
    "hidden": true
   }
@@ -402,7 +423,7 @@
   {
    "side": "R",
    "connector": "J2",
-   "group": "Receivers",
+   "group": "Receivers (J2)",
    "label": "29",
    "func": "FAILSAFE_WARN",
    "sig": "audio"
@@ -477,7 +498,7 @@
   {
    "side": "R",
    "connector": "J2",
-   "group": "Pilot",
+   "group": "Pilot (J2)",
    "label": "1",
    "func": "PILOT HEADSET RETURN",
    "sig": "audio"
@@ -485,7 +506,7 @@
   {
    "side": "R",
    "connector": "J2",
-   "group": "Pilot",
+   "group": "Pilot (J2)",
    "label": "16",
    "func": "PILOT HEADSET L",
    "sig": "audio"
@@ -493,7 +514,7 @@
   {
    "side": "R",
    "connector": "J2",
-   "group": "Pilot",
+   "group": "Pilot (J2)",
    "label": "31",
    "func": "PILOT HEADSET R",
    "sig": "audio"
@@ -548,7 +569,7 @@
   {
    "side": "L",
    "connector": "J1",
-   "group": "Passengers",
+   "group": "Passengers (J1)",
    "label": "40",
    "func": "PASS HEADSET L",
    "sig": "audio"
@@ -556,7 +577,7 @@
   {
    "side": "L",
    "connector": "J1",
-   "group": "Passengers",
+   "group": "Passengers (J1)",
    "label": "41",
    "func": "PASS HEADSET R",
    "sig": "audio"
@@ -564,7 +585,7 @@
   {
    "side": "L",
    "connector": "J1",
-   "group": "Passengers",
+   "group": "Passengers (J1)",
    "label": "42",
    "func": "PASS HEADSET RETURN",
    "sig": "audio"
@@ -707,7 +728,7 @@
   {
    "side": "L",
    "connector": "J1",
-   "group": "Control",
+   "group": "Control (J1)",
    "label": "16",
    "func": "MASQ INH*"
   },
@@ -770,7 +791,7 @@
   {
    "side": "L",
    "connector": "J1",
-   "group": "Unused",
+   "group": "Unused (J1)",
    "label": "29",
    "func": "NC",
    "state": "nc"

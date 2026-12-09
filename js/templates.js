@@ -70,6 +70,32 @@ function groupColorsByConnector(groups, pins) {
   return groups;
 }
 
+// A group is in one connector (REV-189), as on a box (model.js splitGroupsByConnector): a template
+// group with pins in several connectors keeps the one with most of them, and its pins in each other
+// become "Name (connector)", with its color and the sub-groups they use.
+function splitTemplateGroups(groups, pins) {
+  for (const g of [...groups]) {
+    const by = new Map();
+    for (const p of pins) if (p.group === g.name) { const k = p.connector || ''; if (!by.has(k)) by.set(k, []); by.get(k).push(p); }
+    if (by.size < 2) continue;
+    const keys = [...by.keys()], main = keys.reduce((a, b) => (by.get(b).length > by.get(a).length ? b : a));
+    for (const k of keys) {
+      if (k === main) continue;
+      const name = `${g.name} (${k || 'no connector'})`;
+      let ng = groups.find((x) => x.name === name);
+      if (!ng) { ng = { ...structuredClone(g), name }; delete ng.subs; groups.splice(groups.indexOf(g) + 1, 0, ng); }
+      for (const p of by.get(k)) {
+        p.group = name;
+        if (p.sub && !(ng.subs || []).some((s) => s.name === p.sub)) {
+          const s = (g.subs || []).find((x) => x.name === p.sub);
+          ng.subs = [...(ng.subs || []), s ? structuredClone(s) : { name: p.sub }];
+        }
+      }
+    }
+  }
+  // a sub-group none of its group's pins use any more goes
+  for (const g of groups) if (g.subs) { g.subs = g.subs.filter((s) => pins.some((p) => p.group === g.name && p.sub === s.name)); if (!g.subs.length) delete g.subs; }
+}
 // Check a template object and return a clean copy, or throw an Error saying what's wrong.
 // A template's source (LRU-5): the manual's title, document number, revision, the table or figure,
 // and optionally a link to the document online (LRU-150).
@@ -126,6 +152,7 @@ function checkTemplate(t) {
     }
     return out;
   });
+  splitTemplateGroups(groups, pins);
   groupColorsByConnector(groups, pins);
   // links name their pins by connector and number: ["J1", "12"], or just "12" for a pin in no connector
   const pinRef = (r) => {

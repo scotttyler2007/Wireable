@@ -859,6 +859,40 @@ const sidePins = (c, side) => c.pins.filter((p) => p.side === side).sort((a, b) 
 const boxConn = (c, id) => (c.conns || []).find((g) => g.id === id);
 const boxGroup = (c, id) => (c.groups || []).find((g) => g.id === id);
 
+// A group is in one connector (REV-189): LRU > connector > group > sub-group is one chain. A group
+// with pins in several connectors (an older file or template, or pins moved to another connector)
+// keeps the connector with most of its pins; its pins in each other connector become a group of
+// their own there, "Name (connector)", with its color and its sub-groups. Ids follow from the
+// group's and connector's, so the same split always makes the same groups (and a pin moved later
+// joins the one already made).
+function splitGroupsByConnector(c) {
+  for (const g of [...c.groups]) {
+    const by = new Map();
+    for (const p of c.pins) if (p.group === g.id) { const k = p.conn || ''; if (!by.has(k)) by.set(k, []); by.get(k).push(p); }
+    if (by.size < 2) continue;
+    const keys = [...by.keys()], main = keys.reduce((a, b) => (by.get(b).length > by.get(a).length ? b : a));
+    for (const k of keys) {
+      if (k === main) continue;
+      const id = `${g.id}~${k || 'none'}`;
+      let ng = boxGroup(c, id);
+      if (!ng) {
+        ng = { ...structuredClone(g), id, name: `${g.name || 'Group'} (${boxConn(c, k)?.name || 'no connector'})` };
+        delete ng.subs;
+        c.groups.splice(c.groups.indexOf(g) + 1, 0, ng);
+      }
+      for (const p of by.get(k)) {
+        p.group = id;
+        const s = p.sub && (g.subs || []).find((x) => x.id === p.sub);
+        if (!s) { delete p.sub; continue; }
+        const sid = `${s.id}~${k || 'none'}`;
+        if (!(ng.subs || []).some((x) => x.id === sid)) ng.subs = [...(ng.subs || []), { ...structuredClone(s), id: sid }];
+        p.sub = sid;
+      }
+    }
+  }
+}
+// The connector a group is in (REV-189), or null for a group of pins in no connector.
+const groupConn = (c, gid) => boxConn(c, c.pins.find((p) => p.group === gid && p.conn)?.conn);
 // Tidy a box: drop empty or unknown connectors and groups, and put its pins in tree order (8.10):
 // each connector's pins together on each side, each group's together in each container, each
 // sub-group's together in its group, and rows renumbered.
@@ -871,6 +905,7 @@ function packBox(c) {
     if (p.group && !groups.has(p.group)) delete p.group;
     if (p.sub && !pinSub(c, p)) delete p.sub;
   }
+  splitGroupsByConnector(c);
   // the tree on each side (8.10, js/pintree.js): each connector's block, each group's block in a
   // container and each sub-group gathered where its first pin is, then numbered in drawn order
   for (const side of ['L', 'R']) flattenSide(parseSide(c, side), side);

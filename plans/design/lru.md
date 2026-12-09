@@ -842,6 +842,10 @@ Decisions with the fixes: a wire end counts as placed on another wire's end with
 | REV-186 | **Arrange is off with pins picked:** layer order is the whole LRU's, so with pins picked inside it the Arrange section shows disabled, saying why. | Must |
 | REV-187 | **No Its pins section:** a whole connector or group picked showed a collapsible "Its pins" with every pin field, setting them on all its pins at once. Gone: a pin's fields, notes included, are set on the pin. (Several pins picked by hand still share their fields.) | Must |
 | REV-188 | **Child lists in the inspector:** an LRU lists its Connectors and its Groups, a connector the groups in it, and a group its Sub-groups, each a collapsible section whose items pick that part's pins, as clicking its name on the box does. The crumbs go up the hierarchy; the lists go down. | Must |
+| REV-189 | **A group is in one connector:** LRU > connector > group > sub-group is one chain, so the crumbs go up it a step at a time (a group sits in its connector, a sub-group in its group in its connector) and the child lists go down it (an LRU lists its connectors, plus any groups in no connector; a connector its groups; a group its sub-groups). A group with pins in several connectors is split: the connector with most of its pins keeps it, and each other's pins become "Name (connector)" with its color and sub-groups. This is done when a box is tidied and when a template is read, and was done to the 12 templates that had such groups (new versions). Ctrl+G on pins of several connectors says to pick one connector's. | Must |
+| REV-190 | **Crumb separators had a grey bar:** the separators took the toolbar divider's style (a 1 px grey fill); now they're plain text. | Must |
+| REV-191 | **A pin's crumbs say Pin:** "Pin 12 in J1 ‹ LRU", not just "12 in ...". | Must |
+| REV-192 | **No Arrange with pins picked:** not even disabled (REV-186): Arrange is the LRU's, shown with the LRU alone selected. | Must |
 
 ## 17. Notes and flags (REV-148)
 
