@@ -1928,16 +1928,19 @@ function pressDown(e) {
   // a resize handle (REV-148); a note's row in a notes block picks the note, and drags it
   if (h.t === 'resize') { state.drag = { kind: 'pendingResize', comp: h.comp, axis: h.axis }; return; }
   if (notesPress(h, mode)) return;
+  // With Ctrl or Shift held, nothing joins the selection until the button comes up (REV-172): a
+  // click then toggles or adds it (modSel); a drag takes it alone, as a part's does.
+  const modSel = (m) => (mode ? { m, mode } : null);
   if (h.t === 'cblabel') {
-    clickCable(h.cable, mode);
+    if (!mode) clickCable(h.cable);
     emit(); invalidate();
-    state.drag = { kind: 'pendingCableLabel', cable: h.cable };
+    state.drag = { kind: 'pendingCableLabel', cable: h.cable, modSel: modSel({ cable: h.cable }) };
     return;
   }
   if (h.t === 'cable') {
-    clickCable(h.cable, mode);
+    if (!mode) clickCable(h.cable);
     emit(); invalidate();
-    state.drag = { kind: 'pendingRoute', cable: h.cable, seg: h.seg };
+    state.drag = { kind: 'pendingRoute', cable: h.cable, seg: h.seg, modSel: modSel({ cable: h.cable }) };
     return;
   }
   if (h.t === 'splice') {
@@ -1953,17 +1956,16 @@ function pressDown(e) {
   if (h.t === 'cp' || h.t === 'tp') {
     // a wire's (or cable's) node isn't a selection of its own: pressing it selects the wire, and
     // dragging it moves just that node, leaving the wire selected
-    if (h.t === 'cp') clickSel({ t: 'wire', id: h.wire.id }, mode);
-    else clickCable(h.cable, mode);
+    if (!mode) { if (h.t === 'cp') clickSel({ t: 'wire', id: h.wire.id }); else clickCable(h.cable); }
     emit(); invalidate();
-    state.drag = { kind: 'pendingNode', hit: h };
+    state.drag = { kind: 'pendingNode', hit: h, modSel: modSel(h.t === 'cp' ? { t: 'wire', id: h.wire.id } : { cable: h.cable }) };
     return;
   }
   const it = itemFromHit(h);
   if (h.t === 'wlabel' || h.t === 'wire') {
-    clickSel(it, mode);
+    if (!mode) clickSel(it);
     emit(); invalidate();
-    state.drag = h.t === 'wlabel' ? { kind: 'pendingLabel', wire: h.wire } : { kind: 'pendingBend', wire: h.wire, seg: h.seg };
+    state.drag = h.t === 'wlabel' ? { kind: 'pendingLabel', wire: h.wire, modSel: modSel(it) } : { kind: 'pendingBend', wire: h.wire, seg: h.seg, modSel: modSel(it) };
     return;
   }
   // A part with Ctrl or Shift held: a click toggles it (Ctrl) or adds it (Shift) when the button
@@ -2000,6 +2002,7 @@ function onPointerMove(e) {
   }
   if (d.kind.startsWith('pending')) {
     if (!down || Math.hypot(sx - down.sx, sy - down.sy) < 4) return; // not a drag yet
+    if (d.modSel) modDragSel(d.modSel.m); // a Ctrl or Shift press that became a drag (REV-172)
     if (d.kind === 'pendingSplice') { const h = d.hit; d.kind = 'pendingNode'; d.hit = { t: 'cp', wire: h.wire, i: h.i }; }
     // connection status holds still for the whole drag (see connectionStatus)
     const conn = connectionStatus();
@@ -2229,6 +2232,7 @@ function onPointerUp(e) {
         state.wire = ws;
       }
     }
+    else if (d.modSel && d.kind.startsWith('pending')) modClick(d.modSel.m, d.modSel.mode); // a Ctrl or Shift click (REV-172)
     else if (d.kind === 'wend') { finishEndDrag(d, w); if (collapseNodes()) touch(); }
     else if (d.kind === 'gang') { finishGangDrag(d, w); if (collapseNodes()) touch(); }
     else if (d.kind === 'move' && d.moved) { if (collapseNodes()) touch(); } // nodes dropped on each other become one
