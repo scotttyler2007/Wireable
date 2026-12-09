@@ -831,6 +831,7 @@ Decisions with the fixes: a wire end counts as placed on another wire's end with
 | REV-175 | **Exports take the view's name in a view:** PNG, print, PDF and CSV files from the master are named after the project (or file); from a view, after the view. | Must |
 | REV-176 | **Views take in only what they're about:** a power view counted every terminal as a power end, so signal pins wired to off-sheet terminals (NAV, G/S, GPS, audio) came in; a terminal is a power end only for a power pin or when its name says power (a bus, a battery, a voltage, ground). An interconnect view took an LRU's own jumpers (pin to pin on the same LRU) as connections; they're left out. Found in the S-TEC 55X project. | Must |
 | REV-177 | **Hide, Hide unused, Show hidden:** three buttons on an LRU's pins, each on what's picked (a pin, sub-group, group, connector) or else every pin. Hide hides the picked pins (on the master a wired pin stays; in a view any pin goes, its wires leaving the view with it). Hide unused as before. Show hidden brings back the hidden pins in scope (in a view, with the wires Hide took out). Replaces Show unused. | Must |
+| REV-178 | **Open takes a project file too:** opening a .wireable-project.json with the menu's Open said "Not a Wireable file", since Open read only drawings and a project opened only from the Projects panel. Open now sees a project file and opens it as a project (stored in this browser, as from the Projects panel). | Must |
 
 ## 17. Notes and flags (REV-148)
 
