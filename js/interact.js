@@ -1309,7 +1309,7 @@ function cancelAction(all = false) {
   if (state.cond) { cancelConductor(); return; }
   if (stopFlags()) return;
   // a picked connector face (views.js): Esc lets it go; a right-click lets everything go (REV-183)
-  if (typeof vw !== 'undefined' && vw.faceSel) { vw.faceSel = null; invalidate(); if (!all) return; }
+  if (typeof vw !== 'undefined' && vw.faceSel) { vw.faceSel = null; emit(); invalidate(); if (!all) return; }
   if (!all && boxPicks()) { state.pick = null; invalidate(); emit(); return; }
   if (!all && selNote()) { state.noteSel = null; invalidate(); emit(); return; }
   if (state.wire) { cancelWire(); return; }

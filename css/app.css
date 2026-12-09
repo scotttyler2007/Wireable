@@ -442,7 +442,12 @@ button.primary { background: var(--accent); color: #fff; border-color: var(--acc
 .link-row { font-size: 12.5px; }
 .link-row .insp-actions { margin-top: 4px; }
 .link-row .field.inline { margin: 4px 0 0; }
-details.pin-fields > summary { cursor: pointer; list-style-position: inside; }
+/* an LRU's, connector's or group's child list (REV-188) */
+details.insp-list > summary { cursor: pointer; list-style-position: inside; }
+.insp-tree { list-style: none; margin: 6px 0 0; padding: 0; }
+.insp-tree li { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 2px 0 2px 14px; font-size: 12.5px; }
+.insp-tree .link { display: inline-flex; align-items: center; gap: 6px; text-align: left; }
+.insp-tree .sw-chip { width: 10px; height: 10px; border-radius: 50%; flex: none; }
 
 /* a number field with up/down arrows */
 .step-field { display: flex; align-items: center; gap: 4px; height: 30px; border: 1px solid var(--border); border-radius: 7px; background: #fff; padding-left: 8px; }
