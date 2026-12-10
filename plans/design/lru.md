@@ -863,6 +863,7 @@ Decisions with the fixes: a wire end counts as placed on another wire's end with
 | REV-207 | **The hover halo follows the hit areas:** an LRU's hover halo was still drawn round its whole bounds, so it covered empty canvas on a side with no connector. It is now drawn from the same areas the pointer hits (REV-205): the body and the flanks it has, as one shape. | Must |
 | REV-208 | **Ctrl+drag a conductor moves its cable:** Ctrl+drag on a wire moves it whole, and on a cable's band moves the cable, but Ctrl+drag on one of a cable's conductors fell through to a plain drag and bent that conductor alone. It now moves the whole cable, as the band does (a Ctrl+click still toggles it in the selection). | Must |
 | REV-209 | **Wire and cable labels before wires:** a label centred on its conductor was hard to grab, since the wire under it took the click (REV-32, REV-153). A wire's or cable's label now wins over any wire or cable band under it, so it can be dragged anywhere on it; parts, pins, and a selected wire's ends and bend points still come first. | Must |
+| REV-210 | **Ctrl+drag keeps connections inside the selection:** Ctrl+drag (and Ctrl+arrows) took everything off everything, so a cable dragged with its shield's ground wire selected lost that wire. Now only connections to things outside the selection come off: a selected wire's end on a selected part, on a selected cable's shield, or on a junction only selected wires meet at stays on, and a wire between two things in the selection comes along whole. | Must |
 
 ## 17. Notes and flags (REV-148)
 
