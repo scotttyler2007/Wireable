@@ -1426,7 +1426,7 @@ function selectedBoxPins() {
 // With box pins selected the arrows move them, not the box (8.10): up and down reorder them one
 // place (with Ctrl, re-home them one place, LRU-210), left and right take them to that side.
 // Returns false if no pins are selected.
-function arrowPins(k, rehome = false) {
+function arrowPins(k, rehome = false, reorder = false) {
   const sp = selectedBoxPins();
   if (!sp) return false;
   // a pick on both sides (a connector or group split across the box) moves as a drag does: the
@@ -1438,6 +1438,13 @@ function arrowPins(k, rehome = false) {
   }
   if (rehome && lruLocked(sp.comp)) { lockHint('What its pins belong to'); return true; }
   const snap = snapshot();
+  // a whole connector block or group block moves freely, a row at a time, nothing reordered
+  // (REV-217); Shift reorders it among its neighbours, as before; Ctrl moves it out
+  const blk = (k === 'ArrowUp' || k === 'ArrowDown') && !rehome && !reorder ? pickBlock(sp.comp, sp.pins) : null;
+  if (blk) {
+    if (freeMove(sp.comp, blk, k === 'ArrowUp' ? -1 : 1)) { pushUndo(snap); touch(); } else flash();
+    return true;
+  }
   const moved = k === 'ArrowUp' || k === 'ArrowDown' ? stepMove(sp.comp, sp.pins, k === 'ArrowUp' ? -1 : 1, rehome)
     : rehome ? false : sideMove(sp.comp, sp.pins, k === 'ArrowLeft' ? 'L' : 'R');
   if (moved) { pushUndo(snap); touch(); } else flash();
@@ -1635,6 +1642,11 @@ function openEditor(target, snap) {
 function closeEditor(revert = false) {
   if (!ed) return;
   const e = ed;
+  // a pin being created and left with no number and no function isn't made (REV-217: no spaces)
+  if (!revert && e.isNew && e.target.kind === 'bpin') {
+    const p = getComp(e.target.id)?.pins.find((q) => q.id === e.target.pin);
+    if (p && !String(p.label ?? '').trim() && !String(p.func ?? '').trim()) revert = true;
+  }
   ed = null;
   state.editorEl.style.display = 'none';
   if (revert) {
@@ -1675,8 +1687,9 @@ function switchField(field) {
 function nextBoxPin() {
   const t = ed.target, isNew = ed.isNew;
   const c = getComp(t.id), p = c?.pins.find((q) => q.id === t.pin);
+  const blank = isNew && p && !String(p.label ?? '').trim() && !String(p.func ?? '').trim();
   closeEditor();
-  if (!c || !p) return;
+  if (!c || !p || blank) return; // a blank new pin went: no next one (REV-217)
   if (isNew) { addBoxPin(c, p.side, null, p); return; }
   const pk = boxPicks();
   if (!pk || pk.comp !== c) return;
@@ -1790,7 +1803,7 @@ const HOVER_CURSORS = {
 function updateCursor() {
   const h = state.hover;
   let cur = 'default';
-  if (state.drag?.kind === 'pan' || state.drag?.kind === 'reorder') cur = 'grabbing';
+  if (state.drag?.kind === 'pan' || state.drag?.kind === 'reorder' || state.drag?.kind === 'freeblock') cur = 'grabbing';
   else if (state.spaceDown) cur = 'grab';
   else if (state.dup) cur = 'move';
   else if (state.flagPlace) cur = 'copy';
@@ -2084,6 +2097,16 @@ function onPointerMove(e) {
       const pins = d.kind === 'pendingConn' ? sidePins(d.comp, d.side).filter((p) => p.conn === d.cid).map((p) => p.id)
         : d.run || (pk && pk.comp === d.comp && pk.pins.includes(d.pin) ? pk.pins : [d.pin]);
       const lay = boxLayout(d.comp);
+      // a connector's or group's name dragged with no key held moves that block freely up and
+      // down, nothing reordered (REV-217); Shift reorders it, Ctrl moves it out of where it is
+      const blk = !state.modCtrl && !state.modShift && (d.kind === 'pendingConn' || (d.run && !d.sub)) ? pickBlock(d.comp, pins) : null;
+      const top0 = blk && lay.tops.get(blockKey(blk.kind, blk.id, blk.side));
+      if (blk && top0 != null) {
+        const l = invXf(d.comp, symbolFor(d.comp), down.w.x, down.w.y);
+        state.drag = { kind: 'freeblock', comp: d.comp, blk, top0, dy: l.y - top0, n: 0,
+          gap0: gapOf(d.comp, blk.kind, blk.id, blk.side), base: structuredClone(d.comp.gaps || {}), pre: dragPre() };
+        return;
+      }
       const grab = d.kind === 'pendingConn' ? pins.find((id) => lay.rows.has(id)) : d.pin;
       const mv = grab != null && pinMove(d.comp, pins, grab);
       if (mv) {
@@ -2163,6 +2186,17 @@ function onPointerMove(e) {
     const o = dd.kind === 'label' ? dd.wire : dd.cable;
     const best = dd.kind === 'label' ? nearestSeg(wirePath(o), w, hiddenSeg(o)) : nearestSeg(cableSpine(o), w);
     if (best) { o.labelSeg = best.i; o.labelT = clamp(best.t, 0.08, 0.92); touch(); }
+  } else if (dd.kind === 'freeblock') {
+    // to the grid row under the pointer; never up past the rows it has (REV-217)
+    const c = dd.comp, l = invXf(c, symbolFor(c), w.x, w.y);
+    const n = Math.max(-dd.gap0, Math.round(l.y - dd.dy) - dd.top0);
+    if (n !== dd.n) {
+      dd.n = n;
+      c.gaps = structuredClone(dd.base);
+      if (!Object.keys(c.gaps).length) delete c.gaps;
+      if (n) freeMove(c, dd.blk, n);
+      touch();
+    }
   } else if (dd.kind === 'reorder') {
     // the pins (or the connector) show at the valid place nearest the pointer (LRU-203)
     liveDrag(dd, w);
@@ -2280,6 +2314,7 @@ function onPointerUp(e) {
     else if (d.kind === 'gang') { finishGangDrag(d, w); if (collapseNodes()) touch(); }
     else if (d.kind === 'move' && d.moved) { if (collapseNodes()) touch(); } // nodes dropped on each other become one
     else if (d.kind === 'reorder') dropMove(d);
+    else if (d.kind === 'freeblock') pushUndoIfChanged(d.pre.snap);
     // a click on a group's name picks the whole group, in every connector, hidden pins included;
     // a click on a connector's header picks all its pins, on both sides, hidden ones included
     else if (d.kind === 'pendingReorder' && d.run) pickPins(d.comp, d.sub ? memberPins(d.comp, 'sub', d.sub) : memberPins(d.comp, 'group', d.group), d.mode);
@@ -2605,7 +2640,7 @@ function onKeyDown(e) {
   if (k === '/') { e.preventDefault(); return; } // kept for a general part search, not built yet
   if (k === '+') { e.preventDefault(); addPinAtEnd(); return; }
   // Shift+arrows move the selection without the nearest wire and cable nodes (REV-93)
-  if (k.startsWith('Arrow')) { e.preventDefault(); if (!arrowPins(k) && !arrowNote(k)) nudge(...arrowDelta(k), e.shiftKey ? 'nonodes' : null); return; }
+  if (k.startsWith('Arrow')) { e.preventDefault(); if (!arrowPins(k, false, e.shiftKey) && !arrowNote(k)) nudge(...arrowDelta(k), e.shiftKey ? 'nonodes' : null); return; }
   if (k.length === 1 && /[a-z0-9]/i.test(k)) {
     e.preventDefault();
     if (k.toLowerCase() === 'w') { setTool('wire'); return; }

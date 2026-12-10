@@ -30,6 +30,9 @@ function normalizeDoc(doc) {
     if (!Array.isArray(c.pins)) continue;
     if (v < 4) migrateBox(c);
     if (v < 5) migrateBox5(c);
+    // blank "space" pins are gone (REV-217): a pin with no number, no function and no wire is dropped
+    const wiredTo = new Set(doc.wires.flatMap((w) => [w.a, w.b]).filter((r) => r?.c === c.id).map((r) => r.p));
+    c.pins = c.pins.filter((p) => String(p.label ?? '').trim() || String(p.func ?? '').trim() || wiredTo.has(p.id));
     packBox(c);
     // a templated box from before reference data was kept takes what it has as its reference
     if (c.template && !c.ref) c.ref = refFromBox(c, c.label || c.template.name || '');
@@ -981,6 +984,13 @@ function packBox(c) {
   const usedC = new Set(c.pins.map((p) => p.conn).filter(Boolean)), usedG = new Set(c.pins.map((p) => p.group).filter(Boolean));
   c.conns = c.conns.filter((g) => usedC.has(g.id));
   c.groups = c.groups.filter((g) => usedG.has(g.id));
+  // gaps only for blocks that are still there, and only real ones (REV-217)
+  if (c.gaps) {
+    const live = new Set();
+    for (const p of c.pins) { if (p.conn) live.add(blockKey('conn', p.conn, p.side)); if (p.group) live.add(blockKey('group', p.group, p.side)); }
+    for (const k of Object.keys(c.gaps)) if (!live.has(k) || !(Math.round(c.gaps[k]) > 0)) delete c.gaps[k];
+    if (!Object.keys(c.gaps).length) delete c.gaps;
+  }
   const usedS = new Set(c.pins.map((p) => p.sub).filter(Boolean));
   for (const g of c.groups) {
     if (!g.subs) continue;
@@ -1068,8 +1078,12 @@ const boxHides = (c) => !!c.viewPins || !!c.hiddenPins?.length;
 //   used: { L, R } - rows the side's pins and headers take up (sizes the box)
 //   lastIsConn: { L, R }
 //   hidden: group id ('' for no group) -> number of hidden pins; hiddenCount: all of them
+// A connector's block on a side, and a group's block, can sit lower than packed (REV-217): `c.gaps`
+// holds the extra rows above each, by key (blockKey). Part of a box's arrangement, like pin order.
+const blockKey = (kind, id, side) => `${kind === 'conn' ? 'k' : 'g'}:${id}:${side}`;
+const gapOf = (c, kind, id, side) => Math.max(0, Math.round(c.gaps?.[blockKey(kind, id, side)] || 0));
 function boxLayout(c) {
-  const rows = new Map(), heads = [], end = {}, used = {}, lastIsConn = {}, hidden = new Map();
+  const rows = new Map(), heads = [], end = {}, used = {}, lastIsConn = {}, hidden = new Map(), tops = new Map();
   const wired = boxHides(c) ? boxWiredPins(c) : null;
   let hiddenCount = 0;
   for (const side of ['L', 'R']) {
@@ -1085,12 +1099,14 @@ function boxLayout(c) {
       const cn = p.conn && boxConn(c, p.conn) ? p.conn : null;
       if (cn !== prev) {
         if (any && (cn || prev)) r++; // a blank row on either side of a connector
-        if (cn) { head = { conn: cn, side, row: r, last: r }; heads.push(head); r++; any = true; }
+        if (cn) { r += gapOf(c, 'conn', cn, side); head = { conn: cn, side, row: r, last: r }; heads.push(head); tops.set(blockKey('conn', cn, side), r); r++; any = true; }
         prev = cn; lastG = undefined;
       }
       const g = p.group && boxGroup(c, p.group) ? p.group : '';
       if (wired && pinHidden(c, p, wired)) { hidden.set(g, (hidden.get(g) || 0) + 1); hiddenCount++; continue; }
       if (lastG !== undefined && g !== lastG) r++; // a blank row between groups
+      // a group's block: its extra rows above (REV-217); its top is its name's row, the one above its first pin
+      if (g && g !== lastG) { r += gapOf(c, 'group', g, side); tops.set(blockKey('group', g, side), r - 1); }
       lastG = g;
       rows.set(p.id, r);
       if (cn) head.last = r;
@@ -1100,7 +1116,7 @@ function boxLayout(c) {
     used[side] = r;
     end[side] = r + (prev ? 1 : 0);
   }
-  return { rows, heads, end, used, lastIsConn, hidden, hiddenCount };
+  return { rows, heads, end, used, lastIsConn, hidden, hiddenCount, tops };
 }
 
 // Put `block` (pins of this box) into `list` (the side's pins, in order) at index `at`, on `side`,
