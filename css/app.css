@@ -357,6 +357,7 @@ button.primary { background: var(--accent); color: #fff; border-color: var(--acc
 .field-row button.lpos { flex: none; width: 30px; height: 30px; display: grid; place-items: center; border: 1px solid var(--border); border-radius: 7px; background: #fff; cursor: pointer; color: var(--ink); }
 .field-row button.lpos:hover { border-color: var(--accent); color: var(--accent); }
 .field-row button.lpos svg { transition: transform 0.15s; }
+.field-row button.lpos.on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); } /* a hidden label (REV-214) */
 
 /* − count + : a count chip with on-screen steppers */
 .stepper { display: inline-flex; align-items: center; gap: 3px; }

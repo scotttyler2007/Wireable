@@ -309,13 +309,13 @@ function selectionSig() {
   const extra = inspItems().map((it) => {
     const w = it.t === 'wire' ? getWire(it.id) : null;
     const cb = w?.cable != null ? getCable(w.cable) : it.t === 'tp' ? getCable(it.id) : null;
-    const wl = w ? `${w.labelFlip ? 'f' : ''}${w.labelSide ?? ''}${w.shield ? 'S' : ''}/${w.color || ''}/${w.tracer || ''}` : '';
-    const cl = cb ? `${cb.labelFlip ? 'f' : ''}${cb.labelSide ?? ''}` : '';
+    const wl = w ? `${w.labelHidden ? 'h' : ''}${w.labelFlip ? 'f' : ''}${w.labelSide ?? ''}${w.shield ? 'S' : ''}/${w.color || ''}/${w.tracer || ''}` : '';
+    const cl = cb ? `${cb.labelHidden ? 'h' : ''}${cb.labelFlip ? 'f' : ''}${cb.labelSide ?? ''}` : '';
     const bp = it.t === 'bpin' ? getComp(it.id)?.pins?.find((p) => p.id === it.pin) : null;
     const pd = bp ? JSON.stringify([bp.dir, bp.sig, bp.state, bp.req, bp.opts, !!bp.cfg, pinLinks(getComp(it.id), bp.id)]) : '';
     // several parts' shared style and dropdown values (REV-135)
     const c = it.t === 'comp' ? getComp(it.id) : null;
-    const cs = c ? `${kindOf(c) === 'text' ? `${c.align || ''}${c.bold ? 'b' : ''}${c.italic ? 'i' : ''}${c.frame ? 'f' : ''}${c.leader ? 'l' : ''}${c.color || ''}` : ''}${partParams(c).filter((q) => q.type === 'select').map((q) => c[q.key] || '').join('/')}` : '';
+    const cs = c ? `${c.labelHidden ? 'H' : ''}${kindOf(c) === 'text' ? `${c.align || ''}${c.bold ? 'b' : ''}${c.italic ? 'i' : ''}${c.frame ? 'f' : ''}${c.leader ? 'l' : ''}${c.color || ''}` : ''}${partParams(c).filter((q) => q.type === 'select').map((q) => c[q.key] || '').join('/')}` : '';
     // the Primary LRU button flips at once (REV-181)
     return (c?.primary ? 'P' : '') + (cb ? `${cb.id}${cb.shield ? 's' : ''}${cableMembers(cb).length}:${cb.pts.length}${cl}g${cb.gauge || ''}` : '') + wl + pd + cs;
   }).join(',');
@@ -889,9 +889,12 @@ function boxPickHtml(c, picked) {
 // clockwise (above, right, below, left).
 const SIDE_NAMES = { N: 'above', E: 'to the right', S: 'below', W: 'to the left' };
 const SIDE_TURN = { N: 0, E: 90, S: 180, W: 270 };
+// Hide label (REV-214): an eye, crossed out while the label is hidden. The label keeps its text.
+const EYE_ICON = (hidden) => `<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 8S4 3.5 8 3.5 14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8z"/><circle cx="8" cy="8" r="2"/>${hidden ? '<path d="M2.5 13.5 13.5 2.5"/>' : ''}</svg>`;
+const hideLabelButton = (o, act) => `<button class="icon lpos${o?.labelHidden ? ' on' : ''}" data-act="${act}" title="${o?.labelHidden ? 'Label hidden (click to show it)' : 'Hide the label'}" aria-label="${o?.labelHidden ? 'Show label' : 'Hide label'}" aria-pressed="${o?.labelHidden ? 'true' : 'false'}">${EYE_ICON(!!o?.labelHidden)}</button>`;
 function labelPosButton(c) {
   const side = labelSide(c);
-  return `<button class="icon lpos" data-act="labelpos" title="Label ${SIDE_NAMES[side]} (click to move it round)" aria-label="Label position: ${SIDE_NAMES[side]}">
+  return hideLabelButton(c, 'lhide') + `<button class="icon lpos" data-act="labelpos" title="Label ${SIDE_NAMES[side]} (click to move it round)" aria-label="Label position: ${SIDE_NAMES[side]}">
     <svg viewBox="0 0 16 16" width="16" height="16" style="transform:rotate(${SIDE_TURN[side]}deg)"><rect x="4.5" y="8.5" width="7" height="5" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M8 7V1.8M5.6 4.2 8 1.8l2.4 2.4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
   </button>`;
 }
@@ -936,7 +939,7 @@ function wireLabelButtons(w, p = 'wl', noun = 'wire') {
   const sideIcon = side === 'on'
     ? '<path d="M1.5 8h13" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><rect x="4" y="5.3" width="8" height="5.4" rx="1.2" fill="currentColor"/>'
     : `<g style="transform:rotate(${side === 'below' ? 180 : 0}deg);transform-origin:8px 8px"><path d="M1.5 11h13" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><rect x="4" y="3" width="8" height="4.5" rx="1.2" fill="currentColor"/></g>`;
-  return `<button class="icon lpos" data-act="${p}-flip" title="Turn the label over (${flipped ? 'turned' : 'upright'})" aria-label="Turn label over">
+  return hideLabelButton(w, `${p}-hide`) + `<button class="icon lpos" data-act="${p}-flip" title="Turn the label over (${flipped ? 'turned' : 'upright'})" aria-label="Turn label over">
       <svg viewBox="0 0 16 16" width="16" height="16"><path d="M3 6.5a5 5 0 0 1 9.2-1.6M13 9.5a5 5 0 0 1-9.2 1.6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M12.6 1.8v3.3H9.3M3.4 14.2v-3.3h3.3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
     </button>
     <button class="icon lpos" data-act="${p}-side" title="Label ${side === 'on' ? 'centred on' : side} the ${noun} (click to move it: top, centre, bottom)" aria-label="Label position: ${side === 'on' ? 'centred on' : side} the ${noun}">
@@ -1919,6 +1922,10 @@ const INSPECTOR_ACTIONS = {
   // a wire's or cable's label: turn it over, or move it round top (1, the default) -> centre (0) -> bottom (-1)
   'wl-flip'() { const ws = selectedWires(); if (ws.length) change(() => { const v = !ws[0].labelFlip; ws.forEach((w) => { w.labelFlip = v; }); }); },
   'cl-flip'({ items }) { flipLabel(selectedCable(items)); },
+  // hide or show the label (REV-214): on every selected wire, by the first one's state
+  'wl-hide'() { const ws = selectedWires(); if (ws.length) change(() => { const v = !ws[0].labelHidden; ws.forEach((w) => { if (v) w.labelHidden = true; else delete w.labelHidden; }); }); },
+  'cl-hide'({ items }) { const cb = selectedCable(items); if (cb) change(() => { if (cb.labelHidden) delete cb.labelHidden; else cb.labelHidden = true; }); },
+  lhide({ it }) { const c = getComp(it.id); if (c) change(() => { if (c.labelHidden) delete c.labelHidden; else c.labelHidden = true; }); },
   'wl-side'() {
     const ws = selectedWires(), s = ws[0]?.labelSide;
     if (ws.length) change(() => { const v = s === 0 ? -1 : s === -1 ? 1 : 0; ws.forEach((w) => { w.labelSide = v; }); });
