@@ -369,6 +369,39 @@ function sideMove(c, ids, side) {
   return best ? commitMove(mv, best.s) : false;
 }
 
+// ---------- free movement (REV-217) ----------
+// The block a pick is, when it's exactly one connector block on a side or one group block:
+// { kind: 'conn' | 'group', id, side }, else null.
+function pickBlock(c, ids) {
+  const { units } = moveUnits(c, ids, boxLayout(c).rows);
+  if (units.length !== 1) return null;
+  const u = units[0], k = unitKind(u);
+  if (k === 'conn') return { kind: 'conn', id: u.node.conn, side: u.side };
+  if (k === 'group') return { kind: 'group', id: u.node.group, side: u.side };
+  return null;
+}
+const setGap = (c, key, n) => { if (n > 0) (c.gaps ||= {})[key] = n; else if (c.gaps) { delete c.gaps[key]; if (!Object.keys(c.gaps).length) delete c.gaps; } };
+// Move a block `n` rows down (up when negative) with nothing reordered: the extra rows above it
+// change. It can't move up past the rows it has (it would run into the block above: refused, false).
+// Every block below it on that side stays where it was, unless pushed down by it.
+function freeMove(c, b, n) {
+  if (!n) return false;
+  const key = blockKey(b.kind, b.id, b.side), before = boxLayout(c).tops;
+  if (!before.has(key)) return false;
+  const g1 = gapOf(c, b.kind, b.id, b.side) + n;
+  if (g1 < 0) return false;
+  setGap(c, key, g1);
+  // a connector's own groups go with it
+  const inside = new Set(b.kind === 'conn' ? c.pins.filter((p) => p.side === b.side && p.conn === b.id && p.group).map((p) => blockKey('group', p.group, b.side)) : []);
+  const after = [...before].filter(([k, r]) => k !== key && k.endsWith(`:${b.side}`) && !inside.has(k) && r > before.get(key)).sort((x, y) => x[1] - y[1]);
+  for (const [k, r] of after) {
+    const now = boxLayout(c).tops.get(k);
+    if (now == null || now === r) continue;
+    setGap(c, k, Math.max(0, Math.round(c.gaps?.[k] || 0) - (now - r)));
+  }
+  return true;
+}
+
 // ---------- the commands ----------
 // Ctrl+Shift+G (LRU-212): one level out of a group. Pins in a sub-group become the group's free
 // pins, at the top of them; free pins become the container's ungrouped pins, at the top of them.

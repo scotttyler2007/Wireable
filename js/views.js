@@ -298,7 +298,10 @@ function boxArrangement(c, flip = false) {
   for (const p of c.pins || []) pins[p.id] = [sw(p.side), p.row];
   const subs = {};
   for (const g of c.groups || []) if (g.subs?.length) subs[g.id] = g.subs.map((s) => s.id);
-  return { pins, order: (c.pins || []).map((p) => p.id), conns: (c.conns || []).map((g) => g.id), groups: (c.groups || []).map((g) => g.id), subs };
+  // the blocks' extra rows (REV-217), their keys' sides swapped with the box's
+  const gaps = {};
+  for (const [k, n] of Object.entries(c.gaps || {})) gaps[flip ? k.replace(/:([LR])$/, (m, s) => `:${sw(s)}`) : k] = n;
+  return { pins, order: (c.pins || []).map((p) => p.id), conns: (c.conns || []).map((g) => g.id), groups: (c.groups || []).map((g) => g.id), subs, gaps };
 }
 // a list in the order of `ids`, anything not in it after, as it was
 const orderLike = (list, ids) => {
@@ -311,10 +314,12 @@ function applyArrangement(c, A) {
   if (A.conns) c.conns = orderLike(c.conns || [], A.conns);
   if (A.groups) c.groups = orderLike(c.groups || [], A.groups);
   for (const g of c.groups || []) if (g.subs && A.subs?.[g.id]) g.subs = orderLike(g.subs, A.subs[g.id]);
+  if (A.gaps) { if (Object.keys(A.gaps).length) c.gaps = structuredClone(A.gaps); else delete c.gaps; }
   packBox(c);
 }
 function flipPins(c) {
   for (const p of c.pins || []) p.side = p.side === 'L' ? 'R' : 'L';
+  if (c.gaps) c.gaps = Object.fromEntries(Object.entries(c.gaps).map(([k, n]) => [k.replace(/:([LR])$/, (m, s) => (s === 'L' ? ':R' : ':L')), n]));
   c.viewFlip = !c.viewFlip;
   if (!c.viewFlip) delete c.viewFlip;
 }

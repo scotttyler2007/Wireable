@@ -870,6 +870,7 @@ Decisions with the fixes: a wire end counts as placed on another wire's end with
 | REV-214 | **Hide label:** every part, wire and cable with a label has an eye button beside its label in the inspector; it hides the label from the drawing and from clicks (the text is kept, and still shows in the tables), and turns accent while hidden. | Must |
 | REV-215 | **Tables halfway back:** REV-202 squashed the tables too much; their padding is now about halfway between the old and REV-202's (a pin row is 22 px: it was 25, then 17). | Must |
 | REV-216 | **Label buttons under the field:** with the hide button (REV-214), a label's buttons left its field too narrow; they now sit in a row under the field, which takes the panel's full width. | Must |
+| REV-217 | **Free vertical movement for connectors and groups:** plain drag or `↑`/`↓` on a connector's or group's name moves it a grid row at a time with nothing reordered: down pushes the blocks below when it reaches them and grows the box or connector; up stops at the block above (never swaps). `Shift` reorders (the old plain behaviour); `Ctrl` moves it out of its container. Stored per box as extra rows above each block (`gaps`), part of a view's arrangement. Blank "space" pins are retired: a new pin left with no number and no function isn't made, and old files drop them on load (the gap closes). | Must |
 
 ## 17. Notes and flags (REV-148)
 
