@@ -869,6 +869,7 @@ Decisions with the fixes: a wire end counts as placed on another wire's end with
 | REV-213 | **Arrow keys in a power map:** moving a part with the arrow keys in a power map always said "Connections are made on the Master tab". A power map shows only some of a cable's conductors, and the tidy-up after every move renumbered them, which read as reconnecting them. Conductors are now renumbered on the master only. | Must |
 | REV-214 | **Hide label:** every part, wire and cable with a label has an eye button beside its label in the inspector; it hides the label from the drawing and from clicks (the text is kept, and still shows in the tables), and turns accent while hidden. | Must |
 | REV-215 | **Tables halfway back:** REV-202 squashed the tables too much; their padding is now about halfway between the old and REV-202's (a pin row is 22 px: it was 25, then 17). | Must |
+| REV-216 | **Label buttons under the field:** with the hide button (REV-214), a label's buttons left its field too narrow; they now sit in a row under the field, which takes the panel's full width. | Must |
 
 ## 17. Notes and flags (REV-148)
 
