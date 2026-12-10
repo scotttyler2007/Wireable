@@ -118,7 +118,7 @@ function hitShieldPin(w, rimOnly = false) {
 
 function hitCableLabel(w) {
   for (const cb of state.doc.cables) {
-    if (!cableText(cb) || isSolo(cb)) continue;
+    if (!cableText(cb) || isSolo(cb) || cb.labelHidden) continue;
     const F = layoutFrame(cableLabelLayout(cb));
     if (onLabel(F, w.x, w.y)) return { t: 'cblabel', cable: cb, F };
   }
@@ -126,7 +126,7 @@ function hitCableLabel(w) {
 }
 function hitWireLabel(w) {
   for (const wire of state.doc.wires) {
-    if (!wireText(wire)) continue;
+    if (!wireText(wire) || wire.labelHidden) continue;
     const F = layoutFrame(wireLabelLayout(wire));
     if (onLabel(F, w.x, w.y)) return { t: 'wlabel', wire, F };
   }

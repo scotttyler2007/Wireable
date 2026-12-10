@@ -1398,7 +1398,9 @@ function cleanupNodes() {
   const doc = state.doc;
   for (const cb of [...doc.cables]) {
     const ms = cableMembers(cb);
-    ms.forEach((w, i) => { w.ci = i; });
+    // conductors are renumbered on the master only: a view may show some of a cable's conductors,
+    // and renumbering those would read as reconnecting them (REV-213)
+    if (typeof vw === 'undefined' || !vw.id) ms.forEach((w, i) => { w.ci = i; });
     if (!ms.length) {
       removeShieldWires(cb);
       doc.cables = doc.cables.filter((c) => c !== cb);

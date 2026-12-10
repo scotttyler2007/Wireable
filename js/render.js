@@ -103,7 +103,7 @@ function compLabels(comp) {
   }
   // The part's own label: on the side chosen in the inspector (labelPos N/E/S/W), or by default
   // above it, or beside it for a vertical part (its wires leave from the top).
-  const text = compText(comp);
+  const text = comp.labelHidden ? '' : compText(comp); // hidden with the inspector's eye (REV-214)
   const pos = labelSide(comp);
   const b = worldBounds(comp);
   // a black box's label grows with the box (never smaller than the usual label, never wider than the box)
@@ -697,7 +697,7 @@ function drawScene(ctx, opts = {}) {
   }
   for (const cb of doc.cables) {
     const text = cableText(cb);
-    if (!text || isSolo(cb)) continue;
+    if (!text || isSolo(cb) || cb.labelHidden) continue;
     const L = cableLabelLayout(cb);
     ctx.save();
     ctx.translate(L.x, L.y);
@@ -707,7 +707,7 @@ function drawScene(ctx, opts = {}) {
   }
   for (const w of doc.wires) {
     const text = wireText(w);
-    if (!text) continue;
+    if (!text || w.labelHidden) continue;
     const L = wireLabelLayout(w);
     if (!L) continue;
     ctx.save();
