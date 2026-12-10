@@ -862,6 +862,7 @@ Decisions with the fixes: a wire end counts as placed on another wire's end with
 | REV-206 | **Flanks snap past the hidden count:** a box showing "+N hidden" has an extra row at its foot, which left its flanks 1.5 grid short of the body and unsnapped; that row no longer counts against the one-grid snap. | Must |
 | REV-207 | **The hover halo follows the hit areas:** an LRU's hover halo was still drawn round its whole bounds, so it covered empty canvas on a side with no connector. It is now drawn from the same areas the pointer hits (REV-205): the body and the flanks it has, as one shape. | Must |
 | REV-208 | **Ctrl+drag a conductor moves its cable:** Ctrl+drag on a wire moves it whole, and on a cable's band moves the cable, but Ctrl+drag on one of a cable's conductors fell through to a plain drag and bent that conductor alone. It now moves the whole cable, as the band does (a Ctrl+click still toggles it in the selection). | Must |
+| REV-209 | **Wire and cable labels before wires:** a label centred on its conductor was hard to grab, since the wire under it took the click (REV-32, REV-153). A wire's or cable's label now wins over any wire or cable band under it, so it can be dragged anywhere on it; parts, pins, and a selected wire's ends and bend points still come first. | Must |
 
 ## 17. Notes and flags (REV-148)
 
