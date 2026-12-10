@@ -1054,20 +1054,24 @@ function freeWire(wire, keep = () => false) {
 // Ready a whole cable to move: its route, and every conductor with its ends off what they're on
 // (a conductor's end on the cable's own shield stays). Wires from elsewhere on its shield ends come
 // off, their ends left loose where the shield was.
-function freeCable(cb) {
+// `keepWire(w)`: a wire on its shield that stays on (it moves with the selection); `keep(r)`: a
+// conductor's end that stays on (REV-210).
+function freeCable(cb, keepWire = () => false, keep = () => false) {
   const members = new Set(cableMembers(cb));
-  loosenRefs((r, w) => r.c === cb.id && !members.has(w));
+  loosenRefs((r, w) => r.c === cb.id && !members.has(w) && !keepWire(w));
   const m = { comps: [], pts: cb.pts.map((p, i) => ({ arr: cb.pts, i, x: p.x, y: p.y })) };
   for (const w of members) {
-    const f = freeWire(w, (r) => r.c === cb.id);
+    const f = freeWire(w, (r) => r.c === cb.id || keep(r));
     m.comps.push(...f.comps); m.pts.push(...f.pts);
   }
   return m;
 }
-// Ctrl-drag and Ctrl+arrows: the selection moves alone and comes off everything. A part leaves the
-// ends of its wires and cables behind, loose, where its pins were, and parts attached to it pin to
-// pin stay put; a selected wire or cable takes its own ends off what they're on and moves whole.
-// Returns the move.
+// Ctrl-drag and Ctrl+arrows: the selection moves alone and comes off everything outside it. A part
+// leaves the ends of its wires and cables behind, loose, where its pins were, and parts attached to
+// it pin to pin stay put; a selected wire or cable takes its own ends off what they're on and moves
+// whole. A connection inside the selection holds (REV-210): a selected wire's end on a selected
+// part, on a selected cable's shield, or on a junction only selected wires meet at stays on, and a
+// wire between two things that move comes along whole. Returns the move.
 function detachSelection() {
   // a selected splice comes off the wire it sits on (LRU-103 for every kind of object): that wire
   // keeps its route, and the splice takes its own branch wires along as a free junction
@@ -1080,18 +1084,38 @@ function detachSelection() {
     }
     delete s.host;
   }
-  const ids =new Set(selectedComps().filter((c) => !c.auto && !c.host).map((c) => c.id));
-  if (ids.size) loosenRefs((r) => ids.has(r.c));
+  const ids = new Set(selectedComps().filter((c) => !c.auto && !c.host).map((c) => c.id));
+  // what moves whole: a selected plain wire, or a conductor of a wholly selected cable
+  const wMoves = (w) => (w.cable == null ? isWireSel(w) : !!getCable(w.cable) && isCableSel(getCable(w.cable)));
+  const wiresAt = (id) => state.doc.wires.filter((w) => w.a.c === id || w.b.c === id);
+  const keptNodes = new Set();
+  // is this end on something in the selection?
+  const inSel = (r) => {
+    if (isShieldPin(r)) { const cb = getCable(r.c), w = !cb && getWire(r.c); return cb ? isCableSel(cb) : !!w && wMoves(w); }
+    if (ids.has(r.c)) return true;
+    const c = getComp(r.c);
+    if (c && kindOf(c) === 'node' && !c.host) {
+      const ws = wiresAt(c.id);
+      if (ws.length > 1 && ws.every(wMoves)) { keptNodes.add(c); return true; }
+    }
+    return false;
+  };
+  // a wire that isn't selected but runs between two things in the selection comes along whole
+  const carried = state.doc.wires.filter((w) => !wMoves(w) && inSel(w.a) && inSel(w.b));
+  const carriedSet = new Set(carried);
+  if (ids.size) loosenRefs((r, w) => ids.has(r.c) && !wMoves(w) && !carriedSet.has(w));
   const extra = [], cabs = new Set();
   for (const w of selectedWires()) {
-    if (w.cable == null) { extra.push(freeWire(w)); continue; }
+    if (w.cable == null) { extra.push(freeWire(w, inSel)); continue; }
     const cb = getCable(w.cable);
-    if (cb && isCableSel(cb) && !cabs.has(cb)) { cabs.add(cb); extra.push(freeCable(cb)); }
+    if (cb && isCableSel(cb) && !cabs.has(cb)) { cabs.add(cb); extra.push(freeCable(cb, (x) => wMoves(x) || carriedSet.has(x), inSel)); }
   }
+  for (const w of carried) extra.push({ comps: [], pts: w.pts.map((p, i) => ({ arr: w.pts, i, x: p.x, y: p.y })) });
+  extra.push({ comps: [...keptNodes].map((c) => ({ c, x: c.x, y: c.y })), pts: [] });
   const m = collectMovable(true);
   for (const e of extra) {
     for (const o of e.comps) if (!m.comps.some((q) => q.c === o.c)) m.comps.push(o);
-    m.pts.push(...e.pts);
+    for (const o of e.pts) if (!m.pts.some((q) => q.arr === o.arr && q.i === o.i)) m.pts.push(o);
   }
   return m;
 }
