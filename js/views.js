@@ -605,6 +605,7 @@ function viewWiredPins(c) {
 const FACE_P = 1.8; // contact pitch, grid units
 const FACE_R = 0.62; // a contact's radius
 const FACE_PAD = 0.9; // from the outline to the outermost contacts: room for a picked contact's ring (REV-157)
+const FACE_CORNER = 1.2; // a face outline's corner radius, grid units (REV-219: was 0.6)
 const FENCE_R = FACE_R + 0.2; // a group's fence around each of its contacts (REV-158)
 const FENCE_INSET = 0.1; // a sub-group's fence sits this far inside its group's (REV-198)
 const FENCE_SUB_TINT = 0.55; // how much of its shade a sub-group's fence fill takes (the group's takes 0.3)
@@ -772,7 +773,7 @@ function faceHit(w) {
 // bottom for one mounted at 180°, REV-157); anything else a rounded rectangle. Corners are rounded
 // either way.
 function traceFace(ctx, s, dsub, wideBottom) {
-  const x0 = s.x * G, y0 = s.y * G, x1 = (s.x + s.w) * G, y1 = (s.y + s.h) * G, r = 0.6 * G;
+  const x0 = s.x * G, y0 = s.y * G, x1 = (s.x + s.w) * G, y1 = (s.y + s.h) * G, r = FACE_CORNER * G;
   // a D-sub's shell is worked out with its contacts (faceSpecs: s.poly); anything else a rectangle
   const P = s.poly ? s.poly.map(([x, y]) => [x * G, y * G]) : [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
   ctx.beginPath();
