@@ -393,9 +393,11 @@ function labelOwner(bind) {
 const AUTO_ICON = '<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 13.5 10 6M9 3.2V1.6M12.8 7h1.6M11.7 4.3l1.1-1.1M6.3 4.3 5.2 3.2M11.7 9.7l1.1 1.1"/></svg>';
 function labelField(bind, title, raw, kind, obj, placeholder, buttons = '') {
   // the auto label button sits in the title, small, like a key shown inline with text
+  // the label's buttons (hide, place, turn over) sit in a row under the field, so the field has the
+  // panel's full width (REV-216)
   return `<div class="field"><span class="field-title">${esc(title)}<button class="inline-btn" data-act="autolabel" data-for="${bind}" title="Auto label: add ${esc(autoLabel(kind, obj))}" aria-label="Auto label">${AUTO_ICON}</button></span><div class="field-row">
-      <div class="tok-field" contenteditable="true" spellcheck="false" role="textbox" aria-label="${esc(title)}" data-bind="${bind}" data-placeholder="${esc(placeholder)}">${tokHtml(raw, kind, obj)}</div>${buttons}
-    </div></div>`;
+      <div class="tok-field" contenteditable="true" spellcheck="false" role="textbox" aria-label="${esc(title)}" data-bind="${bind}" data-placeholder="${esc(placeholder)}">${tokHtml(raw, kind, obj)}</div>
+    </div>${buttons ? `<div class="field-row label-btns">${buttons}</div>` : ''}</div>`;
 }
 // A number field with up and down arrows (also the arrow keys), e.g. a gauge or a current rating.
 const ARROW = (up) => `<svg viewBox="0 0 10 6" width="10" height="6"><path d="${up ? 'M1.5 5 5 1.5 8.5 5' : 'M1.5 1 5 4.5 8.5 1'}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
