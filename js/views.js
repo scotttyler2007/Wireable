@@ -220,9 +220,16 @@ function viewContent(v, M) {
       show(id);
       for (const p of g.comps.get(id).pins) {
         const start = `${id}:${p.id}`, seen = new Set([start]), hits = [];
-        // what the pin reaches: power stops and the view's LRUs, through any switches on the way
+        // what the pin reaches: power stops and the view's LRUs, through any switches on the way, and
+        // through a terminal the wiring carries on past (an in-line disconnect, such as a trim
+        // connector), unless its name says it's a power point (a bus): REV-212
+        const pass = (k) => {
+          if (passable(g, k)) return true;
+          const kc = keyComp(g, k);
+          return !!kc && TERMINAL_KINDS.has(kindOf(kc)) && !POWER_NAME.test(chkCompName(kc)) && (g.adj.get(k) || []).length > 1;
+        };
         const reach = (from) => {
-          const walk = walkFrom(g, from);
+          const walk = walkFrom(g, from, pass);
           for (const st of walk.stops) {
             if (seen.has(st)) continue;
             seen.add(st);
