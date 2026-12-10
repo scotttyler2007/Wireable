@@ -45,8 +45,8 @@ const SUPPLY_KINDS = new Set(['source', 'battery', 'altrear', 'terminal', 'tstri
 const SWITCH_KINDS = new Set(['switch', 'push']);
 const poleOf = (pid) => /^[A-Z]+(\d+)$/.exec(pid)?.[1] ?? '';
 const COMP_LAYOUT = ['x', 'y', 'rot', 'mir', 'viewFlip'];
-// the view's own copy of these is never sent to the master; hiddenPins is the view's own hidden list (REV-155)
-// primary: the view's own primary LRU for the interconnect table (REV-160)
+// the view's own copy of these is never sent to the master; hiddenPins is the view's own hidden list (REV-155)
+// primary: the view's own primary LRU for the interconnect table (REV-160)
 const COMP_KEEP = ['viewPins', 'hiddenPins', 'primary', 'host', 'auto', 'faceAt'];
 const WIRE_LAYOUT = ['pts', 'mid', 'labelSeg', 'labelT'];
 const CABLE_LAYOUT = ['pts', 'labelSeg', 'labelT'];
@@ -604,8 +604,8 @@ function viewWiredPins(c) {
 // ---------- connector faces (LRU-53) ----------
 const FACE_P = 1.8; // contact pitch, grid units
 const FACE_R = 0.62; // a contact's radius
-const FACE_PAD = 0.9; // from the outline to the outermost contacts: room for a picked contact's ring (REV-157)
-const FACE_CORNER = 1.2; // a face outline's corner radius, grid units (REV-219: was 0.6)
+const FACE_PAD = 0.5; // from the outline to the outermost contacts: room for a picked contact's ring (REV-157)
+const FACE_CORNER = 1.5; // a face outline's corner radius, grid units (REV-219: was 0.6)
 const FENCE_R = FACE_R + 0.2; // a group's fence around each of its contacts (REV-158)
 const FENCE_INSET = 0.1; // a sub-group's fence sits this far inside its group's (REV-198)
 const FENCE_SUB_TINT = 0.55; // how much of its shade a sub-group's fence fill takes (the group's takes 0.3)
