@@ -861,6 +861,7 @@ Decisions with the fixes: a wire end counts as placed on another wire's end with
 | REV-205 | **LRU hit areas, as meant:** REV-204 made an area per connector; it is three rectangles at most: the body, and a flank on each side that has a connector (none on a side without one). A flank covers all that side's connectors, the gaps between them included, from the box's edge to the pin tips, its bottom at the end of the side's last connector; when that is within one grid of the body's bottom (or its top of the body's top) it is taken to it, so there's no small step. | Must |
 | REV-206 | **Flanks snap past the hidden count:** a box showing "+N hidden" has an extra row at its foot, which left its flanks 1.5 grid short of the body and unsnapped; that row no longer counts against the one-grid snap. | Must |
 | REV-207 | **The hover halo follows the hit areas:** an LRU's hover halo was still drawn round its whole bounds, so it covered empty canvas on a side with no connector. It is now drawn from the same areas the pointer hits (REV-205): the body and the flanks it has, as one shape. | Must |
+| REV-208 | **Ctrl+drag a conductor moves its cable:** Ctrl+drag on a wire moves it whole, and on a cable's band moves the cable, but Ctrl+drag on one of a cable's conductors fell through to a plain drag and bent that conductor alone. It now moves the whole cable, as the band does (a Ctrl+click still toggles it in the selection). | Must |
 
 ## 17. Notes and flags (REV-148)
 

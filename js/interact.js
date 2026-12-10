@@ -1783,7 +1783,7 @@ function updateCursor() {
   // a wire or a cable with Ctrl held: Ctrl-drag moves the whole wire or cable alone, off what it's
   // connected to (REV-136). Not a cable's conductor, which has no such drag (a shielded single wire
   // is just a wire)
-  else if (state.tool === 'select' && state.modCtrl && (h?.t === 'cable' || (h?.t === 'wire' && (h.wire?.cable == null || isSolo(getCable(h.wire.cable)))))) cur = 'move';
+  else if (state.tool === 'select' && state.modCtrl && (h?.t === 'cable' || h?.t === 'wire')) cur = 'move'; // a conductor moves its cable (REV-208)
   else if (h && manySelected() && hitInSelection(h) && !state.spaceDown) cur = 'move'; // drags the selection
   else if (h) cur = HOVER_CURSORS[h.t] || 'move';
   state.canvas.style.cursor = cur;
@@ -1903,6 +1903,9 @@ function pressDown(e) {
     const we = hitAnyWireEnd(w);
     if (we) { state.drag = { kind: 'pendingEnd', wire: we.wire, end: we.end, mod: { t: 'wire', id: we.wire.id } }; return; }
     if (h?.t === 'wire' && h.wire.cable == null) { state.drag = { kind: 'pendingMove', mod: { t: 'wire', id: h.wire.id } }; return; }
+    // a cable's conductor moves its whole cable, as its band does (REV-208)
+    const hc = h?.t === 'wire' && getCable(h.wire.cable);
+    if (hc) { state.drag = { kind: 'pendingMove', mod: { cable: hc } }; return; }
     if (h?.t === 'cable') { state.drag = { kind: 'pendingMove', mod: { cable: h.cable } }; return; }
   }
   if (!h) {
