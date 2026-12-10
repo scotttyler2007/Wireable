@@ -39,6 +39,11 @@ const VIEW_TYPES = {
 const VIEW_KEY = 'v'; // New view (no part's key sequence uses V)
 const PROTECT_KINDS = new Set(['fuse', 'breaker', 'fuselink', 'limiter']);
 const SUPPLY_KINDS = new Set(['source', 'battery', 'altrear', 'terminal', 'tstrip', 'tblock']);
+// A power map walks through a switch, along the pole it came in on (REV-211): an A/P master switch
+// between an LRU and its breaker. A switch pin's pole is its number (A0/B0, C1/NO1/NC1); a plain
+// two-pin part's pins are one pole.
+const SWITCH_KINDS = new Set(['switch', 'push']);
+const poleOf = (pid) => /^[A-Z]+(\d+)$/.exec(pid)?.[1] ?? '';
 const COMP_LAYOUT = ['x', 'y', 'rot', 'mir', 'viewFlip'];
 // the view's own copy of these is never sent to the master; hiddenPins is the view's own hidden list (REV-155)
 // primary: the view's own primary LRU for the interconnect table (REV-160)
@@ -97,7 +102,8 @@ function viewsChanged() {
 
 // ---------- the master's connections, as a graph ----------
 // Every pin (key "comp:pin") and what joins it: wires, and a splice to the two ends of the wire it sits
-// on. With `through`, a fuse's or breaker's pins are joined through it (for laying out a power map).
+// on. With `through`, a fuse's or breaker's pins are joined through it, and a switch's along each
+// pole (for laying out a power map, REV-211).
 function connGraph(doc, through = false) {
   const comps = new Map(doc.comps.map((c) => [c.id, c]));
   const adj = new Map();
@@ -115,9 +121,15 @@ function connGraph(doc, through = false) {
   }
   if (through) {
     for (const c of doc.comps) {
-      if (!PROTECT_KINDS.has(kindOf(c))) continue;
-      const ps = symbolFor(c).pins.map((p) => `${c.id}:${p.id}`);
-      for (let i = 1; i < ps.length; i++) link(ps[0], ps[i], null);
+      const sw = SWITCH_KINDS.has(kindOf(c));
+      if (!sw && !PROTECT_KINDS.has(kindOf(c))) continue;
+      const poles = new Map();
+      for (const p of symbolFor(c).pins) {
+        const k = sw ? poleOf(p.id) : '';
+        if (!poles.has(k)) poles.set(k, []);
+        poles.get(k).push(`${c.id}:${p.id}`);
+      }
+      for (const ps of poles.values()) for (let i = 1; i < ps.length; i++) link(ps[0], ps[i], null);
     }
   }
   return { comps, adj };
@@ -207,15 +219,32 @@ function viewContent(v, M) {
     for (const id of S) {
       show(id);
       for (const p of g.comps.get(id).pins) {
-        const start = `${id}:${p.id}`, walk = walkFrom(g, start);
-        const hits = walk.stops.filter((st) => { const sc = keyComp(g, st); return sc && (powerStop(sc, p) || (S.has(sc.id) && st !== start)); });
-        if (!isPowerPin(p) && !hits.some((st) => powerStop(keyComp(g, st), p))) continue;
+        const start = `${id}:${p.id}`, seen = new Set([start]), hits = [];
+        // what the pin reaches: power stops and the view's LRUs, through any switches on the way
+        const reach = (from) => {
+          const walk = walkFrom(g, from);
+          for (const st of walk.stops) {
+            if (seen.has(st)) continue;
+            seen.add(st);
+            const sc = keyComp(g, st);
+            if (!sc) continue;
+            if (SWITCH_KINDS.has(kindOf(sc))) {
+              const pole = poleOf(keyPin(st));
+              const outs = symbolFor(sc).pins.map((q) => `${sc.id}:${q.id}`).filter((k) => !seen.has(k) && poleOf(keyPin(k)) === pole);
+              outs.forEach((k) => seen.add(k));
+              hits.push({ st, path: walk.pathTo(st), sw: true });
+              outs.forEach(reach);
+            } else if (powerStop(sc, p) || (S.has(sc.id) && st !== start)) hits.push({ st, path: walk.pathTo(st) });
+          }
+        };
+        reach(start);
+        if (!isPowerPin(p) && !hits.some((h) => !h.sw && powerStop(keyComp(g, h.st), p))) continue;
         show(id, p.id);
-        for (const st of hits) {
+        for (const { st, path, sw } of hits) {
           const sc = keyComp(g, st);
-          takePath(walk.pathTo(st));
+          takePath(path);
           show(sc.id, isBoxComp(sc) ? keyPin(st) : null);
-          if (!PROTECT_KINDS.has(kindOf(sc))) continue;
+          if (sw || !PROTECT_KINDS.has(kindOf(sc))) continue;
           // past a breaker or fuse: the bus or source it's on (the nearest)
           for (const sp of symbolFor(sc).pins) {
             const k = `${sc.id}:${sp.id}`;
@@ -1181,6 +1210,12 @@ async function addToView() {
   if (!v) { state.canvas.focus(); return; }
   const sub = v.subject, before = JSON.stringify(sub);
   const lrus = [...new Set([...s.lrus, ...s.conns.map((k) => k.c)])];
+  // a power map is made of LRUs: the breakers, switches, buses and wires it shows are what their
+  // power pins reach (REV-211), so parts and wires alone can't be added to it
+  if (v.type === 'power' && !lrus.length) {
+    notify(`"${v.name}" shows its LRUs and what their power and ground pins reach (through breakers and switches). Add the LRU these are wired to.`);
+    state.canvas.focus(); return;
+  }
   if (v.type === 'face') {
     const M = masterDoc();
     const add = s.conns.length ? s.conns : lrus.flatMap((cid) => (M.comps.find((c) => c.id === cid)?.conns || []).map((g) => ({ c: cid, conn: g.id })));
