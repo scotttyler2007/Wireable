@@ -872,6 +872,7 @@ Decisions with the fixes: a wire end counts as placed on another wire's end with
 | REV-216 | **Label buttons under the field:** with the hide button (REV-214), a label's buttons left its field too narrow; they now sit in a row under the field, which takes the panel's full width. | Must |
 | REV-217 | **Free vertical movement for connectors and groups:** plain drag or `↑`/`↓` on a connector's or group's name moves it a grid row at a time with nothing reordered: down pushes the blocks below when it reaches them and grows the box or connector; up stops at the block above (never swaps). `Shift` reorders (the old plain behaviour); `Ctrl` moves it out of its container. Stored per box as extra rows above each block (`gaps`), part of a view's arrangement. Blank "space" pins are retired: a new pin left with no number and no function isn't made, and old files drop them on load (the gap closes). | Must |
 | REV-218 | **Faces stacked:** a connector's front and rear faces sat side by side; the rear now sits under the front (below the front's info line), with the group legend at the bottom, under the rear. Both titles name the connector. | Must |
+| REV-219 | **Rounder face corners:** a connector face's outline corners doubled in radius, 0.6 to 1.2 grid units, now the one constant `FACE_CORNER` in js/views.js. | Should |
 
 ## 17. Notes and flags (REV-148)
 
