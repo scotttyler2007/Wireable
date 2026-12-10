@@ -638,7 +638,7 @@ function faceConnsOf(c) {
   const ids = new Set(v.subject.conns.filter((k) => k.c === c.id).map((k) => k.conn));
   return (c.conns || []).filter((g) => ids.has(g.id));
 }
-// Where each face goes: beside its LRU, front then rear, one connector under the other; or where it
+// Where each face goes: beside its LRU, front over rear, one connector under the other; or where it
 // was moved to in this view (c.faceAt[connector id]: the front face's top left, REV-180).
 function faceSpecs(c) {
   const out = [], b = worldBounds(c);
@@ -661,7 +661,9 @@ function faceSpecs(c) {
     const x0 = at ? at.x : Math.ceil(right + 4), top = at ? at.y : y + 2;
     const pins = new Map();
     for (const p of c.pins) if (p.conn === g.id && String(p.label || '').trim()) pins.set(String(p.label).trim(), p);
-    const contacts = (mirror, x) => rows.flatMap((row, i) => row.map((name, j) => {
+    // the rear face sits under the front one, below the front's info line and its own title (REV-218)
+    const rTop = top + h + 3.6;
+    const contacts = (mirror, x, top) => rows.flatMap((row, i) => row.map((name, j) => {
       const jj = mirror ? row.length - 1 - j : j;
       const st = mirror ? K - starts[i] - row.length : starts[i];
       return { name, c, pin: pins.get(name) || null, x: x + FACE_PAD + FACE_P / 2 + st * FACE_P + jj * FACE_P, y: top + FACE_PAD + FACE_P / 2 + i * RP };
@@ -669,9 +671,9 @@ function faceSpecs(c) {
     // a D-sub's shell: its sides at 60°, as the contacts are packed, set out from the contacts by the
     // margin all round, wide on the side of contact 1's row (the bottom when mounted at 180°) (REV-200)
     const dsub = std && /^D/.test(g.type || '');
-    const face = (mirror, fx) => {
-      if (!dsub) return { x: fx, y: top, w, h, contacts: contacts(mirror, fx) };
-      const ks = contacts(mirror, 0), y1 = top + h, s = 1 / Math.sqrt(3), m = (FACE_PAD + FACE_P / 2) * (2 / Math.sqrt(3));
+    const face = (mirror, fx, top) => {
+      if (!dsub) return { x: fx, y: top, w, h, contacts: contacts(mirror, fx, top) };
+      const ks = contacts(mirror, 0, top), y1 = top + h, s = 1 / Math.sqrt(3), m = (FACE_PAD + FACE_P / 2) * (2 / Math.sqrt(3));
       const wb = Number(g.rot) === 180, d = (k) => (wb ? y1 - k.y : k.y - top); // how far in from the wide side
       const a = Math.min(...ks.map((k) => k.x - s * d(k))) - m, bx = Math.max(...ks.map((k) => k.x + s * d(k))) + m;
       const shift = fx - a;
@@ -680,9 +682,8 @@ function faceSpecs(c) {
       const poly = wb ? [[L + n, top], [R - n, top], [R, y1], [L, y1]] : [[L, top], [R, top], [R - n, y1], [L + n, y1]];
       return { x: fx, y: top, w: R - L, h, contacts: ks, poly };
     };
-    const front = { ...face(false, x0), title: `${g.name || 'Connector'} front (mating side)` };
-    const rx = x0 + front.w + 4;
-    const rear = { ...face(true, rx), title: 'rear (wire side)' };
+    const front = { ...face(false, x0, top), title: `${g.name || 'Connector'} front (mating side)` };
+    const rear = { ...face(true, x0, rTop), title: `${g.name || 'Connector'} rear (wire side)` };
     // the groups on this connector with a color: a legend under the faces
     // the groups on this connector with a color, each followed by its sub-groups in their shades (REV-193)
     const legend = (c.groups || []).filter((gr) => gr.color && c.pins.some((p) => p.conn === g.id && p.group === gr.id)).flatMap((gr) => [
@@ -690,8 +691,8 @@ function faceSpecs(c) {
       ...(gr.subs || []).filter((s) => c.pins.some((p) => p.conn === g.id && p.sub === s.id)).map((s) => ({ name: s.name || 'Sub-group', color: tintHex(subColorHex(c, s.id), FENCE_SUB_TINT), sub: true })),
     ]);
     const info = [g.type ? connType(g.type)?.name || g.type : 'No connector type', g.gender ? optName(CONN_GENDERS, g.gender) : '', Number(g.rot) === 180 ? 'mounted at 180°' : '', std ? '' : 'contacts in order (no standard face)'].filter(Boolean).join(' · ');
-    const bottom = top + h + 1.6 + (legend.length ? 1.4 : 0);
-    out.push({ c, g, front, rear, info, legend, x0, x1: rx + rear.w, y0: at ? top - 2 : y, y1: bottom, std, rows, K });
+    const bottom = rTop + h + (legend.length ? 1.8 : 0.4);
+    out.push({ c, g, front, rear, info, legend, x0, x1: x0 + Math.max(front.w, rear.w, measure(info, FACE_FONTS.info) / G, legend.reduce((s, l) => s + 30 + measure(l.name, FACE_FONTS.legend), 0) / G), y0: at ? top - 2 : y, y1: bottom, std, rows, K });
     if (!at) y = bottom + 1.6; // a moved face leaves no gap in the column
   }
   return out;
@@ -833,8 +834,8 @@ function drawFaces(ctx, exp) {
       ctx.strokeStyle = COLORS.accent; ctx.lineWidth = 2; ctx.setLineDash([6, 4]); ctx.stroke(); ctx.setLineDash([]);
     }
     haloText(ctx, f.info, f.front.x * G, (f.front.y + f.front.h + 0.9) * G, FACE_FONTS.info, 'left', COLORS.muted);
-    let lx = f.front.x * G;
-    const ly = (f.front.y + f.front.h + 2.2) * G;
+    let lx = f.rear.x * G;
+    const ly = (f.rear.y + f.rear.h + 1.0) * G; // the legend under the rear face (REV-218)
     for (const l of f.legend) {
       fillCircle(ctx, { x: (lx + 6) / G, y: ly / G }, l.sub ? 4.5 : 6, l.color);
       haloText(ctx, l.name, lx + 16, ly, FACE_FONTS.legend, 'left', COLORS.ink);

@@ -871,6 +871,7 @@ Decisions with the fixes: a wire end counts as placed on another wire's end with
 | REV-215 | **Tables halfway back:** REV-202 squashed the tables too much; their padding is now about halfway between the old and REV-202's (a pin row is 22 px: it was 25, then 17). | Must |
 | REV-216 | **Label buttons under the field:** with the hide button (REV-214), a label's buttons left its field too narrow; they now sit in a row under the field, which takes the panel's full width. | Must |
 | REV-217 | **Free vertical movement for connectors and groups:** plain drag or `↑`/`↓` on a connector's or group's name moves it a grid row at a time with nothing reordered: down pushes the blocks below when it reaches them and grows the box or connector; up stops at the block above (never swaps). `Shift` reorders (the old plain behaviour); `Ctrl` moves it out of its container. Stored per box as extra rows above each block (`gaps`), part of a view's arrangement. Blank "space" pins are retired: a new pin left with no number and no function isn't made, and old files drop them on load (the gap closes). | Must |
+| REV-218 | **Faces stacked:** a connector's front and rear faces sat side by side; the rear now sits under the front (below the front's info line), with the group legend at the bottom, under the rear. Both titles name the connector. | Must |
 
 ## 17. Notes and flags (REV-148)
 
