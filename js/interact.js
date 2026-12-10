@@ -347,16 +347,14 @@ function hitTest(w, mode = 'select') {
   // with the one hit area every wire end has (REV-37, REV-38)
   const we = wireEndAt(w);
   if (we) return { t: 'wend', wire: we.wire, end: we.end };
-  // Wires and cables are drawn above parts (REV-30), and an object always wins over a label
-  // (REV-32): a wire is hit before any part and before any label.
+  // a wire's or cable's label wins over the wires under it (REV-209: was the wire, REV-32, REV-153),
+  // so a label sitting on its own conductor can be grabbed and moved; it still yields to parts,
+  // pins and a selected wire's ends and bend points, which are tested above
+  const wlab = hitCableLabel(w) || hitWireLabel(w);
+  if (wlab) return wlab;
+  // Wires and cables are drawn above parts (REV-30): a wire is hit before any part.
   const wireHit = hitWireSeg(w) || hitCableBand(w);
-  if (wireHit) {
-    // a label drawn on its own wire or band: the wire wins, but the label still shows its halo (REV-153)
-    const F = wireHit.t === 'cable' ? (cableText(wireHit.cable) && !isSolo(wireHit.cable) ? layoutFrame(cableLabelLayout(wireHit.cable)) : null)
-      : wireHit.wire && wireText(wireHit.wire) ? layoutFrame(wireLabelLayout(wireHit.wire)) : null;
-    if (F && onLabel(F, w.x, w.y)) wireHit.F = F;
-    return wireHit;
-  }
+  if (wireHit) return wireHit;
 
   // a part's own text (a box's pin numbers and functions, its name) is part of the part, but
   // never takes a click meant for another part's body
