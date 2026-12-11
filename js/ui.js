@@ -12,7 +12,8 @@ function symbolIcon(seq, size = 34) {
   const ctx = cv.getContext('2d');
   const r = resolveSeq(seq);
   // a black box: a tall body with a row of pins down each side, unlike a resistor's single rectangle
-  const sym = r.kind === 'box'
+  const sym = r.params?.mate ? buildBox(mateSample(3))
+    : r.kind === 'box'
     ? buildBox({ pins: ['L', 'L', 'L', 'R', 'R', 'R'].map((side, i) => ({ id: `p${i}`, side, row: i % 3, label: '1' })) })
     : buildSymbol(r.kind, r.params);
   const b = sym.bounds, bw = b.x1 - b.x0, bh = b.y1 - b.y0;
@@ -674,6 +675,7 @@ function connPanelHtml(c, conn, pins, back) {
     ${textField('Backshell P/N', 'cf:backshell', conn.backshell || '', 'e.g. 125-00084-00', `data-conn="${conn.id}"${RO}`)}
     ${conn.notes || !locked ? textField('Notes', 'cf:notes', conn.notes || '', 'kit, source', `data-conn="${conn.id}"${RO}`) : ''}`)
     + connGroupsList(c, conn);
+  if (c.mate) return { html: mateConnPanelHtml(c, conn, back), btns: '' }; // a pair's half (REV-226)
   return { html, btns: `${resetLayoutBtn(c, pins.map((p) => p.id))}${locked ? '' : `<button class="danger" data-cremove="${conn.id}" title="Delete the connector; its pins stay on the box">Delete connector</button>`}` };
 }
 // The groups with pins in a connector (REV-188).
@@ -730,7 +732,7 @@ function onePinHtml(c, p) {
   const stateLine = r && o.state !== undefined ? ovLine(optName(PIN_STATES, o.state || 'used'), { k: 'state', pin: p.id }) : '';
   // (a linked pin's number is the template's, named in the title's path: no field for it, REV-99)
   return labelSec(`${locked ? '' : `<label class="field"><span>Number</span><input data-bind="pinlabel" value="${esc(p.label)}" placeholder="e.g. 12"></label>`}
-    <label class="field"><span class="field-title">Function${infoTip('The function of the pin as the manual writes it, for example <i>RS-232 OUT 1</i>; the box shows it beside the pin. On a linked LRU this job can change it: the function from the template stays below it, with <b>Reset</b> once changed.')}</span><input data-bind="pinfunc" value="${esc(p.func)}" placeholder="e.g. 28V PWR"></label>
+    ${c.mate ? '' : `<label class="field"><span class="field-title">Function${infoTip('The function of the pin as the manual writes it, for example <i>RS-232 OUT 1</i>; the box shows it beside the pin. On a linked LRU this job can change it: the function from the template stays below it, with <b>Reset</b> once changed.')}</span><input data-bind="pinfunc" value="${esc(p.func)}" placeholder="e.g. 28V PWR"></label>`}
     ${r ? ovLine(r.func || '', { k: 'func', pin: p.id }, 'func', o.func !== undefined) : ''}`)
     + sec(`${secHead('Properties')}
     ${opts.length || p.cfg || p.state === 'config' ? `<label class="field"><span class="field-title">Configured as${cfgTip}</span><input data-bind="pincfg" list="${listId}" value="${esc(p.cfg || '')}" placeholder="not set: shows ${esc(p.func || 'the function')}" autocomplete="off"><datalist id="${listId}">${opts.map((x) => `<option value="${esc(x)}">`).join('')}</datalist></label>
@@ -832,7 +834,7 @@ function boxPickHtml(c, picked) {
   const conn = (c.conns || []).find((g) => pickIsExactly(c, picked, 'conn', g.id));
   const group = (c.groups || []).find((g) => pickIsExactly(c, picked, 'group', g.id));
   const subHit = !group && (c.groups || []).flatMap((g) => (g.subs || []).map((s) => ({ s, g }))).find(({ s }) => pickIsExactly(c, picked, 'sub', s.id));
-  const name = c.label || c.template?.name || 'Black box';
+  const name = c.label || c.template?.name || (c.mate ? 'Connector' : 'Black box');
   // the title's path ends with the LRU's name, a link back to it (REV-77, REV-83)
   const back = `<button class="link" data-act="pick-none" title="Back to the LRU (Esc)">${esc(name)}</button>`;
   let html = '', partBtns = '';
@@ -846,6 +848,8 @@ function boxPickHtml(c, picked) {
   const exact = !!(conn || group || subHit);
   const actions = () => {
     const side = '<button data-act="p-side" title="Move the picked pins to the other side of the box. Pins in a connector stay in it, splitting it across the box. A sub-group moves whole.">Other side <kbd>←</kbd><kbd>→</kbd></button>';
+    // a pair's pins (REV-226): no groups, connectors or sides to change, only hiding
+    if (c.mate) return actsSec(hideShowRow(c, picked), actRow(partBtns));
     // on a linked LRU groups and connectors are the template's: only moves and Reset layout
     if (locked) return actsSec(hideShowRow(c, picked), actRow(`${side}${exact ? '' : resetLayoutBtn(c, picked)}`, 'wrap'), actRow(partBtns));
     const grouped = pins.some((p) => p.group);
@@ -1482,6 +1486,7 @@ function refreshInspector() {
         : stepField(p.title, p.key, `param:${p.key}`, c[p.key] ?? '', `e.g. ${p.from}`, p.unit))).join('');
       const tip = r.kind === 'box' ? infoTip('Hover either side of the box and click <b>+</b> (or press <kbd>+</kbd>) to add one pin: it\'s picked, and its number opens for typing. <kbd>Tab</kbd> switches between its number and function, <kbd>Enter</kbd> keeps it, <kbd>Ctrl</kbd><kbd>Enter</kbd> keeps it and adds the next one below, and <kbd>Esc</kbd> stops (a pin left with no number and no function goes). A pin needs a number or a function: one left with neither isn\'t made.<br><br>Drag a connector\'s or group\'s name up or down to move it freely (it pushes the ones below; <kbd>Shift</kbd> reorders, <kbd>Ctrl</kbd> moves it into or out of a connector).<br><br>Hover a pin and click its red <b>−</b> to remove it. Drag a pin\'s leader to move it, in or out of connectors. With pins picked, the arrow keys move the pins instead of the box.<br><br><b>Save as template</b> saves the box to My templates and makes it a linked LRU.') : '';
       if (r.kind === 'box' && pk && pk.comp === c) html = (c.edit ? editBarHtml(c) : '') + boxPickHtml(c, pk.pins); // (the bar goes under the title and label: orderSections)
+      else if (c.mate) html = matePanelHtml(c, title, rot); // a plug and receptacle pair (REV-226)
       else if (r.kind === 'box') html = lruPanelHtml(c, tp ? title : title.replace(TIP_SLOT, tip), rot); // with its open warnings (LRU-150)
       else if (r.kind === 'node') {
         // a splice (REV-41): its label, and Delete. It's part of its wire, so no layer order, no
@@ -1870,6 +1875,14 @@ function toggleTexts(key) {
   if (cs.length) change(() => cs.forEach((c) => { c[key] = on || undefined; }));
 }
 const INSPECTOR_ACTIONS = {
+  // a plug and receptacle pair: show both halves or one (REV-226); a half with wires stays
+  'mate-show'({ it }, b) {
+    const c = getComp(it?.id);
+    if (!c?.mate || c.mate.show === b.dataset.v) return;
+    const wired = mateWired(c), keep = b.dataset.v === 'both' ? ['rcpt', 'plug'] : [b.dataset.v];
+    if (c.pins.some((p) => !keep.includes(mateHalfOf(p.id)) && wired.has(p.id))) { notify('That half has wires on it. Take them off first.'); return; }
+    change(() => mateSetShow(c, b.dataset.v));
+  },
   'z-front'() { reorderSel('front'); },
   'z-forward'() { reorderSel('forward'); },
   'z-backward'() { reorderSel('backward'); },
@@ -2223,6 +2236,17 @@ function bindInspector() {
       return;
     }
     const d = e.target.dataset, c = getComp(inspItems()[0]?.id);
+    // a plug and receptacle pair's type and pin count (REV-226): refused, with why, when pins with
+    // wires would go
+    if (c?.mate && ('matetype' in d || 'matecount' in d)) {
+      const snap = JSON.stringify(c), v = e.target.value.trim();
+      const ok = 'matetype' in d ? mateSetType(c, v || null) : mateResize(c, Number(v) || c.mate.order.length);
+      const after = JSON.stringify(c);
+      Object.keys(c).forEach((k) => delete c[k]); Object.assign(c, JSON.parse(snap));
+      if (!ok) { notify('Some of the pins that would go have wires. Take the wires off first.'); inspSig = ''; refreshInspector(); return; }
+      change(() => { Object.keys(c).forEach((k) => delete c[k]); Object.assign(c, JSON.parse(after)); mateSync(c); });
+      return;
+    }
     if (c && lruLocked(c) && (d.pfsel || 'pfreq' in d || d.cfsel || d.cfcount || d.lend)) { lockHint('Its pin properties, connectors and links'); inspSig = ''; refreshInspector(); return; }
     if (d.pfsel || 'pfreq' in d) {
       // a pin field from a dropdown or the Required box: set on every picked pin
@@ -2234,6 +2258,8 @@ function bindInspector() {
       // a connector's type, gender, mounting or contact count; every contact then exists (LRU-11)
       const g = c && boxConn(c, d.conn || d.cfcount);
       if (!g) return;
+      // a pair's halves take their type and count from the pair (REV-226): only gender and mounting here
+      if (c.mate) { change(() => { const v = e.target.value.trim(); if (d.cfsel === 'rot') { if (v) g.rot = Number(v); else delete g.rot; } else if (d.cfsel === 'gender') { if (v) g.gender = v; else delete g.gender; } }); return; }
       // a pick of the whole connector stays whole when new contacts are filled in, so the panel stays
       const whole = state.pick?.comp === c.id &&pickIsExactly(c, state.pick.pins, 'conn', g.id);
       change(() => {

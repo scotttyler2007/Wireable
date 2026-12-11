@@ -1,6 +1,6 @@
 // Document model, geometry, history and persistence.
 
-const DOC_VERSION = 5;
+const DOC_VERSION = 6;
 function newDoc() {
   return { app: 'wireable', version: DOC_VERSION, comps: [], wires: [], cables: [], nextId: 1 };
 }
@@ -34,6 +34,7 @@ function normalizeDoc(doc) {
     const wiredTo = new Set(doc.wires.flatMap((w) => [w.a, w.b]).filter((r) => r?.c === c.id).map((r) => r.p));
     c.pins = c.pins.filter((p) => String(p.label ?? '').trim() || String(p.func ?? '').trim() || wiredTo.has(p.id));
     packBox(c);
+    if (c.mate && typeof mateSync === 'function') mateSync(c, doc);
     // a templated box from before reference data was kept takes what it has as its reference
     if (c.template && !c.ref) c.ref = refFromBox(c, c.label || c.template.name || '');
   }
@@ -132,6 +133,7 @@ const isCableSel = (cb) => cableMembers(cb).every(isWireSel);
 let saveTimer = 0;
 function touch() {
   reindex();
+  if (typeof matesSync === 'function') matesSync(); // plug and receptacle halves kept in step (REV-226)
   syncHiddenPins(); // REV-151: old hide settings become the list; a wired pin leaves it
   carryPinNodes();
   syncSplices();
@@ -1122,8 +1124,11 @@ function pinHidden(c, p, wired) {
   if (p.ghost) return false; // where a dragged pin was, drawn faintly while it's dragged (LRU-202)
   // a box in a view shows the pins the view is about (c.viewPins, see js/views.js), less the ones on
   // the view's own hidden list (REV-155), and its wired ones
-  if (c.viewPins) return (!c.viewPins.includes(p.id) || !!hiddenSet(c)?.has(p.id)) && !wired.has(p.id);
-  return !!hiddenSet(c)?.has(p.id) && !wired.has(p.id);
+  // a plug and receptacle pair's halves keep their rows together (REV-226): a pin shows while its
+  // mating pin does
+  const q = c.mate ? matePairId(c, p.id) : null;
+  if (c.viewPins) return (!c.viewPins.includes(p.id) || !!hiddenSet(c)?.has(p.id)) && !wired.has(p.id) && !(q && (c.viewPins.includes(q) && !hiddenSet(c)?.has(q) || wired.has(q)));
+  return !!hiddenSet(c)?.has(p.id) && !wired.has(p.id) && !(q && wired.has(q));
 }
 // Does anything on the box hide pins? (Then the wired pins are needed to tell which show.)
 const boxHides = (c) => !!c.viewPins || !!c.hiddenPins?.length;

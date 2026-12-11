@@ -124,13 +124,21 @@ connector set: a plug and its receptacle, mated, with the wires on each side.
   (`type: 'ver'`, `FONTS.ver`, `COLORS.version` in js/render.js `compLabels`), reusing that code.
   With no template the connector is generic, and every field is set by hand.
 
-**Questions to settle before building:**
-1. Do a plug pin and its receptacle pin count as connected (one net, so checks and tables follow a
-   signal through the mated pair), or as two separate ends a mating line joins?
-2. Which side is wired: the receptacle's wires on the left and the plug's on the right?
-3. With only one half shown, do its pins keep wire points on both sides (the hidden half's wires
-   still attach), or only on its own side?
-4. The key in the parts bar: the `J` family (`J` `D` for D-sub, as feature 3 had it), or a new
-   letter?
-5. The curated list: which pairs, and from which data (`plans/research/connector-data.md` and the
-   connector types in js/model.js `CONN_TYPES` already have the D-sub faces).
+**Built (REV-226).** `J` places a pair (`J` `A` still goes to the audio jacks, REV-225). How the
+questions were settled, in the user's words where they gave them:
+1. **Separate pins:** a plug pin and its receptacle pin are two pins, two rows in the tables. Only
+   the power map follows the wiring through a pair (as an adapter harness carries power).
+2. **Orientation:** the pair turns and mirrors like any part. The receptacle starts on the left.
+3. **One half shown:** the other half doesn't exist on the canvas: nothing connects to it, and it
+   can't be taken away while it has wires.
+4. **Key:** `J`, the connector family's default; `J` `A` is the audio jacks.
+5. **The list:** the common pairs (js/mates.js `MATE_TYPES`): every D-sub in `CONN_TYPES`, Deutsch
+   DT, DTM and DTP, Weather Pack, Metri-Pack 150, TE Mate-N-Lok, Molex Mini-Fit Jr. and Micro-Fit
+   3.0, JST XH, the common MS3106/MS3102 inserts (contacts lettered) and BNC.
+
+How it's made: a pair is a box (seq `J`, `comp.mate`) with one connector per half and no groups, so
+it has an LRU's pin fields, hiding, tables and harness data. `mateSync` keeps the halves' rows,
+numbers, hidden pins and gaps in step after every edit.
+
+**Still open:** a pin's function and groups are left out on purpose. A pair's own face view (the
+D-sub face) comes from its connector type, as an LRU connector's does, but hasn't been checked.

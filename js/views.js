@@ -120,6 +120,8 @@ function connGraph(doc, through = false) {
     if (h) for (const r of [h.a, h.b]) link(`${c.id}:1`, key(r), h.id);
   }
   if (through) {
+    // a plug and receptacle pair's mating pins carry on through it (REV-226)
+    for (const c of doc.comps) if (c.mate && Array.isArray(c.pins)) for (const p of c.pins) if (p.id[0] === 'r' && c.pins.some((q) => q.id === matePairId(c, p.id))) link(`${c.id}:${p.id}`, `${c.id}:${matePairId(c, p.id)}`, null);
     for (const c of doc.comps) {
       const sw = SWITCH_KINDS.has(kindOf(c));
       if (!sw && !PROTECT_KINDS.has(kindOf(c))) continue;
@@ -215,7 +217,8 @@ function viewContent(v, M) {
     }
     for (const id of s.wires) if (M.wires.some((w) => w.id === id)) wires.add(id);
   } else if (v.type === 'power') {
-    const S = new Set(s.all ? M.comps.filter(isBoxComp).map((c) => c.id) : s.lrus.filter((id) => isBoxComp(g.comps.get(id))));
+    // (a plug and receptacle pair is something the wiring passes through, not a unit: REV-226)
+    const S = new Set(s.all ? M.comps.filter((c) => isBoxComp(c) && !c.mate).map((c) => c.id) : s.lrus.filter((id) => isBoxComp(g.comps.get(id)) && !g.comps.get(id).mate));
     for (const id of S) {
       show(id);
       for (const p of g.comps.get(id).pins) {
@@ -226,6 +229,7 @@ function viewContent(v, M) {
         const pass = (k) => {
           if (passable(g, k)) return true;
           const kc = keyComp(g, k);
+          if (kc?.mate) return true; // through a plug and receptacle pair (an adapter harness)
           return !!kc && TERMINAL_KINDS.has(kindOf(kc)) && !POWER_NAME.test(chkCompName(kc)) && (g.adj.get(k) || []).length > 1;
         };
         const reach = (from) => {
