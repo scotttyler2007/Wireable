@@ -628,11 +628,15 @@ function placeAt(w) {
     focusLabelText();
     return;
   }
-  const c = addComp(state.place.seq, Math.round(w.x), Math.round(w.y), { rot: isBox ? 0 : state.place.rot, mir: isBox ? false : state.place.mir });
+  // a plug and receptacle pair (REV-226) is placed like any part: turned and mirrored as the bar has
+  // it, with another to place on the next click
+  const mate = !!r.params?.mate;
+  const c = addComp(state.place.seq, Math.round(w.x), Math.round(w.y), { rot: isBox && !mate ? 0 : state.place.rot, mir: isBox && !mate ? false : state.place.mir });
+  if (mate) mateInit(c);
   state.place.committed = true;
   selectOnly({ t: 'comp', id: c.id });
   touch();
-  if (isBox) { setTool('select'); selectOnly({ t: 'comp', id: c.id }); openEditor({ kind: 'comp', id: c.id }); }
+  if (isBox && !mate) { setTool('select'); selectOnly({ t: 'comp', id: c.id }); openEditor({ kind: 'comp', id: c.id }); }
 }
 
 

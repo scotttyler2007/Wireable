@@ -158,12 +158,13 @@ function compLabels(comp) {
     x = cx * G; y = top * G - 8 * scale; align = 'center';
   }
   out.push({ type: 'comp', text, font, align, x, y, w, rect: rectFor(x, y, w, labelH(font), align) });
-  // a templated box shows its template version, small and subdued, after its label
-  const ver = comp.template?.version;
-  if (ver) {
+  // a templated box shows its template version, small and subdued, after its label; a plug and
+  // receptacle pair its type (REV-226)
+  const ver = comp.template?.version, mtag = typeof mateTag === 'function' ? mateTag(comp) : '';
+  if (ver || mtag) {
     const end = align === 'left' ? x + (text ? w : 0) : align === 'right' ? x : x + (text ? w / 2 : 0);
     // the tag keeps its size; on a bigger label it sits on that label's baseline
-    const vt = `v${ver}`, vw = measure(vt, FONTS.ver), vx = end + 6;
+    const vt = ver ? `v${ver}` : mtag, vw = measure(vt, FONTS.ver), vx = text ? end + 6 : end - vw / 2;
     const vy = y + 1 + (FONTS.comp.size * scale - FONTS.comp.size) * 0.35;
     out.push({ type: 'ver', text: vt, font: FONTS.ver, align: 'left', x: vx, y: vy, w: vw, rect: rectFor(vx, vy, vw, 11, 'left') });
   }
@@ -1085,11 +1086,12 @@ function drawOverlays(ctx) {
   if (state.tool === 'place' && state.mouse.inside) {
     const r = resolveSeq(state.place.seq);
     if (r) {
-      const box = r.kind === 'box', tpl = state.place.template;
+      const mate = !!r.params?.mate, box = r.kind === 'box' && !mate, tpl = state.place.template;
       Object.assign(ghost, {
         ...snapP(state.mouse), seq: state.place.seq,
         rot: box ? 0 : state.place.rot, mir: box ? false : state.place.mir,
         pins: tpl ? tpl.boxPins : [], conns: tpl ? tpl.boxConns : [], groups: tpl ? tpl.boxGroups : [], links: tpl?.boxLinks, hiddenPins: tpl?.boxHiddenPins,
+        ...(mate ? mateSample() : { mate: undefined }),
       });
       symCache.delete(ghost); // a template ghost's pins change while the seq stays 'B'
       drawComp(ctx, ghost, COLORS.accent, 0.7);

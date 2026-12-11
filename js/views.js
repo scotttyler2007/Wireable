@@ -104,7 +104,7 @@ function viewsChanged() {
 // Every pin (key "comp:pin") and what joins it: wires, and a splice to the two ends of the wire it sits
 // on. With `through`, a fuse's or breaker's pins are joined through it, and a switch's along each
 // pole (for laying out a power map, REV-211).
-function connGraph(doc, through = false) {
+function connGraph(doc, through = false, mates = through) {
   const comps = new Map(doc.comps.map((c) => [c.id, c]));
   const adj = new Map();
   const key = (r) => `${r.c}:${r.p}`;
@@ -119,6 +119,8 @@ function connGraph(doc, through = false) {
     const h = doc.wires.find((w) => w.id === c.host);
     if (h) for (const r of [h.a, h.b]) link(`${c.id}:1`, key(r), h.id);
   }
+  // a plug and receptacle pair's mating pins carry on through it (REV-226; for power views too, REV-227)
+  if (mates) for (const c of doc.comps) if (c.mate && Array.isArray(c.pins)) for (const p of c.pins) if (p.id[0] === 'r' && c.pins.some((q) => q.id === matePairId(c, p.id))) link(`${c.id}:${p.id}`, `${c.id}:${matePairId(c, p.id)}`, null);
   if (through) {
     for (const c of doc.comps) {
       const sw = SWITCH_KINDS.has(kindOf(c));
@@ -190,7 +192,7 @@ function partnersOf(M, id) {
 // The master's parts, wires and cables the view takes in: { comps: Map(id -> Set of pin ids shown, for
 // a box), wires: Set, cables: Set }.
 function viewContent(v, M) {
-  const g = connGraph(M), s = v.subject;
+  const g = connGraph(M, false, v.type === 'power'), s = v.subject;
   const comps = new Map(), wires = new Set(), cables = new Set();
   const show = (id, pid) => {
     if (!g.comps.has(id)) return;
@@ -215,7 +217,8 @@ function viewContent(v, M) {
     }
     for (const id of s.wires) if (M.wires.some((w) => w.id === id)) wires.add(id);
   } else if (v.type === 'power') {
-    const S = new Set(s.all ? M.comps.filter(isBoxComp).map((c) => c.id) : s.lrus.filter((id) => isBoxComp(g.comps.get(id))));
+    // (a plug and receptacle pair is something the wiring passes through, not a unit: REV-226)
+    const S = new Set(s.all ? M.comps.filter((c) => isBoxComp(c) && !c.mate).map((c) => c.id) : s.lrus.filter((id) => isBoxComp(g.comps.get(id)) && !g.comps.get(id).mate));
     for (const id of S) {
       show(id);
       for (const p of g.comps.get(id).pins) {
@@ -226,6 +229,7 @@ function viewContent(v, M) {
         const pass = (k) => {
           if (passable(g, k)) return true;
           const kc = keyComp(g, k);
+          if (kc?.mate) return true; // through a plug and receptacle pair (an adapter harness)
           return !!kc && TERMINAL_KINDS.has(kindOf(kc)) && !POWER_NAME.test(chkCompName(kc)) && (g.adj.get(k) || []).length > 1;
         };
         const reach = (from) => {

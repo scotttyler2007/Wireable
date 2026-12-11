@@ -6,7 +6,7 @@
  "maker": "S-TEC",
  "model": "System 40 / System 50 programmer/computer",
  "partNumber": "0129-( ), 0130-( ) (Sys 40); 0131-( ), 0132-( ) (Sys 50)",
- "version": "1.2",
+ "version": "1.3",
  "keywords": [
   "s-tec",
   "stec",
@@ -147,6 +147,15 @@
   {
    "side": "L",
    "connector": "P1 (50-pin)",
+   "group": "Panel",
+   "label": "28",
+   "func": "GROUND (SHIELD)",
+   "sig": "shield",
+   "notes": "Panel cable shield (drawing 1013); was in the Nav receiver group."
+  },
+  {
+   "side": "L",
+   "connector": "P1 (50-pin)",
    "group": "Lighting",
    "label": "7",
    "func": "INSTRUMENT LIGHTS",
@@ -168,14 +177,6 @@
    "label": "14",
    "func": "+ LEFT",
    "lead": "WHT"
-  },
-  {
-   "side": "L",
-   "connector": "P1 (50-pin)",
-   "group": "Nav receiver",
-   "label": "28",
-   "func": "GROUND (SHIELD)",
-   "sig": "shield"
   },
   {
    "side": "L",

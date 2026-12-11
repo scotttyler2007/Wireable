@@ -27,7 +27,8 @@ const CHECK_KINDS = {
 };
 
 // ---------- names ----------
-const chkCompName = (c) => (c ? compText(c) || c.template?.name || resolveSeq(c.seq)?.name || 'Part' : '?');
+// (an unnamed plug and receptacle pair goes by its connectors' names, J1/P1: REV-226)
+const chkCompName = (c) => (c ? compText(c) || c.template?.name || (c.mate && (c.conns || []).map((g) => g.name).filter(Boolean).join('/')) || resolveSeq(c.seq)?.name || 'Part' : '?');
 function chkPinName(c, p) {
   const cn = boxConn(c, p.conn)?.name;
   const num = `${cn ? `${cn}-` : ''}${p.label || '?'}`;
