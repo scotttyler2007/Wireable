@@ -4,7 +4,7 @@ Black-box templates for avionics LRUs common in general-aviation aircraft live i
 
 After adding or changing a template, run `node tools/index-templates.mjs` from the repo root.
 
-**Where things stand (December 2026).** 47 templates, all format 3, at versions 1.1 to 1.5. Since this plan was first written:
+**Where things stand (December 2026).** 49 templates, all format 3, at versions 1.1 to 1.5. Since this plan was first written:
 
 - **Garmin, reviewed (v1.2+):** all 13 Garmin templates were checked pin by pin against their source manuals on 2026-12-05: directions from the I/O columns, groups and sub-groups from the functional sections, harness lead colors, shield termination notes and source URLs. The findings and what's still open are in `plans/research/template-review-garmin.md`.
 - **A group sits in one connector (REV-189):** a group that spanned two connectors is split into one group per connector, in the app and in 12 templates. Group colors are unique within each connector (REV-160, REV-166).
@@ -63,6 +63,8 @@ Confidence: **full** means every pin of the included connectors was transcribed 
 | S-TEC | System 65 programmer | `s-tec/system-65-programmer.json` | Same manual, dwg 1016 Rev F | Partial: pins drawn only |
 | S-TEC | System 65 remote annunciator (37 + 50 pin) | `s-tec/system-65-annunciator.json` | Same manual, dwg 1016 Rev F | Partial: pins drawn only |
 | S-TEC | Pitch stab. pitch programmer/annunciator (0116/0117) | `s-tec/pitch-stab-programmer-annunciator.json` | Same manual, dwg 9913-1 Rev G | Partial: pins drawn only |
+| S-TEC | ST-360 altitude/VS selector/alerter (01279) | `s-tec/st-360-altitude-selector-alerter.json` | Same manual, dwg 1093 Rev G (Optional Altitude/Vertical Speed Selector); P/N and compatibility from the ALT/VS Selector/Alerter 01279 POH, 3rd Ed. (Jun 24 2016), cover and 1.3 | Partial: pins drawn only (20); connector type and designation unknown (named P1 as a placeholder) |
+| S-TEC | System 55/55X remote annunciator | `s-tec/system-55x-remote-annunciator.json` | Same manual, dwg 1093 Rev G (Annunciator) | Partial: pins drawn only (14); flight director pins left out; part number not on the drawing |
 | S-TEC | Turn coordinator (rate gyro connector) | `s-tec/turn-coordinator.json` | Same manual, dwg 1013, 1093, 1001, 1002, 1016 | Full for the autopilot connector (A–E) |
 | S-TEC | D.G. 6401 / 6406 | `s-tec/directional-gyro-6406.json` | Same manual, dwg 10113, 1013, 1093, 1001, 1002, 1016 | Partial: autopilot heading pins only |
 | S-TEC | Altitude transducer (0111) | `s-tec/altitude-transducer.json` | Same manual, dwg 10113, 1013, 1093, 1002, 1016, 9913-1 | Full (3 pins) |
@@ -102,7 +104,8 @@ None of these could be added because no readable pinout was found. Each needs it
 
 The S-TEC templates above come from the interconnect drawings in the Flight Line Service Manual (87102). Those drawings show only the pins the installation wires, so every S-TEC computer and programmer template is partial. Still needed:
 
-- **S-TEC templates in progress:** a helper agent is adding the missing System 55/55X units (the altitude preselector in particular; the flight director isn't wanted). Its results go in the table above when it's done.
+- **ST-360 installation data** (Installation Bulletin 360 or the 01279 installation manual): its connector type, contact count, directions and selector-side wire colors aren't on dwg 1093.
+- **System 55X flight director:** not wanted for now; the remote annunciator's flight director pins (9 to 12, 16 to 19, 21, 23) are left out of its template.
 - **Installation manuals with full connector pin lists** for all systems (System 55/55X: Genesys/S-TEC document 87109 or the aircraft-specific STC installation data), to fill in the pins the interconnect drawings leave out and to confirm part numbers for the System 60/65 programmers.
 - **System 30 ALT altitude hold switch (03905)**: dwg 10115 draws its 12 rear pins, but the wiring to the pitch computer can't be traced reliably in the scan.
 - **System 55X remote annunciator**: dwg 1093 Rev G shows its pins (computer link, flight director and dual annunciator outputs), but not what unit it is or its part number.
