@@ -10,7 +10,7 @@
 // highlights the matching rows. In a view the tables list what the view shows (panelSubject).
 //
 // The data functions (pinTableData, wireTableData) and the HTML builders (pinTableHtml,
-// wireTableHtml) are shared with printing and CSV export (js/output.js). Far ends come from the
+// wireTableHtml) are shared with the PDF and CSV export (js/output.js, js/pdf.js). Far ends come from the
 // routing walker (tpRouting); rows follow the boxes' drawn pin order (REV-20). Loads after checks.js and
 // starts itself.
 
@@ -33,7 +33,7 @@ const tp = {
 // What the panel lists: the parts and wires the current view shows.
 // In a view (js/views.js) that's the view's LRUs, parts and wires, taken from the master; the data
 // (far ends, connection status) is always worked out on the whole master. Everything in the panel,
-// printing and CSV goes through this one function. printBounds() in js/output.js is its twin for the
+// the PDF and CSV go through this one function. printBounds() in js/output.js is its twin for the
 // drawing.
 function panelSubject() {
   const v = typeof viewSubject === 'function' ? viewSubject() : null;
@@ -354,11 +354,11 @@ function tpPinRowHtml(r) {
   const dim = /^(unused|nc|reserved)$/.test(r.p.state || '') ? ' dim' : '';
   return `<tr class="tp-pin${dim}" data-pin="${r.key}"><td class="tp-num">${tpEsc(r.num)}</td><td>${tpFuncHtml(r.fn)}</td><td>${tpEsc(r.dir)}</td><td>${tpEsc(r.sig)}</td><td>${st}</td><td class="tp-notes">${tpEsc(r.notes)}</td><td>${wires}</td><td>${far}</td></tr>`;
 }
-// The pin table as HTML. `print`: every section open, no carets.
-function pinTableHtml(data, { print = false } = {}) {
-  const open = (k) => print || !tp.collapsed.has(k);
+// The pin table as HTML.
+function pinTableHtml(data) {
+  const open = (k) => !tp.collapsed.has(k);
   const n = PIN_COLS.length;
-  const head = (cls, key, inner, attrs = '') => `<tr class="tp-h ${cls}" data-sec="${tpEsc(key)}"${attrs}><td colspan="${n}"><div class="tp-hc">${print ? '' : tpCaret(key, open(key))}${inner}</div></td></tr>`;
+  const head = (cls, key, inner, attrs = '') => `<tr class="tp-h ${cls}" data-sec="${tpEsc(key)}"${attrs}><td colspan="${n}"><div class="tp-hc">${tpCaret(key, open(key))}${inner}</div></td></tr>`;
   let body = '';
   for (const L of data) {
     const sub = [L.model && L.model !== L.name ? tpEsc(L.model) : '', L.c.unitPn ? `P/N ${tpEsc(L.c.unitPn)}` : '', L.c.modLevel ? tpEsc(L.c.modLevel) : '', tpPlural(L.conns.filter((k) => k.g).length, 'connector'), `${L.used} of ${tpPlural(L.count, 'pin')} used`].filter(Boolean).join(' · ');
@@ -369,19 +369,19 @@ function pinTableHtml(data, { print = false } = {}) {
         const meta = g ? [t ? t.name : g.type, g.gender && optName(CONN_GENDERS, g.gender), g.contacts ? `${g.contacts} contacts` : '',
           g.plug && `mating plug ${g.plug}`, g.backshell && `backshell ${g.backshell}`] : [];
         meta.push(`${K.used} of ${K.count} used`);
-        const hs = print ? '' : ` data-hsec="${tpEsc(K.key)}"`;
+        const hs = ` data-hsec="${tpEsc(K.key)}"`;
         body += head('tp-hk', K.key, `<span class="tp-name">${tpEsc(K.name)}</span><span class="tp-meta">${meta.filter(Boolean).map(tpEsc).join(' · ')}</span>`, hs);
         if (!open(K.key)) continue;
         for (const it of K.items) {
           if (it.row) { body += tpPinRowHtml(it.row); continue; }
           const G = it.G, hex = groupColorHex(G.g.color);
           const sw = `<span class="tp-sw"${hex ? ` style="background:${hex}"` : ''}></span>`;
-          body += head('tp-hg', G.key, `${sw}<span class="tp-name">${tpEsc(G.g.name || 'Group')}</span><span class="tp-meta">${tpPlural(G.count, 'pin')}</span>`, print ? '' : ` data-hsec="${tpEsc(G.key)}"`);
+          body += head('tp-hg', G.key, `${sw}<span class="tp-name">${tpEsc(G.g.name || 'Group')}</span><span class="tp-meta">${tpPlural(G.count, 'pin')}</span>`, ` data-hsec="${tpEsc(G.key)}"`);
           if (!open(G.key)) continue;
           for (const gi of G.items) {
             if (gi.row) { body += tpPinRowHtml(gi.row); continue; }
             const S = gi.S;
-            body += head('tp-hs', S.key, `<span class="tp-bar"${hex ? ` style="background:${hex}"` : ''}></span><span class="tp-name">${tpEsc(S.s.name || 'Sub-group')}</span><span class="tp-meta">${tpPlural(S.rows.length, 'pin')}</span>`, print ? '' : ` data-hsec="${tpEsc(S.key)}"`);
+            body += head('tp-hs', S.key, `<span class="tp-bar"${hex ? ` style="background:${hex}"` : ''}></span><span class="tp-name">${tpEsc(S.s.name || 'Sub-group')}</span><span class="tp-meta">${tpPlural(S.rows.length, 'pin')}</span>`, ` data-hsec="${tpEsc(S.key)}"`);
             if (open(S.key)) body += S.rows.map(tpPinRowHtml).join('');
           }
         }
@@ -711,7 +711,7 @@ function onTablesClick(e) {
     }
     if (d.tp === 'lru') { tp.lruOnly = !tp.lruOnly; localStorage.setItem(TP_LRU_KEY, tp.lruOnly ? '1' : '0'); tp.dataSig = ''; tpRebuild(); return; }
     if (d.tp === 'csv') { exportTableCsv(tp.tab); return; }
-    if (d.tp === 'print') { openOutputDialog(tp.tab); return; }
+    if (d.tp === 'pdf') { openOutputDialog(tp.tab); return; }
     return;
   }
   if (window.getSelection()?.toString()) return; // selecting text to copy is not a click
@@ -749,7 +749,7 @@ function tpAddHelp() {
   const k = (s) => `<kbd>${s}</kbd>`;
   grid.insertAdjacentHTML('beforeend',
     `<div class="help-row" data-tp-help><span class="seq">${k('E')}</span><span>Tables: the pin and interconnect tables of what the view shows</span></div>`
-    + `<div class="help-row" data-tp-help><span class="seq">${k('Ctrl')}${k('P')}</span><span>Print or export PDF: the drawing or a table, on Letter</span></div>`
+    + `<div class="help-row" data-tp-help><span class="seq">${k('Ctrl')}${k('P')}</span><span>Export PDF: the drawing or a table, on Letter</span></div>`
     + `<div class="help-row" data-tp-help><span class="seq">Interconnect table</span><span>One row per connection from an LRU pin, to the real far end through splices; rows follow each box's pin order</span></div>`
     + `<div class="help-row" data-tp-help><span class="seq">click a table row</span><span>Select that pin or wire (${k('Ctrl')}-click toggles, ${k('Shift')}-click picks the run)</span></div>`);
 }
@@ -780,7 +780,7 @@ function initTables() {
       <button class="tp-toggle" data-tp="lru" data-tp-wiresonly aria-pressed="true" title="On: only connections from LRUs (to anything). Off: all the wiring between parts">LRUs only</button>
       <span class="tp-sep"></span>
       <button data-tp="csv" title="Download this table as CSV (opens in Excel)">CSV</button>
-      <button data-tp="print" title="Print this table, or export it as PDF (Ctrl+P)">Print or PDF</button>
+      <button data-tp="pdf" title="Export this table as PDF (Ctrl+P)">PDF</button>
       <button class="tp-close" data-tp="close" title="Close (E)">×</button>
     </header>
     <div class="tp-wrap"><nav class="tp-marks" hidden aria-label="Page markers"></nav><div class="tp-scroll"></div></div>`;
