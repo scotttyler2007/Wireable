@@ -213,37 +213,56 @@ function pdfTablePages({ title, sub, foot, cols, groups, rows, land }) {
     pg.line(mx, y, mx + avail, y, PDF_RULE, 1);
     for (const g of groups || []) if (g.from) pg.line(xs[g.from], y - 20, xs[g.from], y, PDF_SOFT, 0.8);
   };
-  const newPage = () => {
-    pg = new PdfPage(W, H); pages.push(pg); y = top;
+  const bandH = (b) => (b === 'L' ? 16 : b === 'K' ? 13 : 12);
+  const drawBand = (r, name = r.name) => {
+    const h = bandH(r.band);
+    y += r.band === 'L' ? 4 : r.band === 'K' ? 3 : 1;
+    const size = r.band === 'L' ? 9 : r.band === 'K' ? 7.8 : 7.2, ind = r.band === 'G' ? 10 : r.band === 'S' ? 20 : 5;
+    if (r.band === 'L') pg.rect(mx, y, avail, h, { fill: PDF_INK, r: 4 });
+    if (r.band === 'K') pg.rect(mx, y, avail, h, { fill: '#e9f0ff', r: 4 });
+    if (r.band === 'G') { pg.dot(mx + ind - 4, y + h / 2, 2.4, r.color || PDF_SOFT); pg.line(mx, y + h, mx + avail, y + h, PDF_SOFT, 0.7); }
+    if (r.band === 'S') pg.rect(mx + ind - 6, y + 2.5, 2.2, h - 5, { fill: r.color || PDF_SOFT, r: 1 });
+    const base = y + h / 2 + size * 0.35, nameW = pdfWidth(name, size, true);
+    pg.text(mx + ind, base, name, { size, bold: true, color: r.band === 'L' ? '#ffffff' : PDF_INK });
+    if (r.meta) pg.text(mx + ind + nameW + 7, base, pdfFit(r.meta, avail - ind - nameW - 14, 6.3), { size: 6.3, color: r.band === 'L' ? PDF_SOFT : PDF_MUTED });
+    y += h;
+  };
+  // the headings a page carries on from (REV-232): the LRU, connector, group and sub-group last
+  // begun. A page that a table runs onto repeats the ones above what starts it, marked continued.
+  const LEVELS = ['L', 'K', 'G', 'S'], within = {};
+  let fresh = true; // nothing drawn under the column headings on this page yet
+  const newPage = (carry = null) => {
+    pg = new PdfPage(W, H); pages.push(pg); y = top; fresh = true;
     if (pages.length === 1) {
       pg.text(mx, y + 12, title, { size: 13, bold: true }); y += 18;
       pg.text(mx, y + 8, sub, { size: 8, color: PDF_MUTED }); y += 16;
     }
     header();
+    if (carry == null) return;
+    for (const b of carry === 'row' ? LEVELS : LEVELS.slice(0, LEVELS.indexOf(carry))) if (within[b]) drawBand(within[b], `${within[b].name} (continued)`);
   };
   newPage();
   let any = false;
-  for (const r of rows) {
-    if (r.pageBreak) { if (any) newPage(); continue; }
+  for (let r of rows) {
+    if (r.pageBreak) { if (any) newPage(); LEVELS.forEach((b) => delete within[b]); continue; }
     if (r.band) {
-      const h = r.band === 'L' ? 16 : r.band === 'K' ? 13 : 12;
-      if (y + h + (r.band === 'L' ? 4 : 2) + lh > bottom) newPage();
-      y += r.band === 'L' ? 4 : r.band === 'K' ? 3 : 1;
-      const size = r.band === 'L' ? 9 : r.band === 'K' ? 7.8 : 7.2, ind = r.band === 'G' ? 10 : r.band === 'S' ? 20 : 5;
-      if (r.band === 'L') pg.rect(mx, y, avail, h, { fill: PDF_INK, r: 4 });
-      if (r.band === 'K') pg.rect(mx, y, avail, h, { fill: '#e9f0ff', r: 4 });
-      if (r.band === 'G') { pg.dot(mx + ind - 4, y + h / 2, 2.4, r.color || PDF_SOFT); pg.line(mx, y + h, mx + avail, y + h, PDF_SOFT, 0.7); }
-      if (r.band === 'S') pg.rect(mx + ind - 6, y + 2.5, 2.2, h - 5, { fill: r.color || PDF_SOFT, r: 1 });
-      const base = y + h / 2 + size * 0.35, nameW = pdfWidth(r.name, size, true);
-      pg.text(mx + ind, base, r.name, { size, bold: true, color: r.band === 'L' ? '#ffffff' : PDF_INK });
-      if (r.meta) pg.text(mx + ind + nameW + 7, base, pdfFit(r.meta, avail - ind - nameW - 14, 6.3), { size: 6.3, color: r.band === 'L' ? PDF_SOFT : PDF_MUTED });
-      y += h;
-      any = true;
+      const h = bandH(r.band);
+      if (y + h + (r.band === 'L' ? 4 : 2) + lh > bottom) newPage(r.band);
+      drawBand(r);
+      within[r.band] = r;
+      LEVELS.slice(LEVELS.indexOf(r.band) + 1).forEach((b) => delete within[b]);
+      any = true; fresh = false;
       continue;
     }
-    const lines = r.cells.map((c, i) => [].concat(c ?? '').flatMap((t) => pdfWrap(t, widths[i] - padX * 2, fs, cols[i].bold)));
-    const h = Math.max(...lines.map((l) => l.length)) * lh + padY * 2;
-    if (y + h > bottom) newPage();
+    const linesOf = (cells) => cells.map((c, i) => [].concat(c ?? '').flatMap((t) => pdfWrap(t, widths[i] - padX * 2, fs, cols[i].bold)));
+    let lines = linesOf(r.cells), h = Math.max(...lines.map((l) => l.length)) * lh + padY * 2;
+    if (y + h > bottom) newPage('row');
+    // a run carried onto a new page shows its value again on the page's first row (REV-232)
+    if (fresh && r.full && r.runs?.some(Boolean)) {
+      r = { ...r, cells: r.cells.map((c, i) => (r.runs[i] ? r.full[i] : c)), runs: r.runs.map(() => '') };
+      lines = linesOf(r.cells); h = Math.max(...lines.map((l) => l.length)) * lh + padY * 2;
+    }
+    fresh = false;
     lines.forEach((ls, i) => ls.forEach((l, k) => pg.text(xs[i] + padX, y + padY + k * lh + fs * 0.85, l,
       { size: fs, bold: cols[i].bold, color: r.muted || r.mutedCols?.includes(i) ? PDF_MUTED : PDF_INK })));
     // a run's repeats (REV-166): a line down the cell, ending in an arrow head on the run's last row
@@ -307,6 +326,7 @@ function pdfWireRows(data) {
   const rows = data.map((r, i) => ({
     mutedCols: [r.from.splice ? 3 : -1, r.to.splice ? 7 : -1],
     runs: runs[i],
+    full: wireCells(r),
     cells: wireCells(r).map((v, k) => (runs[i][k] ? '' : v)),
   }));
   rows.empty = tp.lruOnly ? 'No connections from LRUs in this view.' : 'No connections in this view.';
