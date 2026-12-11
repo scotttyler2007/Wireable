@@ -239,7 +239,11 @@ function matePanelHtml(c, title, rot) {
   const tip = infoTip('A plug and receptacle pair: the receptacle on one side, the plug on the other, their pins paired row for row. Each pin is its own connection point and its own row in the tables; a wire goes on the receptacle\'s pin or the plug\'s.<br><br><b>Type</b> picks a common pair: its pin count and contact numbers follow. With no type it\'s generic: set the pin count, and each half\'s data, by hand.<br><br><b>Show</b> one half when the drawing ends at the connector (another drawing shows the other half): the half not shown isn\'t there, so nothing connects to it.<br><br>Click a half\'s name on the canvas to pick its pins; click a pin to pick it. Drag a half\'s name up or down to move the pair\'s pins together. <kbd>Tab</kbd> turns the pair, <kbd>Shift</kbd><kbd>Tab</kbd> mirrors it.');
   const fams = [...new Set(MATE_TYPES.map((x) => x.family))];
   const typeSel = `<label class="field"><span>Type</span><select data-matetype="1" aria-label="Connector type"><option value=""${t ? '' : ' selected'}>Generic</option>${fams.map((f) => `<optgroup label="${esc(f)}">${MATE_TYPES.filter((x) => x.family === f).map((x) => `<option value="${esc(x.key)}"${x.key === m.type ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</optgroup>`).join('')}</select></label>`;
-  const count = `<label class="field"><span>Pins</span><input data-matecount="1" value="${m.order.length}" inputmode="numeric" ${t ? 'disabled title="Set by the type"' : `title="1 to ${MATE_MAX_N}"`}></label>`;
+  // the pin count steps like a gauge (REV-234): arrows, the arrow keys, the wheel once clicked into;
+  // a typed count is taken when the field is left
+  let count = stepField('Pins', null, 'matecount', String(m.order.length), '', '')
+    .replace('<input ', `<input data-matecount="1" inputmode="numeric" ${t ? 'disabled title="Set by the type"' : `title="1 to ${MATE_MAX_N}"`} `);
+  if (t) count = count.replace(/<button /g, '<button disabled ');
   const show = `<div class="field"><span>Show</span><div class="chip-row">${MATE_SHOWS.map(([v, n]) => `<button class="toggle${m.show === v ? ' on' : ''}" data-act="mate-show" data-v="${v}" aria-pressed="${m.show === v}">${esc(n)}</button>`).join('')}</div></div>`;
   const halves = mateShown(c).map((h) => { const g = boxConn(c, MATE_HALVES[h].conn); return g ? mateHalfSec(c, g, h) : ''; }).join('');
   return `${titleSec(title.replace(TIP_SLOT, tip))}

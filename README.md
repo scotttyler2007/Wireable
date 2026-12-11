@@ -34,7 +34,7 @@ A quick diagram doesn't need a project: **New** always opens a blank one-off dra
 | `S` | Switch: SPST | `2` double throw, then `2`–`4` poles · `M` push button (`MC` normally closed) · `R` rotary, then `2`–`9` positions, then `1`–`4` layers |
 | `K` | Relay, 5-pin | `4` 4-pin |
 | `H` | Lamp | `2` dual filament lamp (inputs numbered 1 and 2, shared return) · `T` push to test lamp · `B` buzzer · `S` horn / speaker |
-| `J` | Connectors | `J` a plug and receptacle pair: pick its type (D-sub, Deutsch, Molex, MS circular...) or leave it generic and set the pin count, and show both halves or one, in the inspector. `A` audio jack (TRS), then `2` mono (TS) · `4` TRRS. |
+| `J` | Connectors | `J` a plug and receptacle pair: pick its type (D-sub, Deutsch, Molex, MS circular...) or leave it generic and set the pin count, and show both halves or one, in the inspector. It's drawn like an LRU's connectors: the two halves share their mating face, the receptacle square and the plug rounded, each pin a leader with its number above. `A` audio jack (TRS), then `2` mono (TS) · `4` TRRS. |
 | `M` | Motor | `B` brushed DC motor · `G` generator, then `A` alternator, or rear-view alternators `3` 3-wire (Chrysler), `6` 6-diode, `9` 9-diode |
 | `R` | Resistor | `V` variable · `P` potentiometer |
 | `F` | Capacitor | `P` polarized |

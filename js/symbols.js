@@ -559,10 +559,12 @@ const BOX_R = 0.15;
 // A connector outline's outside corners (away from the box) are rounded more, as connectors are
 // drawn (REV-222); its corners on the box keep BOX_R.
 const CONN_OUT_R = 0.5;
-// A plug and receptacle pair (REV-226, js/mates.js) is drawn as a box with no body: the gap between
-// its two connectors, MATE_GAP wide, holds each row's mating mark (a socket on the receptacle, a
-// pin on the plug).
-const MATE_GAP = 2;
+// A plug and receptacle pair (REV-226, js/mates.js) is drawn as a box with no body: its two
+// connectors share a side, the mating face, and each pin has a leader from its tip to that face with
+// its number above, as an LRU connector's (REV-234). The receptacle's outline is square, the plug's
+// rounded. Each half is at least MATE_MIN_W wide, in whole grid steps, wide enough for its name and
+// its pin numbers; the pair's own label doesn't widen it.
+const MATE_MIN_W = 2;
 // A rounded rectangle, as a sub-path. r is one radius or [top-left, top-right, bottom-right,
 // bottom-left]. A context without roundRect still gets the same rounded corners, drawn with arcs,
 // so every output (screen, PNG, PDF, print) looks the same (REV-224).
@@ -596,7 +598,11 @@ function buildBox(comp) {
     const conns = widest(lay.heads.filter((h) => h.side === side).map((h) => connName(h.conn)), FONTS.conn);
     return Math.max(Math.ceil(2 * (LINK_X + LINK_W) + 0.2), Math.ceil(Math.max((nameW[side] + 10) / G + room(side), (conns + 10) / G)));
   };
-  const LL = leadLen('L'), RL = leadLen('R');
+  const mateLen = (side) => {
+    const conns = widest(lay.heads.filter((h) => h.side === side).map((h) => connName(h.conn)), FONTS.conn);
+    return Math.max(MATE_MIN_W, Math.ceil((conns + 12) / G), Math.ceil((nameW[side] + 12) / G));
+  };
+  const LL = comp.mate ? mateLen('L') : leadLen('L'), RL = comp.mate ? mateLen('R') : leadLen('R');
   // a configured pin shows its chosen function, and a mark saying so
   const funcText = (p) => p.cfg || p.func || '';
   const funcW = (p) => measure(funcText(p), FONTS.func) + (p.cfg ? measure(CFG_MARK, FONTS.ver) + 5 : 0);
@@ -646,7 +652,7 @@ function buildBox(comp) {
     }
   }
   const mate = !!comp.mate;
-  const inner = mate ? MATE_GAP : Math.max(4, Math.ceil(noteW / G), Math.ceil(span.L + span.R + 0.5),
+  const inner = mate ? 0 : Math.max(4, Math.ceil(noteW / G), Math.ceil(span.L + span.R + 0.5),
     Math.ceil((fl + fr + (fl && fr ? 24 : 0) + 16 + (subbed ? 2 * (tin - TEXT_IN) * G : 0)) / G));
   for (const r of runs) {
     const name = groupName(r);
@@ -677,8 +683,6 @@ function buildBox(comp) {
     // long connector name that widens the outline doesn't pull it in (REV-92)
     const col = (nameW[p.side] / 2 + 5) / G;
     const [x, lax] = p.side === 'L' ? [-LL, -LL + col] : [inner + RL, inner + RL - col];
-    // a pair's contact number sits in the middle of its connector, on the row (REV-226)
-    if (comp.mate) return { id: p.id, x, y, label: p.label || '', la: { x: p.side === 'L' ? -LL / 2 : inner + RL / 2, y }, side: p.side, blank, dir };
     return { id: p.id, x, y, label: p.label || '', la: { x: lax, y: y - 0.35 }, side: p.side, blank, dir };
   });
   const spinOf = new Map(spins.map((p) => [p.id, p]));
@@ -718,18 +722,6 @@ function buildBox(comp) {
   const connLabels = outlines.map((o) => ({
     conn: o.conn, side: o.side, text: connName(o.conn), x: (o.x0 + o.x1) / 2, y: o.top - 0.35,
   }));
-  // a pair's mating marks: one per drawn row, a socket on the receptacle's face and a pin on the
-  // plug's, whichever halves are shown
-  const mates = [];
-  if (mate) {
-    const at = new Map();
-    for (const p of shown) {
-      const y = lay.rows.get(p.id) + 1, k = p.id.slice(1);
-      if (!at.has(k)) at.set(k, { y, rcpt: false, plug: false });
-      at.get(k)[p.side === 'L' ? 'rcpt' : 'plug'] = true;
-    }
-    mates.push(...at.values());
-  }
   return {
     pins: spins,
     bounds: { x0: -LL, y0: 0, x1: inner + RL, y1: H },
@@ -748,33 +740,22 @@ function buildBox(comp) {
         thick(c, 1.3, (c) => rrect(c, 0, 0, inner, H, BOX_R));
       }
       // connector outlines: clearly lighter than the leaders, so a pin never reads as part of the
-      // frame. A pair's connectors stand alone, every corner rounded, in the box's weight.
-      if (mate) {
-        fillWith(c, COLORS.boxFill, (c) => { for (const o of outlines) { const h = o.bottom - o.top; rrect(c, o.x0, o.top, o.x1 - o.x0, h, Math.min(CONN_OUT_R, h / 2, (o.x1 - o.x0) / 2)); } });
-      }
+      // frame. A pair's halves are the part's body, in the box's weight, sharing their mating face:
+      // the receptacle square, the plug rounded (REV-234).
+      const mateR = (o) => (o.conn === MATE_HALVES.plug.conn ? Math.min(CONN_OUT_R, (o.bottom - o.top) / 2, (o.x1 - o.x0) / 2) : 0);
+      if (mate) fillWith(c, COLORS.boxFill, (c) => { for (const o of outlines) rrect(c, o.x0, o.top, o.x1 - o.x0, o.bottom - o.top, mateR(o)); });
       thick(c, mate ? 1.3 : 0.55, (c) => {
         for (const o of outlines) {
           const h = o.bottom - o.top, R = Math.min(CONN_OUT_R, h / 2, (o.x1 - o.x0) / 2);
-          rrect(c, o.x0, o.top, o.x1 - o.x0, h, mate ? R : o.side === 'L' ? [R, BOX_R, BOX_R, R] : [BOX_R, R, R, BOX_R]);
+          rrect(c, o.x0, o.top, o.x1 - o.x0, h, mate ? mateR(o) : o.side === 'L' ? [R, BOX_R, BOX_R, R] : [BOX_R, R, R, BOX_R]);
         }
       });
-      // mating marks: the receptacle's socket, a V open towards the plug; the plug's pin, a line
-      // from its face into the socket
-      if (mates.length) {
-        S(c, (c) => {
-          for (const m of mates) {
-            if (m.rcpt) L(c, 0, m.y, 0.45, m.y), L(c, 0.85, m.y - 0.3, 0.45, m.y, 0.85, m.y + 0.3);
-            if (m.plug) L(c, inner, m.y, 0.6, m.y);
-          }
-        });
-      }
-      // (a pair's connectors have no leaders: its wires end on the connector's edge, REV-226)
-      if (!mate) S(c, (c) => { for (const p of spins) { if (p.blank) continue; if (p.side === 'L') L(c, p.x, p.y, 0, p.y); else L(c, inner, p.y, p.x, p.y); } });
+      S(c, (c) => { for (const p of spins) { if (p.blank) continue; if (p.side === 'L') L(c, p.x, p.y, 0, p.y); else L(c, inner, p.y, p.x, p.y); } });
       // Direction arrows on the leaders: an input points in, its point on the box's outline; an
       // output points out, its point on the rim of the pin's connection mark; a bidirectional pin
       // has both. Ground and passive pins have none.
       for (const p of spins) {
-        if (p.blank || !p.dir) continue;
+        if (mate || p.blank || !p.dir) continue; // a pair's pins have no direction arrows (REV-234)
         const outward = p.side === 'L' ? -1 : 1, edge = p.side === 'L' ? 0 : inner;
         for (const way of DIR_ARROWS[p.dir]) {
           const tipX = way === 'in' ? edge : p.x - outward * PIN_TIP_GAP;
