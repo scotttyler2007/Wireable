@@ -133,6 +133,7 @@ let saveTimer = 0;
 function touch() {
   reindex();
   syncHiddenPins(); // REV-151: old hide settings become the list; a wired pin leaves it
+  carryPinNodes();
   syncSplices();
   if (typeof viewsAfterTouch === 'function') viewsAfterTouch(); // views.js: a view's edits go to its layout or the master
   state.dirty = true;
@@ -140,6 +141,62 @@ function touch() {
   saveTimer = setTimeout(autosave, 400);
   emit();
   invalidate();
+}
+
+// REV-221: a pin that moves on its LRU, whatever moved it (its connector or group moved, the pins
+// reordered, a pin added or taken out above it, a side changed), takes along its wires' nodes
+// nearest it, as moving the whole part does (REV-6); a pin that changes sides mirrors them about
+// itself. A cable conductor's nearest node is its lead's first bend; the cable's end node comes
+// too only when every conductor that meets a part at that end moved. Each LRU pin's place is
+// kept from one edit to the next; a new drawing (undo, another tab, a file) starts afresh.
+let pinWas = null, pinWasDoc = null;
+function carryPinNodes() {
+  const doc = state.doc, now = new Map();
+  for (const c of doc.comps) {
+    if (!Array.isArray(c.pins) || kindOf(c) !== 'box') continue;
+    const sig = `${c.x},${c.y},${c.rot || 0},${c.mir ? 1 : 0}`, odd = (c.rot || 0) % 2 !== 0;
+    for (const p of c.pins) {
+      const P = pinWorld({ c: c.id, p: p.id });
+      if (P) now.set(`${c.id}:${p.id}`, { x: P.x, y: P.y, side: p.side, sig, odd });
+    }
+  }
+  const was = pinWasDoc === doc ? pinWas : null;
+  pinWas = now; pinWasDoc = doc;
+  if (!was) return;
+  // how a pin moved: { a (before), b (after) }, or null (it didn't, or its part moved as a whole)
+  const moved = (r) => {
+    if (!r || isShieldPin(r)) return null;
+    const k = `${r.c}:${r.p}`, a = was.get(k), b = now.get(k);
+    if (!a || !b || a.sig !== b.sig || (a.x === b.x && a.y === b.y && a.side === b.side)) return null;
+    return { a, b };
+  };
+  // a node's place after its pin's move: the same offset from the pin, mirrored across the box's
+  // sides if the pin changed sides
+  const carry = (pt, m) => {
+    let dx = pt.x - m.a.x, dy = pt.y - m.a.y;
+    if (m.a.side !== m.b.side) { if (m.b.odd) dy = -dy; else dx = -dx; }
+    return { ...pt, x: m.b.x + dx, y: m.b.y + dy };
+  };
+  for (const w of doc.wires) {
+    if (!w.pts?.length) continue;
+    const L = condLayout(w), mid = L ? legSplit(w) : null, last = w.pts.length - 1;
+    const ma = moved(w.a), mb = moved(w.b);
+    if (ma && (!L || mid > 0)) w.pts[0] = carry(w.pts[0], ma);
+    if (mb && (!L || mid <= last) && !(ma && last === 0)) w.pts[last] = carry(w.pts[last], mb);
+  }
+  for (const cb of doc.cables || []) {
+    if (!cb.pts?.length) continue;
+    const ms = doc.wires.filter((w) => w.cable === cb.id);
+    for (const [end, i] of [['a', 0], ['b', cb.pts.length - 1]]) {
+      const on = ms.filter((w) => !isShieldPin(w[end]) && now.has(`${w[end].c}:${w[end].p}`));
+      const mv = on.map((w) => moved(w[end]));
+      if (!on.length || mv.some((m) => !m)) continue;
+      // every conductor at this end moved: the end node goes with them, by their middle
+      const mean = (k) => ({ x: mv.reduce((s, m) => s + m[k].x, 0) / mv.length, y: mv.reduce((s, m) => s + m[k].y, 0) / mv.length });
+      const flip = mv.every((m) => m.a.side !== m.b.side);
+      cb.pts[i] = carry(cb.pts[i], { a: { ...mean('a'), side: flip ? 'L' : 'X' }, b: { ...mean('b'), side: flip ? 'R' : 'X', odd: mv[0].b.odd } });
+    }
+  }
 }
 
 // ---------- symbols & transforms ----------

@@ -24,10 +24,8 @@ pin's inspector. A wire (or cable conductor) drawn from such a pin takes that co
 
 ## 3. D-sub connectors
 
-The parts list (`docs/parts-hierarchy.json`) now has a **Connectors** group with an empty **D-Sub**
-slot beside the audio jacks. In the app, connectors are the `J` family (`JA` audio jacks), so D-subs
-would go in as `JD`, with the pin count (9, 15, 25, 37, 50) as the next keys. Still to decide: the
-symbol (a numbered pin column in a D-shaped outline, or a plain connector strip) and male/female.
+Folded into feature 6 (plug and receptacle connectors), which covers D-subs and every other
+connector type as a part of its own.
 
 ## 4. Momentary switches, revised
 
@@ -103,3 +101,36 @@ by hand guesses ids and lays out badly. What it does well is the connection list
 **Also decide:** whether unconfirmed wires should come in marked (a Checks item, like REV-148's
 flags) rather than left out; and whether a Claude Code skill is wanted too (skills live in
 `.claude/`, which is kept out of the repo, so `AGENTS.md` comes first).
+
+## 6. Plug and receptacle connectors
+
+**The need.** Terminal strips are too simple for in-line harness connectors. A drawing needs a
+connector set: a plug and its receptacle, mated, with the wires on each side.
+
+**What it is.** A new part that behaves like an LRU's connector on its own:
+- **Pins, no groups:** it has pins like an LRU's (numbers only: no function text, no groups or
+  sub-groups). They do everything an LRU's pins do otherwise: wire to them, pick them, move them,
+  hide unused ones, the same connection rules.
+- **Pin count from the inspector:** the count sets how many pins it has, and the pins set its size,
+  as a connector's pins size its outline on an LRU.
+- **Plug, receptacle or both:** the inspector picks which halves are drawn. Drawn together, the two
+  halves sit side by side and each plug pin stays level with its receptacle pin.
+- **Hide buttons:** the same hide controls as the LRU inspector (hide unused pins, show hidden).
+- **Connector data:** the same fields as an LRU's connectors (type, gender, contact count, mating
+  plug, crimp contact, backshell...).
+- **Templates:** a curated list of common plug/receptacle pairs (DD-50, DE-9, DA-15, DB-25, DC-37,
+  MS circular and so on) sets the type, pin count and contact names. The chosen template's name shows
+  under the part's label as a muted sub-header, in the style of an LRU's template version text
+  (`type: 'ver'`, `FONTS.ver`, `COLORS.version` in js/render.js `compLabels`), reusing that code.
+  With no template the connector is generic, and every field is set by hand.
+
+**Questions to settle before building:**
+1. Do a plug pin and its receptacle pin count as connected (one net, so checks and tables follow a
+   signal through the mated pair), or as two separate ends a mating line joins?
+2. Which side is wired: the receptacle's wires on the left and the plug's on the right?
+3. With only one half shown, do its pins keep wire points on both sides (the hidden half's wires
+   still attach), or only on its own side?
+4. The key in the parts bar: the `J` family (`J` `D` for D-sub, as feature 3 had it), or a new
+   letter?
+5. The curated list: which pairs, and from which data (`plans/research/connector-data.md` and the
+   connector types in js/model.js `CONN_TYPES` already have the D-sub faces).

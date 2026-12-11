@@ -584,10 +584,20 @@ function drawScene(ctx, opts = {}) {
     // (the rectangles wind the same way, so where they overlap is tinted once); anything else its bounds
     const R = boxHitRects(hov.comp) || [worldBounds(hov.comp)];
     const [c, col] = hlOn(ctx);
+    c.save();
+    // the box's own body stays white, as when this tint was drawn under it (REV-220)
+    const sym = symbolFor(hov.comp);
+    if (sym.box) {
+      const p = xf(hov.comp, sym, 0, 0), q = xf(hov.comp, sym, sym.box.inner, sym.box.H);
+      c.beginPath(); c.rect(-1e6, -1e6, 2e6, 2e6);
+      c.roundRect(Math.min(p.x, q.x) * G, Math.min(p.y, q.y) * G, Math.abs(q.x - p.x) * G, Math.abs(q.y - p.y) * G, BOX_R * G);
+      c.clip('evenodd');
+    }
     c.fillStyle = col;
     c.beginPath();
     for (const b of R) c.roundRect((b.x0 - 0.3) * G, (b.y0 - 0.3) * G, (b.x1 - b.x0 + 0.6) * G, (b.y1 - b.y0 + 0.6) * G, 6);
     c.fill('nonzero');
+    c.restore();
   }
 
   // an LRU whose template is being edited in place (TPL-3): an accent outline, rounded, with a tag
