@@ -359,6 +359,8 @@ function buildViewDoc(v, M) {
       k.x = at.x; k.y = at.y;
       if (at.rot != null) k.rot = at.rot;
       if (at.mir != null) k.mir = !!at.mir;
+      // a box doesn't mirror (REV-230): a view's mirrored box shows flipped instead
+      if (isBoxComp(k) && !k.mate && (k.mir || k.rot)) { if (!!k.mir !== ((k.rot || 0) % 4 === 2)) flipPins(k); delete k.mir; delete k.rot; }
       if (at.flip && isBoxComp(k)) flipPins(k);
       placed.comps.add(c.id);
     }
