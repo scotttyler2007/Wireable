@@ -4,6 +4,13 @@ Black-box templates for avionics LRUs common in general-aviation aircraft live i
 
 After adding or changing a template, run `node tools/index-templates.mjs` from the repo root.
 
+**Where things stand (December 2026).** 47 templates, all format 3, at versions 1.1 to 1.5. Since this plan was first written:
+
+- **Garmin, reviewed (v1.2+):** all 13 Garmin templates were checked pin by pin against their source manuals on 2026-12-05: directions from the I/O columns, groups and sub-groups from the functional sections, harness lead colors, shield termination notes and source URLs. The findings and what's still open are in `plans/research/template-review-garmin.md`.
+- **A group sits in one connector (REV-189):** a group that spanned two connectors is split into one group per connector, in the app and in 12 templates. Group colors are unique within each connector (REV-160, REV-166).
+- **S-TEC 55X:** P1 and P2 are DD-50 connectors with every contact (REV-171), so the template is no longer "pins drawn only" for its contact list, though only the drawn pins have functions.
+- **In the app:** a placed template is a linked LRU, locked to its template's pins (**Unlock the template**, or **Edit template** in place and save a new version). **Compare with template** lists and takes differences, **Checks** flags an LRU that differs from its template (LRU-85) or whose template has a newer version (REV-174), and **Save as template** puts a box in My templates. Connector types with a standard face (D-subs and others) draw in connector face views.
+
 All templates are format 3 (converted from format 2 by `tools/upgrade-templates-3.mjs`). Each connector has its type, gender and contact count, and the mating plug, crimp contact and backshell part numbers where `plans/research/connector-data.md` found them in the manual (none were guessed; the sample LRU and the config module have none). Every contact exists: the conversion adds any contact a template doesn't list as an unused pin in the hidden `Unused` group (all of today's templates already listed every contact, so none were added). A pin's harness color is now `lead`.
 
 **Rule-assigned, not from the manuals:** each pin's signal type (`sig`), its state (spare, reserved, no connect, configurable) and the sub-groups (RS-232 ports, ARINC 429 and Ethernet channels, SkyView serial ports) were assigned by rules on the function text and group name in `tools/upgrade-templates-3.mjs`. Only clear cases were assigned; the rest are left unset. Sub-groups were only made where the pins were already listed together, so no template's drawn pin order changed (the SkyView network pins on the ADAHRS and servo were left without sub-groups for that reason). Check these against the manual when a template is next revised.
@@ -48,7 +55,7 @@ Confidence: **full** means every pin of the included connectors was transcribed 
 | S-TEC | System 30 / 30 ALT pitch computer (01261) | `s-tec/system-30-pitch-computer.json` | Same manual, dwg 10113 Rev G, 10115 Rev D | Partial: pins drawn only |
 | S-TEC | System 40/50 programmer/computer (0129–0132) | `s-tec/system-40-50-programmer-computer.json` | Same manual, dwg 1013 Rev L (sheet 1), 1014 Rev P | Partial: pins drawn only |
 | S-TEC | System 55 programmer/computer (01192) | `s-tec/system-55-programmer-computer.json` | Same manual, dwg 1093 Rev F | Partial: pins drawn only |
-| S-TEC | System 55X programmer/computer (01192) | `s-tec/system-55x-programmer-computer.json` | Same manual, dwg 1093 Rev G | Partial: pins drawn only |
+| S-TEC | System 55X programmer/computer (01192) | `s-tec/system-55x-programmer-computer.json` | Same manual, dwg 1093 Rev G | Partial: P1 and P2 are full DD-50s (REV-171), but only the drawn pins have functions |
 | S-TEC | System 60/65 roll flight guidance computer (0109) | `s-tec/system-60-roll-computer.json` | Same manual, dwg 1001 Rev K, 1002 Rev N, 1016 Rev F, 1003 Rev W | Partial: pins drawn only |
 | S-TEC | System 60-2/65/PSS pitch flight guidance computer (0110) | `s-tec/system-60-pitch-computer.json` | Same manual, dwg 1002 Rev N, 1016 Rev F, 9913-1 Rev G | Partial: pins drawn only |
 | S-TEC | System 60-1 programmer | `s-tec/system-60-1-programmer.json` | Same manual, dwg 1001 Rev K | Partial: pins drawn only; part number not on the drawing |
@@ -64,23 +71,22 @@ Confidence: **full** means every pin of the included connectors was transcribed 
 | S-TEC | HSI 6443 indicator (CN-1) | `s-tec/hsi-6443.json` | Same manual, dwg 1094 Rev K, 10114 Rev B | Partial: autopilot synchro pins only |
 | Trig Avionics | TT21 / TT22 | `trig/tt22.json` | TT21/TT22 Installation Manual 00560-00 Issue AI (5 March 2010), 5.5.1 | Full for Issue AI (later issues may use reserved pins) |
 | Trig Avionics | TC20 controller | `trig/tc20.json` | Same manual, 5.7.1 | Full |
+| (example) | Sample LRU | `examples/sample-lru.json` | Made up, for trying the app | n/a |
 
 Several sources are not the latest revision (GNS 430W/530W Rev E, GTX 330 Rev K, TT22 Issue AI, PMA8000BT "New"). Comparing against the current revision is worthwhile before relying on RESERVED/SPARE pins.
 
 ## Needs review against the manual
 
-The groups (LRU-32) were made by script and haven't been compared with the manuals' interconnect sections. Every template needs that check; these are the groups and links most likely to be wrong:
+The groups (LRU-32) were made by script. The Garmin templates have since been checked against their manuals (see `plans/research/template-review-garmin.md`); every other template still needs that check. These are the groups and links most likely to be wrong:
 
-- **All templates:** groups against the interconnect drawings; the rule-made pairs, triples and TX/RX links against the wiring diagrams (which pins the manual actually twists or shields, and whether a shield terminates at the unit or the far end: no template records shields yet).
+- **All templates but Garmin's:** groups against the interconnect drawings; the rule-made pairs, triples and TX/RX links against the wiring diagrams (which pins the manual actually twists or shields, and whether a shield terminates at the unit or the far end: no template records shields yet).
 - **Bendix/King KX 155A / KX 165A:** no I/O column, so few signal types. "AUDIO ALERT" sits in NAV audio. P155A2's "INTERCOM MIC KEY" sits in Audio; COM's mic key on P155A2-C duplicates P155A1-6. The Glideslope and Nav indicator pins appear twice (two rows of the edge connector), so no indicator pairs were made: check which pins pair. The COM audio pair (9 with K) was paired by hand from its name. OBI and DME are separate groups: check they match the manual's interconnect.
-- **Garmin GMA 340:** HIGH MUSIC GAIN SELECT* is in Music (a control input; Control may be better). FAILSAFE_WARN is in Receivers. COM 1/2/3 KEY* and the mic key pins have no signal type.
-- **Garmin GMA 345:** ALERT 2 LO is shared with FAILSAFE AUDIO IN LO, and ALERT 3, 4 and AUX 3 share one LO, so those inputs have no pairs: check how the manual wants them wired. The 3-COM unit's alternate functions are only in the pin names.
-- **PS Engineering PMA8000BT:** COM 2 SPEAKER LOAD is listed twice (27, 28) and COM 1 MIC has no low; check the manual. Marker lamp outputs and the Control pins have no signal type. UNSWITCHED #4 and AUXILIARY AUDIO INPUT have no low.
-- **Garmin GNS 430W / 530W:** the OBI pins sit in Main indicator and VOR/LOC indicator; the parallel and serial DME pins share one group. The glideslope's +DOWN/-FLAG common pin means its deviation and flag have no pair. VLOC REMOTE TRANSFER is in VOR/LOC indicator (a discrete).
-- **Garmin GTX 327 / 330:** AVIONICS MASTER ON is in Power (a discrete input). GTX 327 P3271: the crimp contact and gender are left out (source conflict, see `plans/research/connector-data.md` part 9).
-- **Garmin GTX 335 / 345:** the shared ALT ENCODER/CONFIG MODULE pins are in Config module; POWER CONTROL and POWER CONFIG in Power. TIME MARK A/B was paired as a differential pair from its name.
-- **Garmin G5 / GMU 11:** UNIT ID moved from "Config module" to a new "Discretes" group (it's a strap input). Confirm.
-- **Garmin GAD 13:** the probe power outputs are in Temperature probe. **GAD 29:** CAN TERM 1/2 are in CAN bus (a jumper, not a pair).
+- **Garmin (reviewed 2026-12-05), still open:**
+  - GMA 345: J3402-21 GROUND is in no functional table, so it stays with Power; the shared returns (J3401-43 for ALERT 3, ALERT 4 and AUX 3; J3402-14 for ALERT 2 and FAILSAFE) have no links.
+  - GNS 430W / 530W: VLOC REMOTE TRANSFER stays with the VOR/LOC pins; the P4050/P5050 TAWS/I/O connector is still missing.
+  - GTX 327: the manual contradicts itself on RS-232 IN 2 (pin 2 or 19), pin 16's name and pin 24's direction (left blank); the Table 3-1 contact conflict is unchanged.
+  - Config module: the GTX 3X5 and GTN manuals disagree on the crimp contact (socket 336-00021-01 or pin 336-00021-00).
+  - Newer revisions exist for the GNS 400W/500W (Rev G, M) and GTX 330 (Rev R) but weren't used.
 - **Dynon SV-EMS-220:** thermocouple pairs were ordered by the ANSI color code (red is negative); RPM and fuel flow inputs have no signal type. The 6-cylinder thermocouple harness P/N is missing.
 - **Dynon SV-AP-PANEL:** the trim motor pins (7, 8) aren't paired (motor drive, not a signal pair): check the manual.
 - **Dynon SV-ADAHRS-200 / SV-NET-SERVO:** SKYVIEW EMS AUXILIARY VOLTAGE has no signal type; the network pins have no sub-groups.
@@ -96,6 +102,7 @@ None of these could be added because no readable pinout was found. Each needs it
 
 The S-TEC templates above come from the interconnect drawings in the Flight Line Service Manual (87102). Those drawings show only the pins the installation wires, so every S-TEC computer and programmer template is partial. Still needed:
 
+- **S-TEC templates in progress:** a helper agent is adding the missing System 55/55X units (the altitude preselector in particular; the flight director isn't wanted). Its results go in the table above when it's done.
 - **Installation manuals with full connector pin lists** for all systems (System 55/55X: Genesys/S-TEC document 87109 or the aircraft-specific STC installation data), to fill in the pins the interconnect drawings leave out and to confirm part numbers for the System 60/65 programmers.
 - **System 30 ALT altitude hold switch (03905)**: dwg 10115 draws its 12 rear pins, but the wiring to the pitch computer can't be traced reliably in the scan.
 - **System 55X remote annunciator**: dwg 1093 Rev G shows its pins (computer link, flight director and dual annunciator outputs), but not what unit it is or its part number.
