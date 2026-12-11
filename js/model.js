@@ -26,6 +26,8 @@ function normalizeDoc(doc) {
   }
   doc.comps = doc.comps.filter((c) => known.has(c.id));
   for (const w of doc.wires) if (w.shield) known.add(w.id); // so are a conductor's own shield's (REV-3)
+  // a conductor's lead-A bend count can't be more than the bends it has (REV-229)
+  for (const w of doc.wires) if (w.mid != null) w.mid = Math.max(0, Math.min(Array.isArray(w.pts) ? w.pts.length : 0, w.mid || 0));
   for (const c of doc.comps) {
     if (!Array.isArray(c.pins)) continue;
     if (v < 4) migrateBox(c);
@@ -520,8 +522,10 @@ function insertBend(w, seg, P) {
     const i = insertRoutePt(t.cb, t.route, P);
     return i < 0 ? null : { arr: t.cb.pts, i, item: { t: 'tp', id: t.cb.id, i } };
   }
+  // the lead-A count as it's drawn (a stale, larger one would move the new bend to lead A: REV-229)
+  const mid = legSplit(w);
   w.pts.splice(t.pt, 0, P);
-  if (t.legA) w.mid = legSplit(w) + 1;
+  if (w.cable != null) w.mid = t.legA ? mid + 1 : mid;
   if (w.labelSeg > seg) w.labelSeg++;
   return { arr: w.pts, i: t.pt, item: { t: 'cp', id: w.id, i: t.pt } };
 }
