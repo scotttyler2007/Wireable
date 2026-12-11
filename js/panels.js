@@ -489,6 +489,7 @@ function tpRebuild(force = false) {
     html = '<p class="tp-empty">The table could not be built for this drawing.</p>';
   }
   sc.innerHTML = html;
+  tpStickyTops(sc);
   sc.scrollTop = top;
   for (const b of el.querySelectorAll('[data-tp-tab]')) b.classList.toggle('on', b.dataset.tpTab === tp.tab);
   for (const b of el.querySelectorAll('[data-tp-pinsonly]')) b.hidden = tp.tab !== 'pins';
@@ -500,6 +501,15 @@ function tpRebuild(force = false) {
   tp.selSig = '';
   tpHighlight();
   tpMarkers();
+}
+// Where the pin table's sticky LRU and connector headings sit (REV-232): under the column headings,
+// and the connector's under the LRU's, measured since the rows' heights follow the fonts.
+function tpStickyTops(sc = tpScroller()) {
+  const t = sc?.querySelector('table.tp-pins');
+  if (!t) return;
+  const head = t.tHead?.getBoundingClientRect().height || 0, hl = t.querySelector('tr.tp-hl')?.getBoundingClientRect().height || 0;
+  t.style.setProperty('--tp-top1', `${head}px`);
+  t.style.setProperty('--tp-top2', `${head + hl}px`);
 }
 function tpSchedule() {
   if (!tp.open) return;
