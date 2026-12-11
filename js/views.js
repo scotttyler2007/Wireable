@@ -465,44 +465,84 @@ function layoutInterconnect(placed) {
     if (d.length) c.y += Math.round(median(d));
   }
 }
-// Power and ground map (LRU-54): the LRUs in a column; what each power or ground pin goes to stands off
-// on that pin's side, breakers and fuses first, then the bus or source beyond them.
+// Power and ground map (LRU-54, REV-223): the LRUs in a row, left to right as in the master, each
+// lined up with the ones before it so wires between them run level; what each power or ground pin
+// goes to stands off on that pin's side, level with the pin, breakers and fuses first, then the bus
+// or source beyond them. The gap between two LRUs leaves room for what stands off both.
 function layoutPower(placed) {
   const doc = state.doc, M = shownMaster;
   const mpos = (c) => M.comps.find((x) => x.id === c.id) || c;
-  const boxes = doc.comps.filter(isBoxComp).sort((a, b) => mpos(a).y - mpos(b).y || mpos(a).x - mpos(b).x);
-  let y = 0;
-  const fixed = boxes.filter((c) => placed.comps.has(c.id));
-  if (fixed.length) y = Math.max(...fixed.map((c) => worldBounds(c).y1)) + 6;
+  const boxes = doc.comps.filter(isBoxComp).sort((a, b) => mpos(a).x - mpos(b).x || mpos(a).y - mpos(b).y);
+  const g = connGraph(doc, true);
+  // what each pin reaches: [{ box, pin, side, kc, depth }], a step further out for each part on the way
+  const reach = [];
   for (const c of boxes) {
-    if (placed.comps.has(c.id)) continue;
-    const b = symbolFor(c).bounds;
-    c.x = Math.round(-b.x0); c.y = Math.round(y - b.y0);
-    y += (b.y1 - b.y0) + 6;
-  }
-  // what each pin reaches, a step further out for each part on the way
-  const g = connGraph(doc, true), used = new Set();
-  const free = (x, y0) => { let yy = y0; while (used.has(`${x},${yy}`)) yy += 3; used.add(`${x},${yy}`); return yy; };
-  for (const c of boxes) {
-    const bb = worldBounds(c);
     for (const p of c.pins) {
-      const at = pinAt(c, p.id);
-      if (!at) continue;
-      const dir = p.side === 'L' ? -1 : 1, edge = dir < 0 ? bb.x0 : bb.x1;
       const walk = walkFrom(g, `${c.id}:${p.id}`, (k) => { const kc = keyComp(g, k); return kc && !isBoxComp(kc); });
       for (const [k, step] of walk.prev) {
         if (!step) continue;
         const kc = keyComp(g, k);
-        if (!kc || isBoxComp(kc) || placed.comps.has(kc.id)) continue;
+        if (!kc || isBoxComp(kc)) continue;
         // how many parts out from the pin (splices count half)
         const on = new Set();
         for (let q = k; walk.prev.get(q); q = walk.prev.get(q).from) { const qc = keyComp(g, q); if (qc && !isBoxComp(qc)) on.add(qc); }
-        const depth = [...on].reduce((n, qc) => n + (kindOf(qc) === 'node' ? 0.5 : 1), 0);
-        const x = Math.round(edge + dir * (2 + 7 * depth));
-        kc.x = x; kc.y = free(x, Math.round(at.y));
-        placed.comps.add(kc.id);
+        reach.push({ c, pin: p.id, kc, depth: [...on].reduce((n, qc) => n + (kindOf(qc) === 'node' ? 0.5 : 1), 0) });
       }
     }
+  }
+  const STEP = 7, sideOf = (c, pid) => c.pins.find((q) => q.id === pid)?.side;
+  // how far a box's parts stand off on each side
+  const out = (c, side) => {
+    const ds = reach.filter((r) => r.c === c && sideOf(c, r.pin) === side && !placed.comps.has(r.kc.id)).map((r) => r.depth);
+    return ds.length ? 2 + STEP * Math.max(...ds) + 4 : 0;
+  };
+  const between = (a, b) => doc.wires.filter((w) => (w.a.c === a.id && w.b.c === b.id) || (w.a.c === b.id && w.b.c === a.id));
+  const todo = boxes.filter((c) => !placed.comps.has(c.id));
+  if (todo.length) {
+    let x = 0;
+    const fixed = boxes.filter((c) => placed.comps.has(c.id));
+    if (fixed.length) x = Math.max(...fixed.map((c) => worldBounds(c).x1)) + 12;
+    for (const c of todo) {
+      const b = symbolFor(c).bounds;
+      x += out(c, 'L');
+      c.x = Math.round(x - b.x0); c.y = 0;
+      x += (b.x1 - b.x0) + out(c, 'R') + 8;
+    }
+    // lined up from the hub out: the LRU with the most wires to the others stays put, then each LRU
+    // wired to one already lined up goes level with it (the middle of its wires' height
+    // differences), most wires first, so a unit's wires to its hub run level
+    const links = (c) => boxes.reduce((n, o) => n + (o === c ? 0 : between(c, o).length), 0);
+    const hub = [...boxes].sort((a, b) => links(b) - links(a))[0];
+    const done = [hub, ...boxes.filter((c) => c !== hub && placed.comps.has(c.id))];
+    for (;;) {
+      const rest = boxes.filter((c) => !done.includes(c));
+      if (!rest.length) break;
+      const n = (c) => done.reduce((s, o) => s + between(c, o).length, 0);
+      const c = rest.sort((a, b) => n(b) - n(a))[0];
+      done.push(c);
+      if (placed.comps.has(c.id)) continue;
+      const d = [];
+      for (const o of done.slice(0, -1)) {
+        for (const w of between(c, o)) {
+          const mine = w.a.c === c.id ? w.a : w.b, theirs = w.a.c === c.id ? w.b : w.a;
+          const a = pinWorld(mine), b = pinWorld(theirs);
+          if (a && b) d.push(b.y - a.y);
+        }
+      }
+      if (d.length) c.y += Math.round(median(d));
+    }
+  }
+  // the parts, level with their pins where there's room (else a little below)
+  const used = new Set();
+  const free = (x, y0) => { let yy = y0; while (used.has(`${x},${yy}`)) yy += 3; used.add(`${x},${yy}`); return yy; };
+  for (const r of reach) {
+    if (placed.comps.has(r.kc.id)) continue;
+    const at = pinAt(r.c, r.pin);
+    if (!at) continue;
+    const bb = worldBounds(r.c), dir = sideOf(r.c, r.pin) === 'L' ? -1 : 1, edge = dir < 0 ? bb.x0 : bb.x1;
+    const x = Math.round(edge + dir * (2 + STEP * r.depth));
+    r.kc.x = x; r.kc.y = free(x, Math.round(at.y));
+    placed.comps.add(r.kc.id);
   }
 }
 // Connector faces (LRU-53): each LRU in a column; its faces are drawn beside it (faceSpecs).
@@ -576,7 +616,7 @@ function routeWires(placed) {
     // no point on an end, and no point twice in a row (a splice's point always stays)
     w.pts = pts.filter((p, i) => p.splice || (!eqP(p, a) && !eqP(p, b) && !(i && eqP(p, pts[i - 1]))));
   }
-  let bands = 0;
+  const bands = []; // the level bands laid so far: { y, x0, x1 }
   for (const cb of doc.cables) {
     if (placed.cables.has(cb.id)) continue;
     const ms = doc.wires.filter((w) => w.cable === cb.id);
@@ -585,9 +625,13 @@ function routeWires(placed) {
       return ps.length ? { x: ps.reduce((s, p) => s + p.x, 0) / ps.length, y: ps.reduce((s, p) => s + p.y, 0) / ps.length } : null;
     };
     const A = avg('a'), B = avg('b');
-    // a level band across the middle, each cable a little below the one before
+    // a level band across the middle (level with its ends when they're level, REV-223), moved down
+    // only as far as it takes to clear the bands already laid
     if (A && B) {
-      const y = Math.round((A.y + B.y) / 2) + 2 * bands++;
+      const x0 = Math.min(A.x, B.x), x1 = Math.max(A.x, B.x);
+      let y = Math.round((A.y + B.y) / 2);
+      while (bands.some((o) => Math.abs(o.y - y) < 2 && o.x0 < x1 && x0 < o.x1)) y += 2;
+      bands.push({ y, x0, x1 });
       cb.pts = twoRoutePts({ x: A.x, y }, { x: B.x, y });
     }
     cb.labelSeg = 0; cb.labelT = 0.5;
