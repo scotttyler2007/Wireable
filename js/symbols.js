@@ -8,7 +8,8 @@ const COLORS = {
   paper: '#fbfbf8',
   boxFill: '#ffffff',
   accent: '#2563eb',
-  // highlights (REV-201: stronger, so a selection reads at a glance): picked/selected, then hover
+  // a highlight's tint (REV-201; REV-220: every hover and selection, as a label's halo), and the
+  // marquee's fill
   accentSoft: 'rgba(37, 99, 235, 0.3)',
   accentFaint: 'rgba(37, 99, 235, 0.14)',
   muted: '#5f6670',

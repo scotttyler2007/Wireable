@@ -461,10 +461,10 @@ function drawNotesUnder(ctx, c) {
   const picked = selNote()?.note.id;
   for (const r of nl.rows) {
     if (!hot.has(r.id)) continue;
-    const a = xf(c, sym, 0, 0);
-    ctx.fillStyle = r.id === picked || r.id === noteEd?.note ? COLORS.accentSoft : COLORS.accentFaint;
-    roundRect(ctx, a.x * G + 1, a.y * G + r.y0 - 2, nl.W * G - 2, r.y1 - r.y0 + 4, 4);
-    ctx.fill();
+    const a = xf(c, sym, 0, 0), [hc, col] = hlOn(ctx); // one highlight, as a label's (REV-220)
+    hc.fillStyle = col;
+    roundRect(hc, a.x * G + 1, a.y * G + r.y0 - 2, nl.W * G - 2, r.y1 - r.y0 + 4, 4);
+    hc.fill();
   }
 }
 function drawNotesOverlays(ctx) {
