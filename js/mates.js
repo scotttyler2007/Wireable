@@ -247,6 +247,7 @@ function matePanelHtml(c, title, rot) {
     ${sec(`${secHead('Connector')}${typeSel}<div class="field-pair">${count}</div>${show}`)}
     ${halves}
     ${boxPinsHtml(c)}
+    ${primaryHtml(c)}
     ${orderRow()}
     ${actsSec(actRow(`${rot ? '<button data-act="rotate">Rotate</button><button data-act="mirror">Mirror</button>' : ''}<button data-act="delete" class="danger">Delete</button>`))}`;
 }

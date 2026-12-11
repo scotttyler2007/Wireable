@@ -1637,13 +1637,13 @@ function bound(input) {
   };
 }
 // The interconnect table's primary LRU (REV-160): taken first, its connections read from it. One per
-// drawing; a view has its own.
+// drawing; a view has its own. A plug and receptacle pair can be the primary too (REV-231).
 function primaryHtml(c) {
-  const on = !!c.primary;
+  const on = !!c.primary, what = c.mate ? 'connector' : 'LRU';
   // the explanation is in the (i) only (REV-168)
-  const tip = infoTip("The interconnect and pin tables take LRUs left to right as drawn: a connection between two LRUs is listed from the one further left, and the rows go A to B, then A to C, then B to C. The <b>primary</b> LRU is taken first wherever it is drawn, with its connections read from it. In a view, the view's own places and its own primary count.");
-  const btn = on ? '<button data-act="primary-off">Clear primary</button>' : '<button data-act="primary-on" title="List this LRU first in the interconnect and pin tables, its connections read from it">Make primary</button>';
-  return sec(`${secHead('Primary LRU', tip)}${actRow(btn)}`);
+  const tip = infoTip(`The interconnect and pin tables take LRUs and connectors left to right as drawn: a connection between two of them is listed from the one further left, and the rows go A to B, then A to C, then B to C. The <b>primary</b> ${what} is taken first wherever it is drawn, with its connections read from it. In a view, the view's own places and its own primary count.`);
+  const btn = on ? '<button data-act="primary-off">Clear primary</button>' : `<button data-act="primary-on" title="List this ${what} first in the interconnect and pin tables, its connections read from it">Make primary</button>`;
+  return sec(`${secHead(`Primary ${what}`, tip)}${actRow(btn)}`);
 }
 function setPrimary(it, on) {
   const c = it && getComp(it.id);
