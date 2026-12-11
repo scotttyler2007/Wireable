@@ -4,7 +4,7 @@
  "id": "0ad302e0-4e46-47db-8bc4-730ac68da9fe",
  "name": "S-Tec 55x to S-tec 50 system upgrade",
  "created": "2026-12-11T12:00:00.000Z",
- "modified": "2026-12-11T18:30:58.153Z",
+ "modified": "2026-12-11T19:18:10.222Z",
  "master": {
   "app": "wireable",
   "version": 6,
@@ -617,14 +617,12 @@
     "seq": "B",
     "x": -25,
     "y": 60,
-    "rot": 0,
-    "mir": true,
     "label": "ROLL SERVO",
     "pinLabels": {},
     "pins": [
      {
       "id": "t1",
-      "side": "L",
+      "side": "R",
       "label": "1",
       "func": "SOLENOID",
       "lead": "RED",
@@ -634,7 +632,7 @@
      },
      {
       "id": "t2",
-      "side": "L",
+      "side": "R",
       "label": "2",
       "func": "SOLENOID GROUND",
       "sig": "ground",
@@ -645,7 +643,7 @@
      },
      {
       "id": "t3",
-      "side": "L",
+      "side": "R",
       "label": "3",
       "func": "MOTOR (+UP AS TRIM SERVO)",
       "lead": "GRN",
@@ -655,7 +653,7 @@
      },
      {
       "id": "t4",
-      "side": "L",
+      "side": "R",
       "label": "4",
       "func": "MOTOR (+DN AS TRIM SERVO)",
       "lead": "WHT",
@@ -665,7 +663,7 @@
      },
      {
       "id": "t5",
-      "side": "L",
+      "side": "R",
       "label": "9",
       "func": "SHIELD",
       "sig": "shield",
@@ -790,14 +788,12 @@
     "seq": "B",
     "x": -25,
     "y": 70,
-    "rot": 0,
-    "mir": true,
     "label": "PITCH SERVO",
     "pinLabels": {},
     "pins": [
      {
       "id": "t1",
-      "side": "L",
+      "side": "R",
       "label": "1",
       "func": "SOLENOID",
       "lead": "RED",
@@ -807,7 +803,7 @@
      },
      {
       "id": "t2",
-      "side": "L",
+      "side": "R",
       "label": "2",
       "func": "SOLENOID GROUND",
       "sig": "ground",
@@ -818,7 +814,7 @@
      },
      {
       "id": "t3",
-      "side": "L",
+      "side": "R",
       "label": "3",
       "func": "MOTOR",
       "lead": "GRN",
@@ -828,7 +824,7 @@
      },
      {
       "id": "t4",
-      "side": "L",
+      "side": "R",
       "label": "4",
       "func": "MOTOR",
       "lead": "YEL",
@@ -838,7 +834,7 @@
      },
      {
       "id": "t5",
-      "side": "L",
+      "side": "R",
       "label": "9",
       "func": "SHIELD",
       "sig": "shield",
@@ -848,7 +844,7 @@
      },
      {
       "id": "t6",
-      "side": "L",
+      "side": "R",
       "label": "6",
       "func": "TRIM SW UP (B)",
       "lead": "BLU",
@@ -858,7 +854,7 @@
      },
      {
       "id": "t7",
-      "side": "L",
+      "side": "R",
       "label": "7",
       "func": "TRIM SW COMMON",
       "lead": "WHT",
@@ -868,7 +864,7 @@
      },
      {
       "id": "t8",
-      "side": "L",
+      "side": "R",
       "label": "8",
       "func": "TRIM SW DN (A)",
       "lead": "ORN",
@@ -5216,7 +5212,7 @@
     "gauge": "22",
     "cable": 11,
     "ci": 0,
-    "mid": 1
+    "mid": 0
    },
    {
     "id": 13,
@@ -5237,7 +5233,7 @@
     "gauge": "22",
     "cable": 11,
     "ci": 1,
-    "mid": 1
+    "mid": 0
    },
    {
     "id": 14,
@@ -5258,7 +5254,7 @@
     "gauge": "22",
     "cable": 11,
     "ci": 2,
-    "mid": 1
+    "mid": 0
    },
    {
     "id": 15,
@@ -5279,7 +5275,7 @@
     "gauge": "22",
     "cable": 11,
     "ci": 3,
-    "mid": 1
+    "mid": 0
    },
    {
     "id": 16,
@@ -5300,7 +5296,7 @@
     "gauge": "22",
     "cable": 11,
     "ci": 4,
-    "mid": 1
+    "mid": 0
    },
    {
     "id": 17,
@@ -5321,7 +5317,7 @@
     "gauge": "22",
     "cable": 11,
     "ci": 5,
-    "mid": 1
+    "mid": 0
    },
    {
     "id": 18,
@@ -5417,7 +5413,7 @@
     "gauge": "22",
     "cable": 26,
     "ci": 0,
-    "mid": 1
+    "mid": 0
    },
    {
     "id": 28,
@@ -5438,7 +5434,7 @@
     "gauge": "22",
     "cable": 26,
     "ci": 1,
-    "mid": 1
+    "mid": 0
    },
    {
     "id": 29,
@@ -5459,7 +5455,7 @@
     "gauge": "22",
     "cable": 26,
     "ci": 2,
-    "mid": 1
+    "mid": 0
    },
    {
     "id": 30,
@@ -5518,7 +5514,7 @@
     "gauge": "22",
     "cable": 32,
     "ci": 0,
-    "mid": 1
+    "mid": 0
    },
    {
     "id": 34,
@@ -5539,7 +5535,7 @@
     "gauge": "22",
     "cable": 32,
     "ci": 1,
-    "mid": 1
+    "mid": 0
    },
    {
     "id": 35,
@@ -5560,7 +5556,7 @@
     "gauge": "22",
     "cable": 32,
     "ci": 2,
-    "mid": 1
+    "mid": 0
    },
    {
     "id": 36,
@@ -5657,7 +5653,7 @@
     "gauge": "22",
     "cable": 43,
     "ci": 0,
-    "mid": 1
+    "mid": 0
    },
    {
     "id": 45,
@@ -5678,7 +5674,7 @@
     "gauge": "22",
     "cable": 43,
     "ci": 1,
-    "mid": 1
+    "mid": 0
    },
    {
     "id": 46,
@@ -5699,7 +5695,7 @@
     "gauge": "22",
     "cable": 43,
     "ci": 2,
-    "mid": 1
+    "mid": 0
    },
    {
     "id": 47,
@@ -5739,7 +5735,7 @@
     "gauge": "22",
     "cable": 50,
     "ci": 0,
-    "mid": 1
+    "mid": 0
    },
    {
     "id": 52,
@@ -5760,7 +5756,7 @@
     "gauge": "22",
     "cable": 50,
     "ci": 1,
-    "mid": 1
+    "mid": 0
    },
    {
     "id": 53,
@@ -5781,7 +5777,7 @@
     "gauge": "22",
     "cable": 50,
     "ci": 2,
-    "mid": 1
+    "mid": 0
    },
    {
     "id": 54,
@@ -5802,7 +5798,7 @@
     "gauge": "22",
     "cable": 50,
     "ci": 3,
-    "mid": 1
+    "mid": 0
    },
    {
     "id": 55,
@@ -5861,7 +5857,7 @@
     "gauge": "22",
     "cable": 57,
     "ci": 0,
-    "mid": 1
+    "mid": 0
    },
    {
     "id": 59,
@@ -5882,7 +5878,7 @@
     "gauge": "22",
     "cable": 57,
     "ci": 1,
-    "mid": 1
+    "mid": 0
    },
    {
     "id": 60,
@@ -5903,7 +5899,7 @@
     "gauge": "22",
     "cable": 57,
     "ci": 2,
-    "mid": 1
+    "mid": 0
    },
    {
     "id": 61,
@@ -5924,7 +5920,7 @@
     "gauge": "22",
     "cable": 57,
     "ci": 3,
-    "mid": 1
+    "mid": 0
    },
    {
     "id": 62,
@@ -5945,7 +5941,7 @@
     "gauge": "22",
     "cable": 57,
     "ci": 4,
-    "mid": 1
+    "mid": 0
    },
    {
     "id": 63,
@@ -5966,7 +5962,7 @@
     "gauge": "22",
     "cable": 57,
     "ci": 5,
-    "mid": 1
+    "mid": 0
    },
    {
     "id": 64,
@@ -5987,7 +5983,7 @@
     "gauge": "22",
     "cable": 57,
     "ci": 6,
-    "mid": 1
+    "mid": 0
    },
    {
     "id": 65,
@@ -7676,9 +7672,9 @@
      78,
      77
     ],
-    "conns": [],
     "wires": [],
-    "omit": []
+    "omit": [],
+    "conns": []
    },
    "layout": {
     "comps": {
@@ -8147,9 +8143,9 @@
      48,
      49
     ],
-    "conns": [],
     "wires": [],
-    "omit": []
+    "omit": [],
+    "conns": []
    },
    "layout": {
     "comps": {},
@@ -8169,9 +8165,9 @@
      24,
      25
     ],
-    "conns": [],
     "wires": [],
-    "omit": []
+    "omit": [],
+    "conns": []
    },
    "layout": {
     "comps": {},
@@ -8189,9 +8185,9 @@
      78,
      119
     ],
-    "conns": [],
     "wires": [],
-    "omit": []
+    "omit": [],
+    "conns": []
    },
    "layout": {
     "comps": {},
@@ -8214,9 +8210,9 @@
      48,
      49
     ],
-    "conns": [],
     "wires": [],
-    "omit": []
+    "omit": [],
+    "conns": []
    },
    "layout": {
     "comps": {},

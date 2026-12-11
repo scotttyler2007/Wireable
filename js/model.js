@@ -37,6 +37,7 @@ function normalizeDoc(doc) {
     c.pins = c.pins.filter((p) => String(p.label ?? '').trim() || String(p.func ?? '').trim() || wiredTo.has(p.id));
     packBox(c);
     if (c.mate && typeof mateSync === 'function') mateSync(c, doc);
+    boxUpright(c); // REV-230
     // a templated box from before reference data was kept takes what it has as its reference
     if (c.template && !c.ref) c.ref = refFromBox(c, c.label || c.template.name || '');
   }
@@ -133,8 +134,25 @@ const isCompSel = (c) => state.sel.has(`c${c.id}`);
 const isCableSel = (cb) => cableMembers(cb).every(isWireSel);
 
 let saveTimer = 0;
+// An LRU doesn't turn or mirror: only parts whose symbol is rotatable do (a plug and receptacle pair
+// does). A box mirrored or turned anyway, by a file or a script, draws its pin functions over its
+// leaders and takes the arrow keys backwards, so it becomes the same box with its sides swapped,
+// upright (REV-230). Returns whether it changed.
+function boxUpright(c) {
+  if (!Array.isArray(c?.pins) || c.mate || kindOf(c) !== 'box' || (!c.mir && !c.rot)) return false;
+  const swap = !!c.mir !== (((c.rot || 0) % 4 + 4) % 4 === 2);
+  delete c.mir; delete c.rot;
+  if (swap) {
+    for (const p of c.pins) p.side = p.side === 'L' ? 'R' : 'L';
+    if (c.gaps) c.gaps = Object.fromEntries(Object.entries(c.gaps).map(([k, n]) => [k.replace(/:([LR])$/, (m, s) => (s === 'L' ? ':R' : ':L')), n]));
+    packBox(c);
+  }
+  return true;
+}
+
 function touch() {
   reindex();
+  for (const c of state.doc.comps) boxUpright(c); // before the pins' bends are carried: REV-230
   if (typeof matesSync === 'function') matesSync(); // plug and receptacle halves kept in step (REV-226)
   syncHiddenPins(); // REV-151: old hide settings become the list; a wired pin leaves it
   carryPinNodes();
