@@ -25,13 +25,44 @@ function onLabel(F, wx, wy) {
   const dx = wx * G - F.x, dy = wy * G - F.y, cs = Math.cos(F.angle || 0), sn = Math.sin(F.angle || 0);
   return Math.abs(dx * cs + dy * sn) <= F.w / 2 + LABEL_PAD && Math.abs(-dx * sn + dy * cs) <= F.h / 2 + LABEL_PAD;
 }
-function drawLabelHalo(ctx, F, fill = COLORS.accentSoft) {
+// Highlights (REV-220): every hover and selection tint is the label halo's, the accent at 0.3. They
+// are drawn on one layer, solid, and the layer laid over the scene once at that strength (multiplied,
+// so ink under a highlight stays ink): where two highlights overlap it's tinted once, never darker.
+const HL_ALPHA = 0.3;
+let hl = null, hlCanvas = null; // the layer's context while a scene is drawn, and its canvas
+function hlBegin(ctx) {
+  if (!ctx.canvas || typeof document === 'undefined') return;
+  hlCanvas ||= document.createElement('canvas');
+  if (hlCanvas.width !== ctx.canvas.width || hlCanvas.height !== ctx.canvas.height) { hlCanvas.width = ctx.canvas.width; hlCanvas.height = ctx.canvas.height; }
+  hl = hlCanvas.getContext('2d');
+  hl.setTransform(1, 0, 0, 1, 0, 0);
+  hl.clearRect(0, 0, hlCanvas.width, hlCanvas.height);
+}
+function hlEnd(ctx) {
+  if (!hl) return;
+  hl = null;
   ctx.save();
-  ctx.translate(F.x, F.y); ctx.rotate(F.angle || 0);
-  ctx.fillStyle = fill;
-  roundRect(ctx, -F.w / 2 - LABEL_PAD, -F.h / 2 - LABEL_PAD, F.w + 2 * LABEL_PAD, F.h + 2 * LABEL_PAD, 4);
-  ctx.fill();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.globalAlpha = HL_ALPHA; ctx.globalCompositeOperation = 'multiply';
+  ctx.drawImage(hlCanvas, 0, 0);
   ctx.restore();
+}
+// Where a highlight goes and its color: the layer (at the canvas's current transform) in the solid
+// accent, or with no layer the canvas itself in the tint.
+function hlOn(ctx) {
+  if (!hl) return [ctx, COLORS.accentSoft];
+  hl.setTransform(ctx.getTransform());
+  return [hl, COLORS.accent];
+}
+// A label's halo: a highlight, unless given another fill (a paper backing).
+function drawLabelHalo(ctx, F, fill = null) {
+  const [c, col] = fill ? [ctx, fill] : hlOn(ctx);
+  c.save();
+  c.translate(F.x, F.y); c.rotate(F.angle || 0);
+  c.fillStyle = col;
+  roundRect(c, -F.w / 2 - LABEL_PAD, -F.h / 2 - LABEL_PAD, F.w + 2 * LABEL_PAD, F.h + 2 * LABEL_PAD, 4);
+  c.fill();
+  c.restore();
 }
 // A box's group and sub-group names (REV-154): [{ run, sub, name, font, F }], F a label frame.
 function handleFrames(c) {
@@ -471,7 +502,10 @@ function drawBundle(ctx, cb, highlight) {
   const W = cableWidth(cb) * G;
   tracePath(ctx, P);
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-  if (highlight) { ctx.strokeStyle = highlight; ctx.lineWidth = W + 8; ctx.stroke(); }
+  if (highlight) {
+    const [c, col] = hlOn(ctx);
+    c.save(); tracePath(c, P); c.lineCap = 'round'; c.lineJoin = 'round'; c.strokeStyle = col; c.lineWidth = W + 8; c.stroke(); c.restore();
+  }
   ctx.strokeStyle = COLORS.casing; ctx.lineWidth = W; ctx.stroke();
   ctx.strokeStyle = colorHex(cb.color || 'WHT') || '#ffffff'; ctx.lineWidth = W - 3.2 * W / (CABLE_W_S * G); ctx.stroke();
 }
@@ -534,6 +568,7 @@ function drawScene(ctx, opts = {}) {
   const exp = !!opts.export;
   const { doc } = state;
   const hov = exp ? null : state.hover;
+  if (!exp) hlBegin(ctx);
   // an export shows no selection
   const isSelComp = (c) => !exp && isCompSel(c);
   const isSelWire = (w) => !exp && isWireSel(w);
@@ -548,10 +583,21 @@ function drawScene(ctx, opts = {}) {
     // an LRU's halo is its hit areas (REV-207): its body and the flanks it has, filled as one shape
     // (the rectangles wind the same way, so where they overlap is tinted once); anything else its bounds
     const R = boxHitRects(hov.comp) || [worldBounds(hov.comp)];
-    ctx.fillStyle = COLORS.accentFaint;
-    ctx.beginPath();
-    for (const b of R) ctx.roundRect((b.x0 - 0.3) * G, (b.y0 - 0.3) * G, (b.x1 - b.x0 + 0.6) * G, (b.y1 - b.y0 + 0.6) * G, 6);
-    ctx.fill('nonzero');
+    const [c, col] = hlOn(ctx);
+    c.save();
+    // the box's own body stays white, as when this tint was drawn under it (REV-220)
+    const sym = symbolFor(hov.comp);
+    if (sym.box) {
+      const p = xf(hov.comp, sym, 0, 0), q = xf(hov.comp, sym, sym.box.inner, sym.box.H);
+      c.beginPath(); c.rect(-1e6, -1e6, 2e6, 2e6);
+      c.roundRect(Math.min(p.x, q.x) * G, Math.min(p.y, q.y) * G, Math.abs(q.x - p.x) * G, Math.abs(q.y - p.y) * G, BOX_R * G);
+      c.clip('evenodd');
+    }
+    c.fillStyle = col;
+    c.beginPath();
+    for (const b of R) c.roundRect((b.x0 - 0.3) * G, (b.y0 - 0.3) * G, (b.x1 - b.x0 + 0.6) * G, (b.y1 - b.y0 + 0.6) * G, 6);
+    c.fill('nonzero');
+    c.restore();
   }
 
   // an LRU whose template is being edited in place (TPL-3): an accent outline, rounded, with a tag
@@ -598,9 +644,10 @@ function drawScene(ctx, opts = {}) {
     for (const run of runs) {
       if (run.length < 2) continue;
       if (selected || hovered) {
-        tracePath(ctx, run);
-        ctx.strokeStyle = selected ? COLORS.accentSoft : COLORS.accentFaint;
-        ctx.lineWidth = 10; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.stroke();
+        const [c, col] = hlOn(ctx);
+        tracePath(c, run);
+        c.strokeStyle = col;
+        c.lineWidth = 10; c.lineCap = 'round'; c.lineJoin = 'round'; c.stroke();
       }
       drawWire(ctx, w, run);
     }
@@ -610,7 +657,7 @@ function drawScene(ctx, opts = {}) {
   for (const cb of doc.cables) {
     const all = !exp && cableMembers(cb).length && isCableSel(cb);
     const hovered = hov && hov.t === 'cable' && hov.cable === cb;
-    drawBundle(ctx, cb, all ? COLORS.accentSoft : hovered || (!exp && cableSel(cb)) ? COLORS.accentFaint : null);
+    drawBundle(ctx, cb, all || hovered || (!exp && cableSel(cb)));
   }
 
   // cable shields, drawn over the wires and cables they wrap
@@ -796,7 +843,8 @@ function drawOverlays(ctx) {
   for (const w of doc.wires) {
     const hot = hov && hov.t === 'wire' && hov.wire === w;
     if (!hot || isWireSel(w)) continue;
-    for (const c of drawnPath(w).contacts) strokeCircle(ctx, c.p, 7, COLORS.accentSoft, 2);
+    const [hc, col] = hlOn(ctx);
+    for (const c of drawnPath(w).contacts) strokeCircle(hc, c.p, 7, col, 2);
   }
 
   // end point handles on selected wires: drag one to reconnect that end
@@ -882,15 +930,16 @@ function drawOverlays(ctx) {
   }
 
   // black box editing: picked pins, the pin or connector being dragged, and the minus buttons
-  const leadGlow = (comp, pinId, color) => {
+  const leadGlow = (comp, pinId) => {
     const sym = symbolFor(comp), p = sym.pinMap.get(pinId);
     if (!p) return;
-    ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = 12; ctx.lineCap = 'round';
-    tracePath(ctx, leaderEnds(comp, sym, p)); ctx.stroke();
+    const [c, col] = hlOn(ctx);
+    c.save(); c.strokeStyle = col; c.lineWidth = 12; c.lineCap = 'round';
+    tracePath(c, leaderEnds(comp, sym, p)); c.stroke();
     // the pin's function label is part of the pin too: it glows with the leader
     const f = compLabels(comp).find((it) => it.type === 'func' && it.pin === pinId && it.text);
-    if (f) { ctx.fillStyle = color; roundRect(ctx, f.rect.x0 - 4, f.rect.y0 - 1, f.rect.x1 - f.rect.x0 + 8, f.rect.y1 - f.rect.y0 + 2, 6); ctx.fill(); }
-    ctx.restore();
+    if (f) { c.fillStyle = col; roundRect(c, f.rect.x0 - 4, f.rect.y0 - 1, f.rect.x1 - f.rect.x0 + 8, f.rect.y1 - f.rect.y0 + 2, 6); c.fill(); }
+    c.restore();
   };
   // a pin drag's ghosts (LRU-202): where each dragged pin was, its leader and texts, faint
   const gdr = state.drag?.kind === 'reorder' && state.drag.ghosts ? state.drag : null;
@@ -939,29 +988,30 @@ function drawOverlays(ctx) {
     ctx.restore();
   }
   // a selected pin (its tip clicked) glows like a picked one
-  for (const it of state.sel.values()) if (it.t === 'bpin') { const c = getComp(it.id); if (c && symbolFor(c).box) leadGlow(c, it.pin, COLORS.accentSoft); }
+  for (const it of state.sel.values()) if (it.t === 'bpin') { const c = getComp(it.id); if (c && symbolFor(c).box) leadGlow(c, it.pin); }
   // a connector's block on one side (a connector split across the box has one on each side)
-  const outlineGlow = (comp, gid, side, color) => {
+  const outlineGlow = (comp, gid, side) => {
     const sym = symbolFor(comp), o = sym.box.outlines.find((x) => x.conn === gid && x.side === side);
     if (!o) return;
     const a = xf(comp, sym, o.x0, o.top), b = xf(comp, sym, o.x1, o.bottom);
-    ctx.save(); ctx.fillStyle = color;
-    roundRect(ctx, Math.min(a.x, b.x) * G - 3, Math.min(a.y, b.y) * G - 3, Math.abs(b.x - a.x) * G + 6, Math.abs(b.y - a.y) * G + 6, 4);
-    ctx.fill(); ctx.restore();
+    const [c, col] = hlOn(ctx);
+    c.save(); c.fillStyle = col;
+    roundRect(c, Math.min(a.x, b.x) * G - 3, Math.min(a.y, b.y) * G - 3, Math.abs(b.x - a.x) * G + 6, Math.abs(b.y - a.y) * G + 6, 4);
+    c.fill(); c.restore();
   };
   // a pin, group or connector drag moves them live (REV-90): what is being dragged glows
   const rd = state.drag?.kind === 'reorder' ? state.drag : null;
   const gd = rd?.cid ? rd : null; // a connector dragged by its name: its outline glows too
-  if (rd) for (const id of rd.pins) leadGlow(rd.comp, id, COLORS.accentSoft);
-  if (gd) for (const side of ['L', 'R']) outlineGlow(gd.comp, gd.cid, side, COLORS.accentFaint);
+  if (rd) for (const id of rd.pins) leadGlow(rd.comp, id);
+  if (gd) for (const side of ['L', 'R']) outlineGlow(gd.comp, gd.cid, side);
   const picks = rd ? null : boxPicks();
-  if (picks) for (const id of picks.pins) leadGlow(picks.comp, id, COLORS.accentSoft);
-  else if (hov && hov.t === 'blead') leadGlow(hov.comp, hov.pin, COLORS.accentFaint);
+  if (picks) for (const id of picks.pins) leadGlow(picks.comp, id);
+  else if (hov && hov.t === 'blead') leadGlow(hov.comp, hov.pin);
   // a group's handle picks the whole group (every connector, both sides): all of it glows
-  else if (hov && hov.t === 'grun') for (const p of hov.comp.pins) if (hov.sub ? p.sub === hov.sub : p.group === hov.run.group) leadGlow(hov.comp, p.id, COLORS.accentFaint);
+  else if (hov && hov.t === 'grun') for (const p of hov.comp.pins) if (hov.sub ? p.sub === hov.sub : p.group === hov.run.group) leadGlow(hov.comp, p.id);
   if (!gd && hov && hov.t === 'chead') {
     // a connector's header acts on all its pins, on both sides: every block of it glows
-    for (const side of ['L', 'R']) outlineGlow(hov.comp, hov.conn, side, COLORS.accentFaint);
+    for (const side of ['L', 'R']) outlineGlow(hov.comp, hov.conn, side);
   }
   if (!rd && !gd && hov) {
     // a pin's minus beside the hovered pin (a connector has no remove button on the drawing)
@@ -1050,6 +1100,7 @@ function drawOverlays(ctx) {
       ctx.restore();
     }
   }
+  hlEnd(ctx); // the highlights, laid over all at once (REV-220)
 }
 
 // The part under the pointer while placing (one object, reused).
