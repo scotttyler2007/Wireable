@@ -1588,6 +1588,8 @@ function bound(input) {
   const nb = notesBound(b, it); // a notes block's title, a flag's text (REV-148)
   if (nb !== undefined) return nb;
   if (b === 'label') { const c = getComp(it.id); return c && { get: () => c.label, set: (v) => { c.label = v; } }; }
+  // a pair's pin count: typed, it's taken when the field is left (the change handler), not per key
+  if (b === 'matecount') { const c = getComp(it.id); return c?.mate && { get: () => String(c.mate.order.length), set: () => {} }; }
   if (b === 'docrev') return { get: () => masterDoc().rev || '', set: (v) => { masterDoc().rev = v; } };
   if (b === 'ctext') { const c = getComp(it.id); return c && { get: () => c.text ?? '', set: (v) => { c.text = v; } }; }
   // an LRU's reference designator, part number, mod level, configuration and job notes (LRU-4):
@@ -1811,6 +1813,11 @@ function stepBound(bind, dir) {
   if (!it) return;
   change(() => {
     if (bind === 'wgauge') { for (const w of selectedWires()) w.gauge = stepGauge(w.gauge || wireGauge(w), dir); } // each its own size (REV-1)
+    else if (bind === 'matecount') {
+      // a plug and receptacle pair's pin count, one at a time (REV-234); a pin with a wire never goes
+      const c = getComp(it.id);
+      if (c?.mate && !c.mate.type) { if (mateResize(c, c.mate.order.length + dir)) mateSync(c); else notify('That pin has a wire. Take the wire off first.'); }
+    }
     else if (bind === 'cbgauge') { const cb = selectedCable(items); if (cb) cb.gauge = stepGauge(cb.gauge, dir); }
     else if (bind.startsWith('param:')) {
       // each part from its own value, as wire gauges step (REV-135)

@@ -83,6 +83,7 @@ function handleFrames(c) {
 // How much bigger than the usual label a black box's label is drawn: with the square root of the
 // box's area, never below 1 (the usual size), and capped so the text stays within the box's width.
 const BOX_LABEL_K = 0.05, BOX_LABEL_MAX = 2.5;
+const MATE_LABEL_SCALE = 1.25; // a pair's label: 15 px against its halves' 11 px names (REV-234)
 function boxLabelScale(text, b) {
   const wpx = (b.x1 - b.x0) * G, hpx = (b.y1 - b.y0) * G;
   let s = (BOX_LABEL_K * Math.sqrt(wpx * hpx)) / FONTS.comp.size;
@@ -138,7 +139,9 @@ function compLabels(comp) {
   const pos = labelSide(comp);
   const b = worldBounds(comp);
   // a black box's label grows with the box (never smaller than the usual label, never wider than the box)
-  const scale = isBox ? boxLabelScale(text, b) : 1;
+  // a plug and receptacle pair's label is a size up from its halves' names, so the two never read
+  // as one (REV-234)
+  const scale = comp.mate ? MATE_LABEL_SCALE : isBox ? boxLabelScale(text, b) : 1;
   const font = scale === 1 ? FONTS.comp : { ...FONTS.comp, size: FONTS.comp.size * scale };
   const w = text ? measure(text, font) : 24;
   // pin names stick out of the part's outline; the label clears them too
