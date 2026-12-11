@@ -45,7 +45,7 @@ A quick diagram doesn't need a project: **New** always opens a blank one-off dra
 | `T` | Terminal: a labelled end point for a wire leaving the drawing (a bus, stud or external reference) | `2`–`9` terminal strip with that many poles (one connection point each) · `B` terminal block, then `2`–`9` poles (two connection points each) |
 | `W` | Wire tool (always opens on a plain wire) | `2`–`9` multi-conductor cable (press another digit to change the count) |
 
-`E` opens the tables (see **Tables**), `V` makes a new view of the selection (see **Views**), and `Ctrl` `P` prints (see **Printing and export**). Press `?` in the app for the full list and the mouse controls.
+`E` opens the tables (see **Tables**), `V` makes a new view of the selection (see **Views**), and `Ctrl` `P` exports a PDF (see **PDF and CSV export**). Press `?` in the app for the full list and the mouse controls.
 
 **The hotkey bar.** While you're placing a part or drawing, the bar at the bottom shows what you're making, the keys that refine it, and what `Esc` does. Its back button (top left, or `⌫`) steps back one level: one key of a part's sequence, or the last point of a wire. Each key shown in the bar is a button too: click one to jump back to that step.
 
@@ -78,7 +78,7 @@ A black box (`B` `B`, or an LRU from a template with `B`) is an LRU drawn as a r
 - **Edit:** double-click a connector's name to rename it (or rename it in its panel). Its own **+** adds a pin inside it, joining the group of the pin above. Drag a pin's leader into or out of a connector, and drag a connector's top edge to move the whole block, including to the other side. While you drag, nothing moves yet: the dragged pins stay where they were, faded, and an accent line marks where they will land (spanning a connector's outline when they'll go inside it, on the other side of the box when you cross). They move when you let go, as one undo step; with no line, letting go changes nothing. `Esc` cancels the drag. Dragging a group's or sub-group's name works the same way. A pin keeps its group wherever it goes: inside a connector it can only go where its group's pins are, or between groups.
 - **Move a group:** while the box is selected, each group's name shows small and faint inside the box, in the free row above its pins. Drag the name up or down to move the group freely within its connector; `Shift`-drag to reorder it among the other groups, or `Ctrl`-drag to take it into another connector or out of one (to the other side too); click it to pick the whole group (in every connector). To move a group in every connector at once, pick all its pins (click its name) and press `↑`/`↓`: in each connector, it steps past the next group. Each sub-group's name sits in a column of its own, further in than the group names, so all of a side's sub-group names line up and none covers its bar: just above the sub-group's first pin (or in the group's row, for one that starts the group's run). Drag it to move the sub-group within the group, click it to pick its pins.
 - **Split connectors:** a connector can have pins on both sides of the box (templates use this for, say, inputs on the left and outputs on the right). Each side has its own outline and name, and each half moves on its own; drop one half onto the other half's outline and they become one block again (dropped anywhere else on that side, the half stays where it was). A pin dragged into either half joins the connector. To split a connector, drag some of its pins across the box, or pick them and press `←`/`→` (or **Other side** in the panel): pins keep their connector when they change sides, so the connector gets a block on each side. Moving them back with the arrows joins them to the other half again.
-- **Hide:** each group's panel (click the group's name to pick it) has a **Hide** box. A hidden group's pins aren't drawn, except any with a wire on them. A template's **Unused** group (spare, reserved and no-connect pins) starts hidden. **Hide unused pins**, in the box's own panel, hides every pin on the box that has no wire, which keeps a big templated box down to what the drawing uses. While it's on, no pins can be added (they'd be hidden at once). A box with hidden pins, for any of these reasons, shows how many at the bottom inside the box ("+12 hidden"), on screen and in print.
+- **Hide:** each group's panel (click the group's name to pick it) has a **Hide** box. A hidden group's pins aren't drawn, except any with a wire on them. A template's **Unused** group (spare, reserved and no-connect pins) starts hidden. **Hide unused pins**, in the box's own panel, hides every pin on the box that has no wire, which keeps a big templated box down to what the drawing uses. While it's on, no pins can be added (they'd be hidden at once). A box with hidden pins, for any of these reasons, shows how many at the bottom inside the box ("+12 hidden"), on screen and in the PDF.
 
 ## Templates
 
@@ -152,7 +152,7 @@ A view is a picture of part of a project's master, saved in the project as a tab
 - **A view's layout is its own:** moving units, bending and routing wires and sliding labels change only the view. Text and data you change in a view (labels, a pin's function and fields, connector and group fields, wire color and gauge) change the master at once: a view keeps no data of its own, so it can never drift. Parts, wires, pins and connections are added, deleted and connected only on the **Master** tab; in a view those edits are put back with a hint. Undo in a view steps through the view's edits; back on the master, one undo takes back what the view changed there.
 - **Selection is shared:** what's selected in a view is selected in the master, and the other way round; it carries over when you switch tabs.
 - **Tabs:** click to show, double-click (or `F2`) to rename, drag to reorder, and **×** closes a view, which deletes it (after asking). Each tab keeps its own pan and zoom.
-- The tables, **Print or PDF** and **Export PNG** work on the tab that's shown: in a view they list and print the view (its name is in the print's title block). The checks are always the master's.
+- The tables, **Export PDF** and **Export PNG** work on the tab that's shown: in a view they list and export the view (its name is in the PDF's title block). The checks are always the master's.
 - Views are saved with the project, in IndexedDB and in project files (`views` in the file). Projects from before views open with none.
 
 ## Tables
@@ -166,16 +166,16 @@ When the pin table is long (more than about two panels tall), **page markers** a
 
 Click a row to select it on the canvas: a pin row selects its LRU and picks the pin (`Ctrl`-click toggles a pin, `Shift`-click picks the run from the last picked pin), and an interconnect row selects the wire. It works the other way too: whatever is selected or picked on the canvas is highlighted in the table.
 
-## Printing and export
+## PDF and CSV export
 
-**Print or PDF** in the top bar (or `Ctrl` `P`) prints on Letter paper (8.5 × 11 in). Choose what to print and the orientation:
+**Export PDF** in the top bar's menu (or `Ctrl` `P`) makes a PDF on Letter paper (8.5 × 11 in) and opens it in a new tab, to save, share or print from there. Nothing is uploaded: the app writes the PDF itself. Choose what to export and the orientation:
 
 - **Drawing:** the current view fitted to one page, with a small title block (drawing name, view, date and sheet).
-- **Pin table** or **Interconnect table:** every section, over as many pages as it takes, each LRU starting on a new page in the pin table. Column headings repeat on every page, and the name, date and page number sit in the bottom margin. Auto prints tables landscape.
+- **Pin table** or **Interconnect table:** every section, over as many pages as it takes, each LRU starting on a new page in the pin table. Column headings repeat on every page; a page a section runs onto repeats its LRU and connector headings (marked continued) and writes out the values a run carries over. The name, date and page number sit in the bottom margin. Auto puts tables landscape.
 
-**Export PDF** opens the same layout in the browser's print window: choose **Save as PDF** as the printer. Nothing is uploaded; the PDF is made by the browser. The tables panel has its own **Print or PDF** button, which starts on that table.
+The tables panel has its own **PDF** button, which starts on that table. The app has no print of its own: print the PDF from its tab.
 
-**CSV:** the tables panel's **CSV** button (or **Download CSV** in the print dialog) saves the open table as a CSV file that Excel opens, one row per pin (with its LRU, connector, group and sub-group) or one row per connection.
+**CSV:** the tables panel's **CSV** button (or **Download CSV** in the PDF dialog) saves the open table as a CSV file that Excel opens, one row per pin (with its LRU, connector, group and sub-group) or one row per connection.
 
 ## Drawing and selecting
 
@@ -230,7 +230,7 @@ The scripts are plain classic scripts with no modules and no bundler. `index.htm
 9. `js/main.js`: entry point.
 10. `js/checks.js`: the checks (warnings), their panel, canvas marks and the LRU inspector's warnings. Loaded after `main.js`; it starts itself.
 11. `js/panels.js`: the tables panel: pin and interconnect tables, page markers, row selection. Starts itself.
-12. `js/output.js`: printing (drawing and tables on Letter), PDF through the browser, CSV export. Starts itself.
+12. `js/output.js`: the PDF export dialog (drawing and tables on Letter, written by `js/pdf.js`) and CSV export. Starts itself.
 13. `js/views.js`: views: the tab bar, building a view's drawing from the master, its default arrangements (interconnect, connector face, power and ground map), settling a view's edits (layout to the view, data to the master, connections blocked), New view, Add to view and Remove from view. Starts itself.
 
 `resources/demos/` holds the demo drawings (listed in its `index.json`); `resources/templates/` holds the repo's templates; `tools/index-templates.mjs` rebuilds their index (`node tools/index-templates.mjs`).

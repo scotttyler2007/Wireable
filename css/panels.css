@@ -140,7 +140,7 @@
 .tp-mark.in { border-color: #c9d8fb; }
 .tp-mark.on { background: var(--accent); border-color: var(--accent); color: #fff; }
 
-/* ---------- print and export dialog (js/output.js) ---------- */
+/* ---------- the PDF export dialog (js/output.js) ---------- */
 #out-dlg { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; background: rgba(20, 24, 28, 0.32); }
 #out-dlg[hidden] { display: none; }
 .out-card { width: min(520px, calc(100vw - 40px)); background: #fff; border-radius: 14px; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.25); overflow: hidden; }
