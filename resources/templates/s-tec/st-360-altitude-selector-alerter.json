@@ -1,0 +1,224 @@
+{
+ "wireable": "template",
+ "format": 3,
+ "id": "s-tec-st-360-altitude-selector-alerter",
+ "name": "ST-360 altitude selector/alerter",
+ "maker": "S-TEC",
+ "model": "ST-360 altitude / vertical speed selector / alerter",
+ "partNumber": "01279-( )",
+ "version": "1.0",
+ "keywords": [
+  "s-tec",
+  "stec",
+  "meggitt",
+  "genesys",
+  "autopilot",
+  "a/p",
+  "st-360",
+  "st360",
+  "st 360",
+  "altitude selector",
+  "altitude preselect",
+  "altitude preselector",
+  "altitude alerter",
+  "vertical speed selector",
+  "vs selector",
+  "alt/vs selector",
+  "selector/alerter",
+  "system 55x",
+  "55x",
+  "01279"
+ ],
+ "label": "ST-360 altitude selector/alerter",
+ "notes": "Source: S-TEC (Meggitt Avionics) Flight Line Service Manual for Rate Based Autopilots, P/N 87102 (1st Ed. 11 May 2001, 1st Rev. 15 May 2003), Section 7, page 7-11, drawing 1093 Rev G 'Schematic, Wiring Interconnect, System 55/55X' (rev G, 9-14-00): the dashed block 'Optional Altitude/Vertical Speed Selector', unit labelled 'Altitude/Vertical Speed/Selector Alerter Computer'. Model name and part number from S-TEC ALT / VS Selector / Alerter PN 01279-( ) Pilot's Operating Handbook (3rd Ed. 24 Jun 2016; 1st Ed. 26 Oct 2000), cover and section 1.3; drawing 1093 itself gives no part number.\n\nUnchecked, partial: only the 20 pins drawn on dwg 1093 are included. The drawing gives no connector designation, shell type, gender or contact count, no I/O directions and no wire colors on the selector side, so none are given here. Not checked against the ST-360 installation data (S-TEC Installation Bulletin 360 or the 01279 installation manual), which wasn't found online: check every pin against it before building.\n\nPin notes:\n- Voltage select (dwg 1093 note 6): jumper pin 7 to pin 6 for 14 volt operation, or pin 7 to pin 14 for 28 volt operation.\n- Pin 18 (14/28 VDC) is drawn fed from the autopilot circuit breaker (5 A) side of the supply, through an unnamed switch drawn inside the selector's dashed outline.\n- Pins 10 (ALT ENGAGE), 9 (MANUAL/VS SELECT) and 17 (VS COMMAND) go to the 55X computer through the F/D A/S option connector (computer P2-20 ALT. ENGAGE SIG., P2-21 ALT. SEL. CONTROL, P2-22 VS SIGNAL); pin 16 goes to the A/P master disconnect switch circuit; pin 8 (AUDIO OUTPUT) goes to the audio amplifier through a 300 ohm 1/4 W resistor (note 11).\n- With the selector/alerter installed, jumper OPT 1 to OPT 2 of the flap compensation/CWS option connector (computer P2-42 to P2-23) (note 5).\n- A1 to D4 are the altitude encoder's gray code lines, drawn from a 10-pin connector (pins 1-10) that the drawing doesn't name. D4 is the only D line drawn (no D1, D2).\n- The POH (section 1.3) lists the selector/alerter for System Fifty Five X, Sixty Two, Sixty Five, PSS and HeliSAS; not for System 40/50 or 55.",
+ "source": {
+  "title": "Flight Line Service Manual for Rate Based Autopilots",
+  "document": "87102",
+  "revision": "1st Ed. May 11, 2001, 1st Rev. May 15, 2003",
+  "ref": "Section 7, p. 7-11, dwg 1093 Rev G (Optional Altitude/Vertical Speed Selector)",
+  "url": "https://avionteq.com/Document/S-Tec-Service-Manual.pdf"
+ },
+ "connectors": [
+  {
+   "name": "P1",
+   "notes": "Connector designation, type and contact count are not on dwg 1093; 'P1' is a placeholder name. Highest pin drawn is 25."
+  }
+ ],
+ "groups": [
+  {
+   "name": "Power",
+   "color": "red"
+  },
+  {
+   "name": "Jumpers",
+   "color": "violet"
+  },
+  {
+   "name": "Autopilot",
+   "color": "pink"
+  },
+  {
+   "name": "Audio",
+   "color": "green"
+  },
+  {
+   "name": "Altitude encoder",
+   "color": "orange"
+  }
+ ],
+ "pins": [
+  {
+   "side": "L",
+   "connector": "P1",
+   "group": "Power",
+   "label": "18",
+   "func": "14/28 VDC",
+   "sig": "power"
+  },
+  {
+   "side": "L",
+   "connector": "P1",
+   "group": "Power",
+   "label": "11",
+   "func": "AIRFRAME GROUND",
+   "sig": "ground"
+  },
+  {
+   "side": "L",
+   "connector": "P1",
+   "group": "Jumpers",
+   "label": "6",
+   "func": "14 VDC (JUMPER TO 7 FOR 14 V)"
+  },
+  {
+   "side": "L",
+   "connector": "P1",
+   "group": "Jumpers",
+   "label": "7",
+   "func": "VOLTAGE SELECT JUMPER"
+  },
+  {
+   "side": "L",
+   "connector": "P1",
+   "group": "Jumpers",
+   "label": "14",
+   "func": "28 VDC (JUMPER TO 7 FOR 28 V)"
+  },
+  {
+   "side": "L",
+   "connector": "P1",
+   "group": "Autopilot",
+   "label": "10",
+   "func": "ALT ENGAGE"
+  },
+  {
+   "side": "L",
+   "connector": "P1",
+   "group": "Autopilot",
+   "label": "9",
+   "func": "MANUAL/VS SELECT"
+  },
+  {
+   "side": "L",
+   "connector": "P1",
+   "group": "Autopilot",
+   "label": "17",
+   "func": "VS COMMAND"
+  },
+  {
+   "side": "L",
+   "connector": "P1",
+   "group": "Autopilot",
+   "label": "16",
+   "func": "MASTER DISC. SWITCH"
+  },
+  {
+   "side": "L",
+   "connector": "P1",
+   "group": "Audio",
+   "label": "8",
+   "func": "AUDIO OUTPUT",
+   "sig": "audio"
+  },
+  {
+   "side": "R",
+   "connector": "P1",
+   "group": "Altitude encoder",
+   "label": "5",
+   "func": "A1",
+   "sig": "discrete-in"
+  },
+  {
+   "side": "R",
+   "connector": "P1",
+   "group": "Altitude encoder",
+   "label": "4",
+   "func": "A2",
+   "sig": "discrete-in"
+  },
+  {
+   "side": "R",
+   "connector": "P1",
+   "group": "Altitude encoder",
+   "label": "12",
+   "func": "A4",
+   "sig": "discrete-in"
+  },
+  {
+   "side": "R",
+   "connector": "P1",
+   "group": "Altitude encoder",
+   "label": "13",
+   "func": "B1",
+   "sig": "discrete-in"
+  },
+  {
+   "side": "R",
+   "connector": "P1",
+   "group": "Altitude encoder",
+   "label": "3",
+   "func": "B2",
+   "sig": "discrete-in"
+  },
+  {
+   "side": "R",
+   "connector": "P1",
+   "group": "Altitude encoder",
+   "label": "24",
+   "func": "B4",
+   "sig": "discrete-in"
+  },
+  {
+   "side": "R",
+   "connector": "P1",
+   "group": "Altitude encoder",
+   "label": "19",
+   "func": "C1",
+   "sig": "discrete-in"
+  },
+  {
+   "side": "R",
+   "connector": "P1",
+   "group": "Altitude encoder",
+   "label": "22",
+   "func": "C2",
+   "sig": "discrete-in"
+  },
+  {
+   "side": "R",
+   "connector": "P1",
+   "group": "Altitude encoder",
+   "label": "23",
+   "func": "C4",
+   "sig": "discrete-in"
+  },
+  {
+   "side": "R",
+   "connector": "P1",
+   "group": "Altitude encoder",
+   "label": "25",
+   "func": "D4",
+   "sig": "discrete-in"
+  }
+ ]
+}

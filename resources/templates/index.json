@@ -686,6 +686,38 @@
    "path": "s-tec/roll-trim-servo.json"
   },
   {
+   "id": "s-tec-st-360-altitude-selector-alerter",
+   "name": "ST-360 altitude selector/alerter",
+   "maker": "S-TEC",
+   "model": "ST-360 altitude / vertical speed selector / alerter",
+   "partNumber": "01279-( )",
+   "version": "1.0",
+   "keywords": [
+    "s-tec",
+    "stec",
+    "meggitt",
+    "genesys",
+    "autopilot",
+    "a/p",
+    "st-360",
+    "st360",
+    "st 360",
+    "altitude selector",
+    "altitude preselect",
+    "altitude preselector",
+    "altitude alerter",
+    "vertical speed selector",
+    "vs selector",
+    "alt/vs selector",
+    "selector/alerter",
+    "system 55x",
+    "55x",
+    "01279"
+   ],
+   "pins": 20,
+   "path": "s-tec/st-360-altitude-selector-alerter.json"
+  },
+  {
    "id": "s-tec-system-20-30-turn-coordinator",
    "name": "System 20/30 TC/roll computer",
    "maker": "S-TEC",
@@ -818,6 +850,31 @@
    ],
    "pins": 94,
    "path": "s-tec/system-55x-programmer-computer.json"
+  },
+  {
+   "id": "s-tec-system-55x-remote-annunciator",
+   "name": "System 55/55X remote annunciator",
+   "maker": "S-TEC",
+   "model": "System 55 / 55X remote annunciator",
+   "partNumber": "",
+   "version": "1.0",
+   "keywords": [
+    "s-tec",
+    "stec",
+    "meggitt",
+    "genesys",
+    "autopilot",
+    "a/p",
+    "rate based",
+    "system 55x",
+    "system 55",
+    "55x",
+    "annunciator",
+    "remote annunciator",
+    "dual annunciator"
+   ],
+   "pins": 14,
+   "path": "s-tec/system-55x-remote-annunciator.json"
   },
   {
    "id": "s-tec-system-60-1-programmer",

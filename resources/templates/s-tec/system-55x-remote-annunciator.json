@@ -1,0 +1,165 @@
+{
+ "wireable": "template",
+ "format": 3,
+ "id": "s-tec-system-55x-remote-annunciator",
+ "name": "System 55/55X remote annunciator",
+ "maker": "S-TEC",
+ "model": "System 55 / 55X remote annunciator",
+ "partNumber": "",
+ "version": "1.0",
+ "keywords": [
+  "s-tec",
+  "stec",
+  "meggitt",
+  "genesys",
+  "autopilot",
+  "a/p",
+  "rate based",
+  "system 55x",
+  "system 55",
+  "55x",
+  "annunciator",
+  "remote annunciator",
+  "dual annunciator"
+ ],
+ "label": "System 55X remote annunciator",
+ "notes": "Source: S-TEC (Meggitt Avionics) Flight Line Service Manual for Rate Based Autopilots, P/N 87102 (1st Ed. 11 May 2001, 1st Rev. 15 May 2003), Section 7, page 7-11, drawing 1093 Rev G 'Schematic, Wiring Interconnect, System 55/55X' (rev G, 9-14-00): the connector labelled 'ANNUNCIATOR'.\n\nUnchecked, partial: only pins drawn on dwg 1093 whose function can be read are included. The drawing gives no part number, connector designation, shell type, gender or contact count, and no I/O directions. Wire colors are the S-TEC cable's from computer P2 (39122). Left out: pins 9, 10, 11, 12, 16, 17, 18, 19, 21 and 23, which go to the optional flight director; which pin carries which flight director signal wasn't traced in the scan.\n\nPin notes:\n- A/P A+ goes to pin 1 when the A/P supply is 14 VDC, or to pin 2 when it is 28 VDC (note 4). The same supply goes to the optional dual annunciator's pins 1 (14 VDC) and 2 (28 VDC).\n- Pin 22 is drawn to airframe ground.\n- Pins 8, 7, 6 and 25 feed the optional dual annunciator's LOAD (3), CLOCK (4), DATA (5) and GROUND (22).\n- The annunciator cable shields ground at computer P2-41 and P2-40.",
+ "source": {
+  "title": "Flight Line Service Manual for Rate Based Autopilots",
+  "document": "87102",
+  "revision": "1st Ed. May 11, 2001, 1st Rev. May 15, 2003",
+  "ref": "Section 7, p. 7-11, dwg 1093 Rev G (Annunciator)",
+  "url": "https://avionteq.com/Document/S-Tec-Service-Manual.pdf"
+ },
+ "connectors": [
+  {
+   "name": "P1",
+   "notes": "Connector designation, type and contact count are not on dwg 1093; 'P1' is a placeholder name. Highest pin drawn is 25."
+  }
+ ],
+ "groups": [
+  {
+   "name": "Power",
+   "color": "red"
+  },
+  {
+   "name": "Computer",
+   "color": "orange"
+  },
+  {
+   "name": "Dual annunciator",
+   "color": "teal"
+  }
+ ],
+ "pins": [
+  {
+   "side": "L",
+   "connector": "P1",
+   "group": "Power",
+   "label": "1",
+   "func": "A/P A+ (14 VDC)",
+   "sig": "power"
+  },
+  {
+   "side": "L",
+   "connector": "P1",
+   "group": "Power",
+   "label": "2",
+   "func": "A/P A+ (28 VDC)",
+   "sig": "power"
+  },
+  {
+   "side": "L",
+   "connector": "P1",
+   "group": "Power",
+   "label": "22",
+   "func": "GROUND",
+   "sig": "ground"
+  },
+  {
+   "side": "L",
+   "connector": "P1",
+   "group": "Computer",
+   "label": "20",
+   "func": "FD LOGIC (P2-4)",
+   "lead": "BLK"
+  },
+  {
+   "side": "L",
+   "connector": "P1",
+   "group": "Computer",
+   "label": "13",
+   "func": "SIGNAL REF. (P2-7)",
+   "lead": "RED"
+  },
+  {
+   "side": "L",
+   "connector": "P1",
+   "group": "Computer",
+   "label": "14",
+   "func": "ROLL STR. SIG. (P2-12)",
+   "lead": "ORN"
+  },
+  {
+   "side": "L",
+   "connector": "P1",
+   "group": "Computer",
+   "label": "15",
+   "func": "PITCH STR. SIG. (P2-13)",
+   "lead": "WHT"
+  },
+  {
+   "side": "L",
+   "connector": "P1",
+   "group": "Computer",
+   "label": "3",
+   "func": "ANNUNCIATOR LOAD (P2-24)",
+   "lead": "GRN"
+  },
+  {
+   "side": "L",
+   "connector": "P1",
+   "group": "Computer",
+   "label": "4",
+   "func": "ANNUNCIATOR CLOCK (P2-25)",
+   "lead": "BLK"
+  },
+  {
+   "side": "L",
+   "connector": "P1",
+   "group": "Computer",
+   "label": "5",
+   "func": "ANNUNCIATOR DATA (P2-26)",
+   "lead": "WHT"
+  },
+  {
+   "side": "R",
+   "connector": "P1",
+   "group": "Dual annunciator",
+   "label": "8",
+   "func": "LOAD (DUAL ANN. 3)"
+  },
+  {
+   "side": "R",
+   "connector": "P1",
+   "group": "Dual annunciator",
+   "label": "7",
+   "func": "CLOCK (DUAL ANN. 4)"
+  },
+  {
+   "side": "R",
+   "connector": "P1",
+   "group": "Dual annunciator",
+   "label": "6",
+   "func": "DATA (DUAL ANN. 5)"
+  },
+  {
+   "side": "R",
+   "connector": "P1",
+   "group": "Dual annunciator",
+   "label": "25",
+   "func": "GROUND (DUAL ANN. 22)",
+   "sig": "ground"
+  }
+ ]
+}
