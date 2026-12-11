@@ -287,6 +287,15 @@ function viewContent(v, M) {
       if (c) show(c.id, isBoxComp(c) ? r.p : null);
     }
   }
+  // a cable in the view brings its shield drains to parts the view already shows (REV-228)
+  for (const w of M.wires) {
+    if (wires.has(w.id) || (s.omit || []).includes(w.id)) continue;
+    const [sh, o] = isShieldPin(w.a) ? [w.a, w.b] : isShieldPin(w.b) ? [w.b, w.a] : [];
+    if (!sh || !cables.has(sh.c) || isShieldPin(o) || !comps.has(o.c)) continue;
+    const c = g.comps.get(o.c);
+    wires.add(w.id);
+    show(c.id, isBoxComp(c) ? o.p : null);
+  }
   // a cable's every conductor in the view is the cable in the view: a part of one can't be drawn
   for (const cb of M.cables) if (!M.wires.some((w) => w.cable === cb.id)) cables.delete(cb.id);
   return { comps, wires, cables };
