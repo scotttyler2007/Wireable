@@ -268,7 +268,6 @@ function hitBoxAdd(w) {
   const l = invXf(c, sym, w.x, w.y);
   const { LL, RL, inner, lay } = sym.box;
   if (lruLocked(c)) return null; // a linked LRU's pins are the template's (every contact exists)
-  if (c.mate) return null; // a pair has no free pins: its Pins count sets them (REV-236)
   let side = null;
   // the pin leaders' strip on each side, not the box itself
   if (l.x >= -LL - 0.4 && l.x <= 0) side = 'L';
@@ -278,6 +277,7 @@ function hitBoxAdd(w) {
     const bottom = h.last + 1.5; // the outline's bottom edge
     if (h.side === side && l.y >= bottom - 0.3 && l.y < bottom + 1) return { t: 'boxadd', comp: c, side, row: h.last + 1, conn: h.conn };
   }
+  if (c.mate) return null; // a pair has no free pins: only the add at its connector's end (REV-238)
   const row = lay.end[side];
   return Math.abs(l.y - (row + 1)) <= 0.5 ? { t: 'boxadd', comp: c, side, row, conn: null } : null;
 }
@@ -1592,6 +1592,7 @@ function addBoxPin(comp, side, conn, below = null) {
   selectOnly({ t: 'comp', id: comp.id });
   state.pick = { comp: comp.id, pins: [pin.id], anchor: pin.id };
   touch();
+  if (comp.mate) state.pick.pins = mateRow(comp, pin.id); // its new row, both halves (REV-238)
   openEditor({ kind: 'bpin', id: comp.id, pin: pin.id, field: 'label', isNew: true }, snap);
 }
 // The + key: one pin at the end of the box's last connector (or of its pins, with no connectors).
@@ -2117,8 +2118,11 @@ function onPointerMove(e) {
       // what moves (8.10): a picked pin drags all the picked pins; a group's or sub-group's name
       // drags its block; a connector's name its block on that side
       const pk = boxPicks();
-      const pins = d.kind === 'pendingConn' ? sidePins(d.comp, d.side).filter((p) => p.conn === d.cid).map((p) => p.id)
+      let pins = d.kind === 'pendingConn' ? sidePins(d.comp, d.side).filter((p) => p.conn === d.cid).map((p) => p.id)
         : d.run || (pk && pk.comp === d.comp && pk.pins.includes(d.pin) ? pk.pins : [d.pin]);
+      // a plug and jack pair: the grabbed half's rows move, and the other half follows them
+      // (mateSync), so a row reorders as one (REV-238)
+      if (d.comp.mate) { const h = mateHalfOf(d.pin); pins = [...new Set(pins.flatMap((id) => mateRow(d.comp, id)))].filter((id) => mateHalfOf(id) === h); }
       const lay = boxLayout(d.comp);
       // a connector's or group's name dragged with no key held moves that block freely up and
       // down, nothing reordered (REV-217); Shift reorders it, Ctrl moves it out of where it is
@@ -2251,17 +2255,19 @@ function liveGrab(c, row, side) {
 }
 function liveDrag(dd, w) {
   const c = dd.comp, mv = dd.mv, sym = symbolFor(c), l = invXf(c, sym, w.x, w.y), g = dd.geo;
-  const side = l.x - dd.dx < g.inner / 2 ? 'L' : 'R', y = l.y - dd.dy;
+  // a plug and jack pair's rows stay on the half they're dragged on: only the height counts (REV-238)
+  const side = c.mate ? mv.unitPins[0].side : l.x - dd.dx < g.inner / 2 ? 'L' : 'R', y = l.y - dd.dy;
   // how deep the pointer asks for (LRU-205): over the box, a sub-group; on the leaders' inner half,
   // a group; their outer half, a connector; past the pin tips, out of the connector
   const out = side === 'L' ? -l.x : l.x - g.inner, lead = side === 'L' ? g.LL : g.RL;
   const depth = out < 0 ? 3 : out < lead / 2 ? 2 : out <= lead ? 1 : 0;
-  const rehome = !!state.modCtrl && !lruLocked(c);
+  const rehome = !!state.modCtrl && !lruLocked(c) && !c.mate;
   const best = nearestSlot(mv, rehome, side, y, depth);
   const key = best ? JSON.stringify(best.slot) : 'home';
   if (key === dd.key) return;
   dd.key = key; dd.slot = best ? best.slot : null;
   if (best) { c.pins = best.placed.pins; c.groups = best.placed.groups; c.conns = best.placed.conns; } else restoreMove(mv);
+  if (mv.mateOrder) c.mate.order = [...mv.mateOrder];
   touch();
 }
 // The drop: the move made final (no ghosts), as one undo step, none if it changed nothing. Parts
@@ -2269,6 +2275,7 @@ function liveDrag(dd, w) {
 function dropMove(d) {
   const mv = d.mv;
   if (d.slot) commitMove(mv, d.slot); else restoreMove(mv);
+  if (mv.mateOrder) mv.comp.mate.order = [...mv.mateOrder];
   d.ghosts = false;
   touch();
   if (!d.slot && !mv.kind) notify('These are different kinds of parts: pick pins, sub-groups or groups alone to move them.');
