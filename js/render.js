@@ -945,8 +945,9 @@ function drawOverlays(ctx) {
     if (f) { c.fillStyle = col; roundRect(c, f.rect.x0 - 4, f.rect.y0 - 1, f.rect.x1 - f.rect.x0 + 8, f.rect.y1 - f.rect.y0 + 2, 6); c.fill(); }
     c.restore();
   };
-  // a pin drag's ghosts (LRU-202): where each dragged pin was, its leader and texts, faint
-  const gdr = state.drag?.kind === 'reorder' && state.drag.ghosts ? state.drag : null;
+  // a pin drag's ghosts (LRU-202): where each dragged pin was, its leader and texts, faint; none on a
+  // plug and jack pair (REV-237)
+  const gdr = state.drag?.kind === 'reorder' && state.drag.ghosts && !state.drag.comp?.mate ? state.drag : null;
   if (gdr) {
     const c = gdr.comp, sym = symbolFor(c);
     ctx.save(); ctx.globalAlpha = 0.28; ctx.strokeStyle = ctx.fillStyle = COLORS.ink; ctx.lineWidth = 1.3; ctx.lineCap = 'round';
