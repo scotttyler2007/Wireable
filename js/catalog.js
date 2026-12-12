@@ -95,7 +95,7 @@ def('HS', 'horn', {}, 'Horn / speaker', 'Horn');
 // J = connectors (J for jack, the usual reference designator). J on its own is a plug and
 // receptacle pair (REV-226, js/mates.js): an LRU-like box of pins, its type from a list of common
 // pairs. JA = audio jacks, the digit is the conductor count.
-def('J', 'box', { mate: true }, 'Connector, plug and receptacle', 'Connector');
+def('J', 'box', { mate: true }, 'Connector, plug and jack', 'Connector');
 def('JA', 'jack', { n: 3 }, 'Audio jack, TRS', 'Audio jack');
 def('JA2', 'jack', { n: 2 }, 'Audio jack, mono (TS)', 'Mono TS');
 def('JA3', 'jack', { n: 3 }, 'Audio jack, TRS', 'TRS', false);
@@ -150,7 +150,7 @@ function nextOptions(seq) {
 const FAMILY_GROUPS = [
   [{ key: 'P', name: 'Power', title: 'Power sources' }, { key: 'C', name: 'Protection', title: 'Circuit protection' }, { key: 'G', name: 'Ground', title: 'Ground' }],
   [{ key: 'S', name: 'Switch', title: 'Switches' }, { key: 'K', name: 'Relay', title: 'Relays' }],
-  [{ key: 'H', name: 'Lamp', title: 'Lamps & signals' }, { key: 'J', name: 'Connector', title: 'Connector: plug and receptacle (J A: audio jacks)' }, { key: 'M', name: 'Motor', title: 'Motors & generators' }],
+  [{ key: 'H', name: 'Lamp', title: 'Lamps & signals' }, { key: 'J', name: 'Connector', title: 'Connector: plug and jack (J A: audio jacks)' }, { key: 'M', name: 'Motor', title: 'Motors & generators' }],
   [{ key: 'R', name: 'Resistor', title: 'Resistors' }, { key: 'F', name: 'Capacitor', title: 'Capacitors' }, { key: 'L', name: 'Inductor', title: 'Inductor / solenoid' }, { key: 'D', name: 'Diode', title: 'Diodes' }],
   [{ key: 'B', name: 'LRU', title: 'LRU: a plain black box (B B: search the templates)' }, { key: 'T', name: 'Terminal', title: 'Terminal (digit: terminal strip)' }],
   [{ key: 'A', name: 'Text', title: 'Text label (A N: notes)' }],

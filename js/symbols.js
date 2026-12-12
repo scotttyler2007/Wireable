@@ -741,8 +741,9 @@ function buildBox(comp) {
       }
       // connector outlines: clearly lighter than the leaders, so a pin never reads as part of the
       // frame. A pair's halves are the part's body, in the box's weight, sharing their mating face:
-      // the receptacle square, the plug rounded (REV-234).
-      const mateR = (o) => (o.conn === MATE_HALVES.plug.conn ? Math.min(CONN_OUT_R, (o.bottom - o.top) / 2, (o.x1 - o.x0) / 2) : 0);
+      // the receptacle square, the plug rounded on its outer corners only, square on the shared
+      // face (REV-234, REV-235).
+      const mateR = (o) => { if (o.conn !== MATE_HALVES.plug.conn) return 0; const r = Math.min(CONN_OUT_R, (o.bottom - o.top) / 2, (o.x1 - o.x0) / 2); return [0, r, r, 0]; };
       if (mate) fillWith(c, COLORS.boxFill, (c) => { for (const o of outlines) rrect(c, o.x0, o.top, o.x1 - o.x0, o.bottom - o.top, mateR(o)); });
       thick(c, mate ? 1.3 : 0.55, (c) => {
         for (const o of outlines) {

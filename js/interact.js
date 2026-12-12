@@ -217,7 +217,7 @@ const leaderEnds = (comp, sym, p) => [xf(comp, sym, p.x, p.y), boxDelPos(comp, s
 const BOX_DEL_R = 0.3, BOX_TIP = 0.35;
 function hitBoxDel(w) {
   const c = editedBox();
-  if (!c) return null;
+  if (!c || c.mate) return null; // a pair's pins come and go with its Pins count (REV-235)
   const sym = symbolFor(c);
   const p = sym.pins.find((p) => dist(boxDelPos(c, sym, p), w) < BOX_DEL_R);
   return p ? { t: 'boxdel', comp: c, pin: p.id } : null;
@@ -234,6 +234,8 @@ function hitBoxLead(w) {
   const l = invXf(c, sym, w.x, w.y), { inner } = sym.box;
   for (const p of sym.pins) {
     if (Math.abs(l.y - p.y) > 0.3) continue;
+    // a pair's row is one pin across both halves, tip to tip (REV-235)
+    if (c.mate) { if (l.x >= -sym.box.LL + BOX_TIP && l.x <= inner + sym.box.RL - BOX_TIP) return { t: 'blead', comp: c, pin: p.id }; continue; }
     const [lo, hi] = p.side === 'L' ? [p.x + BOX_TIP, -BOX_DEL_R] : [inner + BOX_DEL_R, p.x - BOX_TIP];
     if (l.x >= lo && l.x <= hi) return { t: 'blead', comp: c, pin: p.id };
   }
@@ -244,6 +246,8 @@ function hitBoxLead(w) {
   for (const it of labels) {
     if ((it.type === 'pin' || it.type === 'func') && it.text) { const F = rectFrame(it.rect); if (onLabel(F, w.x, w.y)) return { t: 'blead', comp: c, pin: it.pin, F }; }
   }
+  // a pair's plug and receptacle names and edges are only drawing: the pair is one part (REV-235)
+  if (c.mate) return null;
   for (const it of labels) {
     if (it.type === 'cnlabel') { const F = rectFrame(it.rect); if (onLabel(F, w.x, w.y)) return { t: 'chead', comp: c, conn: it.conn, side: it.side, F }; }
   }
@@ -368,7 +372,7 @@ function hitTest(w, mode = 'select') {
     const c = doc.comps[i];
     if ((body && body !== c) || isFreePoint(c)) continue;
     for (const it of compLabels(c)) {
-      if (!it.text || it.type === 'ver' || it.type === 'hidden') continue;
+      if (!it.text || it.type === 'ver' || it.type === 'hidden' || (c.mate && it.type === 'cnlabel')) continue;
       const F = rectFrame(it.rect);
       if (!onLabel(F, w.x, w.y)) continue;
       if (it.type === 'cnlabel') return { t: 'comp', comp: c, F };
@@ -1390,6 +1394,13 @@ const memberPins = (c, key, id) => ['L', 'R'].flatMap((s) => sidePins(c, s)).fil
 // picks every pin from the last picked one to this one, in drawn order.
 function pickPin(c, pinId, mode = null) {
   const cur = boxPicks();
+  // a pair's pin is its row, both halves at once (REV-235)
+  if (c.mate) {
+    const anchor = cur && cur.comp === c ? state.pick.anchor : null;
+    if (mode === 'add' && anchor) { pickPins(c, mateRun(c, anchor, pinId), 'add'); if (state.pick) state.pick.anchor = pinId; }
+    else pickPins(c, mateRow(c, pinId), mode);
+    return;
+  }
   let pins = cur && cur.comp === c ? [...cur.pins] : [];
   const add = (ids) => { for (const id of ids) if (!pins.includes(id)) pins.push(id); };
   const anchor = cur && cur.comp === c ? state.pick.anchor : null;
@@ -1409,6 +1420,7 @@ function pickPin(c, pinId, mode = null) {
 // Pick a set of pins (a connector's or a group's): plain replaces the pick, 'add' adds them, and
 // 'toggle' takes them out if they're all picked already, else adds them.
 function pickPins(c, ids, mode = null) {
+  if (c.mate) ids = [...new Set(ids.flatMap((id) => mateRow(c, id)))]; // both halves of each row (REV-235)
   if (!ids.length) return;
   const cur = boxPicks();
   let pins = cur && cur.comp === c ? [...cur.pins] : [];
@@ -2552,7 +2564,7 @@ function onDblClick(e) {
       if (!onLabel(rectFrame(it.rect), w.x, w.y)) continue;
       if (it.type === 'pin') { openEditor({ kind: 'bpin', id: c.id, pin: it.pin, field: 'label' }); return; }
       if (it.type === 'func' && it.text) { openEditor({ kind: 'bpin', id: c.id, pin: it.pin, field: 'func' }); return; }
-      if (it.type === 'cnlabel') { openEditor({ kind: 'conn', id: c.id, conn: it.conn, side: it.side }); return; }
+      if (it.type === 'cnlabel' && !c.mate) { openEditor({ kind: 'conn', id: c.id, conn: it.conn, side: it.side }); return; }
     }
   }
   const h = hitTest(w);
