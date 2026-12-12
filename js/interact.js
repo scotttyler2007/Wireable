@@ -268,6 +268,7 @@ function hitBoxAdd(w) {
   const l = invXf(c, sym, w.x, w.y);
   const { LL, RL, inner, lay } = sym.box;
   if (lruLocked(c)) return null; // a linked LRU's pins are the template's (every contact exists)
+  if (c.mate) return null; // a pair has no free pins: its Pins count sets them (REV-236)
   let side = null;
   // the pin leaders' strip on each side, not the box itself
   if (l.x >= -LL - 0.4 && l.x <= 0) side = 'L';
@@ -1598,6 +1599,12 @@ function addPinAtEnd() {
   const c = editedBox();
   if (!c) { flash(); return; }
   if (lruLocked(c)) { lockHint('Its pins'); return; }
+  // a pair: one more row, as its Pins field's up arrow (REV-236)
+  if (c.mate) {
+    if (c.mate.type) { notify('Its pins are set by its type. Choose no type to set the count.'); return; }
+    change(() => { if (mateResize(c, c.mate.order.length + 1)) mateSync(c); });
+    return;
+  }
   const last = (c.conns || []).filter((g) => c.pins.some((p) => p.conn === g.id)).at(-1);
   if (last) {
     const side = boxLayout(c).heads.filter((h) => h.conn === last.id).at(-1)?.side || c.pins.find((p) => p.conn === last.id).side;
