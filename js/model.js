@@ -281,6 +281,12 @@ function boxHitRects(comp) {
     const a = xf(comp, sym, x0, y0), b = xf(comp, sym, x1, y1);
     return { x0: Math.min(a.x, b.x), y0: Math.min(a.y, b.y), x1: Math.max(a.x, b.x), y1: Math.max(a.y, b.y) };
   };
+  // a plug and receptacle pair is one area round whichever halves are drawn (REV-235)
+  if (comp.mate) {
+    const os = bx.outlines;
+    if (!os.length) return [toW(0, 0, bx.inner, bx.H)];
+    return [toW(Math.min(...os.map((o) => o.x0)), Math.min(...os.map((o) => o.top)), Math.max(...os.map((o) => o.x1)), Math.max(...os.map((o) => o.bottom)))];
+  }
   const out = [toW(0, 0, bx.inner, bx.H)];
   for (const side of ['L', 'R']) {
     const os = bx.outlines.filter((o) => o.side === side);

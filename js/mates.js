@@ -15,10 +15,10 @@
 // the pair is generic, and its pin count and the halves' data are set by hand.
 
 const MATE_HALVES = {
-  rcpt: { pre: 'r', conn: 'kJ', side: 'L', gender: 'sockets', word: 'Receptacle', letter: 'J' },
+  rcpt: { pre: 'r', conn: 'kJ', side: 'L', gender: 'sockets', word: 'Jack', letter: 'J' }, // the receptacle, called a jack in the app (REV-235)
   plug: { pre: 'p', conn: 'kP', side: 'R', gender: 'pins', word: 'Plug', letter: 'P' },
 };
-const MATE_SHOWS = [['both', 'Both'], ['rcpt', 'Receptacle'], ['plug', 'Plug']];
+const MATE_SHOWS = [['both', 'Both'], ['rcpt', 'Jack'], ['plug', 'Plug']];
 const MATE_DEFAULT_N = 4, MATE_MAX_N = 128;
 
 // Common plug and receptacle pairs. `conn` is the connector type the halves take (CONN_TYPES: a
@@ -50,6 +50,16 @@ const mateTag = (c) => (c?.mate?.type ? (mateType(c.mate.type)?.key || c.mate.ty
 const isMate = (c) => !!c?.mate && Array.isArray(c.pins);
 const mateHalfOf = (id) => (String(id)[0] === 'r' ? 'rcpt' : String(id)[0] === 'p' ? 'plug' : null);
 const mateKeyOf = (id) => String(id).slice(1);
+// A pin's row on a pair: its own id and the other half's matching pin, the two always taken as one
+// (REV-235). Any other part's pin is just itself.
+const mateRow = (c, id) => (c?.mate ? c.pins.filter((p) => mateKeyOf(p.id) === mateKeyOf(id)).map((p) => p.id) : [id]);
+// Every pin in the rows from one pin's to another's, in the pair's order.
+function mateRun(c, a, b) {
+  const o = c.mate.order, i = o.indexOf(mateKeyOf(a)), j = o.indexOf(mateKeyOf(b));
+  if (i < 0 || j < 0) return mateRow(c, b);
+  const keys = new Set(o.slice(Math.min(i, j), Math.max(i, j) + 1));
+  return c.pins.filter((p) => keys.has(mateKeyOf(p.id))).map((p) => p.id);
+}
 const mateShown = (c) => (c.mate.show === 'rcpt' ? ['rcpt'] : c.mate.show === 'plug' ? ['plug'] : ['rcpt', 'plug']);
 // The mating pin's id (it may not exist when only one half is shown).
 const matePairId = (c, id) => (c?.mate && /^[rp]\d+$/.test(id) ? `${id[0] === 'r' ? 'p' : 'r'}${id.slice(1)}` : null);
@@ -236,7 +246,7 @@ function mateSample(n = MATE_DEFAULT_N) {
 // connector data, its pins with Hide unused and Show hidden, then Rotate, Mirror and Delete.
 function matePanelHtml(c, title, rot) {
   const m = c.mate, t = mateType(m.type);
-  const tip = infoTip('A plug and receptacle pair: the receptacle on one side, the plug on the other, their pins paired row for row. Each pin is its own connection point and its own row in the tables; a wire goes on the receptacle\'s pin or the plug\'s.<br><br><b>Type</b> picks a common pair: its pin count and contact numbers follow. With no type it\'s generic: set the pin count, and each half\'s data, by hand.<br><br><b>Show</b> one half when the drawing ends at the connector (another drawing shows the other half): the half not shown isn\'t there, so nothing connects to it.<br><br>Click a half\'s name on the canvas to pick its pins; click a pin to pick it. Drag a half\'s name up or down to move the pair\'s pins together. <kbd>Tab</kbd> turns the pair, <kbd>Shift</kbd><kbd>Tab</kbd> mirrors it.');
+  const tip = infoTip('A plug and jack pair: the jack on one side, the plug on the other, their pins paired row for row. Each pin is its own connection point and its own row in the tables; a wire goes on the jack\'s pin or the plug\'s.<br><br><b>Type</b> picks a common pair: its pin count and contact numbers follow. With no type it\'s generic: set the pin count, and each half\'s data, by hand.<br><br><b>Show</b> one half when the drawing ends at the connector (another drawing shows the other half): the half not shown isn\'t there, so nothing connects to it.<br><br>Click a pin to pick it: a pin and its mate are one row, picked together. <kbd>Tab</kbd> turns the pair, <kbd>Shift</kbd><kbd>Tab</kbd> mirrors it.');
   const fams = [...new Set(MATE_TYPES.map((x) => x.family))];
   const typeSel = `<label class="field"><span>Type</span><select data-matetype="1" aria-label="Connector type"><option value=""${t ? '' : ' selected'}>Generic</option>${fams.map((f) => `<optgroup label="${esc(f)}">${MATE_TYPES.filter((x) => x.family === f).map((x) => `<option value="${esc(x.key)}"${x.key === m.type ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</optgroup>`).join('')}</select></label>`;
   // the pin count steps like a gauge (REV-234): arrows, the arrow keys, the wheel once clicked into;

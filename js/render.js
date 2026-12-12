@@ -1010,7 +1010,7 @@ function drawOverlays(ctx) {
   if (gd) for (const side of ['L', 'R']) outlineGlow(gd.comp, gd.cid, side);
   const picks = rd ? null : boxPicks();
   if (picks) for (const id of picks.pins) leadGlow(picks.comp, id);
-  else if (hov && hov.t === 'blead') leadGlow(hov.comp, hov.pin);
+  else if (hov && hov.t === 'blead') for (const id of mateRow(hov.comp, hov.pin)) leadGlow(hov.comp, id); // a pair's row glows whole (REV-235)
   // a group's handle picks the whole group (every connector, both sides): all of it glows
   else if (hov && hov.t === 'grun') for (const p of hov.comp.pins) if (hov.sub ? p.sub === hov.sub : p.group === hov.run.group) leadGlow(hov.comp, p.id);
   if (!gd && hov && hov.t === 'chead') {
@@ -1019,7 +1019,7 @@ function drawOverlays(ctx) {
   }
   if (!rd && !gd && hov) {
     // a pin's minus beside the hovered pin (a connector has no remove button on the drawing)
-    if (hov.t === 'boxdel' || hov.t === 'blead' || (hov.t === 'pin' && symbolFor(hov.comp).box && editingBox(hov.comp))) {
+    if (!hov.comp?.mate && (hov.t === 'boxdel' || hov.t === 'blead' || (hov.t === 'pin' && symbolFor(hov.comp).box && editingBox(hov.comp)))) {
       const sym = symbolFor(hov.comp), p = sym.pinMap.get(hov.pin);
       if (p) roundButton(ctx, boxDelPos(hov.comp, sym, p), 'minus', hov.t === 'boxdel');
     }
