@@ -132,7 +132,8 @@ function pinMove(c, ids, grab) {
   const pinsOf = (side) => base.pins.filter((p) => p.side === side).sort((a, b) => a.row - b.row);
   const seq = {}, skel = {}, at = {};
   for (const side of ['L', 'R']) {
-    seq[side] = pinsOf(side).flatMap((p) => (!moving.has(p.id) ? [p] : lay.rows.has(p.id) ? [ghostOf(p)] : []));
+    // a plug and jack pair's moved row leaves no gap behind it (REV-238)
+    seq[side] = pinsOf(side).flatMap((p) => (!moving.has(p.id) ? [p] : lay.rows.has(p.id) && !c.mate ? [ghostOf(p)] : []));
     skel[side] = parseSide({ ...base, pins: seq[side] }, side, seq[side]);
     at[side] = new Map(seq[side].map((p, i) => [p, i]));
   }
@@ -154,7 +155,10 @@ function pinMove(c, ids, grab) {
     for (let i = rs.length; i >= 0; i--) { if (i < rs.length && rs[i] != null) next = rs[i]; near[side][i] = next; }
   }
   const grabAt = Math.max(0, unitPins.filter((p) => lay.rows.has(p.id)).findIndex((p) => p.id === g));
-  return { comp: c, base, byId, kind, near, grabAt, units, unitPins, seq, skel, at, grab: g, first: first.id, shared, m0, sides,
+  // a plug and jack pair's row order before the move: every step starts from it, so the half being
+  // dragged leads and the other follows (mateSync, REV-238)
+  const mateOrder = c.mate ? [...c.mate.order] : null;
+  return { comp: c, base, byId, kind, near, grabAt, units, unitPins, seq, skel, at, grab: g, first: first.id, shared, m0, sides, mateOrder,
     connId: kind === 'conn' ? units[0].node.conn : null, groupId: kind === 'group' ? units[0].node.group : null,
     order: orderKey(base.pins), index: new Map(base.pins.map((p, i) => [p.id, i])), rows: lay.rows, depth0: unitDepth(units[0]) };
 }
