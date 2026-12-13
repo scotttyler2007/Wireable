@@ -54,6 +54,15 @@ function distSeg(p, a, b) {
 }
 const inRect = (x, y, r, pad = 0) => x >= r.x0 - pad && x <= r.x1 + pad && y >= r.y0 - pad && y <= r.y1 + pad;
 // The segment of `path` nearest to w (skipping index `skip`): { d, i, t }, or null.
+// Where a label drag grabbed it, from the point on the wire its centre stands for (REV-277): the
+// drag moves that point, not the pointer's own place beside the wire.
+function labelGrab(P, o, w, skip = -1) {
+  if (!P || P.length < 2) return { x: 0, y: 0 };
+  let i = Math.min(Math.max(0, o.labelSeg || 0), P.length - 2);
+  if (i === skip) i = i > 0 ? i - 1 : i + 1;
+  const a = P[i], b = P[i + 1], t = o.labelT ?? 0.5;
+  return { x: w.x - (a.x + (b.x - a.x) * t), y: w.y - (a.y + (b.y - a.y) * t) };
+}
 function nearestSeg(path, w, skip = -1) {
   let best = null;
   for (let i = 0; i < path.length - 1; i++) {
@@ -2204,7 +2213,7 @@ function onPointerMove(e) {
       state.drag = { kind: 'leader', comp: d.comp };
     } else if (d.kind === 'pendingCableLabel') {
       checkpoint();
-      state.drag = { kind: 'cblabel', cable: d.cable };
+      state.drag = { kind: 'cblabel', cable: d.cable, off: labelGrab(cableSpine(d.cable), d.cable, down.w) };
     } else if (d.kind === 'pendingRoute') {
       // dragging along a cable's bundle pulls a new route point out of it
       const snap = snapshot();
@@ -2228,7 +2237,7 @@ function onPointerMove(e) {
       touch();
     } else if (d.kind === 'pendingLabel') {
       checkpoint();
-      state.drag = { kind: 'label', wire: d.wire };
+      state.drag = { kind: 'label', wire: d.wire, off: labelGrab(wirePath(d.wire), d.wire, down.w, hiddenSeg(d.wire)) };
     }
     if (state.drag && state.drag !== d) { state.drag.conn = conn; state.drag.pre = pre; updateCursor(); }
   }
@@ -2249,17 +2258,13 @@ function onPointerMove(e) {
   } else if (dd.kind === 'label' || dd.kind === 'cblabel') {
     // a label slides along its wire (or cable), onto whichever stretch the pointer is nearest
     const o = dd.kind === 'label' ? dd.wire : dd.cable;
+    // the label's centre follows the pointer along the wire, from where it was grabbed, right up to
+    // and onto a bend point; past the bend it turns onto the next stretch (REV-277: no limits short
+    // of the ends, REV-269, and no offset from where the label sits beside the wire)
     const P = dd.kind === 'label' ? wirePath(o) : cableSpine(o);
-    const best = dd.kind === 'label' ? nearestSeg(P, w, hiddenSeg(o)) : nearestSeg(P, w);
-    if (best) {
-      // it slides right up to the stretch's ends: its own half-width (and a little) from each,
-      // whatever the stretch's length; a stretch shorter than the label keeps it centred (REV-269:
-      // was 8% of the stretch at each end, a dead zone that grew with the stretch)
-      const a = P[best.i], b = P[best.i + 1], len = Math.hypot(b.x - a.x, b.y - a.y) * G;
-      const L = dd.kind === 'label' ? wireLabelLayout(o) : cableLabelLayout(o), half = (L?.w || 24) / 2 + 4;
-      o.labelSeg = best.i; o.labelT = len > 2 * half ? clamp(best.t, half / len, 1 - half / len) : 0.5;
-      touch();
-    }
+    const q = { x: w.x - (dd.off?.x || 0), y: w.y - (dd.off?.y || 0) };
+    const best = dd.kind === 'label' ? nearestSeg(P, q, hiddenSeg(o)) : nearestSeg(P, q);
+    if (best && (best.i !== o.labelSeg || best.t !== o.labelT)) { o.labelSeg = best.i; o.labelT = best.t; touch(); }
   } else if (dd.kind === 'freeblock' || dd.kind === 'matefree' || dd.kind === 'stepeach' || dd.kind === 'pinfree') {
     // to the grid row under the pointer, worked out from the box as the drag found it; as far as
     // it can go when the pointer is past that (REV-217, REV-252, REV-253)
