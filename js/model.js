@@ -170,9 +170,11 @@ function touch() {
 // REV-221: a pin that moves on its LRU, whatever moved it (its connector or group moved, the pins
 // reordered, a pin added or taken out above it, a side changed), takes along its wires' nodes
 // nearest it, as moving the whole part does (REV-6); a pin that changes sides mirrors them about
-// itself. A cable conductor's nearest node is its lead's first bend; the cable's end node comes
-// too only when every conductor that meets a part at that end moved. Each LRU pin's place is
-// kept from one edit to the next; a new drawing (undo, another tab, a file) starts afresh.
+// itself. A cable conductor takes every bend on its lead, from the pin to the cable (REV-254), so a
+// lead routed by hand keeps its shape; the cable's end node comes too only when every conductor
+// that meets a part at that end moved: by their shared move, or when they moved differently, by
+// the move of the conductor nearest it, on the grid (REV-254). Each LRU pin's place is kept from
+// one edit to the next; a new drawing (undo, another tab, a file) starts afresh.
 let pinWas = null, pinWasDoc = null;
 function carryPinNodes() {
   const doc = state.doc, now = new Map();
@@ -205,8 +207,13 @@ function carryPinNodes() {
     if (!w.pts?.length) continue;
     const L = condLayout(w), mid = L ? legSplit(w) : null, last = w.pts.length - 1;
     const ma = moved(w.a), mb = moved(w.b);
-    if (ma && (!L || mid > 0)) w.pts[0] = carry(w.pts[0], ma);
-    if (mb && (!L || mid <= last) && !(ma && last === 0)) w.pts[last] = carry(w.pts[last], mb);
+    if (L) { // a conductor: its whole lead on each end that moved (REV-254)
+      if (ma) for (let i = 0; i < mid; i++) w.pts[i] = carry(w.pts[i], ma);
+      if (mb) for (let i = Math.max(mid, 0); i <= last; i++) w.pts[i] = carry(w.pts[i], mb);
+      continue;
+    }
+    if (ma) w.pts[0] = carry(w.pts[0], ma);
+    if (mb && !(ma && last === 0)) w.pts[last] = carry(w.pts[last], mb);
   }
   for (const cb of doc.cables || []) {
     if (!cb.pts?.length) continue;
@@ -215,10 +222,20 @@ function carryPinNodes() {
       const on = ms.filter((w) => !isShieldPin(w[end]) && now.has(`${w[end].c}:${w[end].p}`));
       const mv = on.map((w) => moved(w[end]));
       if (!on.length || mv.some((m) => !m)) continue;
-      // every conductor at this end moved: the end node goes with them, by their middle
-      const mean = (k) => ({ x: mv.reduce((s, m) => s + m[k].x, 0) / mv.length, y: mv.reduce((s, m) => s + m[k].y, 0) / mv.length });
-      const flip = mv.every((m) => m.a.side !== m.b.side);
-      cb.pts[i] = carry(cb.pts[i], { a: { ...mean('a'), side: flip ? 'L' : 'X' }, b: { ...mean('b'), side: flip ? 'R' : 'X', odd: mv[0].b.odd } });
+      // every conductor at this end moved: the end node goes with them (REV-254). Moved alike, by
+      // their shared move (mirrored about their middle when they all changed sides); moved
+      // differently, by the move of the conductor nearest it, kept on the grid
+      const dx = (m) => m.b.x - m.a.x, dy = (m) => m.b.y - m.a.y, flip = (m) => m.a.side !== m.b.side;
+      const alike = mv.every((m) => dx(m) === dx(mv[0]) && dy(m) === dy(mv[0]) && flip(m) === flip(mv[0]));
+      const pt = cb.pts[i];
+      if (alike && flip(mv[0])) {
+        const mean = (k) => ({ x: mv.reduce((s, m) => s + m[k].x, 0) / mv.length, y: mv.reduce((s, m) => s + m[k].y, 0) / mv.length });
+        const q = carry(pt, { a: { ...mean('a'), side: 'L' }, b: { ...mean('b'), side: 'R', odd: mv[0].b.odd } });
+        cb.pts[i] = { ...q, x: Math.round(q.x), y: Math.round(q.y) };
+      } else {
+        const near = alike ? mv[0] : mv.reduce((best, m) => (Math.hypot(m.a.x - pt.x, m.a.y - pt.y) < Math.hypot(best.a.x - pt.x, best.a.y - pt.y) ? m : best));
+        cb.pts[i] = { ...pt, x: Math.round(pt.x + dx(near)), y: Math.round(pt.y + dy(near)) };
+      }
     }
   }
 }
@@ -1200,6 +1217,8 @@ function boxLayout(c) {
       // a group's block: its extra rows above (REV-217); its top is its name's row, the one above its first pin
       if (g && g !== lastG) { r += gapOf(c, 'group', g, side); tops.set(blockKey('group', g, side), r - 1); }
       lastG = g;
+      // a plug and jack pair's row can sit lower, with blank rows above it (REV-253)
+      if (c.mate && typeof mateRowGap === 'function') r += mateRowGap(c, mateKeyOf(p.id));
       rows.set(p.id, r);
       if (cn) head.last = r;
       r++; any = true;

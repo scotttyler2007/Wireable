@@ -210,6 +210,8 @@ function mateSync(c, doc = state.doc) {
   c.pins = pins;
   for (const k of Object.keys(m.lab)) if (!order.includes(k)) delete m.lab[k];
   m.order = order;
+  // blank rows above a row (REV-253) go with rows that are gone
+  if (m.gaps) { for (const k of Object.keys(m.gaps)) if (!order.includes(k) || !(m.gaps[k] > 0)) delete m.gaps[k]; if (!Object.keys(m.gaps).length) delete m.gaps; }
   // hidden pins: by key, the half whose hidden list changed leads; both halves' pins listed
   const hidHalf = {};
   const hs = new Set(c.hiddenPins || []);
@@ -233,6 +235,30 @@ function mateSync(c, doc = state.doc) {
 function matesSync() {
   if (typeof shownMaster !== 'undefined' && shownMaster) return; // a view's boxes come from the master
   for (const c of state.doc.comps) if (isMate(c)) mateSync(c);
+}
+// ---------- free movement (REV-253) ----------
+// A pair's rows move freely up and down, as an LRU's groups do: the picked rows go `dir` rows (one
+// up or down), leaving blank rows behind; going down they push the rows below them, going up they
+// stop at the row above (refused). Nothing is reordered. A row's blank rows above it are
+// c.mate.gaps[key].
+const mateRowGap = (c, key) => Math.max(0, Math.round(c.mate?.gaps?.[key] || 0));
+function mateFreeMove(c, ids, dir) {
+  const m = c.mate, order = m?.order || [], keys = new Set(ids.map(mateKeyOf));
+  if (!keys.size || !dir) return false;
+  const pos = [];
+  order.forEach((k, i) => pos.push((i ? pos[i - 1] + 1 : 0) + mateRowGap(c, k)));
+  const np = order.map((k, i) => pos[i] + (keys.has(k) ? dir : 0));
+  for (let i = 0; i < order.length; i++) {
+    if (np[i] < 0) return false;
+    if (i && np[i] <= np[i - 1]) {
+      if (dir < 0) return false; // up into the row above: refused
+      np[i] = np[i - 1] + 1; // down: pushed along
+    }
+  }
+  const gaps = {};
+  order.forEach((k, i) => { const g = np[i] - (i ? np[i - 1] + 1 : 0); if (g > 0) gaps[k] = g; });
+  if (Object.keys(gaps).length) m.gaps = gaps; else delete m.gaps;
+  return np.some((v, i) => v !== pos[i]);
 }
 // A pair to show before one is placed (the placing ghost, the toolbar's icon).
 function mateSample(n = MATE_DEFAULT_N) {
