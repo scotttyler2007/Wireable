@@ -412,12 +412,14 @@ function itemFromHit(h) {
 // Selecting anything but the box the pins are picked on drops the picked pins.
 function selectOnly(it) {
   state.sel.clear();
+  condOnly.clear();
   if (it) state.sel.set(selKey(it), it);
   if (state.pick && !(it?.t === 'comp' && it.id === state.pick.comp)) state.pick = null;
 }
 // Select every conductor of a cable (adding to the selection with `add`).
 function selectCable(cb, add = false) {
-  if (!add) state.sel.clear();
+  if (!add) { state.sel.clear(); condOnly.clear(); }
+  condOnly.delete(cb.id);
   for (const w of cableMembers(cb)) state.sel.set(`w${w.id}`, { t: 'wire', id: w.id });
 }
 function toggleSel(it) { const k = selKey(it); if (state.sel.has(k)) state.sel.delete(k); else state.sel.set(k, it); }
@@ -461,9 +463,13 @@ const modOf = (e) => (e.ctrlKey || e.metaKey ? 'toggle' : e.shiftKey ? 'add' : n
 // Select the item a click hit: 'toggle' adds or removes it, 'add' adds it, and a plain click
 // selects only it (unless it already is).
 function clickSel(it, mode = null) {
+  const was = isSel(it);
   if (mode === 'toggle') toggleSel(it);
   else if (mode === 'add') state.sel.set(selKey(it), it);
   else if (!isSel(it)) selectOnly(it);
+  // a cable's conductors Ctrl- or Shift-clicked one by one stay conductors, all of them too (REV-278)
+  const cb = mode && it.t === 'wire' ? getCable(getWire(it.id)?.cable) : null;
+  if (cb && !was && cableMembers(cb).every(isWireSel)) condOnly.add(cb.id);
 }
 // The same for a whole cable.
 function clickCable(cb, mode = null) {
@@ -493,6 +499,7 @@ function selectAll() {
     return;
   }
   state.sel.clear();
+  condOnly.clear();
   for (const c of state.doc.comps) state.sel.set(`c${c.id}`, { t: 'comp', id: c.id });
   for (const w of state.doc.wires) state.sel.set(`w${w.id}`, { t: 'wire', id: w.id });
   emit(); invalidate();
@@ -2497,7 +2504,7 @@ function marqueePick(c, r, crossing, mode) {
 }
 // Window selection takes what lies fully inside r; crossing selection takes anything that touches it.
 function marqueeSelect(r, crossing) {
-  const inside = (p) => inRect(p.x, p.y, r);
+  const inside = (p) => inRect(p.x, p.y, r), wasSel = new Set(state.sel.keys());
   const touches = (P) => P.some((p, i) => i < P.length - 1 && segHitsRect(p, P[i + 1], r));
   for (const c of state.doc.comps) {
     const b = worldBounds(c);
@@ -2513,8 +2520,15 @@ function marqueeSelect(r, crossing) {
     if (crossing) { if (wireRuns(wire, path).some(touches)) pick(wire); }
     else if (path.every(inside) && (!cb || cableSpine(cb).every(inside))) pick(wire);
   }
-  // a crossing box that touches a cable's bundle takes the whole cable
-  if (crossing) for (const cb of state.doc.cables) if (touches(cableSpine(cb))) cableMembers(cb).forEach(pick);
+  // a crossing box that touches a cable's bundle takes the whole cable; one that only crosses its
+  // conductors' leads takes those conductors, all of them too, as conductors (REV-278)
+  for (const cb of state.doc.cables) {
+    const ms = cableMembers(cb);
+    if (!ms.length) continue;
+    const sheath = crossing ? touches(cableSpine(cb)) : cableSpine(cb).every(inside);
+    if (sheath) { ms.forEach(pick); condOnly.delete(cb.id); }
+    else if (ms.every(isWireSel)) { if (!isCableSel(cb) || ms.some((m) => !wasSel.has(`w${m.id}`))) condOnly.add(cb.id); }
+  }
   if (crossing) return;
   // A window box also takes the bend points (and cable route points) inside it, so they move
   // together with the selected parts. Not for a crossing box: it selects the whole wire instead.

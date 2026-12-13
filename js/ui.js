@@ -402,7 +402,7 @@ function selectionSig() {
   // a linked LRU: its template, whether it's being edited, and what's moved from the template's order
   const lru = box?.pins ? JSON.stringify([box.template?.id, box.template?.version, box.template?.name, !!box.edit, box.edit?.meta.name, movedPins(box).size, box.labelPos || '']) : '';
   const views = typeof viewInspectorSig === 'function' ? viewInspectorSig() : '';
-  return [...state.sel.keys()].join(',') + '|' + state.tool + '|' + extra + '|' + tplForm + '|' + grp + '|' + joints + '|' + lru + '|' + views + '|' + notesSig() + (arrangeApplies() ? '|A' : '') + `|t${tplState.repo.length}`; // the repository's list loaded: newer versions show (REV-174) // Arrange comes and goes with overlaps (REV-97)
+  return [...state.sel.keys()].join(',') + '|' + state.tool + '|' + extra + '|' + tplForm + '|' + grp + '|' + joints + '|' + lru + '|' + views + '|' + notesSig() + (arrangeApplies() ? '|A' : '') + `|t${tplState.repo.length}` + `|co${[...condOnly].join('.')}`; // the repository's list loaded: newer versions show (REV-174) // Arrange comes and goes with overlaps (REV-97)
 }
 // The cable the selection belongs to, if every selected item is part of one cable.
 function selectedCable(items) {
@@ -459,6 +459,7 @@ function labelOwner(bind) {
   if (bind === 'ctext') return { kind: 'text', obj: getComp(it.id) };
   if (bind === 'wlabel') return { kind: 'wire', obj: getWire(it.id) };
   if (bind === 'cblabel') return { kind: 'cable', obj: selectedCable(items) };
+  if (bind === 'mlabel') { const o = labelItems(items)[0]; return o ? { kind: o.a != null ? 'wire' : 'comp', obj: o } : {}; }
   return {};
 }
 const AUTO_ICON = '<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 13.5 10 6M9 3.2V1.6M12.8 7h1.6M11.7 4.3l1.1-1.1M6.3 4.3 5.2 3.2M11.7 9.7l1.1 1.1"/></svg>';
@@ -1062,12 +1063,12 @@ function textVarsHtml() {
 
 // A wire's (or cable's) label buttons: turn the text over, and move it above, below or onto the line.
 // `p` prefixes the actions: wl for a wire, cl for a cable.
-function wireLabelButtons(w, p = 'wl', noun = 'wire') {
+function wireLabelButtons(w, p = 'wl', noun = 'wire', hide = true) {
   const flipped = !!w.labelFlip, side = w.labelSide === -1 ? 'below' : w.labelSide === 0 ? 'on' : 'above';
   const sideIcon = side === 'on'
     ? '<path d="M1.5 8h13" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><rect x="4" y="5.3" width="8" height="5.4" rx="1.2" fill="currentColor"/>'
     : `<g style="transform:rotate(${side === 'below' ? 180 : 0}deg);transform-origin:8px 8px"><path d="M1.5 11h13" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><rect x="4" y="3" width="8" height="4.5" rx="1.2" fill="currentColor"/></g>`;
-  return hideLabelButton(w, `${p}-hide`) + `<button class="icon lpos" data-act="${p}-flip" title="Turn the label over (${flipped ? 'turned' : 'upright'})" aria-label="Turn label over">
+  return (hide ? hideLabelButton(w, `${p}-hide`) : '') + `<button class="icon lpos" data-act="${p}-flip" title="Turn the label over (${flipped ? 'turned' : 'upright'})" aria-label="Turn label over">
       <svg viewBox="0 0 16 16" width="16" height="16"><path d="M3 6.5a5 5 0 0 1 9.2-1.6M13 9.5a5 5 0 0 1-9.2 1.6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M12.6 1.8v3.3H9.3M3.4 14.2v-3.3h3.3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
     </button>
     <button class="icon lpos" data-act="${p}-side" title="Label ${side === 'on' ? 'centred on' : side} the ${noun} (click to move it: top, centre, bottom)" aria-label="Label position: ${side === 'on' ? 'centred on' : side} the ${noun}">
@@ -1520,15 +1521,28 @@ function multiWireHtml(ws, title = `${ws.length} wires selected`) {
 }
 // Several items of different kinds (REV-135): only what they all have. The wires' fields when the
 // rest is only splices on them; the part values (a rating, a light color, a text size) all the
-// parts have; a text label's style when all are text labels. No label (labels are one item's
-// each), and no rotating or mirroring (REV-134).
+// parts have; a text label's style when all are text labels. No rotating or mirroring (REV-134).
+// Their labels (REV-278): one field for all of them (it shows the label they share, or mixed; what's
+// typed sets every one, e.g. a common start to finish one by one), and the label buttons.
 const multiParts = (items) => items.filter((it) => it.t === 'comp').map((it) => getComp(it.id)).filter((c) => c && !isPointish(c));
+// The selected things with a label of their own: parts (not text labels, whose text is the label) and wires.
+const labelItems = (items) => [...multiParts(items).filter((c) => kindOf(c) !== 'text'), ...items.filter((it) => it.t === 'wire').map((it) => getWire(it.id)).filter(Boolean)];
+function multiLabelSec(items) {
+  const os = labelItems(items);
+  if (os.length < 2) return '';
+  const parts = os.filter((o) => o.a == null), ws = os.filter((o) => o.a != null), v = wireVal(os, (o) => o.label || '');
+  const allHidden = os.every((o) => o.labelHidden);
+  const hide = `<button class="icon lpos${allHidden ? ' on' : ''}" data-act="m-lhide" title="${allHidden ? 'Labels hidden (click to show them all)' : 'Hide all their labels'}" aria-label="${allHidden ? 'Show labels' : 'Hide labels'}" aria-pressed="${allHidden}">${EYE_ICON(allHidden)}</button>`;
+  const pos = parts.length ? labelPosButton(parts[0]).replace(/^[\s\S]*?<\/button>/, '').replace('data-act="labelpos"', 'data-act="m-labelpos"').replace(/title="Label [^"]*"/, 'title="Move every part\'s label round (above, right, below, left)"') : '';
+  const wl = ws.length ? wireLabelButtons(ws[0], 'wl', 'wire', false) : '';
+  return labelSec(labelField('mlabel', 'Labels', v === MIXED ? '' : v, parts.length ? 'comp' : 'wire', os[0], 'mixed', hide + pos + wl));
+}
 function multiHtml(items) {
   const ws = items.filter((it) => it.t === 'wire').map((it) => getWire(it.id)).filter(Boolean);
   const parts = multiParts(items), splices = items.length - ws.length - parts.length;
   const what = [parts.length && plural(parts.length, 'part'), ws.length && plural(ws.length, 'wire'), splices > 0 && plural(splices, 'splice')].filter(Boolean).join(', ');
   if (ws.length && !parts.length) return multiWireHtml(ws, `${what} selected`);
-  const tip = infoTip('Only what every selected item has shows here; each field sets all of them, as one undo step, and shows <i>mixed</i> where they differ. Select one item to edit its label.<br><br>Drag any of them to move them all; the arrow keys step them. <kbd>Ctrl</kbd>-click adds or removes one, <kbd>Shift</kbd>-click adds one. <kbd>Ctrl</kbd>-drag moves them alone, off everything they are connected to; <kbd>Shift</kbd>-drag moves them without the nearest bend points of their wires. <kbd>Del</kbd> deletes them all; <kbd>Esc</kbd> clears the selection.');
+  const tip = infoTip('Only what every selected item has shows here; each field sets all of them, as one undo step, and shows <i>mixed</i> where they differ. <b>Labels</b> sets every one\'s label to what you type, say a common start you then finish one item at a time.<br><br>Drag any of them to move them all; the arrow keys step them. <kbd>Ctrl</kbd>-click adds or removes one, <kbd>Shift</kbd>-click adds one. <kbd>Ctrl</kbd>-drag moves them alone, off everything they are connected to; <kbd>Shift</kbd>-drag moves them without the nearest bend points of their wires. <kbd>Del</kbd> deletes them all; <kbd>Esc</kbd> clears the selection.');
   let body = '';
   if (parts.length && !ws.length) {
     // the values every part has, the first part's description of each
@@ -1542,7 +1556,7 @@ function multiHtml(items) {
       body = `${params ? sec(params) : ''}${sec(textStyleHtml({ align: same('align') ?? (wireVal(parts, (c) => c.align || 'left') === MIXED ? 'mixed' : undefined), bold: same('bold'), italic: same('italic'), color: wireVal(parts, (c) => c.color || '') === MIXED ? 'mixed' : same('color'), frame: same('frame'), leader: parts.every((c) => c.leader) || undefined }))}`;
     } else if (params) body = sec(`${secHead('Properties')}${params}`);
   }
-  return `${titleSec(`${what} selected${tip}`)}${body}
+  return `${titleSec(`${what} selected${tip}`)}${multiLabelSec(items)}${body}
       ${orderRow()}
     ${actsSec(actRow('<button data-act="delete" class="danger">Delete</button>'))}`;
 }
@@ -1576,7 +1590,7 @@ function refreshInspector() {
   inspSig = sig;
   let html = '';
   const cbSel = selectedCable(items);
-  if (cbSel && items.length > 1 && items.every((it) => it.t === 'wire') && items.length === cableMembers(cbSel).length) {
+  if (cbSel && items.length > 1 && items.every((it) => it.t === 'wire') && items.length === cableMembers(cbSel).length && isCableSel(cbSel)) {
     const n = cableMembers(cbSel).length;
     html = `${titleSec(`Cable <span class="muted">${n} conductor${n > 1 ? 's' : ''}</span>${infoTip('Click a single conductor to change its color or label. Drag along the cable to add a route point.')}`)}
       ${labelSec(cableLabelField(cbSel))}
@@ -1725,6 +1739,7 @@ function bound(input) {
   const ws = items.every((x) => x.t === 'wire') ? items.map((x) => getWire(x.id)).filter(Boolean) : [];
   const allWires = (f, set) => ws.length > 0 && { get: () => (wireVal(ws, f) === MIXED ? '' : f(ws[0])), set: (v) => ws.forEach((w) => set(w, v)), mixed: () => wireVal(ws, f) === MIXED };
   if (b === 'wlabel') return allWires((w) => w.label || '', (w, v) => { w.label = v; });
+  if (b === 'mlabel') { const os = labelItems(items), f = (o) => o.label || ''; return os.length > 0 && { get: () => (wireVal(os, f) === MIXED ? '' : f(os[0])), set: (v) => os.forEach((o) => { o.label = v; }), mixed: () => wireVal(os, f) === MIXED }; }
   if (b === 'cblabel') { const cb = selectedCable([it]); return cb && { get: () => cb.label, set: (v) => { cb.label = v; } }; }
   // a gauge takes any AWG size typed (22, 4/0, 0000...); emptied, it goes back to none (or the cable's)
   const gaugeOf = (o) => o && { get: () => o.gauge || '', set: (v) => { const g = parseGauge(v); if (g) o.gauge = g; else if (!v.trim()) delete o.gauge; } };
@@ -1802,7 +1817,7 @@ function pickedPinsOf(it) {
 // A field over several wires says "mixed" while their values differ (REV-1).
 function syncMixed() {
   document.querySelectorAll('#inspector [data-bind]').forEach((inp) => {
-    const b = (inp.dataset.bind === 'wlabel' || inp.dataset.bind === 'wgauge' || inp.dataset.bind.startsWith('param:')) && bound(inp);
+    const b = (inp.dataset.bind === 'wlabel' || inp.dataset.bind === 'mlabel' || inp.dataset.bind === 'wgauge' || inp.dataset.bind.startsWith('param:')) && bound(inp);
     if (!b?.mixed) return;
     const ph = b.mixed() ? 'mixed' : inp.dataset.ph || '';
     if (inp.classList.contains('tok-field')) inp.dataset.placeholder = ph; else inp.placeholder = ph;
@@ -2086,6 +2101,11 @@ const INSPECTOR_ACTIONS = {
   // a new leader points down and to the left of the label, away from its text
   tleader() { const cs = selTexts(), on = !cs.every((c) => c.leader); if (cs.length) change(() => cs.forEach((c) => { if (!on) delete c.leader; else if (!c.leader) c.leader = { dx: -2, dy: 2 }; })); },
 
+  'm-lhide'({ items }) { const os = labelItems(items), v = !os.every((o) => o.labelHidden); if (os.length) change(() => os.forEach((o) => { if (v) o.labelHidden = true; else delete o.labelHidden; })); },
+  'm-labelpos'({ items }) {
+    const cs = labelItems(items).filter((o) => o.a == null);
+    if (cs.length) { const next = LABEL_SIDES[(LABEL_SIDES.indexOf(labelSide(cs[0])) + 1) % 4]; change(() => cs.forEach((c) => { c.labelPos = next; })); }
+  },
   labelpos({ it }) {
     const c = getComp(it.id);
     if (c) change(() => { c.labelPos = LABEL_SIDES[(LABEL_SIDES.indexOf(labelSide(c)) + 1) % 4]; });
