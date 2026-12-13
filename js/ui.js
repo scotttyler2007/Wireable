@@ -25,6 +25,22 @@ function symbolIcon(seq, size = 34) {
     ctx.stroke();
     return cv;
   }
+  // an LRU (REV-248): its own simple drawing, after the reference sketch: a square body, a connector
+  // on each side (rounded outer corners), three wires out of each
+  if (r.kind === 'box') {
+    ctx.setTransform(dpr * size / 34, 0, 0, dpr * size / 34, 0, 0);
+    ctx.lineWidth = 1.6; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = COLORS.ink;
+    const bx0 = 11.5, bx1 = 22.5, by0 = 11, by1 = 23, cw = 2.6, cy0 = 12.6, cy1 = 21.4, rr = 1.6;
+    ctx.beginPath();
+    ctx.rect(bx0, by0, bx1 - bx0, by1 - by0);
+    ctx.moveTo(bx0, cy0); ctx.lineTo(bx0 - cw + rr, cy0); ctx.arcTo(bx0 - cw, cy0, bx0 - cw, cy0 + rr, rr);
+    ctx.lineTo(bx0 - cw, cy1 - rr); ctx.arcTo(bx0 - cw, cy1, bx0 - cw + rr, cy1, rr); ctx.lineTo(bx0, cy1);
+    ctx.moveTo(bx1, cy0); ctx.lineTo(bx1 + cw - rr, cy0); ctx.arcTo(bx1 + cw, cy0, bx1 + cw, cy0 + rr, rr);
+    ctx.lineTo(bx1 + cw, cy1 - rr); ctx.arcTo(bx1 + cw, cy1, bx1 + cw - rr, cy1, rr); ctx.lineTo(bx1, cy1);
+    for (const y of [14, 17, 20]) { ctx.moveTo(3, y); ctx.lineTo(bx0 - cw, y); ctx.moveTo(bx1 + cw, y); ctx.lineTo(31, y); }
+    ctx.stroke();
+    return cv;
+  }
   // a black box: a tall body with a row of pins down each side, unlike a resistor's single rectangle
   const sym = r.kind === 'box'
     ? buildBox({ pins: ['L', 'L', 'L', 'R', 'R', 'R'].map((side, i) => ({ id: `p${i}`, side, row: i % 3, label: '1' })) })
