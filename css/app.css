@@ -153,7 +153,7 @@ kbd {
    rounded. Taller than the canvas has room for, it stops at the bottom edge, scrolls, and squares
    that corner too (.full, set by fitInspector in ui.js) (REV-48) */
 #inspector {
-  position: absolute; top: var(--tabs-h, 0px); right: 0; z-index: 4; width: 252px; padding: 12px;
+  position: absolute; top: var(--tabs-h, 0px); right: 0; z-index: 4; width: 288px; padding: 12px; /* REV-241: room for two action buttons abreast */
   max-height: min(calc(100% - var(--tabs-h, 0px)), var(--hud-room, 100%)); overflow-y: auto; overscroll-behavior: contain; box-sizing: border-box;
   background: #fff; border: 1px solid var(--border); border-top: 0; border-right: 0; border-radius: 0 0 0 12px;
   box-shadow: -4px 4px 18px rgba(20, 24, 28, 0.07);
@@ -248,7 +248,7 @@ button.toggle.on { border-color: var(--accent); background: var(--accent-soft); 
 #inspector > .acts-sec { gap: 6px; }
 /* REV-240: each group two abreast; a long button its row alone; Delete last, full width; a plain
    line between groups */
-#inspector .acts-sec .insp-actions.acts-grid { display: grid; grid-template-columns: 1fr 1fr; grid-auto-flow: row dense; gap: 6px; }
+#inspector .acts-sec .insp-actions.acts-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 #inspector .acts-sec .insp-actions.acts-grid.acts-del { grid-template-columns: 1fr; }
 #inspector .acts-sec .insp-actions.acts-grid button { width: 100%; min-width: 0; padding: 0 6px; overflow: hidden; text-overflow: ellipsis; }
 #inspector .acts-sec .insp-actions.acts-grid button.acts-wide { grid-column: 1 / -1; }

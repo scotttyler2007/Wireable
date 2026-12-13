@@ -258,7 +258,7 @@ function computeWarnings(doc = state.doc) {
     }
     // REV-174: its template has a newer version; Compare with template takes its changes
     const nv = c.template && typeof newerTemplateVersion === 'function' ? newerTemplateVersion(c) : null;
-    if (nv) add(`template-newer:${c.id}`, 'template-newer', `${chkCompName(c)}: its template ${c.template.name || ''} has a newer version, v${nv} (this LRU has v${c.template.version}). Select it and open Compare with template to take the changes.`, { comp: c.id }, 'info');
+    if (nv) add(`template-newer:${c.id}`, 'template-newer', `${chkCompName(c)}: its template ${c.template.name || ''} has a newer version, v${nv} (this LRU has v${c.template.version}). Select it and use Compare to take the changes.`, { comp: c.id }, 'info');
     // LRU-85: differs from its template (a review list, not an error), once template comparison exists
     if (c.template && typeof templateDiffs === 'function') {
       let d = null;

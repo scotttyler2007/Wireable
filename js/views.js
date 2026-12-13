@@ -1358,7 +1358,7 @@ function viewInspectorHtml(items) {
   const pk = typeof boxPicks === 'function' ? boxPicks() : null;
   if (pk) { const pc = typeof pk.comp === 'object' ? pk.comp : getComp(pk.comp); if (!pc || !(pc.conns || []).some((k) => pickIsExactly(pc, pk.pins, 'conn', k.id))) return ''; }
   const v = activeView();
-  const b = [`<button data-act="view-new" title="A new view of the selection (V)">${v ? 'New view from this' : 'New view'}</button>`];
+  const b = [`<button data-act="view-new" title="${v ? 'A new view of what\'s selected in this view (V)' : 'A new view of the selection (V)'}">New view</button>`];
   if (projectViews().some((x) => x.id !== vw.id)) b.push('<button data-act="view-add" title="Add the selection to another view">Add to view…</button>');
   if (v) b.push('<button data-act="view-remove" title="Take the selection out of this view (the master keeps it)">Remove from view</button>');
   const sole = soleSel(), box = sole?.t === 'comp' && isBoxComp(getComp(sole.id));
