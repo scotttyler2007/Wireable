@@ -1426,6 +1426,7 @@ function pickPin(c, pinId, mode = null) {
 // Pick a set of pins (a connector's or a group's): plain replaces the pick, 'add' adds them, and
 // 'toggle' takes them out if they're all picked already, else adds them.
 function pickPins(c, ids, mode = null) {
+  if (typeof listHold !== 'undefined') listHold = null; // a pick ends an inspector list's hold (REV-258)
   if (c.mate) ids = [...new Set(ids.flatMap((id) => mateRow(c, id)))]; // both halves of each row (REV-235)
   if (!ids.length) return;
   const cur = boxPicks();

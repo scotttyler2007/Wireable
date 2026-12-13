@@ -374,6 +374,7 @@ function lockHint(what = 'Its connectors, pins and groups') {
 
 // ---------- inspector ----------
 let inspSig = '';
+let listLast = null, listHold = null; // an inspector list's last clicked row, and the panel its pick keeps (REV-258)
 let inspSnap = null;
 function selectionSig() {
   const extra = inspItems().map((it) => {
@@ -674,9 +675,19 @@ const actRow = (btns, cls = '') => (btns ? `<div class="insp-actions${cls ? ` ${
 // header on the box) shows its own panel.
 // What an LRU, connector or group holds, one level down (REV-188): a collapsible list whose items
 // pick that part's pins, as clicking its name on the box does. The crumbs go up; these go down.
-function childListSec(key, title, items) {
+// Each row is the way to pick its pins (REV-258): a click picks them, Ctrl-click adds or takes
+// them out, Shift-click adds every row from the last one clicked in this list. A row shows picked
+// when all its drawn pins are. Its count says how many of its pins are hidden.
+function childListSec(key, title, items, c) {
   if (!items.length) return '';
-  const row = (x) => `<li><button class="link" data-${x.attr}="${esc(x.id)}" title="${x.tip || 'Pick its pins'}">${x.color ? `<span class="sw-chip" style="background:${x.color}"></span>` : ''}${esc(x.name || '(no name)')}</button><span class="muted">${x.note != null ? esc(x.note) : plural(x.n, 'pin')}</span></li>`;
+  const drawn = c ? boxLayout(c).rows : null, pk = c ? boxPicks() : null;
+  const picked = pk && pk.comp === c ? new Set(pk.pins) : new Set();
+  const row = (x, i) => {
+    const ids = x.ids || [], seen = drawn ? ids.filter((id) => drawn.has(id)) : ids, hid = ids.length - seen.length;
+    const on = ids.length && (seen.length ? seen : ids).every((id) => picked.has(id));
+    const count = x.note != null ? esc(x.note) : `${plural(ids.length, 'pin')}${hid ? `, ${hid} hidden` : ''}`;
+    return `<li class="list-row${on ? ' on' : ''}" data-lpins="${esc(ids.join(' '))}" data-lkey="${esc(key)}" data-li="${i}" data-lcomp="${c ? c.id : ''}"><button class="link" title="${x.tip || 'Pick its pins (Ctrl-click adds or takes out, Shift-click adds the rows from the last one)'}">${x.color ? `<span class="sw-chip" style="background:${x.color}"></span>` : ''}${esc(x.name || '(no name)')}</button><span class="muted">${count}</span></li>`;
+  };
   return foldSec(`${secHead(`${esc(title)} <span class="muted">${items.length}</span>`)}<ul class="insp-tree">${items.map(row).join('')}</ul>`, `list-${key}`, true, 'list-sec');
 }
 // A group's or sub-group's pins, listed in drawn order (REV-257): each pin's number, its function
@@ -684,12 +695,12 @@ function childListSec(key, title, items) {
 function pinListSec(c, key, id) {
   const lay = boxLayout(c);
   const ps = ['L', 'R'].flatMap((sd) => sidePins(c, sd)).filter((p) => p[key] === id);
-  return childListSec(`pins-${key}`, 'Pins', ps.map((p) => ({ attr: 'ppick', id: p.id, name: p.label || '(no number)', tip: 'Pick this pin',
-    note: `${p.func || ''}${lay.rows.has(p.id) ? '' : `${p.func ? ' · ' : ''}hidden`}` })));
+  return childListSec(`pins-${key}`, 'Pins', ps.map((p) => ({ ids: [p.id], name: p.label || '(no number)', tip: 'Pick this pin (Ctrl-click adds or takes out, Shift-click adds the rows from the last one)',
+    note: `${p.func || ''}${lay.rows.has(p.id) ? '' : `${p.func ? ' · ' : ''}hidden`}` })), c);
 }
-const groupItems = (c, gs) => gs.map((g) => ({ attr: 'gpick', id: g.id, name: g.name, n: memberPins(c, 'group', g.id).length, color: g.color ? groupColorHex(g.color) : '' }));
-const lruChildLists = (c) => childListSec('conns', 'Connectors', (c.conns || []).map((k) => ({ attr: 'cpick', id: k.id, name: k.name, n: memberPins(c, 'conn', k.id).length })))
-  + childListSec('groups', (c.conns || []).length ? 'Groups in no connector' : 'Groups', groupItems(c, (c.groups || []).filter((g) => !groupConn(c, g.id))));
+const groupItems = (c, gs) => gs.map((g) => ({ ids: memberPins(c, 'group', g.id), name: g.name, color: g.color ? groupColorHex(g.color) : '' }));
+const lruChildLists = (c) => childListSec('conns', 'Connectors', (c.conns || []).map((k) => ({ ids: memberPins(c, 'conn', k.id), name: k.name })), c)
+  + childListSec('groups', (c.conns || []).length ? 'Groups in no connector' : 'Groups', groupItems(c, (c.groups || []).filter((g) => !groupConn(c, g.id))), c);
 function boxPinsHtml(c) {
   const lay = boxLayout(c), linked = lruLinked(c) && !c.edit;
   const pinsTip = infoTip(`Inside an LRU only pins are picked. Click a pin's leader, number or function to pick it; <kbd>Ctrl</kbd>-click adds or removes one, <kbd>Shift</kbd>-click picks the run from the last picked pin. Click a connector's name, or a group's or sub-group's name on the box, to pick all its pins (hidden ones too), or drag a selection box over the leaders.<br><br>What you pick decides what this panel shows: exactly a connector's pins show the connector, exactly a group's or sub-group's pins that group, and anything else the pins themselves.<br><br>${linked ? 'On a linked LRU the template\'s connectors, pins and groups are locked: you can move pins, hide unused ones, override a pin\'s function and notes, and mark a pin unused with its red <b>−</b>.' : 'Hover either side of the box and click <b>+</b> (or press <kbd>+</kbd>) to add one pin; the red <b>−</b> beside a pin removes it.'}`);
@@ -782,7 +793,7 @@ function connPanelHtml(c, conn, pins, back) {
   return { html, btns: `${resetLayoutBtn(c, pins.map((p) => p.id))}${locked ? '' : `<button class="danger" data-cremove="${conn.id}" title="Delete the connector; its pins stay on the box">Delete connector</button>`}` };
 }
 // The groups with pins in a connector (REV-188).
-const connGroupsList = (c, conn) => childListSec('groups', 'Groups', groupItems(c, (c.groups || []).filter((g) => c.pins.some((p) => p.conn === conn.id && p.group === g.id))));
+const connGroupsList = (c, conn) => childListSec('groups', 'Groups', groupItems(c, (c.groups || []).filter((g) => c.pins.some((p) => p.conn === conn.id && p.group === g.id))), c);
 // Color swatches for a group: none, then the group colors (shown, not buttons, when locked).
 function groupColorsHtml(g, locked = false) {
   const sw = (v, name, hex) => `<button class="sw${(g.color || '') === v ? ' on' : ''}" data-gcolor="${esc(v)}" data-gid="${g.id}" title="${esc(name)}" style="background:${hex || '#fff'}"${locked ? ' disabled' : ''}>${v ? '' : '<span class="none"></span>'}</button>`;
@@ -806,7 +817,7 @@ function groupPanelHtml(c, group, n, sub, back) {
     ${sub ? name : ''}
     ${locked ? groupChipHtml(group) : groupColorsHtml(group)}
     <div class="field inline"><span>Pins</span><span class="val">${n}${hid ? `, ${hid} hidden` : ''}</span></div>
-`, sub ? '' : 'group-props') + childListSec('subs', 'Sub-groups', (group.subs || []).map((s) => ({ attr: 'spick', id: s.id, name: s.name, n: memberPins(c, 'sub', s.id).length })))
+`, sub ? '' : 'group-props') + childListSec('subs', 'Sub-groups', (group.subs || []).map((s) => ({ ids: memberPins(c, 'sub', s.id), name: s.name })), c)
     + pinListSec(c, 'group', group.id);
   return { html, btns: `${resetLayoutBtn(c, memberPins(c, 'group', group.id))}${locked ? '' : `<button data-gremove="${group.id}" title="Remove the group; its pins stay, ungrouped">Ungroup</button>`}` };
 }
@@ -1556,7 +1567,7 @@ function refreshInspector() {
   // mid-drag the panel holds still (attachments and the like are only settled on the drop)
   if (state.drag?.conn && !el.hidden && inspSig) { syncInspectorValues(); return; }
   el.hidden = false;
-  const sig = selectionSig();
+  const sig = `${selectionSig()}|${listHold ? 'hold' : ''}`; // a list's hold keeps its panel (REV-258)
   if (sig === inspSig) { syncInspectorValues(); return; }
   inspSig = sig;
   let html = '';
@@ -1588,7 +1599,11 @@ function refreshInspector() {
       const params = partParams(c).map((p) => (p.type === 'select' ? selectField(p, c[p.key])
         : stepField(p.title, p.key, `param:${p.key}`, c[p.key] ?? '', `e.g. ${p.from}`, p.unit))).join('');
       const tip = r.kind === 'box' ? infoTip('Hover either side of the box and click <b>+</b> (or press <kbd>+</kbd>) to add one pin: it\'s picked, and its number opens for typing. <kbd>Tab</kbd> switches between its number and function, <kbd>Enter</kbd> keeps it, <kbd>Ctrl</kbd><kbd>Enter</kbd> keeps it and adds the next one below, and <kbd>Esc</kbd> stops (a pin left with no number and no function goes). A pin needs a number or a function: one left with neither isn\'t made.<br><br>Drag a connector\'s or group\'s name up or down to move it freely (it pushes the ones below; <kbd>Shift</kbd> reorders, <kbd>Ctrl</kbd> moves it into or out of a connector).<br><br>Hover a pin and click its red <b>−</b> to remove it. Drag a pin\'s leader to move it, in or out of connectors. With pins picked, the arrow keys move the pins instead of the box.<br><br><b>Save as template</b> saves the box to My templates and makes it a linked LRU.') : '';
-      if (r.kind === 'box' && pk && pk.comp === c) html = (c.edit ? editBarHtml(c) : '') + boxPickHtml(c, pk.pins); // (the bar goes under the title and label: orderSections)
+      // a pick made from an inspector list keeps the panel that list is in, so more rows can be
+      // Ctrl- or Shift-clicked (REV-258); the panel the pick itself would show comes back once the
+      // pick changes some other way
+      const held = pk && pk.comp === c ? listHeld(c, pk.pins) : undefined;
+      if (r.kind === 'box' && pk && pk.comp === c && held !== null) html = (c.edit ? editBarHtml(c) : '') + boxPickHtml(c, held || pk.pins); // (the bar goes under the title and label: orderSections)
       else if (c.mate) html = matePanelHtml(c, title, rot); // a plug and receptacle pair (REV-226)
       else if (r.kind === 'box') html = lruPanelHtml(c, tp ? title : title.replace(TIP_SLOT, tip), rot); // with its open warnings (LRU-150)
       else if (r.kind === 'node') {
@@ -2199,7 +2214,6 @@ function inspectorValueButton({ items, it }, b) {
   }
   if (d.sremove) { if (c) change(() => removeSub(c, d.sremove)); state.canvas.focus(); return; }
   if (d.spick) { if (c) pickPins(c, memberPins(c, 'sub', d.spick)); state.canvas.focus(); return; }
-  if (d.ppick) { if (c) pickPins(c, [d.ppick]); state.canvas.focus(); return; }
   if (d.cremove || d.gremove) {
     // a connector (only on an LRU built from scratch) or a group goes; its pins stay
     if (c) change(() => { if (d.cremove) removeConn(c, d.cremove); else removeGroup(c, d.gremove); });
@@ -2437,12 +2451,48 @@ function bindInspector() {
     if (now) now.value = bound(now)?.get() || '';
   }, { passive: false });
   el.addEventListener('click', (e) => {
+    const row = e.target.closest('[data-lpins]');
+    if (row) { listRowClick(row, e); return; }
     const b = e.target.closest('button');
     if (!b) return;
     const items = inspItems(), sel = { items, it: items[0] };
     const act = INSPECTOR_ACTIONS[b.dataset.act];
     if (act) act(sel, b); else inspectorValueButton(sel, b);
   });
+}
+
+// A click on an inspector list's row (REV-258): picks its pins; Ctrl toggles them, Shift adds
+// every row from the last one clicked in the same list.
+
+// The panel a list-made pick keeps: the pins the panel was showing (null: the LRU's own panel), or
+// undefined when the pick isn't the one the list made.
+function listHeld(c, pins) {
+  const h = listHold;
+  if (!h || h.comp !== c.id || h.now.length !== pins.length || !pins.every((id) => h.now.includes(id))) { listHold = null; return undefined; }
+  return h.owner;
+}
+function listRowClick(row, e) {
+  const c = getComp(+row.dataset.lcomp);
+  if (!c) return;
+  const pk0 = boxPicks(), was = pk0 && pk0.comp === c ? pk0.pins : null;
+  const owner = was ? (listHeld(c, was) !== undefined ? listHold?.owner ?? null : [...was]) : null;
+  const key = row.dataset.lkey, i = +row.dataset.li, pinsOf = (r) => (r.dataset.lpins || '').split(' ').filter(Boolean);
+  let ids = pinsOf(row), mode = null;
+  if (e.ctrlKey || e.metaKey) mode = 'toggle';
+  else if (e.shiftKey) {
+    mode = 'add';
+    if (listLast && listLast.key === key && listLast.comp === c.id) {
+      const [a, b] = [Math.min(listLast.i, i), Math.max(listLast.i, i)];
+      ids = [...row.parentElement.querySelectorAll('[data-lpins]')].filter((r) => +r.dataset.li >= a && +r.dataset.li <= b).flatMap(pinsOf);
+    }
+  }
+  listLast = { key, i, comp: c.id };
+  if (!ids.length) return;
+  pickPins(c, ids, mode); // (any pick drops the list's hold: set it again after)
+  const pk = boxPicks();
+  listHold = pk && pk.comp === c ? { comp: c.id, owner, now: [...pk.pins] } : null;
+  emit();
+  state.canvas.focus();
 }
 
 // ---------- top bar ----------
