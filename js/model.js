@@ -175,9 +175,12 @@ function touch() {
 // that meets a part at that end moved: by their shared move, or when they moved differently, by
 // the move of the conductor nearest it, on the grid (REV-254). Each LRU pin's place is kept from
 // one edit to the next; a new drawing (undo, another tab, a file) starts afresh.
-let pinWas = null, pinWasDoc = null;
+let pinWas = null, pinWasDoc = null, endWas = null;
 function carryPinNodes() {
   const doc = state.doc, now = new Map();
+  const ends = new Map(doc.wires.flatMap((w) => [[`${w.id}:a`, `${w.a.c}:${w.a.p}`], [`${w.id}:b`, `${w.b.c}:${w.b.p}`]]));
+  const endsBefore = pinWasDoc === doc ? endWas : null;
+  endWas = ends;
   for (const c of doc.comps) {
     if (!Array.isArray(c.pins) || kindOf(c) !== 'box') continue;
     const sig = `${c.x},${c.y},${c.rot || 0},${c.mir ? 1 : 0}`, odd = (c.rot || 0) % 2 !== 0;
@@ -236,6 +239,46 @@ function carryPinNodes() {
         const near = alike ? mv[0] : mv.reduce((best, m) => (Math.hypot(m.a.x - pt.x, m.a.y - pt.y) < Math.hypot(best.a.x - pt.x, best.a.y - pt.y) ? m : best));
         cb.pts[i] = { ...pt, x: Math.round(pt.x + dx(near)), y: Math.round(pt.y + dy(near)) };
       }
+    }
+  }
+  straightRuns(now, endsBefore, moved);
+}
+
+// REV-255: a wire leaves an LRU's (or a plug and jack pair's) pin in a straight run. When a wire
+// end goes onto such a pin, or the pin moves, and the wire's next point isn't already straight out
+// from the pin, a bend is put in STRAIGHT_RUN grid units straight out. A cable conductor gets it on
+// its lead. A pin with more than one wire is left alone (its wires are routed by hand), and so is
+// a pin whose part moved as a whole (its wires' nearest nodes move with it, REV-6).
+const STRAIGHT_RUN = 3;
+function straightRuns(now, endsBefore, moved) {
+  if (!endsBefore) return;
+  const doc = state.doc, count = new Map();
+  for (const w of doc.wires) for (const r of [w.a, w.b]) { const k = `${r.c}:${r.p}`; count.set(k, (count.get(k) || 0) + 1); }
+  // a box pin's outward step, one grid unit, in world terms
+  const outward = (r) => {
+    const c = getComp(r.c), sym = c && symbolFor(c), sp = sym?.pinMap.get(r.p), p = c?.pins?.find((q) => q.id === r.p);
+    if (!sp || !p) return null;
+    const a = xf(c, sym, sp.x, sp.y), b = xf(c, sym, sp.x + (p.side === 'L' ? -1 : 1), sp.y);
+    return { P: a, D: { x: Math.round(b.x - a.x), y: Math.round(b.y - a.y) } };
+  };
+  for (const w of doc.wires) {
+    for (const end of ['a', 'b']) {
+      const r = w[end], k = `${r.c}:${r.p}`;
+      if (isShieldPin(r) || !now.has(k) || count.get(k) !== 1) continue;
+      if (endsBefore.get(`${w.id}:${end}`) === k && !moved(r)) continue; // not new here, and not moved
+      const o = outward(r);
+      if (!o) continue;
+      const path = wirePath(w);
+      if (path.length < 2) continue;
+      const Q = end === 'a' ? path[1] : path[path.length - 2], dx = Q.x - o.P.x, dy = Q.y - o.P.y;
+      if (dx * o.D.y - dy * o.D.x === 0 && dx * o.D.x + dy * o.D.y > 0) continue; // already straight out
+      const N = { x: o.P.x + o.D.x * STRAIGHT_RUN, y: o.P.y + o.D.y * STRAIGHT_RUN };
+      if (end === 'a') {
+        const mid = legSplit(w);
+        w.pts.unshift(N);
+        if (w.cable != null) w.mid = mid + 1;
+        if (w.labelSeg > 0) w.labelSeg++;
+      } else w.pts.push(N);
     }
   }
 }
