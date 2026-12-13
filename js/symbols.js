@@ -609,7 +609,7 @@ function buildBox(comp) {
   const subbed = shown.some((p) => p.sub);
   const tin = subbed ? TEXT_IN_SUBS : TEXT_IN;
   const byRow = (side) => onSide(side).sort((a, b) => lay.rows.get(a.id) - lay.rows.get(b.id));
-  // Each group's runs: its visible pins in one connector (or among the pins in none), in a row.
+  // Each group's runs: its visible pins in one connector (or among the pins in none), one after another.
   // While the box is being edited, each run has a handle to drag it by: the group's name, small,
   // inside the box in the free row above the run (a blank row, or the connector's name row), then
   // the names of the run's sub-groups, each a handle of its own.
@@ -618,7 +618,8 @@ function buildBox(comp) {
     let run = null;
     for (const p of byRow(side)) {
       const g = p.group && groups.some((x) => x.id === p.group) ? p.group : null, r = lay.rows.get(p.id);
-      if (run && g === run.group && (p.conn || null) === run.conn && r === run.last + 1) {
+      // blank rows inside a group (REV-264) don't start a new run: one name per group (REV-266)
+      if (run && g === run.group && (p.conn || null) === run.conn) {
         run.last = r;
         if (p.sub && !run.subs.includes(p.sub)) run.subs.push(p.sub);
         continue;
