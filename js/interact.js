@@ -1395,7 +1395,7 @@ function drawnPins(c) {
   return ['L', 'R'].flatMap((s) => sidePins(c, s)).filter((p) => rows.has(p.id));
 }
 // All of a connector's (or a group's) pins, on both sides, hidden ones included.
-const memberPins = (c, key, id) => ['L', 'R'].flatMap((s) => sidePins(c, s)).filter((p) => p[key] === id).map((p) => p.id);
+const memberPins = (c, key, id, side = null) => (side ? [side] : ['L', 'R']).flatMap((s) => sidePins(c, s)).filter((p) => p[key] === id).map((p) => p.id);
 // Pick one pin. mode: null picks just this pin; 'toggle' (Ctrl) adds or removes it; 'add' (Shift)
 // picks every pin from the last picked one to this one, in drawn order.
 function pickPin(c, pinId, mode = null) {
@@ -2001,7 +2001,7 @@ function pressDown(e) {
   if (h.t === 'blead') { state.drag = { kind: 'pendingReorder', comp: h.comp, pin: h.pin, mode }; return; }
   if (h.t === 'grun') {
     const run = runPins(h.comp, h.run, h.sub);
-    state.drag = { kind: 'pendingReorder', comp: h.comp, pin: run[0] || h.run.pin, run, group: h.run.group, sub: h.sub, mode };
+    state.drag = { kind: 'pendingReorder', comp: h.comp, pin: run[0] || h.run.pin, run, group: h.run.group, sub: h.sub, side: h.run.side, mode };
     return;
   }
   if (h.t === 'wend') {
@@ -2381,9 +2381,10 @@ function onPointerUp(e) {
     else if (d.kind === 'move' && d.moved) { if (collapseNodes()) touch(); } // nodes dropped on each other become one
     else if (d.kind === 'reorder') dropMove(d);
     else if (d.kind === 'freeblock' || d.kind === 'matefree' || d.kind === 'stepeach') pushUndoIfChanged(d.pre.snap);
-    // a click on a group's name picks the whole group, in every connector, hidden pins included;
+    // a click on a group's name picks the group's pins on that side of the box (REV-256), in every
+    // connector there, hidden pins included;
     // a click on a connector's header picks all its pins, on both sides, hidden ones included
-    else if (d.kind === 'pendingReorder' && d.run) pickPins(d.comp, d.sub ? memberPins(d.comp, 'sub', d.sub) : memberPins(d.comp, 'group', d.group), d.mode);
+    else if (d.kind === 'pendingReorder' && d.run) pickPins(d.comp, d.sub ? memberPins(d.comp, 'sub', d.sub, d.side) : memberPins(d.comp, 'group', d.group, d.side), d.mode);
     else if (d.kind === 'pendingConn') {
       pickPins(d.comp, memberPins(d.comp, 'conn', d.cid), d.mode);
       if (state.pick) state.pick.side = d.side; // the half clicked: the one the arrows move (REV-179)
