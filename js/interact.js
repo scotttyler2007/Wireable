@@ -2249,8 +2249,17 @@ function onPointerMove(e) {
   } else if (dd.kind === 'label' || dd.kind === 'cblabel') {
     // a label slides along its wire (or cable), onto whichever stretch the pointer is nearest
     const o = dd.kind === 'label' ? dd.wire : dd.cable;
-    const best = dd.kind === 'label' ? nearestSeg(wirePath(o), w, hiddenSeg(o)) : nearestSeg(cableSpine(o), w);
-    if (best) { o.labelSeg = best.i; o.labelT = clamp(best.t, 0.08, 0.92); touch(); }
+    const P = dd.kind === 'label' ? wirePath(o) : cableSpine(o);
+    const best = dd.kind === 'label' ? nearestSeg(P, w, hiddenSeg(o)) : nearestSeg(P, w);
+    if (best) {
+      // it slides right up to the stretch's ends: its own half-width (and a little) from each,
+      // whatever the stretch's length; a stretch shorter than the label keeps it centred (REV-269:
+      // was 8% of the stretch at each end, a dead zone that grew with the stretch)
+      const a = P[best.i], b = P[best.i + 1], len = Math.hypot(b.x - a.x, b.y - a.y) * G;
+      const L = dd.kind === 'label' ? wireLabelLayout(o) : cableLabelLayout(o), half = (L?.w || 24) / 2 + 4;
+      o.labelSeg = best.i; o.labelT = len > 2 * half ? clamp(best.t, half / len, 1 - half / len) : 0.5;
+      touch();
+    }
   } else if (dd.kind === 'freeblock' || dd.kind === 'matefree' || dd.kind === 'stepeach' || dd.kind === 'pinfree') {
     // to the grid row under the pointer, worked out from the box as the drag found it; as far as
     // it can go when the pointer is past that (REV-217, REV-252, REV-253)
