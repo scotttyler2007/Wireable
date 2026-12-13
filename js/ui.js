@@ -689,7 +689,9 @@ function childListSec(key, title, items, c) {
     return `<li class="list-row${on ? ' on' : ''}" data-lpins="${esc(ids.join(' '))}" data-lkey="${esc(key)}" data-li="${i}" data-lcomp="${c ? c.id : ''}"><button class="link" data-lnav="1" title="${x.nav || 'Open it in the inspector'} (Ctrl-click adds or takes out its pins, Shift-click adds the rows from the last one)">${x.color ? `<span class="sw-chip" style="background:${x.color}"></span>` : ''}${esc(x.name || '(no name)')}</button><span class="muted">${count}</span></li>`;
   };
   // Select all and Deselect all (REV-259), right of the heading, shown while the list is open
-  const btns = c ? `<span class="list-btns"><button data-lall="1" title="Add every row's pins to the pick">Select all</button><button data-lnone="1" title="Take every row's pins out of the pick">Deselect all</button></span>` : '';
+  // icon buttons, as the label's (REV-261): a ticked box, an emptied one
+  const box = (inner) => `<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="2.5" width="11" height="11" rx="2.5"/>${inner}</svg>`;
+  const btns = c ? `<span class="list-btns"><button class="icon" data-lall="1" title="Select all: add every row's pins to the pick" aria-label="Select all">${box('<path d="M5.2 8.2 7.1 10.1 10.8 6"/>')}</button><button class="icon" data-lnone="1" title="Deselect all: take every row's pins out of the pick" aria-label="Deselect all">${box('<path d="M5.5 8h5"/>')}</button></span>` : '';
   return foldSec(`${secHead(`${esc(title)} <span class="muted">${items.length}</span>${btns}`)}<ul class="insp-tree">${items.map(row).join('')}</ul>`, `list-${key}`, true, 'list-sec');
 }
 // A group's or sub-group's pins, listed in drawn order (REV-257): each pin's number, its function

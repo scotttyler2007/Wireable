@@ -455,8 +455,10 @@ details.insp-fold:not([open]) > summary { margin-bottom: 0; }
 .insp-tree { list-style: none; margin: 6px 0 0; padding: 0; }
 .insp-tree li { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 2px 0 2px 14px; font-size: 12.5px; }
 .insp-tree .link { display: inline-flex; align-items: center; gap: 6px; text-align: left; }
-.list-sec summary .list-btns { float: right; display: inline-flex; gap: 4px; }
-.list-sec summary .list-btns button { font-size: 11px; padding: 1px 6px; }
+.list-sec summary .list-btns { float: right; display: inline-flex; gap: 4px; margin-top: -3px; }
+/* REV-261: icon buttons in the label buttons' style (.field-row button.lpos), a size smaller for a heading */
+.list-sec summary .list-btns button.icon { width: 24px; height: 24px; padding: 0; display: grid; place-items: center; border: 1px solid var(--border); border-radius: 6px; background: #fff; cursor: pointer; color: var(--ink); }
+.list-sec summary .list-btns button.icon:hover { border-color: var(--accent); color: var(--accent); }
 .insp-fold:not([open]) .list-btns { display: none; }
 .insp-tree li.list-row { cursor: pointer; border-radius: 4px; padding-right: 4px; }
 .insp-tree li.list-row:hover { background: #f2f5fa; }
