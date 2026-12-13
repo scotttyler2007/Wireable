@@ -438,7 +438,8 @@ function wireTableHtml(data) {
   const rows = data.map((r, i) => {
     const cells = wireCells(r).map((v, k) => {
       const m = runs[i][k], cls = [WIRE_TD[k], (k === 3 && r.from.splice) || (k === 7 && r.to.splice) ? 'muted' : '', m ? `tp-run${m === 'end' ? ' end' : ''}` : ''].filter(Boolean).join(' ');
-      return `<td${cls ? ` class="${cls}"` : ''}>${m ? '' : tpEsc(v)}</td>`;
+      // a run's cell keeps its value, for when it's the run's top row on screen (REV-271)
+      return `<td${cls ? ` class="${cls}"` : ''}${m ? ` data-v="${tpEsc(v)}"` : ''}>${m ? '' : tpEsc(v)}</td>`;
     }).join('');
     return `<tr class="tp-wire" data-wire="${r.w.id}">${cells}</tr>`;
   }).join('');
@@ -511,6 +512,20 @@ function tpRebuild(force = false) {
   tp.selSig = '';
   tpHighlight();
   tpMarkers();
+  tpCarry();
+}
+// A run's value never leaves the screen (REV-271): when the row that shows it scrolls up under the
+// column headings, the run's first row still on screen shows the value in place of the line.
+function tpCarry(sc = tpScroller()) {
+  const t = sc?.querySelector('table.tp-wires');
+  if (!t) return;
+  for (const td of t.querySelectorAll('td.tp-carry')) { td.classList.remove('tp-carry'); td.textContent = ''; }
+  // (the heading cells are sticky, the thead itself isn't: measure the cells)
+  const top = Math.max(sc.getBoundingClientRect().top, ...[...t.tHead?.querySelectorAll('th') || []].map((th) => th.getBoundingClientRect().bottom)) - 2;
+  // the first body row whose top is at or below the headings' bottom
+  const tr = [...t.tBodies[0]?.rows || []].find((r) => r.getBoundingClientRect().top >= top);
+  if (!tr) return;
+  for (const td of tr.querySelectorAll('td.tp-run')) { td.classList.add('tp-carry'); td.textContent = td.dataset.v || ''; }
 }
 // Where the pin table's sticky LRU and connector headings sit (REV-232): under the column headings,
 // and the connector's under the LRU's, measured since the rows' heights follow the fonts.
@@ -800,7 +815,7 @@ function initTables() {
   p.addEventListener('click', onTablesClick);
   p.querySelector('.tp-resize').addEventListener('pointerdown', tpStartResize);
   const sc = p.querySelector('.tp-scroll');
-  sc.addEventListener('scroll', () => tpMarkActive(), { passive: true });
+  sc.addEventListener('scroll', () => { tpMarkActive(); tpCarry(); }, { passive: true });
   new ResizeObserver(() => { if (tp.open) tpMarkers(); }).observe(sc);
   addEventListener('resize', () => { if (tp.open) tpSetHeight(tpEl().offsetHeight); });
 

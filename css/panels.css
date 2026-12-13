@@ -82,6 +82,8 @@
 .tp-run::before { content: ''; position: absolute; left: 14px; top: 0; bottom: 0; border-left: 1.5px solid #9aa0a6; }
 .tp-run.end::before { bottom: 7px; }
 .tp-run.end::after { content: ''; position: absolute; left: 10.25px; bottom: 4px; border: 4.5px solid transparent; border-bottom: 0; border-top: 6px solid #9aa0a6; }
+/* a run's top row on screen shows its value instead of the line (REV-271) */
+.tp-run.tp-carry::before, .tp-run.tp-carry::after { content: none; }
 .tp-empty { padding: 16px 8px; color: var(--muted); }
 
 /* header rows: an LRU, a connector, a group and a sub-group, each collapsible */
