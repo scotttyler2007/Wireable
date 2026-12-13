@@ -1475,6 +1475,11 @@ function arrowPins(k, rehome = false, reorder = false) {
     if (freeMoveMany(sp.comp, blks, dir)) { pushUndo(snap); touch(); } else flash();
     return true;
   }
+  // pins (and whole sub-groups) inside groups move freely too, leaving blank rows (REV-264)
+  if (vert && !rehome && !reorder) {
+    const r = pinFreeMove(sp.comp, sp.pins, dir);
+    if (r !== null) { if (r) { pushUndo(snap); touch(); } else flash(); return true; }
+  }
   const moved = vert ? stepMove(sp.comp, sp.pins, dir, rehome) || stepMoveEach(sp.comp, sp.pins, dir, rehome)
     : rehome ? false : sideMove(sp.comp, sp.pins, k === 'ArrowLeft' ? 'L' : 'R');
   if (moved) { pushUndo(snap); touch(); } else flash();
@@ -1840,7 +1845,7 @@ const HOVER_CURSORS = {
 function updateCursor() {
   const h = state.hover;
   let cur = 'default';
-  if (['pan', 'reorder', 'freeblock', 'matefree', 'stepeach'].includes(state.drag?.kind)) cur = 'grabbing';
+  if (['pan', 'reorder', 'freeblock', 'matefree', 'stepeach', 'pinfree'].includes(state.drag?.kind)) cur = 'grabbing';
   else if (state.spaceDown) cur = 'grab';
   else if (state.dup) cur = 'move';
   else if (state.flagPlace) cur = 'copy';
@@ -2154,6 +2159,13 @@ function onPointerMove(e) {
         state.drag = { kind: 'freeblock', comp: d.comp, blks, y0, n: 0, base: structuredClone(d.comp.gaps || {}), pre: dragPre() };
         return;
       }
+      // pins (or whole sub-groups) inside groups, dragged with no key held, move freely up and down
+      // in their group, leaving blank rows (REV-264); Shift reorders, Ctrl moves them out
+      const pu = plain ? pinUnits(d.comp, pins) : null;
+      if (pu) {
+        state.drag = { kind: 'pinfree', comp: d.comp, pins, y0, n: 0, base: structuredClone(d.comp.gaps || {}), pre: dragPre() };
+        return;
+      }
       // a partial pick over more than one group steps each group's pins, a row at a time (REV-252)
       const pkIds = pk && pk.comp === d.comp && pk.pins.includes(d.pin) ? pk.pins : null;
       if (plain && pkIds && new Set(d.comp.pins.filter((p) => pkIds.includes(p.id)).map((p) => `${p.side}|${p.conn || ''}|${p.group || ''}|${p.sub || ''}`)).size > 1) {
@@ -2239,14 +2251,14 @@ function onPointerMove(e) {
     const o = dd.kind === 'label' ? dd.wire : dd.cable;
     const best = dd.kind === 'label' ? nearestSeg(wirePath(o), w, hiddenSeg(o)) : nearestSeg(cableSpine(o), w);
     if (best) { o.labelSeg = best.i; o.labelT = clamp(best.t, 0.08, 0.92); touch(); }
-  } else if (dd.kind === 'freeblock' || dd.kind === 'matefree' || dd.kind === 'stepeach') {
+  } else if (dd.kind === 'freeblock' || dd.kind === 'matefree' || dd.kind === 'stepeach' || dd.kind === 'pinfree') {
     // to the grid row under the pointer, worked out from the box as the drag found it; as far as
     // it can go when the pointer is past that (REV-217, REV-252, REV-253)
     const c = dd.comp, l = invXf(c, symbolFor(c), w.x, w.y);
     const want = Math.round(l.y - dd.y0);
     if (want !== dd.n) {
       const reset = () => {
-        if (dd.kind === 'freeblock') { c.gaps = structuredClone(dd.base); if (!Object.keys(c.gaps).length) delete c.gaps; }
+        if (dd.kind === 'freeblock' || dd.kind === 'pinfree') { c.gaps = structuredClone(dd.base); if (!Object.keys(c.gaps).length) delete c.gaps; }
         else if (dd.kind === 'matefree') c.mate = structuredClone(dd.base);
         else { const b = JSON.parse(JSON.stringify(dd.base)); c.pins = b.pins; c.conns = b.conns; c.groups = b.groups; }
       };
@@ -2254,7 +2266,8 @@ function onPointerMove(e) {
       const dir = Math.sign(want);
       let got = 0;
       for (let i = 0; i < Math.abs(want); i++) {
-        const ok = dd.kind === 'freeblock' ? freeMoveMany(c, dd.blks, dir) : dd.kind === 'matefree' ? mateFreeMove(c, dd.pins, dir) : stepMoveEach(c, dd.pins, dir, false);
+        const ok = dd.kind === 'freeblock' ? freeMoveMany(c, dd.blks, dir) : dd.kind === 'matefree' ? mateFreeMove(c, dd.pins, dir)
+          : dd.kind === 'pinfree' ? pinFreeMove(c, dd.pins, dir) : stepMoveEach(c, dd.pins, dir, false);
         if (!ok) break;
         got += dir;
       }
@@ -2381,7 +2394,7 @@ function onPointerUp(e) {
     else if (d.kind === 'gang') { finishGangDrag(d, w); if (collapseNodes()) touch(); }
     else if (d.kind === 'move' && d.moved) { if (collapseNodes()) touch(); } // nodes dropped on each other become one
     else if (d.kind === 'reorder') dropMove(d);
-    else if (d.kind === 'freeblock' || d.kind === 'matefree' || d.kind === 'stepeach') pushUndoIfChanged(d.pre.snap);
+    else if (['freeblock', 'matefree', 'stepeach', 'pinfree'].includes(d.kind)) pushUndoIfChanged(d.pre.snap);
     // a click on a group's name picks the group's pins on that side of the box (REV-256), in every
     // connector there, hidden pins included;
     // a click on a connector's header picks all its pins, on both sides, hidden ones included

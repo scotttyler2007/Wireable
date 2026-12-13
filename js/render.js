@@ -953,25 +953,7 @@ function drawOverlays(ctx) {
     if (f) { c.fillStyle = col; roundRect(c, f.rect.x0 - 4, f.rect.y0 - 1, f.rect.x1 - f.rect.x0 + 8, f.rect.y1 - f.rect.y0 + 2, 6); c.fill(); }
     c.restore();
   };
-  // a pin drag's ghosts (LRU-202): where each dragged pin was, its leader and texts, faint; none on a
-  // plug and jack pair (REV-237)
-  const gdr = state.drag?.kind === 'reorder' && state.drag.ghosts && !state.drag.comp?.mate ? state.drag : null;
-  if (gdr) {
-    const c = gdr.comp, sym = symbolFor(c);
-    ctx.save(); ctx.globalAlpha = 0.28; ctx.strokeStyle = ctx.fillStyle = COLORS.ink; ctx.lineWidth = 1.3; ctx.lineCap = 'round';
-    ctx.textBaseline = 'middle';
-    for (const p of sym.pins) {
-      if (!p.id.startsWith('~g:')) continue;
-      const o = gdr.mv.byId.get(p.id.slice(3));
-      if (!o) continue;
-      tracePath(ctx, leaderEnds(c, sym, p)); ctx.stroke();
-      const at = (x, y) => { const a = xf(c, sym, x, y); return [a.x * G, a.y * G]; };
-      if (o.label) { ctx.font = fontCss(FONTS.pin); ctx.textAlign = 'center'; ctx.fillText(o.label, ...at(p.la.x, p.la.y)); }
-      const t = sym.texts.find((x) => x.pin === p.id), fn = o.cfg || o.func;
-      if (t && fn) { ctx.font = fontCss(FONTS.func); ctx.textAlign = t.align; ctx.fillText(fn, ...at(t.x, t.y)); }
-    }
-    ctx.restore();
-  }
+  // (a pin drag no longer leaves faint ghosts where its pins were: REV-263)
   // a selected box's blank pins (spaces) show as a faint dashed leader, so they can be found,
   // dragged and removed
   for (const c of state.doc.comps) {

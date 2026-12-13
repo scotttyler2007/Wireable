@@ -157,6 +157,7 @@ function touch() {
   for (const c of state.doc.comps) boxUpright(c); // before the pins' bends are carried: REV-230
   if (typeof matesSync === 'function') matesSync(); // plug and receptacle halves kept in step (REV-226)
   syncHiddenPins(); // REV-151: old hide settings become the list; a wired pin leaves it
+  gapsStay(); // blank rows keep their place when what's around them is reordered (REV-264)
   carryPinNodes();
   syncSplices();
   if (typeof viewsAfterTouch === 'function') viewsAfterTouch(); // views.js: a view's edits go to its layout or the master
@@ -165,6 +166,69 @@ function touch() {
   saveTimer = setTimeout(autosave, 400);
   emit();
   invalidate();
+}
+
+// REV-264: an LRU's blank rows stay where they are when the blocks around them are reordered. Each
+// container (a side's connectors; a connector's groups, or a side's groups in none; a group's pins
+// and sub-groups) is kept from one edit to the next as its members in order. When they come back
+// reordered, each place keeps the blank rows it had: the i-th member gets what the i-th had. A
+// member that leaves a container leaves its blank rows to the member after it, and one that comes
+// in brings none. A new drawing (undo, a file) starts afresh.
+let gapSeq = null, gapSeqDoc = null;
+function gapContainers(c) {
+  const out = new Map(), add = (k, m) => { if (!out.has(k)) out.set(k, []); const a = out.get(k); if (a[a.length - 1] !== m) a.push(m); };
+  for (const side of ['L', 'R']) {
+    for (const p of sidePins(c, side)) {
+      const cn = p.conn && boxConn(c, p.conn) ? p.conn : '', g = p.group && boxGroup(c, p.group) ? p.group : '';
+      if (cn) add(`K|${side}`, blockKey('conn', cn, side));
+      if (g) {
+        add(`G|${side}|${cn}`, blockKey('group', g, side));
+        add(`U|${side}|${g}`, p.sub ? blockKey('sub', p.sub, side) : blockKey('pin', p.id, side));
+      }
+    }
+  }
+  for (const [k, a] of out) out.set(k, [...new Set(a)]);
+  return out;
+}
+function gapsStay() {
+  const doc = state.doc, now = new Map();
+  const was = gapSeqDoc === doc ? gapSeq : null;
+  for (const c of doc.comps) if (Array.isArray(c.pins) && kindOf(c) === 'box' && !c.mate) now.set(c.id, gapContainers(c));
+  gapSeq = now; gapSeqDoc = doc;
+  for (const c of doc.comps) {
+    const cur = now.get(c.id), old = was?.get(c.id);
+    if (!cur || !c.gaps) continue;
+    if (old) gapsMap(c, cur, old);
+    // gaps only for blocks that are still there (REV-217)
+    const live = new Set([...cur.values()].flat());
+    for (const k of Object.keys(c.gaps || {})) if (!live.has(k)) delete c.gaps[k];
+    if (c.gaps && !Object.keys(c.gaps).length) delete c.gaps;
+  }
+}
+function gapsMap(c, cur, old) {
+  {
+    const g0 = { ...c.gaps }, gap = (k) => Math.max(0, Math.round(g0[k] || 0)), next = { ...c.gaps };
+    let changed = false;
+    const set = (k, n) => { if ((next[k] || 0) !== n) changed = true; if (n > 0) next[k] = n; else delete next[k]; };
+    for (const [K, a] of cur) {
+      const b = old.get(K);
+      if (!b || (a.length === b.length && a.every((m, i) => m === b[i]))) continue;
+      const same = a.length === b.length && a.every((m) => b.includes(m));
+      if (same) { a.forEach((m, i) => set(m, gap(b[i]))); continue; } // reordered: each place keeps its rows
+      // members left or came: a leaver's rows go to the member after it; a newcomer brings none
+      const extra = new Map();
+      b.forEach((m, i) => {
+        if (a.includes(m) || !gap(m)) return;
+        const to = b.slice(i + 1).find((x) => a.includes(x));
+        if (to) extra.set(to, (extra.get(to) || 0) + gap(m));
+      });
+      for (const m of a) {
+        if (!b.includes(m)) set(m, 0);
+        else if (extra.has(m)) set(m, gap(m) + extra.get(m));
+      }
+    }
+    if (changed) { c.gaps = next; if (!Object.keys(c.gaps).length) delete c.gaps; }
+  }
 }
 
 // REV-221: a pin that moves on its LRU, whatever moved it (its connector or group moved, the pins
@@ -1133,11 +1197,10 @@ function packBox(c) {
   const usedC = new Set(c.pins.map((p) => p.conn).filter(Boolean)), usedG = new Set(c.pins.map((p) => p.group).filter(Boolean));
   c.conns = c.conns.filter((g) => usedC.has(g.id));
   c.groups = c.groups.filter((g) => usedG.has(g.id));
-  // gaps only for blocks that are still there, and only real ones (REV-217)
+  // only real gaps (REV-217); those of blocks that are gone go in gapsStay, which first hands them
+  // on to the block after (REV-264)
   if (c.gaps) {
-    const live = new Set();
-    for (const p of c.pins) { if (p.conn) live.add(blockKey('conn', p.conn, p.side)); if (p.group) live.add(blockKey('group', p.group, p.side)); }
-    for (const k of Object.keys(c.gaps)) if (!live.has(k) || !(Math.round(c.gaps[k]) > 0)) delete c.gaps[k];
+    for (const k of Object.keys(c.gaps)) if (!(Math.round(c.gaps[k]) > 0)) delete c.gaps[k];
     if (!Object.keys(c.gaps).length) delete c.gaps;
   }
   const usedS = new Set(c.pins.map((p) => p.sub).filter(Boolean));
@@ -1232,14 +1295,16 @@ const boxHides = (c) => !!c.viewPins || !!c.hiddenPins?.length;
 //   hidden: group id ('' for no group) -> number of hidden pins; hiddenCount: all of them
 // A connector's block on a side, and a group's block, can sit lower than packed (REV-217): `c.gaps`
 // holds the extra rows above each, by key (blockKey). Part of a box's arrangement, like pin order.
-const blockKey = (kind, id, side) => `${kind === 'conn' ? 'k' : 'g'}:${id}:${side}`;
+// The key of a block's blank rows above it: a connector (k), a group (g), and inside a group a pin
+// in no sub-group (p) or a sub-group (s) (REV-264)
+const blockKey = (kind, id, side) => `${{ conn: 'k', group: 'g', pin: 'p', sub: 's' }[kind] || 'g'}:${id}:${side}`;
 const gapOf = (c, kind, id, side) => Math.max(0, Math.round(c.gaps?.[blockKey(kind, id, side)] || 0));
 function boxLayout(c) {
   const rows = new Map(), heads = [], end = {}, used = {}, lastIsConn = {}, hidden = new Map(), tops = new Map();
   const wired = boxHides(c) ? boxWiredPins(c) : null;
   let hiddenCount = 0;
   for (const side of ['L', 'R']) {
-    let r = 0, prev = undefined, any = false, head = null, lastG = undefined;
+    let r = 0, prev = undefined, any = false, head = null, lastG = undefined, lastS = undefined;
     // a connector with nothing showing on this side draws nothing there, not even its header
     const shows = new Set(wired ? sidePins(c, side).filter((p) => p.conn && !pinHidden(c, p, wired)).map((p) => p.conn) : []);
     for (const p of sidePins(c, side)) {
@@ -1252,13 +1317,18 @@ function boxLayout(c) {
       if (cn !== prev) {
         if (any && (cn || prev)) r++; // a blank row on either side of a connector
         if (cn) { r += gapOf(c, 'conn', cn, side); head = { conn: cn, side, row: r, last: r }; heads.push(head); tops.set(blockKey('conn', cn, side), r); r++; any = true; }
-        prev = cn; lastG = undefined;
+        prev = cn; lastG = undefined; lastS = undefined;
       }
       const g = p.group && boxGroup(c, p.group) ? p.group : '';
       if (wired && pinHidden(c, p, wired)) { hidden.set(g, (hidden.get(g) || 0) + 1); hiddenCount++; continue; }
       if (lastG !== undefined && g !== lastG) r++; // a blank row between groups
       // a group's block: its extra rows above (REV-217); its top is its name's row, the one above its first pin
       if (g && g !== lastG) { r += gapOf(c, 'group', g, side); tops.set(blockKey('group', g, side), r - 1); }
+      // inside a group, a pin (or a sub-group, at its first pin) can sit lower, with blank rows above
+      // it (REV-264); a sub-group's own pins stay together
+      const sub = p.sub || '';
+      if (g && !c.mate && (!sub || sub !== lastS)) r += gapOf(c, sub ? 'sub' : 'pin', sub || p.id, side);
+      lastS = g ? sub : undefined;
       lastG = g;
       // a plug and jack pair's row can sit lower, with blank rows above it (REV-253)
       if (c.mate && typeof mateRowGap === 'function') r += mateRowGap(c, mateKeyOf(p.id));
