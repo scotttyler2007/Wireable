@@ -15,6 +15,8 @@ const uniquePts = (pts) => pts.filter((p, i) => i === 0 || !eqP(p, pts[i - 1]));
 // Bring older documents up to date and drop anything this version can't draw.
 function normalizeDoc(doc) {
   const v = doc.version || 1;
+  // an LRU's own configuration and job notes are gone (REV-240): configuration is a sub-group's now
+  for (const c of doc.comps) { delete c.config; delete c.jobNotes; }
   for (const c of doc.comps) c.seq = migrateSeq(c.seq, v);
   doc.cables = Array.isArray(doc.cables) ? doc.cables : [];
   const known = new Set(doc.comps.filter((c) => resolveSeq(c.seq)).map((c) => c.id));

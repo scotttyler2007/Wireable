@@ -261,9 +261,8 @@ function matePanelHtml(c, title, rot) {
     ${foldSec(`${secHead('Connector')}${typeSel}<div class="field-pair">${count}</div>${show}`, 'mate-conn')}
     ${halves}
     ${boxPinsHtml(c)}
-    ${primaryHtml(c)}
     ${orderRow()}
-    ${actsSec(actRow(`${rot ? '<button data-act="rotate">Rotate</button><button data-act="mirror">Mirror</button>' : ''}<button data-act="delete" class="danger">Delete</button>`))}`;
+    ${actsSec(actRow(primaryBtn(c)), actRow(rot ? '<button data-act="rotate">Rotate</button><button data-act="mirror">Mirror</button>' : ''), actRow('<button data-act="delete" class="danger">Delete</button>'))}`;
 }
 // One half's connector data: its name, contacts, part numbers and notes (as an LRU connector's).
 function mateHalfSec(c, g, h) {

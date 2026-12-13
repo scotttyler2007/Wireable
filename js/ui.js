@@ -565,26 +565,37 @@ function orderSections(el) {
   const all = [...el.querySelectorAll(':scope > .insp-section')];
   all.map((s, i) => [secRank(s), i, s]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).forEach(([, , s]) => el.appendChild(s));
 }
-// The actions section's buttons (REV-80, REV-81): two to a row at equal width, a button alone in
-// its row full width, and Delete last, full width, on its own row. Buttons a view hides don't count.
+// The actions section's buttons (REV-80, REV-81, REV-240): each row a panel gives (actRow) is a
+// group of related buttons, two abreast at equal width; a button too long for half the width takes
+// its row alone. Groups are set apart by a plain line, no heading: what they share shows from the
+// buttons. Delete (and any other danger button) comes last, full width, on its own. Buttons a view
+// hides don't count.
 function layoutActions(el) {
   const s = el.querySelector(':scope > .acts-sec');
   if (!s) return;
-  const all = [...s.querySelectorAll('button')];
-  const shown = all.filter((b) => getComputedStyle(b).display !== 'none');
   const isDel = (b) => b.dataset.act === 'delete' || b.classList.contains('danger');
-  const del = shown.filter(isDel), rest = shown.filter((b) => !isDel(b));
-  // two share a row only if both fit at half width; a longer one takes a row of its own
+  const shownB = (b) => getComputedStyle(b).display !== 'none';
+  const groups = [], dels = [], hidden = [];
+  let loose = null; // buttons put straight into the section (a view's, REV-97) make one group
+  for (const node of [...s.children]) {
+    const bs = node.matches('button') ? [node] : [...node.querySelectorAll('button')];
+    const g = node.matches('button') ? (loose ||= []) : [];
+    if (!node.matches('button')) loose = null;
+    for (const b of bs) { if (!shownB(b)) hidden.push(b); else if (isDel(b)) dels.push(b); else g.push(b); }
+    if (g.length && !groups.includes(g)) groups.push(g);
+  }
   const half = (s.clientWidth - 6) / 2;
   const fits = (b) => { b.style.cssText = 'flex:none;width:max-content;min-width:0;padding:0 6px'; const w = b.offsetWidth; b.style.cssText = ''; return w <= half; };
-  const rows = [];
-  for (let i = 0; i < rest.length; i++) {
-    if (i + 1 < rest.length && fits(rest[i]) && fits(rest[i + 1])) { rows.push([rest[i], rest[i + 1]]); i++; } else rows.push([rest[i]]);
-  }
-  for (const b of del) rows.push([b]);
-  const hidden = all.filter((b) => !shown.includes(b));
-  s.replaceChildren(...rows.map((r) => { const d = document.createElement('div'); d.className = 'insp-actions acts-row'; d.append(...r); return d; }));
-  if (hidden.length) { const d = document.createElement('div'); d.className = 'insp-actions acts-row'; d.hidden = true; d.append(...hidden); s.append(d); }
+  const grid = (bs, cls) => {
+    const d = document.createElement('div');
+    d.className = `insp-actions acts-grid${cls ? ` ${cls}` : ''}`;
+    for (const b of bs) { if (!cls && !fits(b)) b.classList.add('acts-wide'); d.append(b); }
+    return d;
+  };
+  const out = groups.filter((g) => g.length).map((g) => grid(g, ''));
+  if (dels.length) out.push(grid(dels, 'acts-del'));
+  if (hidden.length) { const d = grid(hidden, 'acts-del'); d.hidden = true; out.push(d); }
+  s.replaceChildren(...out);
 }
 const actsSec = (...rows) => { const r = rows.filter(Boolean); return r.length ? sec(r.join(''), 'acts-sec') : ''; };
 const actRow = (btns, cls = '') => (btns ? `<div class="insp-actions${cls ? ` ${cls}` : ''}">${btns}</div>` : '');
@@ -727,7 +738,9 @@ function subPanelHtml(c, s, g, n, sub, back) {
     + (sub ? sec : foldSec)(`${sub ? secHead('Sub-group', tip) : secHead('Properties')}${sub ? `<p class="insp-note">In ${glink}</p>` : ''}
     ${sub ? name : ''}
     <div class="field inline"><span>Pins</span><span class="val">${n}</span></div>
-`, sub ? '' : 'sub-props');
+`, sub ? '' : 'sub-props')
+    // how this job sets up the port the sub-group is (REV-240): this drawing's, never the template's
+    + (sub ? '' : sec(`${secHead('Configuration', infoTip('How this port is set up on this job, as the installer enters it in the unit\'s configuration, for example <i>RS-232 1: MapMX</i>. It belongs to this drawing, not the template.'))}<label class="field"><textarea data-subcfg="${esc(s.id)}" rows="2" aria-label="Configuration" placeholder="e.g. MapMX, 9600 baud">${esc(c.subCfg?.[s.id] || '')}</textarea></label>`));
   return { html, btns: `${resetLayoutBtn(c, memberPins(c, 'sub', s.id))}${locked ? '' : `<button data-sremove="${s.id}" title="Remove the sub-group; its pins stay in the group">Remove sub-group</button>`}` };
 }
 // One pin's own fields (LRU-153): number, function, its configured function, then the shared ones.
@@ -1272,8 +1285,6 @@ function lruPanelHtml(c, title, rot) {
       '<div class="insp-actions"><button data-act="tpl-save" class="primary">Save template…</button><button data-act="tpl-cancel">Cancel</button></div>');
   }
   // (a black box's make and model are in the Save as template form, REV-98)
-  // Configuration only for a unit with configurable pins, or with some already (REV-96)
-  const cfgable = !!(c.config || '').trim() || c.pins.some((p) => (p.opts || []).length || p.cfg || p.state === 'config');
   const acts = linked
     ? `${templateNoteButtons(c)}<button data-act="tpl-compare" title="List this LRU's differences from its template, and a newer version's changes">Compare with template${newerTemplateVersion(c) ? ` <span class="tpl-new">v${esc(newerTemplateVersion(c))} available</span>` : ''}</button>${movedPins(c).size ? '<button data-act="layout-reset" title="Put every pin back where the template has it">Reset layout</button>' : ''}<button data-act="tpl-edit" title="Unlock the template's data on this LRU, to change the template itself">Edit template</button>`
     : !tp && tplForm !== c.id ? '<button data-act="tpl-open" title="Save this box to My templates; it becomes a linked LRU">Save as template…</button>' : '';
@@ -1286,12 +1297,9 @@ function lruPanelHtml(c, title, rot) {
     ${tplPart}
     ${boxPinsHtml(c)}
     ${lruChildLists(c)}
-    ${primaryHtml(c)}
-    ${cfgable ? sec(`${secHead('Configuration', infoTip('The configuration settings of this unit, as the installer enters them (LRU-4), one per line, for example <i>RS-232 1: MapMX</i>. They belong to this job, not the template.'))}<label class="field"><textarea data-bind="config" rows="2" aria-label="Configuration" placeholder="e.g. RS-232 1: MapMX">${esc(c.config || '')}</textarea></label>`) : ''}
-    ${sec(`${secHead('Job notes', infoTip('Notes about this unit on this job: installation notes, configuration, mod level. They belong to the drawing, not the template, so other LRUs made from the same template do not get them. The template notes are under <b>Template notes</b>.'))}<label class="field"><textarea data-bind="jobnotes" rows="2" aria-label="Job notes" placeholder="This unit on this job: installation notes, configuration, mod level">${esc(c.jobNotes || '')}</textarea></label>`)}
     ${jointsHtml(c)}
     ${orderRow()}
-    ${actsSec(actRow(acts, 'wrap'), actRow(`${rot ? '<button data-act="rotate">Rotate</button><button data-act="mirror">Mirror</button>' : ''}<button data-act="delete" class="danger">Delete</button>`))}`;
+    ${actsSec(actRow(acts), actRow(primaryBtn(c)), actRow(rot ? '<button data-act="rotate">Rotate</button><button data-act="mirror">Mirror</button>' : ''), actRow('<button data-act="delete" class="danger">Delete</button>'))}`;
 }
 // ---- Compare with template (LRU-2) ----
 // A dialog listing a linked LRU's differences from its template: this job's overrides, each with
@@ -1603,7 +1611,7 @@ function bound(input) {
   if (b === 'ctext') { const c = getComp(it.id); return c && { get: () => c.text ?? '', set: (v) => { c.text = v; } }; }
   // an LRU's reference designator, part number, mod level, configuration and job notes (LRU-4):
   // this job's, never the template's
-  const JOB_KEYS = { refdes: 'refdes', jobnotes: 'jobNotes', unitpn: 'unitPn', modlevel: 'modLevel', config: 'config', maker: 'maker', model: 'model' };
+  const JOB_KEYS = { refdes: 'refdes', unitpn: 'unitPn', modlevel: 'modLevel', maker: 'maker', model: 'model' };
   if (JOB_KEYS[b]) {
     const c = getComp(it.id), key = JOB_KEYS[b];
     return c && { get: () => c[key] || '', set: (v) => { if (v.trim()) c[key] = v; else delete c[key]; } };
@@ -1649,12 +1657,13 @@ function bound(input) {
 }
 // The interconnect table's primary LRU (REV-160): taken first, its connections read from it. One per
 // drawing; a view has its own. A plug and receptacle pair can be the primary too (REV-231).
-function primaryHtml(c) {
-  const on = !!c.primary, what = c.mate ? 'connector' : 'LRU';
-  // the explanation is in the (i) only (REV-168)
-  const tip = infoTip(`The interconnect and pin tables take LRUs and connectors left to right as drawn: a connection between two of them is listed from the one further left, and the rows go A to B, then A to C, then B to C. The <b>primary</b> ${what} is taken first wherever it is drawn, with its connections read from it. In a view, the view's own places and its own primary count.`);
-  const btn = on ? '<button data-act="primary-off">Clear primary</button>' : `<button data-act="primary-on" title="List this ${what} first in the interconnect and pin tables, its connections read from it">Make primary</button>`;
-  return sec(`${secHead(`Primary ${what}`, tip)}${actRow(btn)}`);
+// Make primary, or Clear primary: a button in the actions (REV-240; was a section of its own). The
+// tables take LRUs and connectors left to right as drawn; the primary one is taken first wherever it
+// is, its connections read from it. In a view, the view's own primary counts.
+function primaryBtn(c) {
+  const what = c.mate ? 'connector' : 'LRU';
+  return c.primary ? `<button data-act="primary-off" title="Stop listing this ${what} first in the tables">Clear primary</button>`
+    : `<button data-act="primary-on" title="List this ${what} first in the interconnect and pin tables, its connections read from it, wherever it's drawn">Make primary</button>`;
 }
 function setPrimary(it, on) {
   const c = it && getComp(it.id);
@@ -2221,6 +2230,12 @@ function bindInspector() {
       metaSet(m, e.target.dataset.tm, e.target.value);
       if (getComp(soleSel()?.id)?.edit) touch();
       if (e.target.dataset.tm === 'name') { const b = $('#inspector .tpl-edit-bar b'); if (b) b.textContent = e.target.value; }
+      return;
+    }
+    if (e.target.dataset.subcfg) {
+      // a sub-group's configuration, this job's (REV-240)
+      const c = getComp(inspItems()[0]?.id), id = e.target.dataset.subcfg, v = e.target.value;
+      if (c) { c.subCfg = { ...(c.subCfg || {}) }; if (v.trim()) c.subCfg[id] = v; else delete c.subCfg[id]; if (!Object.keys(c.subCfg).length) delete c.subCfg; touch(); }
       return;
     }
     if (e.target.dataset.gname || e.target.dataset.cname || e.target.dataset.sname) {

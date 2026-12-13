@@ -246,8 +246,13 @@ button.toggle.on { border-color: var(--accent); background: var(--accent-soft); 
 #inspector .insp-actions:empty { display: none; }
 /* the actions (REV-80, REV-81): rows of at most two buttons at equal width, one alone full width */
 #inspector > .acts-sec { gap: 6px; }
-#inspector .insp-actions.acts-row { flex-wrap: nowrap; }
-#inspector .insp-actions.acts-row button { flex: 1 1 0; min-width: 0; padding: 0 6px; overflow: hidden; text-overflow: ellipsis; }
+/* REV-240: each group two abreast; a long button its row alone; Delete last, full width; a plain
+   line between groups */
+#inspector .acts-sec .insp-actions.acts-grid { display: grid; grid-template-columns: 1fr 1fr; grid-auto-flow: row dense; gap: 6px; }
+#inspector .acts-sec .insp-actions.acts-grid.acts-del { grid-template-columns: 1fr; }
+#inspector .acts-sec .insp-actions.acts-grid button { width: 100%; min-width: 0; padding: 0 6px; overflow: hidden; text-overflow: ellipsis; }
+#inspector .acts-sec .insp-actions.acts-grid button.acts-wide { grid-column: 1 / -1; }
+#inspector .acts-sec .insp-actions.acts-grid + .insp-actions.acts-grid { border-top: 1px solid var(--border); padding-top: 8px; }
 .check { display: flex; align-items: center; gap: 7px; margin-bottom: 8px; font-size: 13px; cursor: pointer; }
 .check .muted { font-size: 11.5px; }
 button.link { padding: 0; border: 0; background: none; color: var(--accent); font-size: 12px; cursor: pointer; }
