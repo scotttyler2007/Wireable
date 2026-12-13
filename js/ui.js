@@ -11,9 +11,22 @@ function symbolIcon(seq, size = 34) {
   cv.style.width = cv.style.height = `${size}px`;
   const ctx = cv.getContext('2d');
   const r = resolveSeq(seq);
+  // the plug and jack connector (REV-245): its own simple drawing, not the part shrunk down: the plug
+  // (rounded outer corners) and the jack (square) side by side, three wires out of each
+  if (r.params?.mate) {
+    ctx.setTransform(dpr * size / 34, 0, 0, dpr * size / 34, 0, 0);
+    ctx.lineWidth = 1.6; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = COLORS.ink;
+    const x0 = 10.5, xm = 17, x1 = 23.5, y0 = 9.5, y1 = 24.5, rr = 4;
+    ctx.beginPath();
+    ctx.moveTo(xm, y0); ctx.lineTo(x0 + rr, y0); ctx.arcTo(x0, y0, x0, y0 + rr, rr); ctx.lineTo(x0, y1 - rr); ctx.arcTo(x0, y1, x0 + rr, y1, rr);
+    ctx.lineTo(x1, y1); ctx.lineTo(x1, y0); ctx.closePath();
+    ctx.moveTo(xm, y0); ctx.lineTo(xm, y1);
+    for (const y of [13, 17, 21]) { ctx.moveTo(3.5, y); ctx.lineTo(x0, y); ctx.moveTo(x1, y); ctx.lineTo(30.5, y); }
+    ctx.stroke();
+    return cv;
+  }
   // a black box: a tall body with a row of pins down each side, unlike a resistor's single rectangle
-  const sym = r.params?.mate ? buildBox(mateSample(3))
-    : r.kind === 'box'
+  const sym = r.kind === 'box'
     ? buildBox({ pins: ['L', 'L', 'L', 'R', 'R', 'R'].map((side, i) => ({ id: `p${i}`, side, row: i % 3, label: '1' })) })
     : buildSymbol(r.kind, r.params);
   const b = sym.bounds, bw = b.x1 - b.x0, bh = b.y1 - b.y0;

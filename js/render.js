@@ -874,7 +874,9 @@ function drawOverlays(ctx) {
       const hot = hov && hov.t === 'tp' && hov.cable === cb && hov.i === i;
       ctx.fillStyle = s ? COLORS.accent : '#fff';
       ctx.strokeStyle = COLORS.accent; ctx.lineWidth = 1.5;
-      traceCircle(ctx, p, hot ? 5 : 4); ctx.fill(); ctx.stroke();
+      // a node is a small square with rounded corners, as a wire's is (REV-247)
+      const r = hot ? 4.5 : 3.5;
+      ctx.beginPath(); roundRect(ctx, p.x * G - r, p.y * G - r, r * 2, r * 2, 1.5); ctx.fill(); ctx.stroke();
     });
   }
 
