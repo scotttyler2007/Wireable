@@ -150,9 +150,10 @@ function nextOptions(seq) {
 const FAMILY_GROUPS = [
   [{ key: 'P', name: 'Power', title: 'Power sources' }, { key: 'C', name: 'Protection', title: 'Circuit protection' }, { key: 'G', name: 'Ground', title: 'Ground' }],
   [{ key: 'S', name: 'Switch', title: 'Switches' }, { key: 'K', name: 'Relay', title: 'Relays' }],
-  [{ key: 'H', name: 'Lamp', title: 'Lamps & signals' }, { key: 'J', name: 'Connector', title: 'Connector: plug and jack (J A: audio jacks)' }, { key: 'M', name: 'Motor', title: 'Motors & generators' }],
+  [{ key: 'H', name: 'Lamp', title: 'Lamps & signals' }, { key: 'M', name: 'Motor', title: 'Motors & generators' }],
   [{ key: 'R', name: 'Resistor', title: 'Resistors' }, { key: 'F', name: 'Capacitor', title: 'Capacitors' }, { key: 'L', name: 'Inductor', title: 'Inductor / solenoid' }, { key: 'D', name: 'Diode', title: 'Diodes' }],
-  [{ key: 'B', name: 'LRU', title: 'LRU: a plain black box (B B: search the templates)' }, { key: 'T', name: 'Terminal', title: 'Terminal (digit: terminal strip)' }],
+  // where wiring ends or joins (REV-250): LRUs, connectors and terminals together
+  [{ key: 'B', name: 'LRU', title: 'LRU: a plain black box (B B: search the templates)' }, { key: 'J', name: 'Connector', title: 'Connector: plug and jack (J A: audio jacks)' }, { key: 'T', name: 'Terminal', title: 'Terminal (digit: terminal strip)' }],
   [{ key: 'A', name: 'Text', title: 'Text label (A N: notes)' }],
 ];
 

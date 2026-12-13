@@ -903,6 +903,7 @@ Decisions with the fixes: a wire end counts as placed on another wire's end with
 | REV-247 | **Cable bend points are squares:** a cable's route points are drawn as small rounded squares, the same as a wire's bend points; circles stay for connection points. | Should |
 | REV-248 | **LRU tool icon redrawn:** the LRU icon is its own simple drawing, after the reference sketch: a square body with a connector on each side (rounded outer corners) and three wires out of each. | Should |
 | REV-249 | **A label's hover halo was left behind:** the halo was drawn from the label's place when it was hovered, so moving the part or wire (a drag, the arrow keys) left it at the old spot until the pointer moved. The halo is now found under the pointer each frame: it follows the label, or goes once the label isn't under the pointer. | Must |
+| REV-250 | **Connector joins LRU and Terminal:** the Connector (J) key moves from the Lamp and Motor group to the LRU and Terminal group, between them, in the parts bar and the left toolbar. | Could |
 
 ## 17. Notes and flags (REV-148)
 
