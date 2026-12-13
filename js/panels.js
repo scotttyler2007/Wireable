@@ -515,7 +515,8 @@ function tpRebuild(force = false) {
   tpCarry();
 }
 // A run's value never leaves the screen (REV-271): when the row that shows it scrolls up under the
-// column headings, the run's first row still on screen shows the value in place of the line.
+// column headings, the run's first row still on screen shows the value in place of the line. A
+// selected row always shows its own values (REV-275).
 function tpCarry(sc = tpScroller()) {
   const t = sc?.querySelector('table.tp-wires');
   if (!t) return;
@@ -524,8 +525,9 @@ function tpCarry(sc = tpScroller()) {
   const top = Math.max(sc.getBoundingClientRect().top, ...[...t.tHead?.querySelectorAll('th') || []].map((th) => th.getBoundingClientRect().bottom)) - 2;
   // the first body row whose top is at or below the headings' bottom
   const tr = [...t.tBodies[0]?.rows || []].find((r) => r.getBoundingClientRect().top >= top);
-  if (!tr) return;
-  for (const td of tr.querySelectorAll('td.tp-run')) { td.classList.add('tp-carry'); td.textContent = td.dataset.v || ''; }
+  const show = new Set(t.querySelectorAll('tbody tr.sel'));
+  if (tr) show.add(tr);
+  for (const row of show) for (const td of row.querySelectorAll('td.tp-run')) { td.classList.add('tp-carry'); td.textContent = td.dataset.v || ''; }
 }
 // Where the pin table's sticky LRU and connector headings sit (REV-232): under the column headings,
 // and the connector's under the LRU's, measured since the rows' heights follow the fonts.
@@ -637,6 +639,7 @@ function tpHighlight() {
     if (top < sc.scrollTop || bottom > sc.scrollTop + sc.clientHeight) sc.scrollTo({ top: Math.max(0, top - 30) });
   }
   tp.fromTable = false;
+  tpCarry(sc);
 }
 // Pan the canvas (no zoom change) so the given world points are in view.
 function tpReveal(pts) {
