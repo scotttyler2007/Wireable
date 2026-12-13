@@ -676,8 +676,16 @@ const actRow = (btns, cls = '') => (btns ? `<div class="insp-actions${cls ? ` ${
 // pick that part's pins, as clicking its name on the box does. The crumbs go up; these go down.
 function childListSec(key, title, items) {
   if (!items.length) return '';
-  const row = (x) => `<li><button class="link" data-${x.attr}="${esc(x.id)}" title="Pick its pins">${x.color ? `<span class="sw-chip" style="background:${x.color}"></span>` : ''}${esc(x.name || '(no name)')}</button><span class="muted">${plural(x.n, 'pin')}</span></li>`;
+  const row = (x) => `<li><button class="link" data-${x.attr}="${esc(x.id)}" title="${x.tip || 'Pick its pins'}">${x.color ? `<span class="sw-chip" style="background:${x.color}"></span>` : ''}${esc(x.name || '(no name)')}</button><span class="muted">${x.note != null ? esc(x.note) : plural(x.n, 'pin')}</span></li>`;
   return foldSec(`${secHead(`${esc(title)} <span class="muted">${items.length}</span>`)}<ul class="insp-tree">${items.map(row).join('')}</ul>`, `list-${key}`, true, 'list-sec');
+}
+// A group's or sub-group's pins, listed in drawn order (REV-257): each pin's number, its function
+// beside it; a click picks that pin.
+function pinListSec(c, key, id) {
+  const lay = boxLayout(c);
+  const ps = ['L', 'R'].flatMap((sd) => sidePins(c, sd)).filter((p) => p[key] === id);
+  return childListSec(`pins-${key}`, 'Pins', ps.map((p) => ({ attr: 'ppick', id: p.id, name: p.label || '(no number)', tip: 'Pick this pin',
+    note: `${p.func || ''}${lay.rows.has(p.id) ? '' : `${p.func ? ' · ' : ''}hidden`}` })));
 }
 const groupItems = (c, gs) => gs.map((g) => ({ attr: 'gpick', id: g.id, name: g.name, n: memberPins(c, 'group', g.id).length, color: g.color ? groupColorHex(g.color) : '' }));
 const lruChildLists = (c) => childListSec('conns', 'Connectors', (c.conns || []).map((k) => ({ attr: 'cpick', id: k.id, name: k.name, n: memberPins(c, 'conn', k.id).length })))
@@ -798,7 +806,8 @@ function groupPanelHtml(c, group, n, sub, back) {
     ${sub ? name : ''}
     ${locked ? groupChipHtml(group) : groupColorsHtml(group)}
     <div class="field inline"><span>Pins</span><span class="val">${n}${hid ? `, ${hid} hidden` : ''}</span></div>
-`, sub ? '' : 'group-props') + childListSec('subs', 'Sub-groups', (group.subs || []).map((s) => ({ attr: 'spick', id: s.id, name: s.name, n: memberPins(c, 'sub', s.id).length })));
+`, sub ? '' : 'group-props') + childListSec('subs', 'Sub-groups', (group.subs || []).map((s) => ({ attr: 'spick', id: s.id, name: s.name, n: memberPins(c, 'sub', s.id).length })))
+    + pinListSec(c, 'group', group.id);
   return { html, btns: `${resetLayoutBtn(c, memberPins(c, 'group', group.id))}${locked ? '' : `<button data-gremove="${group.id}" title="Remove the group; its pins stay, ungrouped">Ungroup</button>`}` };
 }
 // A sub-group's own panel: name, its group, pin count, hidden.
@@ -814,6 +823,7 @@ function subPanelHtml(c, s, g, n, sub, back) {
     ${sub ? name : ''}
     <div class="field inline"><span>Pins</span><span class="val">${n}</span></div>
 `, sub ? '' : 'sub-props')
+    + pinListSec(c, 'sub', s.id)
     // how this job sets up the port the sub-group is (REV-240): this drawing's, never the template's
     + (sub ? '' : sec(`${secHead('Configuration', infoTip('How this port is set up on this job, as the installer enters it in the unit\'s configuration, for example <i>RS-232 1: MapMX</i>. It belongs to this drawing, not the template.'))}<label class="field"><textarea data-subcfg="${esc(s.id)}" rows="2" aria-label="Configuration" placeholder="e.g. MapMX, 9600 baud">${esc(c.subCfg?.[s.id] || '')}</textarea></label>`));
   return { html, btns: `${resetLayoutBtn(c, memberPins(c, 'sub', s.id))}${locked ? '' : `<button data-sremove="${s.id}" title="Remove the sub-group; its pins stay in the group">Ungroup</button>`}` };
@@ -2189,6 +2199,7 @@ function inspectorValueButton({ items, it }, b) {
   }
   if (d.sremove) { if (c) change(() => removeSub(c, d.sremove)); state.canvas.focus(); return; }
   if (d.spick) { if (c) pickPins(c, memberPins(c, 'sub', d.spick)); state.canvas.focus(); return; }
+  if (d.ppick) { if (c) pickPins(c, [d.ppick]); state.canvas.focus(); return; }
   if (d.cremove || d.gremove) {
     // a connector (only on an LRU built from scratch) or a group goes; its pins stay
     if (c) change(() => { if (d.cremove) removeConn(c, d.cremove); else removeGroup(c, d.gremove); });
