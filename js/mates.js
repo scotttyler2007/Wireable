@@ -258,7 +258,7 @@ function matePanelHtml(c, title, rot) {
   const halves = mateShown(c).map((h) => { const g = boxConn(c, MATE_HALVES[h].conn); return g ? mateHalfSec(c, g, h) : ''; }).join('');
   return `${titleSec(title.replace(TIP_SLOT, tip))}
     ${labelSec(labelField('label', 'Label', c.label, 'comp', c, 'e.g. Adapter harness', labelPosButton(c)))}
-    ${sec(`${secHead('Connector')}${typeSel}<div class="field-pair">${count}</div>${show}`)}
+    ${foldSec(`${secHead('Connector')}${typeSel}<div class="field-pair">${count}</div>${show}`, 'mate-conn')}
     ${halves}
     ${boxPinsHtml(c)}
     ${primaryHtml(c)}
