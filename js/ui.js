@@ -725,8 +725,13 @@ function hideShowRow(c, ids) {
 // Its hidden pins don't count against it (REV-82): a hand pick can only take the drawn ones, and
 // picking those by hand must show the same panel as clicking the part's name.
 function pickIsExactly(c, picked, key, id) {
-  const ids = memberPins(c, key, id), drawn = boxLayout(c).rows;
-  return ids.length > 0 && picked.every((x) => ids.includes(x)) && ids.every((x) => picked.includes(x) || !drawn.has(x));
+  const drawn = boxLayout(c).rows;
+  const is = (ids) => ids.length > 0 && picked.every((x) => ids.includes(x)) && ids.every((x) => picked.includes(x) || !drawn.has(x));
+  if (is(memberPins(c, key, id))) return true;
+  // a group split across the box's sides: its pins on one side count as the group too (REV-256)
+  if (key === 'conn') return false;
+  const sides = new Set(c.pins.filter((p) => picked.includes(p.id)).map((p) => p.side));
+  return sides.size === 1 && is(memberPins(c, key, id, [...sides][0]));
 }
 // A connector's own panel (LRU-151): its name, type, gender, contacts and harness parts. On a
 // linked LRU it's all locked.
