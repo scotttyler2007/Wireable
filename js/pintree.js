@@ -377,12 +377,51 @@ function sideMove(c, ids, side) {
 // The block a pick is, when it's exactly one connector block on a side or one group block:
 // { kind: 'conn' | 'group', id, side }, else null.
 function pickBlock(c, ids) {
+  const bs = pickBlocks(c, ids);
+  return bs && bs.length === 1 ? bs[0] : null;
+}
+// The blocks a pick is, when every part of it is a whole connector block or group block (REV-252):
+// [{ kind, id, side }], else null. Several move together, as one does.
+function pickBlocks(c, ids) {
   const { units } = moveUnits(c, ids, boxLayout(c).rows);
-  if (units.length !== 1) return null;
-  const u = units[0], k = unitKind(u);
-  if (k === 'conn') return { kind: 'conn', id: u.node.conn, side: u.side };
-  if (k === 'group') return { kind: 'group', id: u.node.group, side: u.side };
-  return null;
+  if (!units.length) return null;
+  const out = [];
+  for (const u of units) {
+    const k = unitKind(u);
+    if (k === 'conn') out.push({ kind: 'conn', id: u.node.conn, side: u.side });
+    else if (k === 'group') out.push({ kind: 'group', id: u.node.group, side: u.side });
+    else return null;
+  }
+  return out;
+}
+// Move several blocks `n` rows together (REV-252): the lowest first going down (so each pushes
+// what's below it), the highest first going up. All or nothing: false (and nothing changed) if any
+// can't go.
+function freeMoveMany(c, blocks, n) {
+  if (!n) return false;
+  const base = structuredClone(c.gaps || {}), tops = boxLayout(c).tops;
+  const top = (b) => tops.get(blockKey(b.kind, b.id, b.side)) ?? 0;
+  // a connector's own groups go with it: don't move them twice
+  const conns = new Set(blocks.filter((b) => b.kind === 'conn').map((b) => `${b.id}:${b.side}`));
+  const list = blocks.filter((b) => b.kind !== 'group' || !c.pins.some((p) => p.group === b.id && p.side === b.side && conns.has(`${p.conn}:${b.side}`)))
+    .sort((a, b) => (n > 0 ? top(b) - top(a) : top(a) - top(b)));
+  for (const b of list) {
+    if (!freeMove(c, b, n)) { c.gaps = base; if (!Object.keys(c.gaps).length) delete c.gaps; return false; }
+  }
+  return true;
+}
+// A partial pick spread over more than one group (or sub-group, or connector) steps each one's
+// picked pins within it, as a partial pick in one does (REV-252). All or nothing.
+function stepMoveEach(c, ids, dir, rehome) {
+  const key = (p) => `${p.side}|${p.conn || ''}|${p.group || ''}|${p.sub || ''}`;
+  const byKey = new Map();
+  for (const p of c.pins) if (ids.includes(p.id)) { const k = key(p); if (!byKey.has(k)) byKey.set(k, []); byKey.get(k).push(p.id); }
+  if (byKey.size < 2) return false;
+  const base = JSON.parse(JSON.stringify({ pins: c.pins, conns: c.conns || [], groups: c.groups || [] }));
+  for (const part of byKey.values()) {
+    if (!stepMove(c, part, dir, rehome)) { c.pins = base.pins; c.conns = base.conns; c.groups = base.groups; return false; }
+  }
+  return true;
 }
 const setGap = (c, key, n) => { if (n > 0) (c.gaps ||= {})[key] = n; else if (c.gaps) { delete c.gaps[key]; if (!Object.keys(c.gaps).length) delete c.gaps; } };
 // Move a block `n` rows down (up when negative) with nothing reordered: the extra rows above it

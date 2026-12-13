@@ -1012,8 +1012,13 @@ function nearestNodes(compIds, endsMove, add) {
   for (const wire of state.doc.wires) {
     if (isWireSel(wire) || endsMove(wire) || !wire.pts.length) continue;
     const L = condLayout(wire), mid = L ? legSplit(wire) : null, last = wire.pts.length - 1;
-    if (moves(wire.a) && (!L || mid > 0)) add(`p${wire.id}:0`, wire.pts, 0);
-    if (moves(wire.b) && (!L || mid <= last)) add(`p${wire.id}:${last}`, wire.pts, last);
+    if (L) { // a conductor: its whole lead, pin to cable (REV-254)
+      if (moves(wire.a)) for (let i = 0; i < mid; i++) add(`p${wire.id}:${i}`, wire.pts, i);
+      if (moves(wire.b)) for (let i = Math.max(mid, 0); i <= last; i++) add(`p${wire.id}:${i}`, wire.pts, i);
+      continue;
+    }
+    if (moves(wire.a)) add(`p${wire.id}:0`, wire.pts, 0);
+    if (moves(wire.b)) add(`p${wire.id}:${last}`, wire.pts, last);
   }
   for (const cb of state.doc.cables) {
     const ms = cableMembers(cb);
@@ -1457,12 +1462,19 @@ function arrowPins(k, rehome = false, reorder = false) {
   const snap = snapshot();
   // a whole connector block or group block moves freely, a row at a time, nothing reordered
   // (REV-217); Shift reorders it among its neighbours, as before; Ctrl moves it out
-  const blk = (k === 'ArrowUp' || k === 'ArrowDown') && !rehome && !reorder ? pickBlock(sp.comp, sp.pins) : null;
-  if (blk) {
-    if (freeMove(sp.comp, blk, k === 'ArrowUp' ? -1 : 1)) { pushUndo(snap); touch(); } else flash();
+  const vert = k === 'ArrowUp' || k === 'ArrowDown', dir = k === 'ArrowUp' ? -1 : 1;
+  // a plug and jack pair's rows move freely too, leaving a blank row behind (REV-253)
+  if (vert && !rehome && !reorder && sp.comp.mate) {
+    if (mateFreeMove(sp.comp, sp.pins, dir)) { pushUndo(snap); touch(); } else flash();
     return true;
   }
-  const moved = k === 'ArrowUp' || k === 'ArrowDown' ? stepMove(sp.comp, sp.pins, k === 'ArrowUp' ? -1 : 1, rehome)
+  // whole connector and group blocks, one or several, move freely (REV-252)
+  const blks = vert && !rehome && !reorder ? pickBlocks(sp.comp, sp.pins) : null;
+  if (blks) {
+    if (freeMoveMany(sp.comp, blks, dir)) { pushUndo(snap); touch(); } else flash();
+    return true;
+  }
+  const moved = vert ? stepMove(sp.comp, sp.pins, dir, rehome) || stepMoveEach(sp.comp, sp.pins, dir, rehome)
     : rehome ? false : sideMove(sp.comp, sp.pins, k === 'ArrowLeft' ? 'L' : 'R');
   if (moved) { pushUndo(snap); touch(); } else flash();
   return true;
@@ -1827,7 +1839,7 @@ const HOVER_CURSORS = {
 function updateCursor() {
   const h = state.hover;
   let cur = 'default';
-  if (state.drag?.kind === 'pan' || state.drag?.kind === 'reorder' || state.drag?.kind === 'freeblock') cur = 'grabbing';
+  if (['pan', 'reorder', 'freeblock', 'matefree', 'stepeach'].includes(state.drag?.kind)) cur = 'grabbing';
   else if (state.spaceDown) cur = 'grab';
   else if (state.dup) cur = 'move';
   else if (state.flagPlace) cur = 'copy';
@@ -2124,14 +2136,27 @@ function onPointerMove(e) {
       // (mateSync), so a row reorders as one (REV-238)
       if (d.comp.mate) { const h = mateHalfOf(d.pin); pins = [...new Set(pins.flatMap((id) => mateRow(d.comp, id)))].filter((id) => mateHalfOf(id) === h); }
       const lay = boxLayout(d.comp);
-      // a connector's or group's name dragged with no key held moves that block freely up and
-      // down, nothing reordered (REV-217); Shift reorders it, Ctrl moves it out of where it is
-      const blk = !state.modCtrl && !state.modShift && (d.kind === 'pendingConn' || (d.run && !d.sub)) ? pickBlock(d.comp, pins) : null;
-      const top0 = blk && lay.tops.get(blockKey(blk.kind, blk.id, blk.side));
-      if (blk && top0 != null) {
-        const l = invXf(d.comp, symbolFor(d.comp), down.w.x, down.w.y);
-        state.drag = { kind: 'freeblock', comp: d.comp, blk, top0, dy: l.y - top0, n: 0,
-          gap0: gapOf(d.comp, blk.kind, blk.id, blk.side), base: structuredClone(d.comp.gaps || {}), pre: dragPre() };
+      const plain = !state.modCtrl && !state.modShift;
+      const y0 = invXf(d.comp, symbolFor(d.comp), down.w.x, down.w.y).y;
+      // a name dragged that's part of the pick takes the whole pick along (REV-252)
+      if (plain && pk && pk.comp === d.comp && pins.every((id) => pk.pins.includes(id))) pins = d.comp.mate ? pins : pk.pins;
+      // a plug and jack pair's rows dragged with no key held move freely, leaving blank rows (REV-253)
+      if (plain && d.comp.mate) {
+        state.drag = { kind: 'matefree', comp: d.comp, pins, y0, n: 0, base: structuredClone(d.comp.mate), pre: dragPre() };
+        return;
+      }
+      // whole connector and group blocks (by a name or a picked pin), one or several, dragged with no
+      // key held move freely up and down, nothing reordered (REV-217, REV-252); Shift reorders,
+      // Ctrl moves out of where it is
+      const blks = plain && !d.sub ? pickBlocks(d.comp, pins) : null;
+      if (blks) {
+        state.drag = { kind: 'freeblock', comp: d.comp, blks, y0, n: 0, base: structuredClone(d.comp.gaps || {}), pre: dragPre() };
+        return;
+      }
+      // a partial pick over more than one group steps each group's pins, a row at a time (REV-252)
+      const pkIds = pk && pk.comp === d.comp && pk.pins.includes(d.pin) ? pk.pins : null;
+      if (plain && pkIds && new Set(d.comp.pins.filter((p) => pkIds.includes(p.id)).map((p) => `${p.side}|${p.conn || ''}|${p.group || ''}|${p.sub || ''}`)).size > 1) {
+        state.drag = { kind: 'stepeach', comp: d.comp, pins: pkIds, y0, n: 0, base: JSON.parse(JSON.stringify({ pins: d.comp.pins, conns: d.comp.conns || [], groups: d.comp.groups || [] })), pre: dragPre() };
         return;
       }
       const grab = d.kind === 'pendingConn' ? pins.find((id) => lay.rows.has(id)) : d.pin;
@@ -2213,15 +2238,26 @@ function onPointerMove(e) {
     const o = dd.kind === 'label' ? dd.wire : dd.cable;
     const best = dd.kind === 'label' ? nearestSeg(wirePath(o), w, hiddenSeg(o)) : nearestSeg(cableSpine(o), w);
     if (best) { o.labelSeg = best.i; o.labelT = clamp(best.t, 0.08, 0.92); touch(); }
-  } else if (dd.kind === 'freeblock') {
-    // to the grid row under the pointer; never up past the rows it has (REV-217)
+  } else if (dd.kind === 'freeblock' || dd.kind === 'matefree' || dd.kind === 'stepeach') {
+    // to the grid row under the pointer, worked out from the box as the drag found it; as far as
+    // it can go when the pointer is past that (REV-217, REV-252, REV-253)
     const c = dd.comp, l = invXf(c, symbolFor(c), w.x, w.y);
-    const n = Math.max(-dd.gap0, Math.round(l.y - dd.dy) - dd.top0);
-    if (n !== dd.n) {
-      dd.n = n;
-      c.gaps = structuredClone(dd.base);
-      if (!Object.keys(c.gaps).length) delete c.gaps;
-      if (n) freeMove(c, dd.blk, n);
+    const want = Math.round(l.y - dd.y0);
+    if (want !== dd.n) {
+      const reset = () => {
+        if (dd.kind === 'freeblock') { c.gaps = structuredClone(dd.base); if (!Object.keys(c.gaps).length) delete c.gaps; }
+        else if (dd.kind === 'matefree') c.mate = structuredClone(dd.base);
+        else { const b = JSON.parse(JSON.stringify(dd.base)); c.pins = b.pins; c.conns = b.conns; c.groups = b.groups; }
+      };
+      reset();
+      const dir = Math.sign(want);
+      let got = 0;
+      for (let i = 0; i < Math.abs(want); i++) {
+        const ok = dd.kind === 'freeblock' ? freeMoveMany(c, dd.blks, dir) : dd.kind === 'matefree' ? mateFreeMove(c, dd.pins, dir) : stepMoveEach(c, dd.pins, dir, false);
+        if (!ok) break;
+        got += dir;
+      }
+      dd.n = want;
       touch();
     }
   } else if (dd.kind === 'reorder') {
@@ -2344,7 +2380,7 @@ function onPointerUp(e) {
     else if (d.kind === 'gang') { finishGangDrag(d, w); if (collapseNodes()) touch(); }
     else if (d.kind === 'move' && d.moved) { if (collapseNodes()) touch(); } // nodes dropped on each other become one
     else if (d.kind === 'reorder') dropMove(d);
-    else if (d.kind === 'freeblock') pushUndoIfChanged(d.pre.snap);
+    else if (d.kind === 'freeblock' || d.kind === 'matefree' || d.kind === 'stepeach') pushUndoIfChanged(d.pre.snap);
     // a click on a group's name picks the whole group, in every connector, hidden pins included;
     // a click on a connector's header picks all its pins, on both sides, hidden ones included
     else if (d.kind === 'pendingReorder' && d.run) pickPins(d.comp, d.sub ? memberPins(d.comp, 'sub', d.sub) : memberPins(d.comp, 'group', d.group), d.mode);
