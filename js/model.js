@@ -133,7 +133,11 @@ const inspItems = () => selItems().filter((it) => it.t !== 'cp' && it.t !== 'tp'
 const isWireSel = (w) => state.sel.has(`w${w.id}`);
 const isCompSel = (c) => state.sel.has(`c${c.id}`);
 // Every conductor of the cable is selected (the whole cable is).
-const isCableSel = (cb) => cableMembers(cb).every(isWireSel);
+// Cables whose conductors are all selected as conductors, not as the cable (REV-278): a crossing
+// box over their leads that misses the sheath, or Ctrl-clicks, one by one. Picking the cable itself
+// (its band, a box over the sheath, Ctrl+A) or a fresh selection clears it.
+const condOnly = new Set();
+const isCableSel = (cb) => !condOnly.has(cb.id) && cableMembers(cb).every(isWireSel);
 
 let saveTimer = 0;
 // An LRU doesn't turn or mirror: only parts whose symbol is rotatable do (a plug and receptacle pair
