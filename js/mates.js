@@ -265,18 +265,19 @@ function matePanelHtml(c, title, rot) {
     ${actsSec(actRow(primaryBtn(c)), actRow(rot ? '<button data-act="rotate">Rotate</button><button data-act="mirror">Mirror</button>' : ''), actRow('<button data-act="delete" class="danger">Delete</button>'))}`;
 }
 // One half's connector data: its name, contacts, part numbers and notes (as an LRU connector's).
-function mateHalfSec(c, g, h) {
+// A half's section: folded by default in the pair's panel (REV-242), open in the half's own panel.
+function mateHalfSec(c, g, h, fold = true) {
   const H = MATE_HALVES[h];
-  return sec(`${secHead(H.word)}
+  return (fold ? foldSec : sec)(`${secHead(H.word)}
     <div class="field-pair"><label class="field"><span>Name</span><input data-cname="${g.id}" value="${esc(g.name)}" placeholder="${H.letter}1" aria-label="${H.word} name"></label>
       ${selField('Contacts', `data-cfsel="gender" data-conn="${g.id}"`, CONN_GENDERS, g.gender || '', 'Not set')}</div>
     ${textField('Part number', 'cf:pn', g.pn || '', 'e.g. M24308/2-283', `data-conn="${g.id}"`)}
     <div class="field-pair">${textField('Crimp contact P/N', 'cf:crimp', g.crimp || '', 'e.g. M39029/63-368', `data-conn="${g.id}"`)}${textField('Backshell P/N', 'cf:backshell', g.backshell || '', 'e.g. M85049/48', `data-conn="${g.id}"`)}</div>
-    ${textField('Notes', 'cf:notes', g.notes || '', 'kit, source', `data-conn="${g.id}"`)}`);
+    ${notesField('Notes', 'cf:notes', g.notes || '', 'kit, source', `data-conn="${g.id}"`)}`, fold ? `mate-${h}` : '');
 }
 // A half picked on the canvas (its name clicked): the same data, with the path back to the pair.
 function mateConnPanelHtml(c, g, back) {
   const h = g.id === MATE_HALVES.plug.conn ? 'plug' : 'rcpt';
-  return titleSec(MATE_HALVES[h].word, crumbLine(esc(g.name || MATE_HALVES[h].word), [back])) + mateHalfSec(c, g, h);
+  return titleSec(MATE_HALVES[h].word, crumbLine(esc(g.name || MATE_HALVES[h].word), [back])) + mateHalfSec(c, g, h, false);
 }
 

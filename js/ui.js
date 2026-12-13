@@ -455,6 +455,9 @@ function optSelect(attr, list, cur, blank = '—') {
 const selField = (title, attr, list, cur, blank) => `<label class="field"><span>${esc(title)}</span>${optSelect(attr, list, cur, blank)}</label>`;
 // A text field bound to the selection (see bound()); shows "mixed" when the values differ.
 // A locked field (readonly or disabled) shows a dash when empty, not an example to type (REV-63).
+// A notes field (REV-242): a text area the user can make taller by its corner, two lines to start.
+// Enter is a new line; Ctrl Enter or Esc leaves it.
+const notesField = (title, bind, cur, ph, extra = '') => `<label class="field"><span>${esc(title)}</span><textarea data-bind="${bind}" ${extra} rows="2" placeholder="${cur === MIXED ? 'mixed' : /\b(readonly|disabled)\b/.test(extra) ? '—' : esc(ph)}" spellcheck="false">${cur === MIXED ? '' : esc(cur)}</textarea></label>`;
 const textField = (title, bind, cur, ph, extra = '') => `<label class="field"><span>${esc(title)}</span><input data-bind="${bind}" ${extra} value="${cur === MIXED ? '' : esc(cur)}" placeholder="${cur === MIXED ? 'mixed' : /\b(readonly|disabled)\b/.test(extra) ? '—' : esc(ph)}" autocomplete="off" spellcheck="false"></label>`;
 // ---- linked LRUs: locked fields and overrides (12.5) ----
 // A locked field shows its value, read-only. An overridden field shows the template's value under
@@ -478,7 +481,7 @@ function resetLayoutBtn(c, ids) {
 function pinFieldsHtml(pins, locked = false) {
   // on a linked LRU (REV-99, REV-100): one pin's template values as a short list of the filled-in
   // ones, then Notes, the only field this job sets; several pins, only Notes
-  if (locked) return `${pins.length === 1 ? pinPropsList(pins[0]) : ''}${textField('Notes', 'pf:notes', sharedVal(pins, 'notes'), 'e.g. active low')}`;
+  if (locked) return `${pins.length === 1 ? pinPropsList(pins[0]) : ''}${notesField('Notes', 'pf:notes', sharedVal(pins, 'notes'), 'e.g. active low')}`;
   const req = sharedVal(pins, 'req', false), L = locked ? LOCK : '', RO = locked ? ROLOCK : '';
   return `<div class="field-pair">${selField('Direction', `data-pfsel="dir"${L}`, PIN_DIRS, sharedVal(pins, 'dir'), 'Not set')}
       ${selField('Signal type', `data-pfsel="sig"${L}`, SIGNAL_TYPES, sharedVal(pins, 'sig'), 'Not set')}</div>
@@ -486,7 +489,7 @@ function pinFieldsHtml(pins, locked = false) {
       <label class="check field-check" title="The unit needs this pin to work"><input type="checkbox" data-pfreq ${req === true ? 'checked' : ''} ${req === MIXED ? 'data-mixed="1"' : ''}${L}> Required</label></div>
     <div class="field-trio">${textField('Voltage', 'pf:volt', sharedVal(pins, 'volt'), 'e.g. 28 V', RO)}${textField('Current', 'pf:amp', sharedVal(pins, 'amp'), 'e.g. 3 A', RO)}${textField('Gauge', 'pf:gauge', sharedVal(pins, 'gauge'), 'e.g. 22', RO)}</div>
     ${textField('Lead color', 'pf:lead', sharedVal(pins, 'lead'), 'flying lead, e.g. WHT/BLU', locked ? ROLOCK : 'title="The color of the unit\'s flying lead on this pin. A wire drawn from the pin takes it."')}
-    ${textField('Notes', 'pf:notes', sharedVal(pins, 'notes'), 'e.g. active low')}`;
+    ${notesField('Notes', 'pf:notes', sharedVal(pins, 'notes'), 'e.g. active low')}`;
 }
 // Read-only rows for what is filled in, from [title, value] pairs; '' when none are.
 const roList = (rows) => rows.filter(([, v]) => (v || v === 0) && String(v).trim() !== '').map(([k, v]) => `<div class="field inline"><span>${esc(k)}</span><span class="val">${esc(v)}</span></div>`).join('');
@@ -691,7 +694,7 @@ function connPanelHtml(c, conn, pins, back) {
     ${textField('Mating plug P/N', 'cf:plug', conn.plug || '', 'e.g. 330-00185-62', `data-conn="${conn.id}"${RO}`)}
     ${textField('Crimp contact P/N', 'cf:crimp', conn.crimp || '', 'e.g. 336-00021-00', `data-conn="${conn.id}"${RO}`)}
     ${textField('Backshell P/N', 'cf:backshell', conn.backshell || '', 'e.g. 125-00084-00', `data-conn="${conn.id}"${RO}`)}
-    ${conn.notes || !locked ? textField('Notes', 'cf:notes', conn.notes || '', 'kit, source', `data-conn="${conn.id}"${RO}`) : ''}`, 'conn-harness')
+    ${conn.notes || !locked ? notesField('Notes', 'cf:notes', conn.notes || '', 'kit, source', `data-conn="${conn.id}"${RO}`) : ''}`, 'conn-harness')
     + connGroupsList(c, conn);
   if (c.mate) return { html: mateConnPanelHtml(c, conn, back), btns: '' }; // a pair's half (REV-226)
   return { html, btns: `${resetLayoutBtn(c, pins.map((p) => p.id))}${locked ? '' : `<button class="danger" data-cremove="${conn.id}" title="Delete the connector; its pins stay on the box">Delete connector</button>`}` };
@@ -2326,6 +2329,8 @@ function bindInspector() {
     }
     // a text label's text: Enter is a new line; Ctrl Enter or Esc leaves it (REV-105)
     if (e.target.dataset.bind === 'ctext' && e.key === 'Enter' && !(e.ctrlKey || e.metaKey)) { e.preventDefault(); e.stopPropagation(); document.execCommand('insertLineBreak'); return; }
+    // a text area (notes, configuration): Enter is a new line; Ctrl Enter or Esc leaves it (REV-242)
+    if (e.target.tagName === 'TEXTAREA' && e.key === 'Enter' && !(e.ctrlKey || e.metaKey)) { e.stopPropagation(); return; }
     if (e.key === 'Enter' || e.key === 'Escape') { e.preventDefault(); e.target.blur(); state.canvas.focus(); }
     e.stopPropagation();
   });
