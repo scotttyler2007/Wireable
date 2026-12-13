@@ -434,7 +434,6 @@ function cableFields(cb, withLabel = true) {
 // ---- LRU pin, connector and group fields ----
 // Whether a connector's or group's panel shows its pins' fields (it stays as the user left it).
 // The child lists (REV-188), each section open or closed as last left.
-const listOpen = { conns: true, groups: true, subs: true };
 // One value the given objects share under `key`, or MIXED when they differ.
 const MIXED = Symbol('mixed');
 const sharedVal = (objs, key, dflt = '') => {
@@ -543,6 +542,16 @@ const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 // themselves. A section's role sets its place (REV-77 to REV-79): the title first, the label second,
 // the selection's own sections in the order written, then Views, Arrange and the actions.
 const sec = (body, cls = '') => `<section class="insp-section${cls ? ` ${cls}` : ''}">${body}</section>`;
+// A section that folds under its heading (REV-239): the same body as sec, its secHead first, under
+// `key`; open or closed as it was last left this session, else `open`. The heading's info tip
+// doesn't fold it.
+const secOpen = {};
+function foldSec(body, key, open = false, cls = '') {
+  const o = secOpen[key] ?? open;
+  const m = /^\s*<div class="insp-sub">([\s\S]*?)<\/div>/.exec(body);
+  const head = m ? m[1] : '', rest = m ? body.slice(m[0].length) : body;
+  return sec(`<details class="insp-fold" data-fold="${esc(key)}"${o ? ' open' : ''}><summary class="insp-sub">${head}</summary>${rest}</details>`, `fold-sec${cls ? ` ${cls}` : ''}`);
+}
 const secHead = (name, tip = '') => `<div class="insp-sub">${name}${tip}</div>`;
 // The title and its help i on one line; a pick adds a second, crumbLine (REV-83).
 const titleSec = (inner, crumbs = '') => sec(`<div class="insp-title">${inner}</div>${crumbs}`, 'title-sec');
@@ -587,7 +596,7 @@ const actRow = (btns, cls = '') => (btns ? `<div class="insp-actions${cls ? ` ${
 function childListSec(key, title, items) {
   if (!items.length) return '';
   const row = (x) => `<li><button class="link" data-${x.attr}="${esc(x.id)}" title="Pick its pins">${x.color ? `<span class="sw-chip" style="background:${x.color}"></span>` : ''}${esc(x.name || '(no name)')}</button><span class="muted">${plural(x.n, 'pin')}</span></li>`;
-  return sec(`<details class="insp-list" data-list="${key}"${listOpen[key] ? ' open' : ''}><summary class="insp-sub">${esc(title)} <span class="muted">${items.length}</span></summary><ul class="insp-tree">${items.map(row).join('')}</ul></details>`, 'list-sec');
+  return foldSec(`${secHead(`${esc(title)} <span class="muted">${items.length}</span>`)}<ul class="insp-tree">${items.map(row).join('')}</ul>`, `list-${key}`, true, 'list-sec');
 }
 const groupItems = (c, gs) => gs.map((g) => ({ attr: 'gpick', id: g.id, name: g.name, n: memberPins(c, 'group', g.id).length, color: g.color ? groupColorHex(g.color) : '' }));
 const lruChildLists = (c) => childListSec('conns', 'Connectors', (c.conns || []).map((k) => ({ attr: 'cpick', id: k.id, name: k.name, n: memberPins(c, 'conn', k.id).length })))
@@ -654,26 +663,26 @@ function connPanelHtml(c, conn, pins, back) {
   if (locked) {
     const harness = roList([['Mating plug', conn.plug], ['Crimp contact', conn.crimp], ['Backshell', conn.backshell], ['Notes', conn.notes]]);
     const html = title + labelSec(`<label class="field"><span>Name</span><input data-cname="${conn.id}" value="${esc(conn.name)}" aria-label="Connector name"${RO}></label>`)
-      + sec(`${secHead('Properties')}${roList([['Type', conn.type && optName(CONN_TYPES.map((x) => [x.key, x.name]), conn.type)], ['Gender', conn.gender && optName(CONN_GENDERS, conn.gender)],
-        ['Contacts', !t?.contacts && conn.contacts], ['Mounted', conn.rot ? 'Turned 180°' : ''], ['Face', faceText]])}${pinsRow}${hide}`)
-      + (harness ? sec(`${secHead('Harness side')}${harness}`) : '');
+      + foldSec(`${secHead('Properties')}${roList([['Type', conn.type && optName(CONN_TYPES.map((x) => [x.key, x.name]), conn.type)], ['Gender', conn.gender && optName(CONN_GENDERS, conn.gender)],
+        ['Contacts', !t?.contacts && conn.contacts], ['Mounted', conn.rot ? 'Turned 180°' : ''], ['Face', faceText]])}${pinsRow}${hide}`, 'conn-props')
+      + (harness ? foldSec(`${secHead('Harness side')}${harness}`, 'conn-harness') : '');
     return { html: html + connGroupsList(c, conn), btns: resetLayoutBtn(c, pins.map((p) => p.id)) };
   }
   const html = title
     + labelSec(`<label class="field"><span>Name</span><input data-cname="${conn.id}" value="${esc(conn.name)}" placeholder="connector" aria-label="Connector name"${RO}></label>`)
-    + sec(`${secHead('Properties')}
+    + foldSec(`${secHead('Properties')}
     <div class="field-pair">${selField('Type', `data-cfsel="type" data-conn="${conn.id}"${L}`, CONN_TYPES.map((x) => [x.key, x.name]), conn.type || '', 'Not set')}
       ${selField('Gender', `data-cfsel="gender" data-conn="${conn.id}"${L}`, CONN_GENDERS, conn.gender || '', 'Not set')}</div>
     <div class="field-pair"><label class="field"><span>Contacts</span><input data-cfcount="${conn.id}" value="${esc(conn.contacts || '')}" placeholder="${t?.contacts || 'count'}" inputmode="numeric" ${t?.contacts || locked ? `disabled title="${locked ? 'From the template' : 'Set by the type'}"` : ''}></label>
       ${selField('Mounted', `data-cfsel="rot" data-conn="${conn.id}"${L}`, [['180', 'Turned 180°']], conn.rot ? String(conn.rot) : '', 'Upright')}</div>
     ${face ? `<p class="insp-note">Face, mating side: ${face.map((r) => r.length).join(' / ')} contacts per row, ${esc(face[0][0])} at the wide row's left.</p>` : ''}
     ${pinsRow}
-    ${hide}`)
-    + sec(`${secHead('Harness side', infoTip('The parts that make up the harness end of this connector (LRU-14): the mating plug, the crimp contact for each wire, and the backshell, by part number, as the connector kit table in the manual gives them. They go into the tables and the parts list.'))}
+    ${hide}`, 'conn-props')
+    + foldSec(`${secHead('Harness side', infoTip('The parts that make up the harness end of this connector (LRU-14): the mating plug, the crimp contact for each wire, and the backshell, by part number, as the connector kit table in the manual gives them. They go into the tables and the parts list.'))}
     ${textField('Mating plug P/N', 'cf:plug', conn.plug || '', 'e.g. 330-00185-62', `data-conn="${conn.id}"${RO}`)}
     ${textField('Crimp contact P/N', 'cf:crimp', conn.crimp || '', 'e.g. 336-00021-00', `data-conn="${conn.id}"${RO}`)}
     ${textField('Backshell P/N', 'cf:backshell', conn.backshell || '', 'e.g. 125-00084-00', `data-conn="${conn.id}"${RO}`)}
-    ${conn.notes || !locked ? textField('Notes', 'cf:notes', conn.notes || '', 'kit, source', `data-conn="${conn.id}"${RO}`) : ''}`)
+    ${conn.notes || !locked ? textField('Notes', 'cf:notes', conn.notes || '', 'kit, source', `data-conn="${conn.id}"${RO}`) : ''}`, 'conn-harness')
     + connGroupsList(c, conn);
   if (c.mate) return { html: mateConnPanelHtml(c, conn, back), btns: '' }; // a pair's half (REV-226)
   return { html, btns: `${resetLayoutBtn(c, pins.map((p) => p.id))}${locked ? '' : `<button class="danger" data-cremove="${conn.id}" title="Delete the connector; its pins stay on the box">Delete connector</button>`}` };
@@ -699,11 +708,11 @@ function groupPanelHtml(c, group, n, sub, back) {
   // inside a connector's panel it's one section; picked alone it has the title and label sections
   const gk = groupConn(c, group.id), klink = gk && `<button class="link" data-cpick="${gk.id}" title="Pick the connector's pins">${esc(gk.name || 'Connector')}</button>`;
   const html = (sub ? '' : titleSec(`Group${tip}`, crumbLine(esc(group.name || 'Group'), [klink, back])) + labelSec(name))
-    + sec(`${sub ? secHead('Group', tip) : secHead('Properties')}
+    + (sub ? sec : foldSec)(`${sub ? secHead('Group', tip) : secHead('Properties')}
     ${sub ? name : ''}
     ${locked ? groupChipHtml(group) : groupColorsHtml(group)}
     <div class="field inline"><span>Pins</span><span class="val">${n}${hid ? `, ${hid} hidden` : ''}</span></div>
-`) + childListSec('subs', 'Sub-groups', (group.subs || []).map((s) => ({ attr: 'spick', id: s.id, name: s.name, n: memberPins(c, 'sub', s.id).length })));
+`, sub ? '' : 'group-props') + childListSec('subs', 'Sub-groups', (group.subs || []).map((s) => ({ attr: 'spick', id: s.id, name: s.name, n: memberPins(c, 'sub', s.id).length })));
   return { html, btns: `${resetLayoutBtn(c, memberPins(c, 'group', group.id))}${locked ? '' : `<button data-gremove="${group.id}" title="Remove the group; its pins stay, ungrouped">Remove group</button>`}` };
 }
 // A sub-group's own panel: name, its group, pin count, hidden.
@@ -715,10 +724,10 @@ function subPanelHtml(c, s, g, n, sub, back) {
   const name = `<label class="field"><span>Name</span><input data-sname="${s.id}" value="${esc(s.name)}" placeholder="sub-group" aria-label="Sub-group name"${locked ? ROLOCK : ''}></label>`;
   const sk = groupConn(c, g.id), sklink = sk && `<button class="link" data-cpick="${sk.id}" title="Pick the connector's pins">${esc(sk.name || 'Connector')}</button>`;
   const html = (sub ? '' : titleSec(`Sub-group${tip}`, crumbLine(esc(s.name || 'Sub-group'), [glink, sklink, back])) + labelSec(name))
-    + sec(`${sub ? secHead('Sub-group', tip) : secHead('Properties')}${sub ? `<p class="insp-note">In ${glink}</p>` : ''}
+    + (sub ? sec : foldSec)(`${sub ? secHead('Sub-group', tip) : secHead('Properties')}${sub ? `<p class="insp-note">In ${glink}</p>` : ''}
     ${sub ? name : ''}
     <div class="field inline"><span>Pins</span><span class="val">${n}</span></div>
-`);
+`, sub ? '' : 'sub-props');
   return { html, btns: `${resetLayoutBtn(c, memberPins(c, 'sub', s.id))}${locked ? '' : `<button data-sremove="${s.id}" title="Remove the sub-group; its pins stay in the group">Remove sub-group</button>`}` };
 }
 // One pin's own fields (LRU-153): number, function, its configured function, then the shared ones.
@@ -734,13 +743,13 @@ function onePinHtml(c, p) {
   return labelSec(`${locked ? '' : `<label class="field"><span>Number</span><input data-bind="pinlabel" value="${esc(p.label)}" placeholder="e.g. 12"></label>`}
     ${c.mate ? '' : `<label class="field"><span class="field-title">Function${infoTip('The function of the pin as the manual writes it, for example <i>RS-232 OUT 1</i>; the box shows it beside the pin. On a linked LRU this job can change it: the function from the template stays below it, with <b>Reset</b> once changed.')}</span><input data-bind="pinfunc" value="${esc(p.func)}" placeholder="e.g. 28V PWR"></label>`}
     ${r ? ovLine(r.func || '', { k: 'func', pin: p.id }, 'func', o.func !== undefined) : ''}`)
-    + sec(`${secHead('Properties')}
+    + foldSec(`${secHead('Properties')}
     ${opts.length || p.cfg || p.state === 'config' ? `<label class="field"><span class="field-title">Configured as${cfgTip}</span><input data-bind="pincfg" list="${listId}" value="${esc(p.cfg || '')}" placeholder="not set: shows ${esc(p.func || 'the function')}" autocomplete="off"><datalist id="${listId}">${opts.map((x) => `<option value="${esc(x)}">`).join('')}</datalist></label>
     ${r ? ovLine('not set', { k: 'cfg', pin: p.id }, 'cfg', !!p.cfg) : ''}
     ${locked ? '' : textField('Possible functions', 'pinopts', opts.join('; '), 'from the manual, separated by ;')}` : ''}
     ${pinFieldsHtml([p], locked)}
     ${r ? ovLine(r.notes || '', { k: 'notes', pin: p.id }, 'notes', o.notes !== undefined) : ''}
-    ${stateLine}`);
+    ${stateLine}`, 'pin-props');
 }
 // What a pin is wired to (LRU-153, LRU-107): its wires, and every far end (LRU, connector, pin,
 // function, or another part), worked out on the whole master as the tables do (js/panels.js).
@@ -887,7 +896,7 @@ function boxPickHtml(c, picked) {
   const link = (key, o) => `<button class="link" data-${key}pick="${o.id}" title="Pick all its pins">${esc(o.name)}</button>`;
   const path = [s && link('s', s), g && link('g', g), k && link('c', k), back];
   const tip = infoTip('The fields these pins share show once, and <i>mixed</i> where their values differ. Setting one sets it on every picked pin. Click a name above to pick all of its pins.<br><br><kbd>↑</kbd><kbd>↓</kbd> step the picked pins through the box, <kbd>←</kbd><kbd>→</kbd> take them to the other side, and dragging any of them moves them all; a sub-group always moves whole. <kbd>Del</kbd> removes them, as their − buttons do.');
-  html += `${titleSec(`Pins${tip}`, crumbLine(plural(pins.length, 'pin'), path))}${sec(`${secHead('Properties')}${pinFieldsHtml(pins, locked)}`)}${linkSecHtml(c, picked)}${actions()}`;
+  html += `${titleSec(`Pins${tip}`, crumbLine(plural(pins.length, 'pin'), path))}${foldSec(`${secHead('Properties')}${pinFieldsHtml(pins, locked)}`, 'pin-props')}${linkSecHtml(c, picked)}${actions()}`;
   return html;
 }
 
@@ -1271,9 +1280,9 @@ function lruPanelHtml(c, title, rot) {
   return `${titleSec(title.replace(TIP_SLOT, lrTip), linked ? templateMakeLine(c) : '')}
     ${labelSec(`${labelField('label', 'Label', c.label, 'comp', c, 'e.g. GTN 750', labelPosButton(c))}${labelOv}${posOv}`)}
     ${ed ? editBarHtml(c) : ''}
-    ${sec(`${secHead('Unit', infoTip(`This unit on this job: its reference designator in the drawing, and the part number and mod level of the unit fitted.${linked && tp.partNumber ? ' The template part number shows in the field until one is written in.' : ''}`))}
+    ${foldSec(`${secHead('Unit', infoTip(`This unit on this job: its reference designator in the drawing, and the part number and mod level of the unit fitted.${linked && tp.partNumber ? ' The template part number shows in the field until one is written in.' : ''}`))}
     ${textField('Reference designator', 'refdes', c.refdes || '', 'e.g. A12')}<p class="insp-note warn" data-refdup hidden>Another part in this drawing has the same reference designator.</p>
-    <div class="field-pair">${textField('Unit part number', 'unitpn', c.unitPn || '', linked && tp.partNumber ? tp.partNumber : 'e.g. 011-03303-00')}${textField('Mod level', 'modlevel', c.modLevel || '', 'e.g. Mod 2')}</div>`)}
+    <div class="field-pair">${textField('Unit part number', 'unitpn', c.unitPn || '', linked && tp.partNumber ? tp.partNumber : 'e.g. 011-03303-00')}${textField('Mod level', 'modlevel', c.modLevel || '', 'e.g. Mod 2')}</div>`, 'lru-unit')}
     ${tplPart}
     ${boxPinsHtml(c)}
     ${lruChildLists(c)}
@@ -2235,7 +2244,9 @@ function bindInspector() {
     } else b.set(e.target.value);
     touch();
   });
-  el.addEventListener('toggle', (e) => { if (e.target.matches?.('details.insp-list')) listOpen[e.target.dataset.list] = e.target.open; }, true);
+  el.addEventListener('toggle', (e) => { if (e.target.matches?.('details.insp-fold')) secOpen[e.target.dataset.fold] = e.target.open; }, true);
+  // a folding section's info tip shows its help, never folds it
+  el.addEventListener('click', (e) => { if (e.target.closest?.('summary .info-i')) e.preventDefault(); }, true);
   el.addEventListener('change', (e) => {
     if (e.target.dataset.pselect) {
       const key = e.target.dataset.pselect, v = e.target.value, cs = paramParts(inspItems(), key);
