@@ -669,6 +669,7 @@ const FENCE_R = FACE_R + 0.2; // a group's fence around each of its contacts (RE
 const FENCE_INSET = 0.1; // a sub-group's fence sits this far inside its group's (REV-198)
 const FENCE_SUB_TINT = 0.55; // how much of its shade a sub-group's fence fill takes (the group's takes 0.3)
 // The faces' text, sized to the contacts and outlines (REV-156)
+const LEG_ROW = 0.9, LEG_SUB_IN = 10; // the face legend: a row's height (grid units), a sub-group's indent (px) (REV-262)
 const FACE_FONTS = {
   title: { weight: 700, size: 15 },
   info: { weight: 500, size: 12 },
@@ -744,15 +745,24 @@ function faceSpecs(c) {
     };
     const front = { ...face(false, x0, top), title: `${g.name || 'Connector'} front (mating side)` };
     const rear = { ...face(true, x0, rTop), title: `${g.name || 'Connector'} rear (wire side)` };
-    // the groups on this connector with a color: a legend under the faces
-    // the groups on this connector with a color, each followed by its sub-groups in their shades (REV-193)
-    const legend = (c.groups || []).filter((gr) => gr.color && c.pins.some((p) => p.conn === g.id && p.group === gr.id)).flatMap((gr) => [
-      { name: gr.name || 'Group', color: groupColorHex(gr.color) },
-      ...(gr.subs || []).filter((s) => c.pins.some((p) => p.conn === g.id && p.sub === s.id)).map((s) => ({ name: s.name || 'Sub-group', color: tintHex(subColorHex(c, s.id), FENCE_SUB_TINT), sub: true })),
-    ]);
     const info = [g.type ? connType(g.type)?.name || g.type : 'No connector type', g.gender ? optName(CONN_GENDERS, g.gender) : '', Number(g.rot) === 180 ? 'mounted at 180°' : '', std ? '' : 'contacts in order (no standard face)'].filter(Boolean).join(' · ');
-    const bottom = rTop + h + (legend.length ? 1.8 : 0.4);
-    out.push({ c, g, front, rear, info, legend, x0, x1: x0 + Math.max(front.w, rear.w, measure(info, FACE_FONTS.info) / G, legend.reduce((s, l) => s + 30 + measure(l.name, FACE_FONTS.legend), 0) / G), y0: at ? top - 2 : y, y1: bottom, std, rows, K });
+    // the groups on this connector with a color: a legend under the faces, one column per group, its
+    // sub-groups in their shades stacked under it (REV-193, REV-262)
+    const legend = (c.groups || []).filter((gr) => gr.color && c.pins.some((p) => p.conn === g.id && p.group === gr.id)).map((gr) => {
+      const items = [{ name: gr.name || 'Group', color: groupColorHex(gr.color) },
+        ...(gr.subs || []).filter((s) => c.pins.some((p) => p.conn === g.id && p.sub === s.id)).map((s) => ({ name: s.name || 'Sub-group', color: tintHex(subColorHex(c, s.id), FENCE_SUB_TINT), sub: true }))];
+      return { items, w: Math.max(...items.map((l) => (l.sub ? LEG_SUB_IN : 0) + 16 + measure(l.name, FACE_FONTS.legend))) + 14 };
+    });
+    // the columns wrap onto new lines at the faces' width, each line as tall as its tallest column
+    const legMax = Math.max(front.w, rear.w, measure(info, FACE_FONTS.info) / G) * G;
+    let lx = 0, ly = 0, lineRows = 0;
+    for (const col of legend) {
+      if (lx > 0 && lx + col.w - 14 > legMax) { lx = 0; ly += lineRows; lineRows = 0; }
+      col.dx = lx; col.dy = ly; lx += col.w; lineRows = Math.max(lineRows, col.items.length);
+    }
+    const legRows = ly + lineRows;
+    const bottom = rTop + h + (legend.length ? 1.8 + (legRows - 1) * LEG_ROW : 0.4);
+    out.push({ c, g, front, rear, info, legend, x0, x1: x0 + Math.max(front.w, rear.w, measure(info, FACE_FONTS.info) / G, Math.max(0, ...legend.map((col) => (col.dx + col.w - 14) / G))), y0: at ? top - 2 : y, y1: bottom, std, rows, K });
     if (!at) y = bottom + 1.6; // a moved face leaves no gap in the column
   }
   return out;
@@ -894,12 +904,14 @@ function drawFaces(ctx, exp) {
       ctx.strokeStyle = COLORS.accent; ctx.lineWidth = 2; ctx.setLineDash([6, 4]); ctx.stroke(); ctx.setLineDash([]);
     }
     haloText(ctx, f.info, f.front.x * G, (f.front.y + f.front.h + 0.9) * G, FACE_FONTS.info, 'left', COLORS.muted);
-    let lx = f.rear.x * G;
+    const lx = f.rear.x * G;
     const ly = (f.rear.y + f.rear.h + 1.0) * G; // the legend under the rear face (REV-218)
-    for (const l of f.legend) {
-      fillCircle(ctx, { x: (lx + 6) / G, y: ly / G }, l.sub ? 4.5 : 6, l.color);
-      haloText(ctx, l.name, lx + 16, ly, FACE_FONTS.legend, 'left', COLORS.ink);
-      lx += 30 + measure(l.name, FACE_FONTS.legend);
+    for (const col of f.legend) {
+      col.items.forEach((l, i) => {
+        const x = lx + col.dx + (l.sub ? LEG_SUB_IN : 0), y = ly + (col.dy + i) * LEG_ROW * G;
+        fillCircle(ctx, { x: (x + 6) / G, y: y / G }, l.sub ? 4.5 : 6, l.color);
+        haloText(ctx, l.name, x + 16, y, FACE_FONTS.legend, 'left', COLORS.ink);
+      });
     }
   }
   ctx.restore();

@@ -133,7 +133,8 @@ function pinMove(c, ids, grab) {
   const seq = {}, skel = {}, at = {};
   for (const side of ['L', 'R']) {
     // a plug and jack pair's moved row leaves no gap behind it (REV-238)
-    seq[side] = pinsOf(side).flatMap((p) => (!moving.has(p.id) ? [p] : lay.rows.has(p.id) && !c.mate ? [ghostOf(p)] : []));
+    // the moving pins leave no ghost slot where they were (REV-263; a pair's never did, REV-238)
+    seq[side] = pinsOf(side).filter((p) => !moving.has(p.id));
     skel[side] = parseSide({ ...base, pins: seq[side] }, side, seq[side]);
     at[side] = new Map(seq[side].map((p, i) => [p, i]));
   }
@@ -422,6 +423,64 @@ function stepMoveEach(c, ids, dir, rehome) {
     if (!stepMove(c, part, dir, rehome)) { c.pins = base.pins; c.conns = base.conns; c.groups = base.groups; return false; }
   }
   return true;
+}
+// ---------- blank rows between a group's pins (REV-264) ----------
+// Inside a group, its pins (and its sub-groups, whole) move freely up and down, as groups do: a pick
+// goes `dir` rows, leaving blank rows behind; going down it pushes the pins below it in the group,
+// going up the ones above, as far as the group's first row (refused there). Nothing reorders. A
+// sub-group's own pins stay together. The blocks below on that side stay put unless pushed.
+// What a pick moves as: [{ key, side, cont, pins }] per pin or whole sub-group; null when a picked
+// pin is in no group, or the pick holds only part of a sub-group (those move the old way, reordering).
+function pinUnits(c, ids) {
+  if (c.mate || !ids.length) return null;
+  const out = new Map();
+  for (const p of c.pins.filter((q) => ids.includes(q.id))) {
+    if (!p.group || !boxGroup(c, p.group)) return null;
+    if (p.sub) {
+      const all = c.pins.filter((q) => q.sub === p.sub && q.side === p.side);
+      if (!all.every((q) => ids.includes(q.id))) return null;
+    }
+    const key = p.sub ? blockKey('sub', p.sub, p.side) : blockKey('pin', p.id, p.side);
+    if (!out.has(key)) out.set(key, { key, side: p.side, cont: `${p.side}|${p.conn || ''}|${p.group}`, pins: [] });
+    out.get(key).pins.push(p.id);
+  }
+  return [...out.values()];
+}
+function pinFreeMove(c, ids, dir) {
+  const units = pinUnits(c, ids);
+  if (!units) return units;
+  if (!dir) return false;
+  const base = structuredClone(c.gaps || {});
+  const fail = () => { c.gaps = base; if (!Object.keys(c.gaps).length) delete c.gaps; return false; };
+  for (const cont of new Set(units.map((u) => u.cont))) {
+    const [side, conn, group] = cont.split('|'), lay = boxLayout(c), before = lay.tops;
+    // the container's units in drawn order: first row, rows, blank rows above
+    const seq = [];
+    for (const p of sidePins(c, side)) {
+      if ((p.conn || '') !== conn || p.group !== group || !lay.rows.has(p.id)) continue;
+      const key = p.sub ? blockKey('sub', p.sub, side) : blockKey('pin', p.id, side), last = seq[seq.length - 1];
+      if (last && last.key === key) { last.sz++; continue; }
+      seq.push({ key, pos: lay.rows.get(p.id), sz: 1, gap: Math.max(0, Math.round(c.gaps?.[key] || 0)) });
+    }
+    if (!seq.length) continue;
+    const moving = new Set(units.filter((u) => u.cont === cont).map((u) => u.key)), floor = seq[0].pos - seq[0].gap;
+    const np = seq.map((u) => u.pos + (moving.has(u.key) ? dir : 0));
+    if (dir > 0) for (let i = 1; i < seq.length; i++) np[i] = Math.max(np[i], np[i - 1] + seq[i - 1].sz);
+    else for (let i = seq.length - 1; i > 0; i--) np[i - 1] = Math.min(np[i - 1], np[i] - seq[i - 1].sz);
+    if (np[0] < floor) return fail();
+    seq.forEach((u, i) => setGap(c, u.key, np[i] - (i ? np[i - 1] + seq[i - 1].sz : floor)));
+    // the blocks further down on this side stay where they were, unless pushed
+    const gTop = before.get(blockKey('group', group, side)) ?? -1;
+    const inside = new Set(c.pins.filter((p) => p.side === side && p.group === group).map((p) => blockKey('group', p.group, side)));
+    const after = [...before].filter(([k, r]) => (k.startsWith('k:') || k.startsWith('g:')) && k.endsWith(`:${side}`) && !inside.has(k) && r > gTop).sort((x, y) => x[1] - y[1]);
+    for (const [k, r] of after) {
+      const now = boxLayout(c).tops.get(k);
+      if (now == null || now === r) continue;
+      setGap(c, k, Math.max(0, Math.round(c.gaps?.[k] || 0) - (now - r)));
+    }
+  }
+  const was = JSON.stringify(base), is = JSON.stringify(c.gaps || {});
+  return was !== is;
 }
 const setGap = (c, key, n) => { if (n > 0) (c.gaps ||= {})[key] = n; else if (c.gaps) { delete c.gaps[key]; if (!Object.keys(c.gaps).length) delete c.gaps; } };
 // Move a block `n` rows down (up when negative) with nothing reordered: the extra rows above it
