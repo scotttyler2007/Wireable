@@ -904,6 +904,7 @@ Decisions with the fixes: a wire end counts as placed on another wire's end with
 | REV-248 | **LRU tool icon redrawn:** the LRU icon is its own simple drawing, after the reference sketch: a square body with a connector on each side (rounded outer corners) and three wires out of each. | Should |
 | REV-249 | **A label's hover halo was left behind:** the halo was drawn from the label's place when it was hovered, so moving the part or wire (a drag, the arrow keys) left it at the old spot until the pointer moved. The halo is now found under the pointer each frame: it follows the label, or goes once the label isn't under the pointer. | Must |
 | REV-250 | **Connector joins LRU and Terminal:** the Connector (J) key moves from the Lamp and Motor group to the LRU and Terminal group, between them, in the parts bar and the left toolbar. | Could |
+| REV-251 | **One set of rules for the part icons:** every toolbar icon's strokes are 1.6 px (ICON_LW; parts drawn from their symbol were 1.5), strokes that don't meet are at least 2 px apart (ICON_GAP: a loop's inside, a zigzag's legs, plates), and text is at least 9 px (ICON_TEXT). A part drawn from its symbol is fitted, then zoomed per part (ICON_ZOOM) so its body reads, its long leads running off the edges; the gap is checked by eye at 2.5 times. The relay and text label get their own simple drawings, like the LRU and connector: the relay's symbol is too tall to show its coil clearly, and the text label's word was too small. | Should |
 
 ## 17. Notes and flags (REV-148)
 
