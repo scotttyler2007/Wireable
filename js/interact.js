@@ -2316,7 +2316,7 @@ function liveDrag(dd, w) {
   const key = best ? JSON.stringify(best.slot) : 'home';
   if (key === dd.key) return;
   dd.key = key; dd.slot = best ? best.slot : null;
-  if (best) { c.pins = best.placed.pins; c.groups = best.placed.groups; c.conns = best.placed.conns; } else restoreMove(mv);
+  if (best) { c.pins = best.placed.pins; c.groups = best.placed.groups; c.conns = best.placed.conns; moveGaps(mv); } else restoreMove(mv); // (its blank rows from the box as the drag found it: REV-265)
   if (mv.mateOrder) c.mate.order = [...mv.mateOrder];
   touch();
 }
