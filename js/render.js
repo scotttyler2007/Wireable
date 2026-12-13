@@ -733,8 +733,14 @@ function drawScene(ctx, opts = {}) {
     }
   }
 
-  // the hovered label's halo: its hit area (REV-153)
-  if (hov?.F) drawLabelHalo(ctx, hov.F);
+  // the hovered label's halo: its hit area (REV-153). Its frame is found again under the pointer
+  // each frame (REV-249): one kept from when it was hovered stayed behind when the label moved (a
+  // drag, the arrow keys); now it follows the label, or goes once the label isn't under the pointer.
+  if (hov?.F) {
+    const f = typeof hoverAt === 'function' && state.mouse?.inside ? hoverAt(state.mouse) : null;
+    const same = f?.F && f.t === hov.t && f.comp === hov.comp && f.wire === hov.wire && f.cable === hov.cable;
+    if (same) drawLabelHalo(ctx, f.F);
+  }
   // labels (always on top, with paper halo so symbols and wires never obscure them)
   for (const c of doc.comps) {
     const selected = isSelComp(c);
