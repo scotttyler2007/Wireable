@@ -231,20 +231,58 @@ function pdfTablePages({ title, sub, foot, cols, groups, rows, land }) {
   // begun. A page that a table runs onto repeats the ones above what starts it, marked continued.
   const LEVELS = ['L', 'K', 'G', 'S'], within = {};
   let fresh = true; // nothing drawn under the column headings on this page yet
+  let showing = null; // the LRUs on the page being drawn (REV-244)
   const newPage = (carry = null) => {
     pg = new PdfPage(W, H); pages.push(pg); y = top; fresh = true;
     if (pages.length === 1) {
       pg.text(mx, y + 12, title, { size: 13, bold: true }); y += 18;
       pg.text(mx, y + 8, sub, { size: 8, color: PDF_MUTED }); y += 16;
     }
+    if (showing) {
+      const lead = 'Showing: ', lw = pdfWidth(lead, 8, true);
+      pg.text(mx, y + 9, lead, { size: 8, bold: true });
+      pg.text(mx + lw, y + 9, pdfFit(showing.join(', '), avail - lw, 8), { size: 8 });
+      y += SHOW_H;
+    }
     header();
     if (carry == null) return;
     for (const b of carry === 'row' ? LEVELS : LEVELS.slice(0, LEVELS.indexOf(carry))) if (within[b]) drawBand(within[b], `${within[b].name} (continued)`);
   };
-  newPage();
+  // ---- page plan (REV-244) ----
+  // With LRU sections (the pin table), each LRU's height is measured first. The primary LRU comes
+  // first, then LRUs taller than a page, then the rest. A tall LRU starts a page of its own and runs
+  // on; a short one is never split: it goes whole onto the first page of short LRUs with room left.
+  // A page holds whole LRUs only, or a part of one tall LRU, never both.
+  const linesOf = (cells) => cells.map((c, i) => [].concat(c ?? '').flatMap((t) => pdfWrap(t, widths[i] - padX * 2, fs, cols[i].bold)));
+  const rowH = (r) => (r.band ? bandH(r.band) + (r.band === 'L' ? 4 : r.band === 'K' ? 3 : 1) : Math.max(...linesOf(r.full || r.cells).map((l) => l.length)) * lh + padY * 2);
+  const SHOW_H = 14, headH = (groups ? 10 : 0) + 10, FIRST_H = 34;
+  const capOf = (i) => bottom - top - SHOW_H - headH - (i === 0 ? FIRST_H : 0) - 2;
+  const secs = [];
+  for (const r of rows) {
+    if (r.section != null) { secs.push({ name: r.section, primary: r.primary, rows: [], h: 0 }); continue; }
+    if (!secs.length) secs.push({ name: null, rows: [], h: 0 });
+    const s = secs[secs.length - 1]; s.rows.push(r); s.h += rowH(r);
+  }
+  const named = secs.some((s) => s.name != null);
+  const plan = []; // each: { secs, tall }
+  if (named) {
+    const prim = secs.filter((s) => s.primary), rest = secs.filter((s) => !s.primary);
+    const tall = rest.filter((s) => s.h > capOf(1)), short = rest.filter((s) => s.h <= capOf(1));
+    for (const s of prim) plan.push({ secs: [s], tall: true });
+    for (const s of tall) plan.push({ secs: [s], tall: true });
+    const open = []; // pages of short LRUs, with room left
+    for (const s of short) {
+      let p = open.find((q) => q.left >= s.h);
+      if (!p) { p = { secs: [], tall: false, left: capOf(plan.length) }; plan.push(p); open.push(p); }
+      p.secs.push(s); p.left -= s.h;
+    }
+  } else plan.push({ secs, tall: true });
   let any = false;
-  for (let r of rows) {
-    if (r.pageBreak) { if (any) newPage(); LEVELS.forEach((b) => delete within[b]); continue; }
+  const flat = [];
+  plan.forEach((p, i) => { flat.push({ pagePlan: p, first: i === 0 }); for (const s of p.secs) { flat.push({ secStart: true }); flat.push(...s.rows); } });
+  for (let r of flat) {
+    if (r.pagePlan) { showing = named ? r.pagePlan.secs.map((s) => s.name) : null; newPage(); LEVELS.forEach((b) => delete within[b]); continue; }
+    if (r.secStart) { LEVELS.forEach((b) => delete within[b]); continue; }
     if (r.band) {
       const h = bandH(r.band);
       if (y + h + (r.band === 'L' ? 4 : 2) + lh > bottom) newPage(r.band);
@@ -254,7 +292,6 @@ function pdfTablePages({ title, sub, foot, cols, groups, rows, land }) {
       any = true; fresh = false;
       continue;
     }
-    const linesOf = (cells) => cells.map((c, i) => [].concat(c ?? '').flatMap((t) => pdfWrap(t, widths[i] - padX * 2, fs, cols[i].bold)));
     let lines = linesOf(r.cells), h = Math.max(...lines.map((l) => l.length)) * lh + padY * 2;
     if (y + h > bottom) newPage('row');
     // a run carried onto a new page shows its value again on the page's first row (REV-232)
@@ -298,8 +335,8 @@ function pdfPinRows(data) {
     cells: [r.num, r.fn.built ? [r.fn.built, `ref: ${r.fn.ref || '—'}`] : r.fn.ref, r.dir, r.sig, `${r.state}${r.req ? ' (required)' : ''}`, r.notes,
       r.wires.length ? r.wires.map((w) => tpWireText(w) || 'wire') : r.used ? 'pin to pin' : '', r.far.map((f) => f.text)],
   });
-  data.forEach((L, i) => {
-    if (i) rows.push({ pageBreak: true });
+  data.forEach((L) => {
+    rows.push({ section: L.name, primary: !!L.c.primary }); // REV-244: pages are planned per LRU
     const sub = [L.model && L.model !== L.name ? L.model : '', L.c.unitPn ? `P/N ${L.c.unitPn}` : '', L.c.modLevel || '', tpPlural(L.conns.filter((k) => k.g).length, 'connector'), `${L.used} of ${tpPlural(L.count, 'pin')} used`].filter(Boolean).join(' · ');
     rows.push({ band: 'L', name: L.name, meta: sub });
     for (const K of L.conns) {

@@ -171,7 +171,7 @@ Click a row to select it on the canvas: a pin row selects its LRU and picks the 
 **Export PDF** in the top bar's menu (or `Ctrl` `P`) makes a PDF on Letter paper (8.5 × 11 in) and opens it in a new tab, to save, share or print from there. Nothing is uploaded: the app writes the PDF itself. Choose what to export and the orientation:
 
 - **Drawing:** the current view fitted to one page, with a small title block (drawing name, view, date and sheet).
-- **Pin table** or **Interconnect table:** every section, over as many pages as it takes, each LRU starting on a new page in the pin table. Column headings repeat on every page; a page a section runs onto repeats its LRU and connector headings (marked continued) and writes out the values a run carries over. The name, date and page number sit in the bottom margin. Auto puts tables landscape.
+- **Pin table** or **Interconnect table:** every section, over as many pages as it takes. In the pin table the primary LRU comes first, then the LRUs too long for one page (each starting a page of its own), then the short ones, packed whole onto shared pages: a short LRU is never split, and a page never mixes part of a long LRU with whole ones. Each pin table page starts with a **Showing:** line naming the LRUs on it. Column headings repeat on every page; a page a section runs onto repeats its LRU and connector headings (marked continued) and writes out the values a run carries over. The name, date and page number sit in the bottom margin. Auto puts tables landscape.
 
 The tables panel has its own **PDF** button, which starts on that table. The app has no print of its own: print the PDF from its tab.
 
