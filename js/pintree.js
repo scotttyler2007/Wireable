@@ -425,12 +425,44 @@ function stepMoveEach(c, ids, dir, rehome) {
 }
 const setGap = (c, key, n) => { if (n > 0) (c.gaps ||= {})[key] = n; else if (c.gaps) { delete c.gaps[key]; if (!Object.keys(c.gaps).length) delete c.gaps; } };
 // Move a block `n` rows down (up when negative) with nothing reordered: the extra rows above it
-// change. It can't move up past the rows it has (it would run into the block above: refused, false).
-// Every block below it on that side stays where it was, unless pushed down by it.
+// change. Going down it pushes the blocks below; going up, out of rows of its own, it pushes the
+// block above it in the same container up too, and so on (REV-259), refused (false, nothing
+// changed) when the top one can go no further. Every block below it on that side stays where it
+// was, unless pushed down by it.
 function freeMove(c, b, n) {
   if (!n) return false;
   const key = blockKey(b.kind, b.id, b.side), before = boxLayout(c).tops;
   if (!before.has(key)) return false;
+  if (n < 0) {
+    const base = structuredClone(c.gaps || {});
+    for (let i = 0; i < -n; i++) {
+      if (gapOf(c, b.kind, b.id, b.side) <= 0) {
+        const up = blockAbove(c, b);
+        if (!up || !freeMove(c, up, -1)) { c.gaps = base; if (!Object.keys(c.gaps).length) delete c.gaps; return false; }
+      }
+      if (gapOf(c, b.kind, b.id, b.side) <= 0) { c.gaps = base; if (!Object.keys(c.gaps).length) delete c.gaps; return false; }
+      freeMoveBy(c, b, -1);
+    }
+    return true;
+  }
+  return freeMoveBy(c, b, n);
+}
+// The block just above `b` in the same container on its side (connectors on the side; a group's
+// fellow groups in the same connector, or in none), or null.
+function blockAbove(c, b) {
+  const tops = boxLayout(c).tops, mine = tops.get(blockKey(b.kind, b.id, b.side));
+  const connOf = (gid) => c.pins.find((p) => p.group === gid && p.side === b.side)?.conn || '';
+  const ids = b.kind === 'conn' ? (c.conns || []).map((k) => k.id) : (c.groups || []).map((g) => g.id).filter((g) => connOf(g) === connOf(b.id));
+  let best = null, bt = -Infinity;
+  for (const id of ids) {
+    if (id === b.id) continue;
+    const t = tops.get(blockKey(b.kind, id, b.side));
+    if (t != null && t < mine && t > bt) { bt = t; best = { kind: b.kind, id, side: b.side }; }
+  }
+  return best;
+}
+function freeMoveBy(c, b, n) {
+  const key = blockKey(b.kind, b.id, b.side), before = boxLayout(c).tops;
   const g1 = gapOf(c, b.kind, b.id, b.side) + n;
   if (g1 < 0) return false;
   setGap(c, key, g1);

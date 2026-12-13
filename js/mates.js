@@ -238,8 +238,8 @@ function matesSync() {
 }
 // ---------- free movement (REV-253) ----------
 // A pair's rows move freely up and down, as an LRU's groups do: the picked rows go `dir` rows (one
-// up or down), leaving blank rows behind; going down they push the rows below them, going up they
-// stop at the row above (refused). Nothing is reordered. A row's blank rows above it are
+// up or down), leaving blank rows behind; going down they push the rows below them, going up the
+// rows above them (REV-259), as far as the top. Nothing is reordered. A row's blank rows above it are
 // c.mate.gaps[key].
 const mateRowGap = (c, key) => Math.max(0, Math.round(c.mate?.gaps?.[key] || 0));
 function mateFreeMove(c, ids, dir) {
@@ -248,13 +248,11 @@ function mateFreeMove(c, ids, dir) {
   const pos = [];
   order.forEach((k, i) => pos.push((i ? pos[i - 1] + 1 : 0) + mateRowGap(c, k)));
   const np = order.map((k, i) => pos[i] + (keys.has(k) ? dir : 0));
-  for (let i = 0; i < order.length; i++) {
-    if (np[i] < 0) return false;
-    if (i && np[i] <= np[i - 1]) {
-      if (dir < 0) return false; // up into the row above: refused
-      np[i] = np[i - 1] + 1; // down: pushed along
-    }
-  }
+  // down: the rows below are pushed along; up: the rows above are pushed up (REV-259), refused
+  // when the top row can go no higher
+  if (dir > 0) for (let i = 1; i < order.length; i++) { if (np[i] <= np[i - 1]) np[i] = np[i - 1] + 1; }
+  else for (let i = order.length - 1; i > 0; i--) { if (np[i - 1] >= np[i]) np[i - 1] = np[i] - 1; }
+  if (np.some((v) => v < 0)) return false;
   const gaps = {};
   order.forEach((k, i) => { const g = np[i] - (i ? np[i - 1] + 1 : 0); if (g > 0) gaps[k] = g; });
   if (Object.keys(gaps).length) m.gaps = gaps; else delete m.gaps;
