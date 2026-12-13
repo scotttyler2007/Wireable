@@ -4,56 +4,96 @@ const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 // ---------- icons ----------
-function symbolIcon(seq, size = 34) {
+// The toolbar's part icons (REV-251) follow one set of rules, in CSS pixels at the icon's size:
+// - every stroke is ICON_LW wide;
+// - strokes are at least ICON_GAP apart where they don't meet (a loop's inside, a zigzag's legs, a
+//   plate to its neighbour), checked by eye at 2.5 times: a part is drawn from its own symbol at the
+//   size that fits it, times its ICON_ZOOM, so its body reads; long leads run off the icon's edges;
+// - text is at least ICON_TEXT tall.
+// An LRU, a plug and jack connector, a relay and a text label have their own simple drawings, made to
+// the same rules (REV-245, REV-248): the relay's own symbol is too tall to show its coil clearly.
+const ICON_LW = 1.6, ICON_GAP = 2, ICON_TEXT = 9;
+const ICON_ZOOM = { P: 1.15, C: 1.35, S: 1.1, H: 1.3, M: 1.3, R: 1.85, F: 1.25, L: 2.3, D: 1.5, T: 1.9 };
+function iconCanvas(size) {
   const cv = document.createElement('canvas');
   const dpr = window.devicePixelRatio || 1;
   cv.width = size * dpr; cv.height = size * dpr;
   cv.style.width = cv.style.height = `${size}px`;
-  const ctx = cv.getContext('2d');
+  return [cv, cv.getContext('2d'), dpr];
+}
+function symbolIcon(seq, size = 34) {
   const r = resolveSeq(seq);
-  // the plug and jack connector (REV-245): its own simple drawing, not the part shrunk down: the plug
-  // (rounded outer corners) and the jack (square) side by side, three wires out of each
-  if (r.params?.mate) {
-    ctx.setTransform(dpr * size / 34, 0, 0, dpr * size / 34, 0, 0);
-    ctx.lineWidth = 1.6; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = COLORS.ink;
-    const x0 = 10.5, xm = 17, x1 = 23.5, y0 = 9.5, y1 = 24.5, rr = 4;
-    ctx.beginPath();
-    ctx.moveTo(xm, y0); ctx.lineTo(x0 + rr, y0); ctx.arcTo(x0, y0, x0, y0 + rr, rr); ctx.lineTo(x0, y1 - rr); ctx.arcTo(x0, y1, x0 + rr, y1, rr);
-    ctx.lineTo(x1, y1); ctx.lineTo(x1, y0); ctx.closePath();
-    ctx.moveTo(xm, y0); ctx.lineTo(xm, y1);
-    for (const y of [13, 17, 21]) { ctx.moveTo(3.5, y); ctx.lineTo(x0, y); ctx.moveTo(x1, y); ctx.lineTo(30.5, y); }
-    ctx.stroke();
-    return cv;
-  }
-  // an LRU (REV-248): its own simple drawing, after the reference sketch: a square body, a connector
-  // on each side (rounded outer corners), three wires out of each
-  if (r.kind === 'box') {
-    ctx.setTransform(dpr * size / 34, 0, 0, dpr * size / 34, 0, 0);
-    ctx.lineWidth = 1.6; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = COLORS.ink;
-    const bx0 = 11.5, bx1 = 22.5, by0 = 11, by1 = 23, cw = 2.6, cy0 = 12.6, cy1 = 21.4, rr = 1.6;
-    ctx.beginPath();
-    ctx.rect(bx0, by0, bx1 - bx0, by1 - by0);
-    ctx.moveTo(bx0, cy0); ctx.lineTo(bx0 - cw + rr, cy0); ctx.arcTo(bx0 - cw, cy0, bx0 - cw, cy0 + rr, rr);
-    ctx.lineTo(bx0 - cw, cy1 - rr); ctx.arcTo(bx0 - cw, cy1, bx0 - cw + rr, cy1, rr); ctx.lineTo(bx0, cy1);
-    ctx.moveTo(bx1, cy0); ctx.lineTo(bx1 + cw - rr, cy0); ctx.arcTo(bx1 + cw, cy0, bx1 + cw, cy0 + rr, rr);
-    ctx.lineTo(bx1 + cw, cy1 - rr); ctx.arcTo(bx1 + cw, cy1, bx1 + cw - rr, cy1, rr); ctx.lineTo(bx1, cy1);
-    for (const y of [14, 17, 20]) { ctx.moveTo(3, y); ctx.lineTo(bx0 - cw, y); ctx.moveTo(bx1 + cw, y); ctx.lineTo(31, y); }
-    ctx.stroke();
-    return cv;
-  }
-  // a black box: a tall body with a row of pins down each side, unlike a resistor's single rectangle
-  const sym = r.kind === 'box'
-    ? buildBox({ pins: ['L', 'L', 'L', 'R', 'R', 'R'].map((side, i) => ({ id: `p${i}`, side, row: i % 3, label: '1' })) })
-    : buildSymbol(r.kind, r.params);
+  if (r.params?.mate) return mateIcon(size);
+  if (r.kind === 'box') return lruIcon(size);
+  if (r.kind === 'text') return textIcon(size);
+  if (seq === 'K') return relayIcon(size);
+  const sym = buildSymbol(r.kind, r.params);
   const b = sym.bounds, bw = b.x1 - b.x0, bh = b.y1 - b.y0;
-  const sc = Math.min((size - 8) / bw, (size - 8) / bh, 10);
+  const sc = Math.min((size - 8) / bw, (size - 8) / bh, 10) * (ICON_ZOOM[seq] || 1);
+  const [cv, ctx, dpr] = iconCanvas(size);
   ctx.setTransform(dpr * sc, 0, 0, dpr * sc, dpr * (size / 2 - (b.x0 + bw / 2) * sc), dpr * (size / 2 - (b.y0 + bh / 2) * sc));
-  ctx.lineWidth = 1.5 / sc; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.lineWidth = ICON_LW / sc; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   ctx.strokeStyle = ctx.fillStyle = COLORS.ink;
   sym.under?.(ctx);
   sym.draw(ctx);
-  drawGlyphs(ctx, sym, 0, false, sc);
-  if (sym.box) for (const p of sym.pins) { ctx.beginPath(); ctx.arc(p.x, p.y, 2.4 / sc, 0, Math.PI * 2); ctx.fill(); }
+  if (sym.glyphs) drawGlyphs(ctx, { ...sym, glyphs: sym.glyphs.map((g) => ({ ...g, size: Math.max(g.size, ICON_TEXT / sc) })) }, 0, false, sc);
+  return cv;
+}
+// a relay: its coil (a box with a slash) linked by a dashed line to a switch blade
+function relayIcon(size) {
+  const [cv, ctx, dpr] = iconCanvas(size);
+  ctx.setTransform(dpr * size / 34, 0, 0, dpr * size / 34, 0, 0);
+  ctx.lineWidth = ICON_LW; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = COLORS.ink;
+  ctx.beginPath();
+  ctx.rect(11.5, 20, 11, 8); ctx.moveTo(11.5, 28); ctx.lineTo(22.5, 20); // the coil
+  ctx.moveTo(3, 24); ctx.lineTo(11.5, 24); ctx.moveTo(22.5, 24); ctx.lineTo(31, 24); // its leads
+  ctx.moveTo(3, 12); ctx.lineTo(11, 12); ctx.lineTo(22, 6.5); // common lead and blade
+  ctx.moveTo(25, 12); ctx.lineTo(31, 12); // the contact
+  ctx.stroke();
+  ctx.setLineDash([2, 2.2]);
+  ctx.beginPath(); ctx.moveTo(17, 19); ctx.lineTo(17, 10.5); ctx.stroke(); // the link
+  return cv;
+}
+// a text label: the word, bold, at a size that reads
+function textIcon(size) {
+  const [cv, ctx, dpr] = iconCanvas(size);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = COLORS.ink; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.font = `700 ${Math.max(ICON_TEXT, Math.round(size * 0.3))}px ${FF}`;
+  ctx.fillText('Text', size / 2, size / 2 + 0.5);
+  return cv;
+}
+// the plug and jack connector (REV-245): the plug (rounded outer corners) and the jack (square) side
+// by side, three wires out of each, after the reference sketch
+function mateIcon(size) {
+  const [cv, ctx, dpr] = iconCanvas(size);
+  ctx.setTransform(dpr * size / 34, 0, 0, dpr * size / 34, 0, 0);
+  ctx.lineWidth = ICON_LW; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = COLORS.ink;
+  const x0 = 10.5, xm = 17, x1 = 23.5, y0 = 9.5, y1 = 24.5, rr = 4;
+  ctx.beginPath();
+  ctx.moveTo(xm, y0); ctx.lineTo(x0 + rr, y0); ctx.arcTo(x0, y0, x0, y0 + rr, rr); ctx.lineTo(x0, y1 - rr); ctx.arcTo(x0, y1, x0 + rr, y1, rr);
+  ctx.lineTo(x1, y1); ctx.lineTo(x1, y0); ctx.closePath();
+  ctx.moveTo(xm, y0); ctx.lineTo(xm, y1);
+  for (const y of [13, 17, 21]) { ctx.moveTo(3.5, y); ctx.lineTo(x0, y); ctx.moveTo(x1, y); ctx.lineTo(30.5, y); }
+  ctx.stroke();
+  return cv;
+}
+// an LRU (REV-248): a body with a connector on each side (rounded outer corners), three wires out of
+// each, after the reference sketch; the wires spaced to clear ICON_GAP
+function lruIcon(size) {
+  const [cv, ctx, dpr] = iconCanvas(size);
+  ctx.setTransform(dpr * size / 34, 0, 0, dpr * size / 34, 0, 0);
+  ctx.lineWidth = ICON_LW; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = COLORS.ink;
+  const step = ICON_LW + ICON_GAP + 0.2; // wire to wire
+  const bx0 = 11.5, bx1 = 22.5, by0 = 17 - step - 3.6, by1 = 17 + step + 3.6, cw = 2.6, cy0 = 17 - step - 2, cy1 = 17 + step + 2, rr = 1.6;
+  ctx.beginPath();
+  ctx.rect(bx0, by0, bx1 - bx0, by1 - by0);
+  ctx.moveTo(bx0, cy0); ctx.lineTo(bx0 - cw + rr, cy0); ctx.arcTo(bx0 - cw, cy0, bx0 - cw, cy0 + rr, rr);
+  ctx.lineTo(bx0 - cw, cy1 - rr); ctx.arcTo(bx0 - cw, cy1, bx0 - cw + rr, cy1, rr); ctx.lineTo(bx0, cy1);
+  ctx.moveTo(bx1, cy0); ctx.lineTo(bx1 + cw - rr, cy0); ctx.arcTo(bx1 + cw, cy0, bx1 + cw, cy0 + rr, rr);
+  ctx.lineTo(bx1 + cw, cy1 - rr); ctx.arcTo(bx1 + cw, cy1, bx1 + cw - rr, cy1, rr); ctx.lineTo(bx1, cy1);
+  for (const y of [17 - step, 17, 17 + step]) { ctx.moveTo(3, y); ctx.lineTo(bx0 - cw, y); ctx.moveTo(bx1 + cw, y); ctx.lineTo(31, y); }
+  ctx.stroke();
   return cv;
 }
 const SVG = {
