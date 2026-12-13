@@ -565,11 +565,11 @@ function orderSections(el) {
   const all = [...el.querySelectorAll(':scope > .insp-section')];
   all.map((s, i) => [secRank(s), i, s]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).forEach(([, , s]) => el.appendChild(s));
 }
-// The actions section's buttons (REV-80, REV-81, REV-240): each row a panel gives (actRow) is a
-// group of related buttons, two abreast at equal width; a button too long for half the width takes
-// its row alone. Groups are set apart by a plain line, no heading: what they share shows from the
-// buttons. Delete (and any other danger button) comes last, full width, on its own. Buttons a view
-// hides don't count.
+// The actions section's buttons (REV-80, REV-81, REV-240, REV-241): each row a panel gives (actRow)
+// is a group of related buttons, two abreast at equal width; a group's odd button out, or a
+// group's only button, takes the full width. Groups are set apart by a plain line, no heading:
+// what they share shows from the buttons. Delete (and any other danger button) comes last, full
+// width, on its own. Buttons a view hides don't count. Every label fits half the panel's width.
 function layoutActions(el) {
   const s = el.querySelector(':scope > .acts-sec');
   if (!s) return;
@@ -584,12 +584,10 @@ function layoutActions(el) {
     for (const b of bs) { if (!shownB(b)) hidden.push(b); else if (isDel(b)) dels.push(b); else g.push(b); }
     if (g.length && !groups.includes(g)) groups.push(g);
   }
-  const half = (s.clientWidth - 6) / 2;
-  const fits = (b) => { b.style.cssText = 'flex:none;width:max-content;min-width:0;padding:0 6px'; const w = b.offsetWidth; b.style.cssText = ''; return w <= half; };
   const grid = (bs, cls) => {
     const d = document.createElement('div');
     d.className = `insp-actions acts-grid${cls ? ` ${cls}` : ''}`;
-    for (const b of bs) { if (!cls && !fits(b)) b.classList.add('acts-wide'); d.append(b); }
+    bs.forEach((b, i) => { b.classList.toggle('acts-wide', i === bs.length - 1 && bs.length % 2 === 1); d.append(b); });
     return d;
   };
   const out = groups.filter((g) => g.length).map((g) => grid(g, ''));
@@ -724,7 +722,7 @@ function groupPanelHtml(c, group, n, sub, back) {
     ${locked ? groupChipHtml(group) : groupColorsHtml(group)}
     <div class="field inline"><span>Pins</span><span class="val">${n}${hid ? `, ${hid} hidden` : ''}</span></div>
 `, sub ? '' : 'group-props') + childListSec('subs', 'Sub-groups', (group.subs || []).map((s) => ({ attr: 'spick', id: s.id, name: s.name, n: memberPins(c, 'sub', s.id).length })));
-  return { html, btns: `${resetLayoutBtn(c, memberPins(c, 'group', group.id))}${locked ? '' : `<button data-gremove="${group.id}" title="Remove the group; its pins stay, ungrouped">Remove group</button>`}` };
+  return { html, btns: `${resetLayoutBtn(c, memberPins(c, 'group', group.id))}${locked ? '' : `<button data-gremove="${group.id}" title="Remove the group; its pins stay, ungrouped">Ungroup</button>`}` };
 }
 // A sub-group's own panel: name, its group, pin count, hidden.
 function subPanelHtml(c, s, g, n, sub, back) {
@@ -741,7 +739,7 @@ function subPanelHtml(c, s, g, n, sub, back) {
 `, sub ? '' : 'sub-props')
     // how this job sets up the port the sub-group is (REV-240): this drawing's, never the template's
     + (sub ? '' : sec(`${secHead('Configuration', infoTip('How this port is set up on this job, as the installer enters it in the unit\'s configuration, for example <i>RS-232 1: MapMX</i>. It belongs to this drawing, not the template.'))}<label class="field"><textarea data-subcfg="${esc(s.id)}" rows="2" aria-label="Configuration" placeholder="e.g. MapMX, 9600 baud">${esc(c.subCfg?.[s.id] || '')}</textarea></label>`));
-  return { html, btns: `${resetLayoutBtn(c, memberPins(c, 'sub', s.id))}${locked ? '' : `<button data-sremove="${s.id}" title="Remove the sub-group; its pins stay in the group">Remove sub-group</button>`}` };
+  return { html, btns: `${resetLayoutBtn(c, memberPins(c, 'sub', s.id))}${locked ? '' : `<button data-sremove="${s.id}" title="Remove the sub-group; its pins stay in the group">Ungroup</button>`}` };
 }
 // One pin's own fields (LRU-153): number, function, its configured function, then the shared ones.
 // On a linked LRU the function, notes and configured function are this job's (each with the
@@ -879,7 +877,7 @@ function boxPickHtml(c, picked) {
     const g = sharedGroup(c, picked);
     // (a whole group or sub-group picked: nothing to make of it, REV-67)
     const grp = subHit || group ? '' : `<button data-act="p-group" title="${g ? 'Make the picked pins a sub-group inside their group' : 'Make the picked pins a group'}">${g ? 'Sub-group' : 'Group'} <kbd>Ctrl</kbd><kbd>G</kbd></button>`;
-    const ungrp = grouped && !exact ? '<button data-act="p-ungroup" title="Take the picked pins out one level: out of their sub-group, else out of their group">Ungroup <kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>G</kbd></button>' : '';
+    const ungrp = grouped && !exact ? '<button data-act="p-ungroup" title="Take the picked pins out one level: out of their sub-group, else out of their group (Ctrl+Shift+G)">Ungroup</button>' : '';
     return actsSec(hideShowRow(c, picked), actRow(`${grp}${conn ? '' : '<button data-act="p-conn" title="Make the picked pins a connector">Connector <kbd>Ctrl</kbd><kbd>J</kbd></button>'}${ungrp}${side}${exact ? '' : resetLayoutBtn(c, picked)}`, 'wrap'), actRow(partBtns));
   };
   if (pins.length === 1 && !exact) {
@@ -1277,7 +1275,7 @@ function lruPanelHtml(c, title, rot) {
   const tp = c.template, ed = c.edit, linked = !!tp && !ed;
   const labelOv = linked ? ovLine(c.ref?.label || '', { k: 'label' }, 'label', (c.label || '') !== (c.ref?.label || '')) : '';
   const posOv = linked && c.labelPos && c.labelPos !== 'N' ? ovLine('above', { k: 'labelPos' }) : '';
-  const lrTip = infoTip('An LRU: a black box for one unit, with its connectors, pins and groups.<br><br>A <b>linked LRU</b> was placed from a template (or saved as one). The template\'s data, its connectors, pin numbers, pin properties, groups and links, is locked. This job\'s own data can change: the label and reference designator, layout, hidden parts, a pin\'s function and notes, configured functions, and marking pins unused. Each change shows the template\'s value with <b>Reset</b>.<br><br><b>Edit template</b> unlocks the template\'s data on this LRU; <b>Save template</b> then writes a new version to My templates and relinks this LRU to it. Other LRUs keep their version until you take its changes with <b>Compare with template</b>.');
+  const lrTip = infoTip('An LRU: a black box for one unit, with its connectors, pins and groups.<br><br>A <b>linked LRU</b> was placed from a template (or saved as one). The template\'s data, its connectors, pin numbers, pin properties, groups and links, is locked. This job\'s own data can change: the label and reference designator, layout, hidden parts, a pin\'s function and notes, configured functions, and marking pins unused. Each change shows the template\'s value with <b>Reset</b>.<br><br><b>Edit template</b> unlocks the template\'s data on this LRU; <b>Save template</b> then writes a new version to My templates and relinks this LRU to it. Other LRUs keep their version until you take its changes with <b>Compare</b>.');
   let tplPart = '';
   if (ed) tplPart = metaFormHtml(ed.meta, secHead('Template', infoTip('The template being edited: its name, maker and model, part number, version and the keywords <kbd>B</kbd> searches. <b>Save template</b> writes them as a new version.')));
   else if (!tp && tplForm === c.id) {
@@ -1286,7 +1284,8 @@ function lruPanelHtml(c, title, rot) {
   }
   // (a black box's make and model are in the Save as template form, REV-98)
   const acts = linked
-    ? `${templateNoteButtons(c)}<button data-act="tpl-compare" title="List this LRU's differences from its template, and a newer version's changes">Compare with template${newerTemplateVersion(c) ? ` <span class="tpl-new">v${esc(newerTemplateVersion(c))} available</span>` : ''}</button>${movedPins(c).size ? '<button data-act="layout-reset" title="Put every pin back where the template has it">Reset layout</button>' : ''}<button data-act="tpl-edit" title="Unlock the template's data on this LRU, to change the template itself">Edit template</button>`
+    // Compare and Edit template first, so they share a row (REV-241); a newer version shows as a tag
+    ? `<button data-act="tpl-compare" title="Compare with template: list this LRU's differences from its template${newerTemplateVersion(c) ? `, and version ${esc(newerTemplateVersion(c))}'s changes (available)` : ', and a newer version\'s changes'}">Compare${newerTemplateVersion(c) ? ` <span class="tpl-new">v${esc(newerTemplateVersion(c))}</span>` : ''}</button><button data-act="tpl-edit" title="Unlock the template's data on this LRU, to change the template itself">Edit template</button>${templateNoteButtons(c)}${movedPins(c).size ? '<button data-act="layout-reset" title="Put every pin back where the template has it">Reset layout</button>' : ''}`
     : !tp && tplForm !== c.id ? '<button data-act="tpl-open" title="Save this box to My templates; it becomes a linked LRU">Save as template…</button>' : '';
   return `${titleSec(title.replace(TIP_SLOT, lrTip), linked ? templateMakeLine(c) : '')}
     ${labelSec(`${labelField('label', 'Label', c.label, 'comp', c, 'e.g. GTN 750', labelPosButton(c))}${labelOv}${posOv}`)}
@@ -2577,7 +2576,7 @@ function buildHelp() {
       <div class="help-row"><span class="seq">${kbd('Ctrl')}${kbd('J')}</span><span>Make the picked pins a connector (not on a linked LRU)</span></div>
       <div class="help-row"><span class="seq">${kbd('Ctrl')}${kbd('Shift')}${kbd('J')}</span><span>Take the picked pins out of their connector; a whole connector picked is removed (not on a linked LRU)</span></div>
       <div class="help-row"><span class="seq">linked LRU</span><span>Placed from a template, or saved as one: its connectors, pin numbers and properties, groups and links are locked; label, layout, hiding, a pin's function and notes are this job's, each with Reset</span></div>
-      <div class="help-row"><span class="seq">LRU panel</span><span>Template notes · Open source (its link, or the manual's number, revision and table) · Compare with template · Reset layout · Edit template, then Save template (a new version) or Cancel · Save as template on a box built from scratch</span></div>
+      <div class="help-row"><span class="seq">LRU panel</span><span>Template notes · Open source (its link, or the manual's number, revision and table) · Compare (with template) · Edit template · Reset layout, then Save template (a new version) or Cancel · Save as template on a box built from scratch</span></div>
       <div class="help-row"><span class="seq">drag a group's name</span><span>Move the group, or a sub-group by its name (box selected); with ${kbd('Ctrl')}, into another connector, or the sub-group into another group</span></div>
       <div class="help-row"><span class="seq">${kbd('↑')}${kbd('↓')} ${kbd('←')}${kbd('→')} on picked pins</span><span>Up and down: one place within their group or band (with ${kbd('Ctrl')}: one place at a time into and out of sub-groups, groups and connectors). Left and right: other side, keeping the connector (splits it)</span></div>
       <div class="help-row"><span class="seq">drag ↓</span><span>Select what's fully inside, plus bend points</span></div>
