@@ -834,8 +834,8 @@ function initTables() {
   p.setAttribute('aria-label', 'Tables');
   p.innerHTML = `<div class="tp-resize" title="Drag to resize"></div>
     <header class="tp-head">
-      <div class="tp-tabs" role="tablist"><button data-tp-tab="pins" role="tab">Pins</button><button data-tp-tab="wires" role="tab">Interconnect</button></div>
-      ${typeof infoTip === 'function' ? infoTip('<b>Pins</b>: every pin of each LRU, in the order the box draws them (left side top to bottom, then the right), under its connector, group and sub-group. Reorder pins on the canvas and the table follows.<br><br><b>Interconnect</b>: one row per connection from an LRU pin: the pin, the wire on it, and where the wiring really goes. Splices, nodes and stacked wire ends are followed through to the far end (another LRU\'s pin, a breaker, a bus, a ground); a wire that branches gives a row per destination. With <b>LRUs only</b> off, the connections of every part are listed, LRU or not, each once.<br><br>Click a row to select it on the canvas.') : ''}
+      <div class="tp-tabs" role="tablist"><button data-tp-tab="pins" role="tab">Pins</button><button data-tp-tab="wires" role="tab">Interconnects</button></div>
+      ${typeof infoTip === 'function' ? infoTip('<b>Pins</b>: every pin of each LRU, in the order the box draws them (left side top to bottom, then the right), under its connector, group and sub-group. Reorder pins on the canvas and the table follows.<br><br><b>Interconnects</b>: one row per connection from an LRU pin: the pin, the wire on it, and where the wiring really goes. Splices, nodes and stacked wire ends are followed through to the far end (another LRU\'s pin, a breaker, a bus, a ground); a wire that branches gives a row per destination. With <b>LRUs only</b> off, the connections of every part are listed, LRU or not, each once.<br><br>Click a row to select it on the canvas.') : ''}
       <span class="tp-subject muted"></span>
       <button class="tp-toggle" data-tp="unconnected" data-tp-pinsonly aria-pressed="true" title="On: every pin. Off: only pins with a connection (the CSV and PDF follow)">Unconnected</button>
       <span class="tp-spacer"></span>
