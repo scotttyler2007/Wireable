@@ -198,16 +198,19 @@ function gapsStay() {
   for (const c of doc.comps) {
     const cur = now.get(c.id), old = was?.get(c.id);
     if (!cur || !c.gaps) continue;
-    if (old) gapsMap(c, cur, old);
+    if (old) { const g = gapsRemapped(cur, old, c.gaps); if (g) { c.gaps = g; if (!Object.keys(c.gaps).length) delete c.gaps; } }
     // gaps only for blocks that are still there (REV-217)
     const live = new Set([...cur.values()].flat());
     for (const k of Object.keys(c.gaps || {})) if (!live.has(k)) delete c.gaps[k];
     if (c.gaps && !Object.keys(c.gaps).length) delete c.gaps;
   }
 }
-function gapsMap(c, cur, old) {
+// The gaps `gaps` (kept for containers `old`) as they come out for containers `cur`; null when
+// nothing changes. It reads nothing else, so a drag can work out any of its places from how the box
+// stood when it started (REV-265).
+function gapsRemapped(cur, old, gaps) {
   {
-    const g0 = { ...c.gaps }, gap = (k) => Math.max(0, Math.round(g0[k] || 0)), next = { ...c.gaps };
+    const g0 = { ...(gaps || {}) }, gap = (k) => Math.max(0, Math.round(g0[k] || 0)), next = { ...g0 };
     let changed = false;
     const set = (k, n) => { if ((next[k] || 0) !== n) changed = true; if (n > 0) next[k] = n; else delete next[k]; };
     for (const [K, a] of cur) {
@@ -227,8 +230,18 @@ function gapsMap(c, cur, old) {
         else if (extra.has(m)) set(m, gap(m) + extra.get(m));
       }
     }
-    if (changed) { c.gaps = next; if (!Object.keys(c.gaps).length) delete c.gaps; }
+    return changed ? next : null;
   }
+}
+// A box's gaps for pins arranged as `placed`, worked out from `base` (its containers and gaps as a
+// drag found them), not from where the drag has been since (REV-265).
+function gapsFrom(c, placed, base) {
+  const tmp = { ...c, ...placed };
+  return gapsRemapped(gapContainers(tmp), base.cont, base.gaps) || { ...base.gaps };
+}
+// The box's gaps were set for its pins as they are now: gapsStay takes this as its starting point.
+function gapsSettle(c) {
+  if (gapSeqDoc === state.doc && gapSeq) gapSeq.set(c.id, gapContainers(c));
 }
 
 // REV-221: a pin that moves on its LRU, whatever moved it (its connector or group moved, the pins

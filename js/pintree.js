@@ -161,7 +161,9 @@ function pinMove(c, ids, grab) {
   const mateOrder = c.mate ? [...c.mate.order] : null;
   return { comp: c, base, byId, kind, near, grabAt, units, unitPins, seq, skel, at, grab: g, first: first.id, shared, m0, sides, mateOrder,
     connId: kind === 'conn' ? units[0].node.conn : null, groupId: kind === 'group' ? units[0].node.group : null,
-    order: orderKey(base.pins), index: new Map(base.pins.map((p, i) => [p.id, i])), rows: lay.rows, depth0: unitDepth(units[0]) };
+    order: orderKey(base.pins), index: new Map(base.pins.map((p, i) => [p.id, i])), rows: lay.rows, depth0: unitDepth(units[0]),
+    // the box's blank rows as the move found them, which every place it tries starts from (REV-265)
+    gapBase: c.mate ? null : { cont: gapContainers(c), gaps: structuredClone(c.gaps || {}) } };
 }
 // The pins' order and what each belongs to, by id: two boxes with the same key draw the same.
 const orderKey = (pins) => ['L', 'R'].map((s) => pins.filter((p) => p.side === s).sort((a, b) => a.row - b.row).map((p) => `${p.id}:${p.conn || ''}/${p.group || ''}/${p.sub || ''}`).join(',')).join('|');
@@ -292,7 +294,8 @@ function homeSlot(mv, s) {
   return s.at >= gi[0] && s.at <= gi[gi.length - 1] + 1;
 }
 // The row a pin is drawn at with the box's pins as given.
-const rowIn = (mv, placed, id) => boxLayout({ ...mv.comp, ...placed }).rows.get(id);
+// (with the gaps as they'd come out from the box as the move found it: REV-265)
+const rowIn = (mv, placed, id) => boxLayout({ ...mv.comp, ...placed, ...(mv.gapBase ? { gaps: gapsFrom(mv.comp, placed, mv.gapBase) } : {}) }).rows.get(id);
 
 // While dragging: the slot nearest the pointer on `side` (display row `y` for the grabbed pin),
 // trying the slots as they show with the ghosts. Two at the same height: the one nearest the depth
@@ -318,12 +321,21 @@ function commitMove(mv, slot) {
   const c = mv.comp, r = placeMove(mv, slot, false);
   c.pins = r.pins; c.groups = r.groups; c.conns = r.conns;
   packBox(c);
+  moveGaps(mv);
   return orderKey(c.pins) !== mv.order;
 }
 // Put the box back as it was before the move (its ghosts gone).
 function restoreMove(mv) {
   const c = mv.comp, b = JSON.parse(JSON.stringify(mv.base));
   c.pins = b.pins; c.groups = b.groups; c.conns = b.conns;
+  moveGaps(mv);
+}
+// The box's gaps for where the move has put its pins, from the box as the move found it (REV-265)
+function moveGaps(mv) {
+  if (!mv.gapBase) return;
+  const c = mv.comp, g = gapsFrom(c, {}, mv.gapBase);
+  if (Object.keys(g).length) c.gaps = g; else delete c.gaps;
+  gapsSettle(c);
 }
 
 // ---------- the keys ----------
