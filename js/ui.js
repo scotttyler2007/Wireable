@@ -1525,8 +1525,10 @@ function multiWireHtml(ws, title = `${ws.length} wires selected`) {
 // Their labels (REV-278): one field for all of them (it shows the label they share, or mixed; what's
 // typed sets every one, e.g. a common start to finish one by one), and the label buttons.
 const multiParts = (items) => items.filter((it) => it.t === 'comp').map((it) => getComp(it.id)).filter((c) => c && !isPointish(c));
-// The selected things with a label of their own: parts (not text labels, whose text is the label) and wires.
-const labelItems = (items) => [...multiParts(items).filter((c) => kindOf(c) !== 'text'), ...items.filter((it) => it.t === 'wire').map((it) => getWire(it.id)).filter(Boolean)];
+// The selected things with a label of their own: every part, splices and terminals too (REV-280),
+// but not text labels (their text is the label) or notes blocks, and wires.
+const labelParts = (items) => items.filter((it) => it.t === 'comp').map((it) => getComp(it.id)).filter((c) => c && !isFreePoint(c) && kindOf(c) !== 'text' && kindOf(c) !== 'notes');
+const labelItems = (items) => [...labelParts(items), ...items.filter((it) => it.t === 'wire').map((it) => getWire(it.id)).filter(Boolean)];
 function multiLabelSec(items) {
   const os = labelItems(items);
   if (os.length < 2) return '';
@@ -1539,9 +1541,11 @@ function multiLabelSec(items) {
 }
 function multiHtml(items) {
   const ws = items.filter((it) => it.t === 'wire').map((it) => getWire(it.id)).filter(Boolean);
-  const parts = multiParts(items), splices = items.length - ws.length - parts.length;
-  const what = [parts.length && plural(parts.length, 'part'), ws.length && plural(ws.length, 'wire'), splices > 0 && plural(splices, 'splice')].filter(Boolean).join(', ');
-  if (ws.length && !parts.length) return multiWireHtml(ws, `${what} selected`);
+  const parts = multiParts(items), splices = items.filter((it) => it.t === 'comp' && kindOf(getComp(it.id)) === 'node').length;
+  const others = items.length - ws.length - parts.length - splices; // terminals
+  const what = [parts.length + others && plural(parts.length + others, 'part'), ws.length && plural(ws.length, 'wire'), splices > 0 && plural(splices, 'splice')].filter(Boolean).join(', ');
+  // wires with only splices on them: the wires' own panel, whose label field already sets them all
+  if (ws.length && !parts.length && !others) return multiWireHtml(ws, `${what} selected`);
   const tip = infoTip('Only what every selected item has shows here; each field sets all of them, as one undo step, and shows <i>mixed</i> where they differ. <b>Labels</b> sets every one\'s label to what you type, say a common start you then finish one item at a time.<br><br>Drag any of them to move them all; the arrow keys step them. <kbd>Ctrl</kbd>-click adds or removes one, <kbd>Shift</kbd>-click adds one. <kbd>Ctrl</kbd>-drag moves them alone, off everything they are connected to; <kbd>Shift</kbd>-drag moves them without the nearest bend points of their wires. <kbd>Del</kbd> deletes them all; <kbd>Esc</kbd> clears the selection.');
   let body = '';
   if (parts.length && !ws.length) {
