@@ -686,16 +686,18 @@ function childListSec(key, title, items, c) {
     const ids = x.ids || [], seen = drawn ? ids.filter((id) => drawn.has(id)) : ids, hid = ids.length - seen.length;
     const on = ids.length && (seen.length ? seen : ids).every((id) => picked.has(id));
     const count = x.note != null ? esc(x.note) : `${plural(ids.length, 'pin')}${hid ? `, ${hid} hidden` : ''}`;
-    return `<li class="list-row${on ? ' on' : ''}" data-lpins="${esc(ids.join(' '))}" data-lkey="${esc(key)}" data-li="${i}" data-lcomp="${c ? c.id : ''}"><button class="link" title="${x.tip || 'Pick its pins (Ctrl-click adds or takes out, Shift-click adds the rows from the last one)'}">${x.color ? `<span class="sw-chip" style="background:${x.color}"></span>` : ''}${esc(x.name || '(no name)')}</button><span class="muted">${count}</span></li>`;
+    return `<li class="list-row${on ? ' on' : ''}" data-lpins="${esc(ids.join(' '))}" data-lkey="${esc(key)}" data-li="${i}" data-lcomp="${c ? c.id : ''}"><button class="link" data-lnav="1" title="${x.nav || 'Open it in the inspector'} (Ctrl-click adds or takes out its pins, Shift-click adds the rows from the last one)">${x.color ? `<span class="sw-chip" style="background:${x.color}"></span>` : ''}${esc(x.name || '(no name)')}</button><span class="muted">${count}</span></li>`;
   };
-  return foldSec(`${secHead(`${esc(title)} <span class="muted">${items.length}</span>`)}<ul class="insp-tree">${items.map(row).join('')}</ul>`, `list-${key}`, true, 'list-sec');
+  // Select all and Deselect all (REV-259), right of the heading, shown while the list is open
+  const btns = c ? `<span class="list-btns"><button data-lall="1" title="Add every row's pins to the pick">Select all</button><button data-lnone="1" title="Take every row's pins out of the pick">Deselect all</button></span>` : '';
+  return foldSec(`${secHead(`${esc(title)} <span class="muted">${items.length}</span>${btns}`)}<ul class="insp-tree">${items.map(row).join('')}</ul>`, `list-${key}`, true, 'list-sec');
 }
 // A group's or sub-group's pins, listed in drawn order (REV-257): each pin's number, its function
 // beside it; a click picks that pin.
 function pinListSec(c, key, id) {
   const lay = boxLayout(c);
   const ps = ['L', 'R'].flatMap((sd) => sidePins(c, sd)).filter((p) => p[key] === id);
-  return childListSec(`pins-${key}`, 'Pins', ps.map((p) => ({ ids: [p.id], name: p.label || '(no number)', tip: 'Pick this pin (Ctrl-click adds or takes out, Shift-click adds the rows from the last one)',
+  return childListSec(`pins-${key}`, 'Pins', ps.map((p) => ({ ids: [p.id], name: p.label || '(no number)', nav: 'Open this pin in the inspector',
     note: `${p.func || ''}${lay.rows.has(p.id) ? '' : `${p.func ? ' · ' : ''}hidden`}` })), c);
 }
 const groupItems = (c, gs) => gs.map((g) => ({ ids: memberPins(c, 'group', g.id), name: g.name, color: g.color ? groupColorHex(g.color) : '' }));
@@ -1602,8 +1604,8 @@ function refreshInspector() {
       // a pick made from an inspector list keeps the panel that list is in, so more rows can be
       // Ctrl- or Shift-clicked (REV-258); the panel the pick itself would show comes back once the
       // pick changes some other way
-      const held = pk && pk.comp === c ? listHeld(c, pk.pins) : undefined;
-      if (r.kind === 'box' && pk && pk.comp === c && held !== null) html = (c.edit ? editBarHtml(c) : '') + boxPickHtml(c, held || pk.pins); // (the bar goes under the title and label: orderSections)
+      const held = r.kind === 'box' && listHold?.comp === c.id ? listHeld(c, pk && pk.comp === c ? pk.pins : []) : undefined;
+      if (r.kind === 'box' && ((pk && pk.comp === c && held !== null) || Array.isArray(held))) html = (c.edit ? editBarHtml(c) : '') + boxPickHtml(c, held || pk.pins); // (the bar goes under the title and label: orderSections)
       else if (c.mate) html = matePanelHtml(c, title, rot); // a plug and receptacle pair (REV-226)
       else if (r.kind === 'box') html = lruPanelHtml(c, tp ? title : title.replace(TIP_SLOT, tip), rot); // with its open warnings (LRU-150)
       else if (r.kind === 'node') {
@@ -2451,6 +2453,8 @@ function bindInspector() {
     if (now) now.value = bound(now)?.get() || '';
   }, { passive: false });
   el.addEventListener('click', (e) => {
+    const all = e.target.closest('[data-lall], [data-lnone]');
+    if (all) { e.preventDefault(); listAllClick(all); return; } // (in the fold's heading: don't fold)
     const row = e.target.closest('[data-lpins]');
     if (row) { listRowClick(row, e); return; }
     const b = e.target.closest('button');
@@ -2471,12 +2475,47 @@ function listHeld(c, pins) {
   if (!h || h.comp !== c.id || h.now.length !== pins.length || !pins.every((id) => h.now.includes(id))) { listHold = null; return undefined; }
   return h.owner;
 }
+// The inspector's panel freezes once it has been put together for a pick (REV-259): a pick changed
+// from its lists (a row, Select all, Deselect all) keeps it. Only a pick made on the canvas, or a
+// row's name clicked (which opens that row's own panel), puts a new panel together.
+// The panel showing now, as the pins it was put together for (null: the LRU's own panel).
+function listOwner(c) {
+  const pk = boxPicks(), was = pk && pk.comp === c ? pk.pins : [];
+  const held = listHold?.comp === c.id ? listHeld(c, was) : undefined;
+  return held !== undefined ? held : was.length ? [...was] : null;
+}
+// Set the pick from a list, keeping the panel
+function listSetPick(c, pins, owner) {
+  const rows = boxLayout(c).rows;
+  state.pick = pins.length ? { comp: c.id, pins, anchor: pins.find((id) => rows.has(id)) ?? pins[0] } : null;
+  listHold = { comp: c.id, owner, now: [...pins] };
+  emit(); invalidate();
+}
+const listPinsOf = (r) => (r.dataset.lpins || '').split(' ').filter(Boolean);
+// Select all, Deselect all: every row of that list
+function listAllClick(b) {
+  const sec = b.closest('.list-sec'), rows = sec ? [...sec.querySelectorAll('[data-lpins]')] : [];
+  const c = rows[0] && getComp(+rows[0].dataset.lcomp);
+  if (!c) return;
+  const owner = listOwner(c), pk = boxPicks(), cur = pk && pk.comp === c ? pk.pins : [], all = rows.flatMap(listPinsOf);
+  const pins = b.dataset.lall ? [...cur, ...all.filter((id) => !cur.includes(id))] : cur.filter((id) => !all.includes(id));
+  listSetPick(c, c.mate ? [...new Set(pins.flatMap((id) => mateRow(c, id)))] : pins, owner);
+  state.canvas.focus();
+}
 function listRowClick(row, e) {
   const c = getComp(+row.dataset.lcomp);
   if (!c) return;
-  const pk0 = boxPicks(), was = pk0 && pk0.comp === c ? pk0.pins : null;
-  const owner = was ? (listHeld(c, was) !== undefined ? listHold?.owner ?? null : [...was]) : null;
-  const key = row.dataset.lkey, i = +row.dataset.li, pinsOf = (r) => (r.dataset.lpins || '').split(' ').filter(Boolean);
+  const mod = e.ctrlKey || e.metaKey || e.shiftKey;
+  // a row's name opens that row in the inspector: a new pick, a new panel
+  if (!mod && e.target.closest('[data-lnav]')) {
+    listLast = { key: row.dataset.lkey, i: +row.dataset.li, comp: c.id };
+    listHold = null;
+    pickPins(c, listPinsOf(row));
+    state.canvas.focus();
+    return;
+  }
+  const owner = listOwner(c);
+  const key = row.dataset.lkey, i = +row.dataset.li, pinsOf = listPinsOf;
   let ids = pinsOf(row), mode = null;
   if (e.ctrlKey || e.metaKey) mode = 'toggle';
   else if (e.shiftKey) {
@@ -2490,8 +2529,7 @@ function listRowClick(row, e) {
   if (!ids.length) return;
   pickPins(c, ids, mode); // (any pick drops the list's hold: set it again after)
   const pk = boxPicks();
-  listHold = pk && pk.comp === c ? { comp: c.id, owner, now: [...pk.pins] } : null;
-  emit();
+  listSetPick(c, pk && pk.comp === c ? [...pk.pins] : [], owner);
   state.canvas.focus();
 }
 
