@@ -110,6 +110,8 @@
 .tp-caret.open svg { transform: rotate(90deg); }
 
 /* selection on the canvas, shown in the table */
+/* the table holds the keys after a row click (REV-273): no focus ring round the whole table */
+.tp-scroll:focus { outline: none; }
 .tp-table tr.sel td { background: var(--accent-soft); }
 .tp-table tr.sel:hover td { background: #dde7ff; }
 .tp-table tr.sel td:first-child { box-shadow: inset 3px 0 0 var(--accent); }

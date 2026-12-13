@@ -746,7 +746,44 @@ function onTablesClick(e) {
   else if (d.wire) tpClickWire(Number(d.wire), e);
   else if (d.comp) tpClickComp(Number(d.comp));
   else if (d.hsec) tpClickSec(d.hsec, e);
-  state.canvas.focus({ preventScroll: true });
+  // a pin or wire row: the table keeps the keys, so ↑ ↓ step through its rows (REV-273)
+  if (d.pin || d.wire) { tpSetCursor(t); tpScroller().focus({ preventScroll: true }); }
+  else state.canvas.focus({ preventScroll: true });
+}
+// The row ↑ and ↓ step from (REV-273): its key, and which of the rows with that key (a wire that
+// branches has a row per far end), so it's found again after the table is rebuilt.
+const TP_STEP_ROWS = 'tr[data-pin],tr[data-wire]';
+function tpSetCursor(tr) {
+  const rows = [...tpScroller().querySelectorAll(TP_STEP_ROWS)], key = tr.dataset.pin || `w${tr.dataset.wire}`;
+  const same = rows.filter((r) => (r.dataset.pin || `w${r.dataset.wire}`) === key);
+  tp.cursor = { key, n: same.indexOf(tr) };
+  for (const r of tpScroller().querySelectorAll('tr.tp-cursor')) r.classList.remove('tp-cursor');
+  tr.classList.add('tp-cursor');
+}
+function tpCursorRow() {
+  if (!tp.cursor) return null;
+  const same = [...tpScroller().querySelectorAll(TP_STEP_ROWS)].filter((r) => (r.dataset.pin || `w${r.dataset.wire}`) === tp.cursor.key);
+  return same[tp.cursor.n] || same[0] || null;
+}
+// ↑ ↓ with the table focused: select the row above or below, as a click would (Shift extends the
+// pick, as Shift-click does), and keep it in view below the sticky headings
+function tpStep(dir, e) {
+  const rows = [...tpScroller().querySelectorAll(TP_STEP_ROWS)], cur = tpCursorRow();
+  if (!rows.length) return;
+  const i = cur ? rows.indexOf(cur) : -1;
+  const tr = rows[i < 0 ? (dir > 0 ? 0 : rows.length - 1) : clamp(i + dir, 0, rows.length - 1)];
+  if (tr === cur) return;
+  tp.fromTable = true;
+  const ev = { shiftKey: e.shiftKey, ctrlKey: false, metaKey: false };
+  if (tr.dataset.pin) tpClickPin(tr.dataset.pin, ev); else tpClickWire(Number(tr.dataset.wire), ev);
+  tpSetCursor(tr);
+  const sc = tpScroller(), r = tr.getBoundingClientRect(), box = sc.getBoundingClientRect();
+  // what's stuck at the top: the column headings, and in the pin table its LRU and connector rows
+  // (a sticky cell is stuck when it sits at its own top offset from the panel's top)
+  const stuckAt = (x) => { const t = parseFloat(getComputedStyle(x).top), y = x.getBoundingClientRect().top; return !isNaN(t) && Math.abs(y - (box.top + t)) < 1.5; };
+  const stuck = Math.max(box.top, ...[...sc.querySelectorAll('thead th, tr.tp-hl td:first-child, tr.tp-hk td:first-child')].filter(stuckAt).map((x) => x.getBoundingClientRect().bottom));
+  if (r.top < stuck) sc.scrollTop -= stuck - r.top;
+  else if (r.bottom > box.bottom) sc.scrollTop += r.bottom - box.bottom;
 }
 
 // Drag the top edge to resize.
@@ -777,7 +814,7 @@ function tpAddHelp() {
     `<div class="help-row" data-tp-help><span class="seq">${k('E')}</span><span>Tables: the pin and interconnect tables of what the view shows</span></div>`
     + `<div class="help-row" data-tp-help><span class="seq">${k('Ctrl')}${k('P')}</span><span>Export PDF: the drawing or a table, on Letter</span></div>`
     + `<div class="help-row" data-tp-help><span class="seq">Interconnect table</span><span>One row per connection from an LRU pin, to the real far end through splices; rows follow each box's pin order</span></div>`
-    + `<div class="help-row" data-tp-help><span class="seq">click a table row</span><span>Select that pin or wire (${k('Ctrl')}-click toggles, ${k('Shift')}-click picks the run)</span></div>`);
+    + `<div class="help-row" data-tp-help><span class="seq">click a table row</span><span>Select that pin or wire (${k('Ctrl')}-click toggles, ${k('Shift')}-click picks the run); then ${k('↑')} ${k('↓')} step through the rows</span></div>`);
 }
 
 // ---------- start ----------
@@ -819,6 +856,14 @@ function initTables() {
   new ResizeObserver(() => { if (tp.open) tpMarkers(); }).observe(sc);
   addEventListener('resize', () => { if (tp.open) tpSetHeight(tpEl().offsetHeight); });
 
+  // ↑ ↓ step through the rows while the table has the keys (REV-273), before the drawing's own keys
+  sc.tabIndex = -1;
+  window.addEventListener('keydown', (e) => {
+    if ((e.key !== 'ArrowUp' && e.key !== 'ArrowDown') || !tp.open || document.activeElement !== tpScroller()) return;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    tpStep(e.key === 'ArrowDown' ? 1 : -1, e);
+  }, true);
   window.addEventListener('keydown', (e) => {
     const tag = e.target.tagName;
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.target.isContentEditable) return;
