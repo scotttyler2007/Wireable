@@ -447,13 +447,15 @@ function pinUnits(c, ids) {
   if (c.mate || !ids.length) return null;
   const out = new Map();
   for (const p of c.pins.filter((q) => ids.includes(q.id))) {
-    if (!p.group || !boxGroup(c, p.group)) return null;
-    if (p.sub) {
+    // a pin in no group moves among its connector's (or the box's) other pins in none (REV-267)
+    const g = p.group && boxGroup(c, p.group) ? p.group : '';
+    if (g && p.sub) {
       const all = c.pins.filter((q) => q.sub === p.sub && q.side === p.side);
       if (!all.every((q) => ids.includes(q.id))) return null;
     }
-    const key = p.sub ? blockKey('sub', p.sub, p.side) : blockKey('pin', p.id, p.side);
-    if (!out.has(key)) out.set(key, { key, side: p.side, cont: `${p.side}|${p.conn || ''}|${p.group}`, pins: [] });
+    const key = g && p.sub ? blockKey('sub', p.sub, p.side) : blockKey('pin', p.id, p.side);
+    const cn = p.conn && boxConn(c, p.conn) ? p.conn : '';
+    if (!out.has(key)) out.set(key, { key, side: p.side, cont: `${p.side}|${cn}|${g}`, pins: [] });
     out.get(key).pins.push(p.id);
   }
   return [...out.values()];
@@ -464,27 +466,41 @@ function pinFreeMove(c, ids, dir) {
   if (!dir) return false;
   const base = structuredClone(c.gaps || {});
   const fail = () => { c.gaps = base; if (!Object.keys(c.gaps).length) delete c.gaps; return false; };
-  for (const cont of new Set(units.map((u) => u.cont))) {
-    const [side, conn, group] = cont.split('|'), lay = boxLayout(c), before = lay.tops;
-    // the container's units in drawn order: first row, rows, blank rows above
-    const seq = [];
+  // each run of a container's units with nothing else between them (pins in no group can sit
+  // either side of a group: REV-267), as it stands now
+  const runsOf = (cont) => {
+    const [side, conn, group] = cont.split('|'), lay = boxLayout(c), out = [];
+    let run = null;
     for (const p of sidePins(c, side)) {
-      if ((p.conn || '') !== conn || p.group !== group || !lay.rows.has(p.id)) continue;
-      const key = p.sub ? blockKey('sub', p.sub, side) : blockKey('pin', p.id, side), last = seq[seq.length - 1];
+      if (!lay.rows.has(p.id)) continue; // a hidden pin takes no row
+      const cn = p.conn && boxConn(c, p.conn) ? p.conn : '', g = p.group && boxGroup(c, p.group) ? p.group : '';
+      if (cn !== conn || g !== group) { run = null; continue; }
+      const key = g && p.sub ? blockKey('sub', p.sub, side) : blockKey('pin', p.id, side);
+      if (!run) out.push(run = []);
+      const last = run[run.length - 1];
       if (last && last.key === key) { last.sz++; continue; }
-      seq.push({ key, pos: lay.rows.get(p.id), sz: 1, gap: Math.max(0, Math.round(c.gaps?.[key] || 0)) });
+      run.push({ key, pos: lay.rows.get(p.id), sz: 1, gap: Math.max(0, Math.round(c.gaps?.[key] || 0)) });
     }
-    if (!seq.length) continue;
-    const moving = new Set(units.filter((u) => u.cont === cont).map((u) => u.key)), floor = seq[0].pos - seq[0].gap;
+    return out;
+  };
+  const jobs = [];
+  for (const cont of new Set(units.map((u) => u.cont))) {
+    const keys = new Set(units.filter((u) => u.cont === cont).map((u) => u.key));
+    runsOf(cont).forEach((run, i) => { if (run.some((u) => keys.has(u.key))) jobs.push({ cont, i, keys }); });
+  }
+  for (const { cont, i, keys } of jobs) {
+    const side = cont.split('|')[0], group = cont.split('|')[2], lay = boxLayout(c), before = lay.tops;
+    const seq = runsOf(cont)[i];
+    if (!seq) continue;
+    const moving = keys, floor = seq[0].pos - seq[0].gap;
     const np = seq.map((u) => u.pos + (moving.has(u.key) ? dir : 0));
     if (dir > 0) for (let i = 1; i < seq.length; i++) np[i] = Math.max(np[i], np[i - 1] + seq[i - 1].sz);
     else for (let i = seq.length - 1; i > 0; i--) np[i - 1] = Math.min(np[i - 1], np[i] - seq[i - 1].sz);
     if (np[0] < floor) return fail();
     seq.forEach((u, i) => setGap(c, u.key, np[i] - (i ? np[i - 1] + seq[i - 1].sz : floor)));
     // the blocks further down on this side stay where they were, unless pushed
-    const gTop = before.get(blockKey('group', group, side)) ?? -1;
-    const inside = new Set(c.pins.filter((p) => p.side === side && p.group === group).map((p) => blockKey('group', p.group, side)));
-    const after = [...before].filter(([k, r]) => (k.startsWith('k:') || k.startsWith('g:')) && k.endsWith(`:${side}`) && !inside.has(k) && r > gTop).sort((x, y) => x[1] - y[1]);
+    const end = seq[seq.length - 1].pos + seq[seq.length - 1].sz - 1;
+    const after = [...before].filter(([k, r]) => (k.startsWith('k:') || k.startsWith('g:')) && k.endsWith(`:${side}`) && k !== blockKey('group', group, side) && r > end).sort((x, y) => x[1] - y[1]);
     for (const [k, r] of after) {
       const now = boxLayout(c).tops.get(k);
       if (now == null || now === r) continue;

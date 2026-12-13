@@ -183,8 +183,8 @@ function gapContainers(c) {
       if (cn) add(`K|${side}`, blockKey('conn', cn, side));
       if (g) {
         add(`G|${side}|${cn}`, blockKey('group', g, side));
-        add(`U|${side}|${g}`, p.sub ? blockKey('sub', p.sub, side) : blockKey('pin', p.id, side));
-      }
+        add(`U|${side}|g:${g}`, p.sub ? blockKey('sub', p.sub, side) : blockKey('pin', p.id, side));
+      } else add(`U|${side}|k:${cn}`, blockKey('pin', p.id, side)); // pins in no group: their connector's, or the box's (REV-267)
     }
   }
   for (const [k, a] of out) out.set(k, [...new Set(a)]);
@@ -1340,7 +1340,8 @@ function boxLayout(c) {
       // inside a group, a pin (or a sub-group, at its first pin) can sit lower, with blank rows above
       // it (REV-264); a sub-group's own pins stay together
       const sub = p.sub || '';
-      if (g && !c.mate && (!sub || sub !== lastS)) r += gapOf(c, sub ? 'sub' : 'pin', sub || p.id, side);
+      // pins in no group too, in a connector or free on the box (REV-267)
+      if (!c.mate && (!g || !sub || sub !== lastS)) r += gapOf(c, g && sub ? 'sub' : 'pin', (g && sub) || p.id, side);
       lastS = g ? sub : undefined;
       lastG = g;
       // a plug and jack pair's row can sit lower, with blank rows above it (REV-253)
