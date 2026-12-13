@@ -699,6 +699,17 @@ function pinListSec(c, key, id) {
   return childListSec(`pins-${key}`, 'Pins', ps.map((p) => ({ ids: [p.id], name: p.label || '(no number)', nav: 'Open this pin in the inspector',
     note: `${p.func || ''}${lay.rows.has(p.id) ? '' : `${p.func ? ' · ' : ''}hidden`}` })), c);
 }
+// What the LRU panel's Pins section held (REV-268), in its Unit section now (REV-270): its counts,
+// and how to pick and add pins
+function unitCounts(c) {
+  const lay = boxLayout(c), nc = (c.conns || []).length, ng = (c.groups || []).length;
+  // the hidden count (REV-69): the pins on the LRU's hidden list (REV-151)
+  return `${plural(c.pins.length, 'pin')}${lay.hiddenCount ? ` (${lay.hiddenCount} hidden)` : ''}${nc ? ` · ${plural(nc, 'connector')}` : ''}${ng ? ` · ${plural(ng, 'group')}` : ''}`;
+}
+function unitPinsHelp(c) {
+  const linked = lruLinked(c) && !c.edit;
+  return `<b>Pins:</b> inside an LRU only pins are picked. Click a pin's leader, number or function to pick it; <kbd>Ctrl</kbd>-click adds or removes one, <kbd>Shift</kbd>-click picks the run from the last picked pin. Click a connector's name, or a group's or sub-group's name on the box, to pick all its pins (hidden ones too), or drag a selection box over the leaders.<br><br>What you pick decides what this panel shows: exactly a connector's pins show the connector, exactly a group's or sub-group's pins that group, and anything else the pins themselves.<br><br>${linked ? 'On a linked LRU the template\'s connectors, pins and groups are locked: you can move pins, hide unused ones, override a pin\'s function and notes, and mark a pin unused with its red <b>−</b>.' : 'Hover either side of the box and click <b>+</b> (or press <kbd>+</kbd>) to add one pin; the red <b>−</b> beside a pin removes it.'}`;
+}
 const groupItems = (c, gs) => gs.map((g) => ({ ids: memberPins(c, 'group', g.id), name: g.name, color: g.color ? groupColorHex(g.color) : '' }));
 const lruChildLists = (c) => childListSec('conns', 'Connectors', (c.conns || []).map((k) => ({ ids: memberPins(c, 'conn', k.id), name: k.name })), c)
   + childListSec('groups', (c.conns || []).length ? 'Groups in no connector' : 'Groups', groupItems(c, (c.groups || []).filter((g) => !groupConn(c, g.id))), c);
@@ -1381,7 +1392,8 @@ function lruPanelHtml(c, title, rot) {
   return `${titleSec(title.replace(TIP_SLOT, lrTip), linked ? templateMakeLine(c) : '')}
     ${labelSec(`${labelField('label', 'Label', c.label, 'comp', c, 'e.g. GTN 750', labelPosButton(c))}${labelOv}${posOv}`)}
     ${ed ? editBarHtml(c) : ''}
-    ${foldSec(`${secHead('Unit', infoTip(`This unit on this job: its reference designator in the drawing, and the part number and mod level of the unit fitted.${linked && tp.partNumber ? ' The template part number shows in the field until one is written in.' : ''}`))}
+    ${foldSec(`${secHead('Unit', infoTip(`This unit on this job: its reference designator in the drawing, and the part number and mod level of the unit fitted.${linked && tp.partNumber ? ' The template part number shows in the field until one is written in.' : ''}<br><br>${unitPinsHelp(c)}`))}
+    <p class="insp-note">${unitCounts(c)}</p>
     ${textField('Reference designator', 'refdes', c.refdes || '', 'e.g. A12')}<p class="insp-note warn" data-refdup hidden>Another part in this drawing has the same reference designator.</p>
     <div class="field-pair">${textField('Unit part number', 'unitpn', c.unitPn || '', linked && tp.partNumber ? tp.partNumber : 'e.g. 011-03303-00')}${textField('Mod level', 'modlevel', c.modLevel || '', 'e.g. Mod 2')}</div>`, 'lru-unit')}
     ${tplPart}
