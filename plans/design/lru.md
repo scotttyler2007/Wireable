@@ -930,6 +930,7 @@ Decisions with the fixes: a wire end counts as placed on another wire's end with
 | REV-274 | **Pin table headings scroll; Interconnects:** the pin table's LRU and connector heading rows no longer stick under the column headings (REV-232 undone on screen; the PDF still repeats them on each page), and the Tables panel's second tab is now called **Interconnects**. | Should |
 | REV-275 | **A selected row shows its values:** in the interconnect table a selected row shows the real value in every column that runs through it, in place of the run's line; deselected, it goes back to the line. | Should |
 | REV-276 | **LRUs only beside the subject:** the Interconnects tab's **LRUs only** toggle now sits right after the table's subject text ("Master · 86 connections"), where the Pins tab's **Unconnected** sits (REV-246), instead of among the buttons on the right. | Should |
+| REV-277 | **A dragged label stopped short of a bend:** a wire or cable label stopped half its width before each bend point (REV-269), and since the drag followed the pointer's own place beside the wire, it took a lot of movement past the bend before the label jumped to the next stretch. Now the drag moves the point on the wire the label's centre stands for, from where it was grabbed: the centre slides right up to the bend, even centred over it, and turns onto the next stretch as soon as the pointer passes it. | Should |
 
 ## 17. Notes and flags (REV-148)
 
