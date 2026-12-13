@@ -17,12 +17,16 @@
 const TABLES_KEY = 'e'; // the key that opens and closes the panel (no part's key sequence uses E)
 const TP_HEIGHT_KEY = 'wireable.tables.h';
 const TP_LRU_KEY = 'wireable.tables.lruOnly';
+const TP_FREE_KEY = 'wireable.tables.unconnected';
 const tp = {
   open: false,
   tab: 'pins', // pins | wires
   // the interconnect table lists only connections that start at an LRU (on, the default), or all the
   // wiring between parts (off) (REV-131)
   lruOnly: localStorage.getItem(TP_LRU_KEY) !== '0',
+  // the pin table lists unconnected pins too (on, the default), or only pins with a connection (off);
+  // the CSV and PDF follow it (REV-243)
+  unconnected: localStorage.getItem(TP_FREE_KEY) !== '0',
   collapsed: new Set(), // section keys: L<comp>, L<comp>/K<conn>, .../G<group>, .../S<sub>
   dataSig: '', selSig: '', timer: 0,
   pins: null, wires: null, // the last built data
@@ -230,9 +234,11 @@ function pinTableRows(subject, rank = tpPartRanks()) {
     const conns = units.map(({ g, pins }) => {
       const K = `${L}/K${g ? g.id : '-'}`;
       // a pin with no number and no function is a space on the box, not a pin (unless wired)
-      const sorted = pins.filter((p) => p.label || p.func || byPin.has(`${c.id}:${p.id}`) || status.get(`${c.id}:${p.id}`)).sort(drawn);
+      const listed = pins.filter((p) => p.label || p.func || byPin.has(`${c.id}:${p.id}`) || status.get(`${c.id}:${p.id}`)).sort(drawn);
       const gids = new Set((c.groups || []).map((x) => x.id));
-      const rowOf = new Map(sorted.map((p) => [p.id, row(p)]));
+      const rowOf = new Map(listed.map((p) => [p.id, row(p)]));
+      // the rows shown: every pin, or only connected ones (REV-243); the counts stay of every pin
+      const sorted = tp.unconnected ? listed : listed.filter((p) => rowOf.get(p.id).used);
       const loose = sorted.filter((p) => !p.group || !gids.has(p.group)).map((p) => rowOf.get(p.id));
       // `items`: what the section shows, in drawn order: pin rows ({ row }) and group sections
       // ({ G }); a group's own items likewise hold its pin rows and its sub-group sections ({ S })
@@ -255,8 +261,10 @@ function pinTableRows(subject, rank = tpPartRanks()) {
       }
       const all = [...rowOf.values()];
       return { g, key: K, name: g ? g.name || 'Connector' : 'No connector', loose, groups, items, count: all.length, used: all.filter((r) => r.used).length };
-    });
-    const total = conns.reduce((n, k) => n + k.count, 0), used = conns.reduce((n, k) => n + k.used, 0);
+    }).filter((k) => tp.unconnected || k.used); // with unconnected pins hidden, a connector with none connected goes too
+    // the LRU's counts stay of every pin, shown or not (REV-243)
+    const total = c.pins.filter((p) => p.label || p.func || byPin.has(`${c.id}:${p.id}`) || status.get(`${c.id}:${p.id}`)).length;
+    const used = c.pins.filter((p) => status.get(`${c.id}:${p.id}`)).length;
     return { c, key: L, name: tpBoxName(c), model: c.template?.name || '', conns, count: total, used };
   });
 }
@@ -496,6 +504,8 @@ function tpRebuild(force = false) {
   for (const b of el.querySelectorAll('[data-tp-wiresonly]')) b.hidden = tp.tab !== 'wires';
   const lb = el.querySelector('[data-tp="lru"]');
   if (lb) { lb.classList.toggle('on', tp.lruOnly); lb.setAttribute('aria-pressed', tp.lruOnly); }
+  const ub = el.querySelector('[data-tp="unconnected"]');
+  if (ub) { ub.classList.toggle('on', tp.unconnected); ub.setAttribute('aria-pressed', tp.unconnected); }
   const nL = subj.comps.filter(tpIsBox).length;
   el.querySelector('.tp-subject').textContent = `${subj.name} · ${tp.tab === 'pins' ? tpPlural(nL, 'LRU') : tpPlural(tp.wires?.length || 0, 'connection')}`;
   tp.selSig = '';
@@ -709,6 +719,7 @@ function onTablesClick(e) {
       tpRebuild(true);
       return;
     }
+    if (d.tp === 'unconnected') { tp.unconnected = !tp.unconnected; localStorage.setItem(TP_FREE_KEY, tp.unconnected ? '1' : '0'); tp.dataSig = ''; tpRebuild(); return; }
     if (d.tp === 'lru') { tp.lruOnly = !tp.lruOnly; localStorage.setItem(TP_LRU_KEY, tp.lruOnly ? '1' : '0'); tp.dataSig = ''; tpRebuild(); return; }
     if (d.tp === 'csv') { exportTableCsv(tp.tab); return; }
     if (d.tp === 'pdf') { openOutputDialog(tp.tab); return; }
@@ -777,6 +788,7 @@ function initTables() {
       <span class="tp-spacer"></span>
       <button data-tp="expand" data-tp-pinsonly title="Open every section">Expand all</button>
       <button data-tp="collapse" data-tp-pinsonly title="Close every LRU and connector">Collapse all</button>
+      <button class="tp-toggle" data-tp="unconnected" data-tp-pinsonly aria-pressed="true" title="On: every pin. Off: only pins with a connection (the CSV and PDF follow)">Unconnected</button>
       <button class="tp-toggle" data-tp="lru" data-tp-wiresonly aria-pressed="true" title="On: only connections from LRUs (to anything). Off: all the wiring between parts">LRUs only</button>
       <span class="tp-sep"></span>
       <button data-tp="csv" title="Download this table as CSV (opens in Excel)">CSV</button>
