@@ -928,6 +928,7 @@ Decisions with the fixes: a wire end counts as placed on another wire's end with
 | REV-272 | **Repo templates missing when run from disk:** opening `index.html` as a file, the browser blocks the app from reading `resources/templates/`, so only My templates showed. **Start Wireable.cmd** in the repository's folder serves it at `localhost:8123` with Python and opens it; the README says why. | Should |
 | REV-273 | **Arrow keys in the tables:** after a pin or interconnect row is clicked, the table keeps the keys: `↓` and `↑` select the next or previous row as a click would, and scroll it into view clear of the sticky headings; `Shift` with them extends a pin pick. Clicking the canvas gives the keys back to the drawing, whose arrows move things as before. | Should |
 | REV-274 | **Pin table headings scroll; Interconnects:** the pin table's LRU and connector heading rows no longer stick under the column headings (REV-232 undone on screen; the PDF still repeats them on each page), and the Tables panel's second tab is now called **Interconnects**. | Should |
+| REV-275 | **A selected row shows its values:** in the interconnect table a selected row shows the real value in every column that runs through it, in place of the run's line; deselected, it goes back to the line. | Should |
 
 ## 17. Notes and flags (REV-148)
 
