@@ -926,6 +926,7 @@ Decisions with the fixes: a wire end counts as placed on another wire's end with
 | REV-270 | **What the Pins section said, in Unit:** the LRU's counts (pins, hidden pins, connectors, groups) are the first line of its **Unit** section, and the help on picking and adding pins is in the Unit heading's **i**, after its own. | Should |
 | REV-271 | **A repeated value scrolled out of sight:** in the interconnect table a run of the same value shows it once, then a line down the rest; scrolled past its first row, nothing on screen said which LRU, connector or cable the rows belonged to. Now the top row on screen under the column headings shows the run's value in place of the line, in every column that runs there; it goes back to a line as soon as the row isn't the top one. (Tried instead of sticky cells, to compare.) | Should |
 | REV-272 | **Repo templates missing when run from disk:** opening `index.html` as a file, the browser blocks the app from reading `resources/templates/`, so only My templates showed. **Start Wireable.cmd** in the repository's folder serves it at `localhost:8123` with Python and opens it; the README says why. | Should |
+| REV-273 | **Arrow keys in the tables:** after a pin or interconnect row is clicked, the table keeps the keys: `↓` and `↑` select the next or previous row as a click would, and scroll it into view clear of the sticky headings; `Shift` with them extends a pin pick. Clicking the canvas gives the keys back to the drawing, whose arrows move things as before. | Should |
 
 ## 17. Notes and flags (REV-148)
 

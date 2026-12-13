@@ -166,7 +166,7 @@ The **Tables** button in the top bar (or `E`) opens a panel under the canvas wit
 
 When the pin table is long (more than about two panels tall), **page markers** appear along the panel's right edge, like tabs on binder pages: one per LRU and one per connector. Click one to jump to that section.
 
-Click a row to select it on the canvas: a pin row selects its LRU and picks the pin (`Ctrl`-click toggles a pin, `Shift`-click picks the run from the last picked pin), and an interconnect row selects the wire. It works the other way too: whatever is selected or picked on the canvas is highlighted in the table.
+Click a row to select it on the canvas: a pin row selects its LRU and picks the pin (`Ctrl`-click toggles a pin, `Shift`-click picks the run from the last picked pin), and an interconnect row selects the wire. After a row click the table has the keys: `↓` and `↑` select the next or previous row, scrolling it into view (`Shift` with them extends a pin pick, as `Shift`-click does); click the canvas to give the keys back to the drawing. It works the other way too: whatever is selected or picked on the canvas is highlighted in the table.
 
 ## PDF and CSV export
 
