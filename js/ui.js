@@ -670,9 +670,6 @@ function layoutActions(el) {
 }
 const actsSec = (...rows) => { const r = rows.filter(Boolean); return r.length ? sec(r.join(''), 'acts-sec') : ''; };
 const actRow = (btns, cls = '') => (btns ? `<div class="insp-actions${cls ? ` ${cls}` : ''}">${btns}</div>` : '');
-// The LRU panel's pins section: counts, Hide unused and Show unused for all its pins, and how to
-// pick. Connectors and groups aren't listed: picking a connector's or a group's pins (click its
-// header on the box) shows its own panel.
 // What an LRU, connector or group holds, one level down (REV-188): a collapsible list whose items
 // pick that part's pins, as clicking its name on the box does. The crumbs go up; these go down.
 // Each row is the way to pick its pins (REV-258): a click picks them, Ctrl-click adds or takes
@@ -705,14 +702,6 @@ function pinListSec(c, key, id) {
 const groupItems = (c, gs) => gs.map((g) => ({ ids: memberPins(c, 'group', g.id), name: g.name, color: g.color ? groupColorHex(g.color) : '' }));
 const lruChildLists = (c) => childListSec('conns', 'Connectors', (c.conns || []).map((k) => ({ ids: memberPins(c, 'conn', k.id), name: k.name })), c)
   + childListSec('groups', (c.conns || []).length ? 'Groups in no connector' : 'Groups', groupItems(c, (c.groups || []).filter((g) => !groupConn(c, g.id))), c);
-function boxPinsHtml(c) {
-  const lay = boxLayout(c), linked = lruLinked(c) && !c.edit;
-  const pinsTip = infoTip(`Inside an LRU only pins are picked. Click a pin's leader, number or function to pick it; <kbd>Ctrl</kbd>-click adds or removes one, <kbd>Shift</kbd>-click picks the run from the last picked pin. Click a connector's name, or a group's or sub-group's name on the box, to pick all its pins (hidden ones too), or drag a selection box over the leaders.<br><br>What you pick decides what this panel shows: exactly a connector's pins show the connector, exactly a group's or sub-group's pins that group, and anything else the pins themselves.<br><br>${linked ? 'On a linked LRU the template\'s connectors, pins and groups are locked: you can move pins, hide unused ones, override a pin\'s function and notes, and mark a pin unused with its red <b>−</b>.' : 'Hover either side of the box and click <b>+</b> (or press <kbd>+</kbd>) to add one pin; the red <b>−</b> beside a pin removes it.'}`);
-  const nc = (c.conns || []).length, ng = (c.groups || []).length;
-  // the hidden count (REV-69): the pins on the LRU's hidden list (REV-151)
-  const counts = `${plural(c.pins.length, 'pin')}${lay.hiddenCount ? ` (${lay.hiddenCount} hidden)` : ''}${nc ? ` · ${plural(nc, 'connector')}` : ''}${ng ? ` · ${plural(ng, 'group')}` : ''}`;
-  return sec(`${secHead('Pins', pinsTip)}<p class="insp-note">${counts}</p>${hideShowRow(c, c.pins.map((p) => p.id))}`);
-}
 // Hide unused and Show unused (REV-151), for these pins (the whole LRU's, or the picked ones): each
 // with how many pins it would change, greyed out when none. Nothing else hides a pin.
 // In a view, "unused" means no wire in the master, and the list is the view's own (REV-155).
@@ -741,7 +730,7 @@ function hideShowRow(c, ids) {
   const hideTip = pinsInView(c) ? 'Hide the picked pins in this view, with their wires. Show hidden brings them back.' : 'Hide the picked pins. A pin with a wire stays: take the wire off first.';
   // with pins picked, Hide (Hide unused would hide the same pins on the master); with none, the
   // LRU's Hide unused (Hide would be every pin) (REV-184)
-  return actRow(`${picked ? btn('pins-hidesel', 'sel', 'Hide', hideTip) : btn('pins-hide', 'unused', 'Hide unused', `Hide ${scope} pins that have no wire. They stay hidden until shown again; a wire put on one shows it.`)}${btn('pins-show', 'show', 'Show hidden', `Show ${scope} hidden pins again`)}`, 'wrap');
+  return actRow(`${picked ? btn('pins-hidesel', 'sel', 'Hide', hideTip) : btn('pins-hide', 'unused', 'Hide unused', `Hide ${scope} pins that have no wire. They stay hidden until shown again; a wire put on one shows it.`)}${btn('pins-show', 'show', 'Show hidden', `Show ${scope} hidden pins again`)}`);
 }
 // Are the picked pins exactly this connector's (key 'conn'), group's ('group') or sub-group's
 // ('sub') pins?
@@ -1396,11 +1385,10 @@ function lruPanelHtml(c, title, rot) {
     ${textField('Reference designator', 'refdes', c.refdes || '', 'e.g. A12')}<p class="insp-note warn" data-refdup hidden>Another part in this drawing has the same reference designator.</p>
     <div class="field-pair">${textField('Unit part number', 'unitpn', c.unitPn || '', linked && tp.partNumber ? tp.partNumber : 'e.g. 011-03303-00')}${textField('Mod level', 'modlevel', c.modLevel || '', 'e.g. Mod 2')}</div>`, 'lru-unit')}
     ${tplPart}
-    ${boxPinsHtml(c)}
     ${lruChildLists(c)}
     ${jointsHtml(c)}
     ${orderRow()}
-    ${actsSec(actRow(acts), actRow(primaryBtn(c)), actRow(rot ? '<button data-act="rotate">Rotate</button><button data-act="mirror">Mirror</button>' : ''), actRow('<button data-act="delete" class="danger">Delete</button>'))}`;
+    ${actsSec(actRow(acts), hideShowRow(c, c.pins.map((p) => p.id)), actRow(primaryBtn(c)), actRow(rot ? '<button data-act="rotate">Rotate</button><button data-act="mirror">Mirror</button>' : ''), actRow('<button data-act="delete" class="danger">Delete</button>'))}`;
 }
 // ---- Compare with template (LRU-2) ----
 // A dialog listing a linked LRU's differences from its template: this job's overrides, each with
