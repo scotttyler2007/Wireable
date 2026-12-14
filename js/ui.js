@@ -1508,7 +1508,7 @@ function multiWireHtml(ws, title = `${ws.length} wires selected`) {
   const color = wireVal(ws, (w) => w.color || null), tracer = wireVal(ws, (w) => w.tracer || null);
   const shield = wireVal(ws, wireShielded);
   const mixed = '<span class="muted"> mixed</span>';
-  const tip = infoTip(`Each field sets every selected wire, as one undo step; a field whose values differ shows <i>mixed</i> until you set it. The gauge arrows step each wire's own gauge.<br><br>Drag any of them to move them all; the arrow keys step them. ${kbd('Ctrl')}-click adds or removes one, ${kbd('Shift')}-click adds one. ${kbd('Ctrl')}-drag moves them alone, off everything they are connected to. ${kbd('Del')} deletes them all; ${kbd('Esc')} clears the selection.${bundle ? '<br><br><b>Make cable</b> bundles the selected wires into one multi-conductor cable. Each wire keeps its ends, color, tracer, gauge and label; its bend points give way to the route of the cable.' : ''}${join ? '<br><br><b>Join wires</b> makes the two wires one, through the free point where their ends meet. The joined wire keeps the label and style of the first. Two wires that make a loop become one wire whose ends lie on the same spot, not connected: a wire never connects to itself.' : ''}`);
+  const tip = infoTip(`Each field sets every selected wire, as one undo step; a field whose values differ shows <i>mixed</i> until you set it. The gauge arrows step each wire's own gauge.<br><br>Drag any of them to move them all; the arrow keys step them. ${kbd('Ctrl')}-click adds or removes one, ${kbd('Shift')}-click adds one. ${kbd('Ctrl')}-drag moves them alone, off everything they are connected to. ${kbd('Del')} deletes them all; ${kbd('Backspace')} clears their bend points; ${kbd('Esc')} clears the selection.${bundle ? '<br><br><b>Make cable</b> bundles the selected wires into one multi-conductor cable. Each wire keeps its ends, color, tracer, gauge and label; its bend points give way to the route of the cable.' : ''}${join ? '<br><br><b>Join wires</b> makes the two wires one, through the free point where their ends meet. The joined wire keeps the label and style of the first. Two wires that make a loop become one wire whose ends lie on the same spot, not connected: a wire never connects to itself.' : ''}`);
   return `${titleSec(`${title}${tip}`)}
     ${labelSec(labelField('wlabel', 'Label', label === MIXED ? '' : label, 'wire', ws[0], 'e.g. 22ga WHT/BLU', wireLabelButtons(ws[0])))}
     ${sec(`${secHead('Properties')}
@@ -1517,7 +1517,7 @@ function multiWireHtml(ws, title = `${ws.length} wires selected`) {
     <div class="field"><span>Tracer${tracer === MIXED ? mixed : ''}</span><div class="sw-grid">${swatches(tracer, 'itracer')}</div></div>
     ${shieldField(shield, 'wshield-toggle')}`)}
     ${orderRow()}
-    ${actsSec(actRow(`${join ? '<button data-act="join-wires">Join wires</button>' : ''}${bundle ? '<button data-act="make-cable">Make cable</button>' : ''}<button data-act="delete" class="danger">Delete</button>`))}`;
+    ${actsSec(actRow(`${join ? '<button data-act="join-wires">Join wires</button>' : ''}${bundle ? '<button data-act="make-cable">Make cable</button>' : ''}<button data-act="clear-bends" title="Remove every bend point (Backspace)">Clear bends</button>`), actRow('<button data-act="delete" class="danger">Delete</button>'))}`;
 }
 // Several items of different kinds (REV-135): only what they all have. The wires' fields when the
 // rest is only splices on them; the part values (a rating, a light color, a text size) all the
@@ -1562,7 +1562,7 @@ function multiHtml(items) {
   }
   return `${titleSec(`${what} selected${tip}`)}${multiLabelSec(items)}${body}
       ${orderRow()}
-    ${actsSec(actRow('<button data-act="delete" class="danger">Delete</button>'))}`;
+    ${actsSec(ws.length ? actRow('<button data-act="clear-bends" title="Remove every bend point of the selected wires (Backspace)">Clear bends</button>') : '', actRow('<button data-act="delete" class="danger">Delete</button>'))}`;
 }
 // A section with nothing showing (its buttons all hidden in a view, say) goes, separator and all.
 function hideEmptySections(el) {
@@ -1600,7 +1600,7 @@ function refreshInspector() {
       ${labelSec(cableLabelField(cbSel))}
       ${sec(`${secHead('Properties')}${cableFields(cbSel, false)}`)}
       ${orderRow()}
-    ${actsSec(actRow('<button data-act="add-cond">Add conductor</button><button data-act="delete" class="danger">Delete cable</button>'))}`;
+    ${actsSec(actRow('<button data-act="add-cond">Add conductor</button><button data-act="clear-bends" title="Remove every bend point (Backspace)">Clear bends</button>'), actRow('<button data-act="delete" class="danger">Delete cable</button>'))}`;
   } else if (items.length > 1 && items.every((it) => it.t === 'wire')) {
     html = multiWireHtml(items.map((it) => getWire(it.id)).filter(Boolean));
   } else if (items.length > 1) {
@@ -1672,7 +1672,7 @@ function refreshInspector() {
         ${shieldField(wireShielded(w), 'wshield-toggle', cb && !solo)}`)}
         ${cb && !solo ? sec(`${secHead('Cable', infoTip('The cable this conductor runs in: its label, gauge, color and shield, shared by every conductor.'))}${cableFields(cb)}<button class="link" data-act="select-cable">Select whole cable</button>`) : ''}
         ${orderRow()}
-    ${actsSec(actRow(`${cb && !solo ? '<button data-act="add-cond">Add conductor</button>' : ''}<button data-act="delete" class="danger">${cb && !solo ? 'Delete conductor' : 'Delete'}</button>`))}`;
+    ${actsSec(actRow(`${cb && !solo ? '<button data-act="add-cond">Add conductor</button>' : ''}<button data-act="clear-bends" title="Remove every bend point (Backspace)">Clear bends</button>`), actRow(`<button data-act="delete" class="danger">${cb && !solo ? 'Delete conductor' : 'Delete'}</button>`))}`;
     } else if (it.t === 'tp' || it.t === 'cp') {
       el.hidden = true; inspSig = ''; return; // nodes have no panel: double-click one to remove it
     } else if (it.t === 'bpin') {
@@ -2105,6 +2105,7 @@ const INSPECTOR_ACTIONS = {
   // a new leader points down and to the left of the label, away from its text
   tleader() { const cs = selTexts(), on = !cs.every((c) => c.leader); if (cs.length) change(() => cs.forEach((c) => { if (!on) delete c.leader; else if (!c.leader) c.leader = { dx: -2, dy: 2 }; })); },
 
+  'clear-bends'({ items }) { if (clearBends(items) === null) flash(); },
   'm-lhide'({ items }) { const os = labelItems(items), v = !os.every((o) => o.labelHidden); if (os.length) change(() => os.forEach((o) => { if (v) o.labelHidden = true; else delete o.labelHidden; })); },
   'm-labelpos'({ items }) {
     const cs = labelItems(items).filter((o) => o.a == null);
@@ -2792,6 +2793,7 @@ function buildHelp() {
       <div class="help-row"><span class="seq">${kbd('Tab')} ${kbd('Shift')}${kbd('Tab')}</span><span>Rotate / mirror the part being placed, or the one selected part</span></div>
       <div class="help-row"><span class="seq">${kbd('←')}${kbd('→')}${kbd('↑')}${kbd('↓')}</span><span>Nudge selection (box pins picked: move the pins)</span></div>
       <div class="help-row"><span class="seq">${kbd('Del')}</span><span>Delete selection (picked pins first)</span></div>
+      <div class="help-row"><span class="seq">${kbd('Backspace')}</span><span>Clear the selected wires', conductors' and cables' bend points (deletes when no wire is selected)</span></div>
       <div class="help-row"><span class="seq">${kbd('Esc')}</span><span>Cancel / back to select (picked pins: clear them first; during a drag: cancel it, putting everything back)</span></div>
       <div class="help-row"><span class="seq">wheel</span><span>Zoom at cursor</span></div>
       <div class="help-row"><span class="seq">middle-drag · ${kbd('Space')}+drag</span><span>Pan</span></div>

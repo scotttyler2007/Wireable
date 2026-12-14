@@ -1322,6 +1322,22 @@ function deletePickedPins() {
   removePinsUndoable(pk.comp, pk.pins);
   return true;
 }
+// Clear bends (REV-284): every bend point of the selected wires and conductors goes, as one undo
+// step; a selected cable (or a shielded wire's) keeps only the two route points at its ends, and its
+// conductors lose their lead bends. Returns false when no wire is selected, null when there was
+// nothing to clear.
+function clearBends(items = selItems()) {
+  const ws = items.filter((it) => it.t === 'wire').map((it) => getWire(it.id)).filter(Boolean);
+  if (!ws.length) return false;
+  const cables = new Set();
+  for (const w of ws) { const cb = getCable(w.cable); if (cb && (isSolo(cb) || isCableSel(cb))) cables.add(cb); }
+  if (!ws.some((w) => w.pts?.length) && ![...cables].some((cb) => cb.pts.length > MIN_ROUTE_PTS)) return null;
+  change(() => {
+    for (const w of ws) { w.pts = []; if (w.mid != null) w.mid = 0; if (w.labelSeg) w.labelSeg = 0; }
+    for (const cb of cables) { if (cb.pts.length > MIN_ROUTE_PTS) cb.pts = [cb.pts[0], cb.pts[cb.pts.length - 1]]; if (cb.labelSeg) cb.labelSeg = 0; }
+  });
+  return true;
+}
 function deleteSelection() {
   if (deletePickedPins()) return; // picked pins go before the box they're on
   if (deleteSelNote()) return; // and a picked note before its notes block
@@ -2742,6 +2758,8 @@ function onKeyDown(e) {
     else setCableN(Number(k));
     return;
   }
+  // Backspace clears the selected wires' bends (REV-284); with no wire selected it deletes, like Delete
+  if (k === 'Backspace' && !state.pick) { const r = clearBends(); if (r !== false) { e.preventDefault(); if (r === null) flash(); return; } }
   if (k === 'Delete' || k === 'Backspace') { e.preventDefault(); deleteSelection(); return; }
   if (k === 'Home') { e.preventDefault(); fitView(); return; }
   if (k === 'Enter') { e.preventDefault(); editSelected(); return; }
