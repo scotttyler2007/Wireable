@@ -471,6 +471,8 @@ table.insp-list button.list-sort:hover, table.insp-list button.list-sort.on { co
 table.insp-list .list-arrow { display: inline-flex; width: 8px; visibility: hidden; }
 table.insp-list button.list-sort.on .list-arrow { visibility: visible; }
 table.insp-list td { padding: 2px 6px; white-space: nowrap; }
+/* REV-299: a light rule between rows */
+table.insp-list tbody tr + tr td { border-top: 1px solid var(--border); }
 table.insp-list td:first-child { padding-left: 8px; }
 table.insp-list td.muted:not(.num) { white-space: normal; }
 table.insp-list .link { display: inline-flex; align-items: center; gap: 6px; text-align: left; }
