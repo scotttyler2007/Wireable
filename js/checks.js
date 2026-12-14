@@ -38,7 +38,7 @@ const chkRefName = (doc, ref) => {
   if (isShieldPin(ref)) return `shield end ${ref.p.slice(7)}`;
   const c = doc.comps.find((x) => x.id === ref.c);
   const p = c?.pins?.find((q) => q.id === ref.p);
-  return p ? `${chkCompName(c)} ${chkPinName(c, p)}` : `${chkCompName(c)} pin ${ref.p}`;
+  return p ? `${chkCompName(c)} ${chkPinName(c, p)}` : `${chkCompName(c)} pin ${c && typeof tpPartPin === 'function' ? tpPartPin(c, ref.p) : ref.p}`;
 };
 
 // ---------- nets ----------
