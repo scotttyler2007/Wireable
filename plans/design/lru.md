@@ -1324,6 +1324,7 @@ outlines follow its halves, so the plug's rounded corners faced the jack. A pair
 | REV-306 | **LRU-80 false warning on off-sheet ends:** an input whose wire runs to a Terminal (an off-sheet end) isn't flagged as having nothing driving it: the wire goes on to something the drawing doesn't show. Seen on the GNS 430W's intercom mic and mic key inputs in the Garmin audio file. | Must |
 | REV-307 | **A group's name in a connector's list opens the group:** a pick holding hidden pins (from a list or a name) must match a connector, group or sub-group exactly; the leeway for hidden pins is for picks made by hand. A group whose pins were all hidden, in a connector whose other pins were hidden too, matched the connector as well and showed the connector's panel. | Must |
 | REV-308 | **X opens and closes Checks,** as E does Tables; in the button's tooltip, the keys card and the README. | Should |
+| REV-309 | **Notes apart from warnings in Checks:** the grey-dot checks (template differences, a newer template, TX/RX notes) sit in their own folded **Notes** section of the panel, and only the yellow-dot warnings count on the Checks button and in the panel's open count. | Should |
 panel: cable label (with its hide, turn and move buttons), cable gauge, cable color and shield, set on every one (mixed where they differ), plus Clear
 bends and Delete cables. **Select conductors**, on one cable's panel or several, turns the selection into just their conductors, to edit as wires. |
 Must |
