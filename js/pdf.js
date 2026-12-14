@@ -203,13 +203,17 @@ function pdfTablePages({ title, sub, foot, cols, groups, rows, land }) {
   const xs = widths.reduce((a, w, i) => (a.push(a[i] + w), a), [mx]);
   const pages = [];
   let pg = null, y = 0;
+  let titles = cols.map((c) => c.title); // a heads row (REV-281) retitles the columns from there on
+  const titleRow = () => {
+    titles.forEach((t, i) => pg.text(xs[i] + padX, y + 7, pdfFit(t.toUpperCase(), widths[i] - padX * 2, 5.6, true), { size: 5.6, bold: true, color: PDF_MUTED }));
+    y += 10;
+  };
   const header = () => {
     if (groups) {
       for (const g of groups) pg.text(xs[g.from] + padX, y + 7, g.title, { size: 7, bold: true });
       y += 10;
     }
-    cols.forEach((c, i) => pg.text(xs[i] + padX, y + 7, pdfFit(c.title.toUpperCase(), widths[i] - padX * 2, 5.6, true), { size: 5.6, bold: true, color: PDF_MUTED }));
-    y += 10;
+    titleRow();
     pg.line(mx, y, mx + avail, y, PDF_RULE, 1);
     for (const g of groups || []) if (g.from) pg.line(xs[g.from], y - 20, xs[g.from], y, PDF_SOFT, 0.8);
   };
@@ -254,7 +258,7 @@ function pdfTablePages({ title, sub, foot, cols, groups, rows, land }) {
   // on; a short one is never split: it goes whole onto the first page of short LRUs with room left.
   // A page holds whole LRUs only, or a part of one tall LRU, never both.
   const linesOf = (cells) => cells.map((c, i) => [].concat(c ?? '').flatMap((t) => pdfWrap(t, widths[i] - padX * 2, fs, cols[i].bold)));
-  const rowH = (r) => (r.band ? bandH(r.band) + (r.band === 'L' ? 4 : r.band === 'K' ? 3 : 1) : Math.max(...linesOf(r.full || r.cells).map((l) => l.length)) * lh + padY * 2);
+  const rowH = (r) => (r.heads ? 16 : r.band ? bandH(r.band) + (r.band === 'L' ? 4 : r.band === 'K' ? 3 : 1) : Math.max(...linesOf(r.full || r.cells).map((l) => l.length)) * lh + padY * 2);
   const SHOW_H = 14, headH = (groups ? 10 : 0) + 10, FIRST_H = 34;
   const capOf = (i) => bottom - top - SHOW_H - headH - (i === 0 ? FIRST_H : 0) - 2;
   const secs = [];
@@ -283,6 +287,14 @@ function pdfTablePages({ title, sub, foot, cols, groups, rows, land }) {
   for (let r of flat) {
     if (r.pagePlan) { showing = named ? r.pagePlan.secs.map((s) => s.name) : null; newPage(); LEVELS.forEach((b) => delete within[b]); continue; }
     if (r.secStart) { LEVELS.forEach((b) => delete within[b]); continue; }
+    if (r.heads) {
+      titles = r.heads;
+      if (y + 16 + lh + padY * 2 > bottom) { newPage('row'); continue; } // the new page's headings say it
+      y += 6; titleRow();
+      pg.line(mx, y, mx + avail, y, PDF_RULE, 1);
+      fresh = true;
+      continue;
+    }
     if (r.band) {
       const h = bandH(r.band);
       if (y + h + (r.band === 'L' ? 4 : 2) + lh > bottom) newPage(r.band);
@@ -360,12 +372,13 @@ function pdfPinRows(data) {
 }
 function pdfWireRows(data) {
   const runs = tableRuns(data); // REV-166: a run's repeats drawn as a line and a down arrow
-  const rows = data.map((r, i) => ({
+  // each type after the first starts with its own headings (REV-281)
+  const rows = data.flatMap((r, i) => [...(i > 0 && r.type !== data[i - 1].type ? [{ heads: wireHeads(r.type) }] : []), {
     mutedCols: [r.from.splice ? 3 : -1, r.to.splice ? 7 : -1],
     runs: runs[i],
     full: wireCells(r),
     cells: wireCells(r).map((v, k) => (runs[i][k] ? '' : v)),
-  }));
+  }]);
   rows.empty = tp.lruOnly ? 'No connections from LRUs in this view.' : 'No connections in this view.';
   return rows;
 }
@@ -380,7 +393,7 @@ function pdfTableDoc(kind, orient) {
     count = tpPlural(data.length, 'LRU');
   } else {
     const data = wireTableData(subj);
-    cols = WIRE_COLS.map(([t], i) => ({ title: t, bold: i === 2 || i === 6 || i === 8 }));
+    cols = wireHeads(data[0]?.type).map((t, i) => ({ title: t, bold: i === 2 || i === 6 || i === 8 }));
     groups = [{ title: 'From', from: 0 }, { title: 'To', from: 4 }, { title: 'Wire', from: 8 }];
     rows = pdfWireRows(data);
     count = tpPlural(data.length, 'connection');

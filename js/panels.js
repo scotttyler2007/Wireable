@@ -49,6 +49,13 @@ const tpEsc = (s) => String(s ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;'
 const tpNat = (a, b) => String(a ?? '').localeCompare(String(b ?? ''), undefined, { numeric: true, sensitivity: 'base' });
 const tpIsBox = (c) => Array.isArray(c?.pins) && kindOf(c) === 'box';
 const tpBoxName = (c) => chkCompName(c);
+// What kind of part starts a run of interconnect rows (REV-281): an LRU, an inline connector
+// ("Connector"), or the part's type, which titles the From column for its rows.
+const TP_TYPES = { switch: 'Switch', rotary: 'Rotary switch', push: 'Push button', relay: 'Relay', breaker: 'Breaker', fuse: 'Fuse',
+  fuselink: 'Fusible link', limiter: 'Current limiter', resistor: 'Resistor', pot: 'Potentiometer', cap: 'Capacitor', inductor: 'Inductor',
+  solenoid: 'Solenoid', diode: 'Diode', source: 'Power source', battery: 'Battery', ground: 'Ground', lamp: 'Lamp', pttlamp: 'Push to test lamp',
+  buzzer: 'Buzzer', horn: 'Horn', motor: 'Motor', altrear: 'Alternator', jack: 'Audio jack', tblock: 'Terminal block', terminal: 'Terminal' };
+const tpTypeOf = (c) => (isMate(c) ? 'Connector' : tpIsBox(c) ? 'LRU' : TP_TYPES[kindOf(c)] || kindOf(c).replace(/^./, (x) => x.toUpperCase()));
 // A part that isn't an LRU, at one of its pins: "CB1 5A" or "K1 pin 86" (only parts with several pins).
 function tpPartName(c, pid) {
   const name = chkCompName(c);
@@ -315,13 +322,21 @@ function wireTableRows(subject, lruOnly = true, rank = tpPartRanks()) {
   const doc = state.doc, nets = buildNets(doc), rt = tpRouting(doc, nets);
   const inView = new Set(subject.wires.map((w) => w.id)), byPin = tpWiresByPin(doc.wires);
   const rk = (id) => rank.get(id) ?? Infinity, byRank = (a, b) => rk(a.id) - rk(b.id);
-  const lrus = subject.comps.filter(tpIsBox).sort(byRank);
-  const others = lruOnly ? [] : subject.comps.filter((c) => !tpIsBox(c) && !isPointish(c) && kindOf(c) !== 'text').sort(byRank);
+  const lrus = subject.comps.filter(tpIsBox).sort(byRank); // with the inline connectors
+  const others = lruOnly ? [] : subject.comps.filter((c) => !tpIsBox(c) && !isPointish(c) && kindOf(c) !== 'text' && kindOf(c) !== 'notes').sort(byRank);
+  // the parts' rows come by type (REV-281): the LRUs, then the inline connectors, then each other type
+  // in the order its first part is drawn; the primary part's type first. A connection between two
+  // types is listed under the earlier one.
+  const secs = [];
+  const prim = [...lrus, ...others].find((c) => c.primary);
+  for (const t of [prim && tpTypeOf(prim), 'LRU', 'Connector', ...others.map(tpTypeOf)]) if (t && !secs.includes(t)) secs.push(t);
+  const si = (c) => secs.indexOf(tpTypeOf(c));
+  const starts = [...lrus, ...others].sort((a, b) => si(a) - si(b) || rk(a.id) - rk(b.id));
   // a part's pins that have wires, in order (an LRU's in its drawn order)
   const pinsOf = (c) => tpIsBox(c) ? [...c.pins].sort(tpDrawn).map((p) => p.id)
     : [...new Set(doc.wires.flatMap((w) => [w.a, w.b]).filter((r) => r.c === c.id).map((r) => r.p))].sort((a, b) => tpNat(String(a), String(b)));
   const rows = [], pairs = new Set();
-  for (const c of [...lrus, ...others]) {
+  for (const c of starts) {
     for (const pid of pinsOf(c)) {
       const ref = { c: c.id, p: pid }, pk = `${c.id}:${pid}`;
       const wires = (byPin.get(pk) || []).filter((w) => inView.has(w.id));
@@ -336,13 +351,13 @@ function wireTableRows(subject, lruOnly = true, rank = tpPartRanks()) {
             if (pairs.has(pair)) continue;
             pairs.add(pair);
           }
-          rows.push({ w, key: `${w.id}>${dk}`, from, to: tpEndInfo(doc, nets, d.ref, ref), wire: tpWireInfo(w), ra: rk(c.id), rb: rk(d.ref.c) });
+          rows.push({ w, key: `${w.id}>${dk}`, from, to: tpEndInfo(doc, nets, d.ref, ref), wire: tpWireInfo(w), ra: rk(c.id), rb: rk(d.ref.c), si: si(c), type: tpTypeOf(c) });
         }
       }
     }
   }
-  // by From part, then To part; within a pair the From LRU's pin order stays (a stable sort)
-  return rows.sort((a, b) => a.ra - b.ra || a.rb - b.rb);
+  // by type, From part, then To part; within a pair the From part's pin order stays (a stable sort)
+  return rows.sort((a, b) => a.si - b.si || a.ra - b.ra || a.rb - b.rb);
 }
 
 // ---------- HTML ----------
@@ -414,7 +429,7 @@ function tableRuns(data) {
   for (let i = 1; i < vals.length; i++) {
     for (let k = 0; k < n; k++) {
       const v = vals[i][k];
-      if (!v || v !== vals[i - 1][k]) continue;
+      if (!v || v !== vals[i - 1][k] || data[i].type !== data[i - 1].type) continue; // a run stops at a type's end
       const s = k < 8 ? k - (k % 4) : k; // the section's first column (each wire column on its own)
       if (k > s && !cont[i][k - 1]) continue;
       cont[i][k] = true;
@@ -433,18 +448,23 @@ function tableRuns(data) {
 // From, To, then Wire (REV-161)
 const WIRE_COLS = [['LRU', 'from'], ['Conn', 'from'], ['Pin', 'from'], ['Function', 'from'], ['LRU', 'to'], ['Conn', 'to'], ['Pin', 'to'], ['Function', 'to'], ['Wire', 'wire'], ['Gauge', 'wire'], ['Color', 'wire'], ['Cable, shield, pair', 'wire']];
 const WIRE_TD = ['tp-e1', '', 'tp-num', 'tp-efn', 'tp-e1', '', 'tp-num', 'tp-efn', 'tp-w1', '', '', ''];
+// The column headings, the From column titled by its rows' type (REV-281).
+const wireHeads = (type = 'LRU') => WIRE_COLS.map(([h, part], k) => (k === 0 ? type : h));
 function wireTableHtml(data) {
   const runs = tableRuns(data);
+  const headRow = (type) => wireHeads(type).map((h, k) => `<th class="${k === 8 ? 'tp-w1' : k === 0 || k === 4 ? 'tp-e1' : ''}${k === 0 ? ' tp-ftype' : ''}">${tpEsc(h)}</th>`).join('');
   const rows = data.map((r, i) => {
     const cells = wireCells(r).map((v, k) => {
       const m = runs[i][k], cls = [WIRE_TD[k], (k === 3 && r.from.splice) || (k === 7 && r.to.splice) ? 'muted' : '', m ? `tp-run${m === 'end' ? ' end' : ''}` : ''].filter(Boolean).join(' ');
       // a run's cell keeps its value, for when it's the run's top row on screen (REV-271)
       return `<td${cls ? ` class="${cls}"` : ''}${m ? ` data-v="${tpEsc(v)}"` : ''}>${m ? '' : tpEsc(v)}</td>`;
     }).join('');
-    return `<tr class="tp-wire" data-wire="${r.w.id}">${cells}</tr>`;
+    // each type after the first starts with its own headings
+    const head = i > 0 && r.type !== data[i - 1].type ? `<tr class="tp-type-head">${headRow(r.type)}</tr>` : '';
+    return `${head}<tr class="tp-wire" data-wire="${r.w.id}" data-type="${tpEsc(r.type)}">${cells}</tr>`;
   }).join('');
   const groups = '<tr class="tp-cols"><th colspan="4" class="tp-e1">From</th><th colspan="4" class="tp-e1">To</th><th colspan="4" class="tp-w1">Wire</th></tr>';
-  return `<table class="tp-table tp-wires"><thead>${groups}<tr>${WIRE_COLS.map(([h, part]) => `<th class="${part === 'wire' && h === 'Wire' ? 'tp-w1' : (h === 'LRU' ? 'tp-e1' : '')}">${h}</th>`).join('')}</tr></thead><tbody>${rows || `<tr><td colspan="12" class="tp-empty">${tp.lruOnly ? 'No connections from LRUs in this view. Turn off <b>LRUs only</b> to list all the wiring.' : 'No connections in this view.'}</td></tr>`}</tbody></table>`;
+  return `<table class="tp-table tp-wires"><thead>${groups}<tr>${headRow(data[0]?.type)}</tr></thead><tbody>${rows || `<tr><td colspan="12" class="tp-empty">${tp.lruOnly ? 'No connections from LRUs in this view. Turn off <b>LRUs only</b> to list all the wiring.' : 'No connections in this view.'}</td></tr>`}</tbody></table>`;
 }
 
 // ---------- the panel ----------
@@ -524,7 +544,10 @@ function tpCarry(sc = tpScroller()) {
   // (the heading cells are sticky, the thead itself isn't: measure the cells)
   const top = Math.max(sc.getBoundingClientRect().top, ...[...t.tHead?.querySelectorAll('th') || []].map((th) => th.getBoundingClientRect().bottom)) - 2;
   // the first body row whose top is at or below the headings' bottom
-  const tr = [...t.tBodies[0]?.rows || []].find((r) => r.getBoundingClientRect().top >= top);
+  const tr = [...t.tBodies[0]?.rows || []].find((r) => r.classList.contains('tp-wire') && r.getBoundingClientRect().top >= top);
+  // the From column's heading names the type of the rows under it (REV-281)
+  const ft = t.tHead?.querySelector('th.tp-ftype');
+  if (ft && tr?.dataset.type && ft.textContent !== tr.dataset.type) ft.textContent = tr.dataset.type;
   const show = new Set(t.querySelectorAll('tbody tr.sel'));
   if (tr) show.add(tr);
   for (const row of show) for (const td of row.querySelectorAll('td.tp-run')) { td.classList.add('tp-carry'); td.textContent = td.dataset.v || ''; }
