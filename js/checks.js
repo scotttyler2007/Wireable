@@ -319,7 +319,10 @@ function computeWarnings(doc = state.doc) {
 }
 
 // ---------- state ----------
-const checks = { list: [], open: [], sig: '', timer: 0, panel: false, ackFor: null, showAcked: false };
+const checks = { list: [], open: [], sig: '', timer: 0, panel: false, ackFor: null, showAcked: false, showInfo: false };
+// Grey-dot checks (template differences, TX/RX notes...) are only notes: they sit in their own folded
+// section and don't count on the button (REV-309).
+const isNote = (w) => w.severity !== 'warning';
 const acksOf = (doc = state.doc) => (doc.acks && typeof doc.acks === 'object' ? doc.acks : {});
 const isAcked = (w) => !!acksOf()[w.id];
 // This LRU's open (unacknowledged) warnings: for the LRU inspector (LRU-150).
@@ -425,18 +428,19 @@ function warningRowHtml(w, compact = false) {
   return `<li class="chk-row${ack ? ' acked' : ''}">${body}${note}${actions}</li>`;
 }
 function checksPanelHtml() {
-  const open = checks.open, acked = checks.list.filter(isAcked);
+  const open = checks.open.filter((w) => !isNote(w)), notes = checks.open.filter(isNote), acked = checks.list.filter(isAcked);
   const empty = !checks.list.length ? '<p class="chk-empty">No warnings. Checks run as you draw: directions, signal types, pairs and shields, required pins and wire gauges.</p>'
-    : !open.length ? '<p class="chk-empty">Every warning is acknowledged.</p>' : '';
+    : !open.length ? `<p class="chk-empty">${checks.list.some((w) => !isNote(w)) ? 'Every warning is acknowledged.' : 'No warnings.'}</p>` : '';
   return `<header><span class="chk-title">Checks</span><span class="muted">${open.length} open${acked.length ? `, ${acked.length} acknowledged` : ''}</span><button class="chk-close" data-chk-close title="Close">×</button></header>
     <div class="chk-body">${empty}<ul class="chk-list">${open.map((w) => warningRowHtml(w)).join('')}</ul>
+    ${notes.length ? `<details class="chk-acked chk-notes"${checks.showInfo ? ' open' : ''}><summary>Notes (${notes.length})</summary><ul class="chk-list">${notes.map((w) => warningRowHtml(w)).join('')}</ul></details>` : ''}
     ${acked.length ? `<details class="chk-acked"${checks.showAcked ? ' open' : ''}><summary>Acknowledged (${acked.length})</summary><ul class="chk-list">${acked.map((w) => warningRowHtml(w)).join('')}</ul></details>` : ''}</div>`;
 }
 // The LRU inspector's section (LRU-150): this LRU's open warnings.
 function refreshChecksUI() {
   const btn = document.getElementById('btn-checks');
   if (btn) {
-    const n = checks.open.length;
+    const n = checks.open.filter((w) => !isNote(w)).length;
     btn.querySelector('.chk-badge').textContent = n;
     btn.classList.toggle('has', n > 0);
     btn.classList.toggle('on', checks.panel);
@@ -542,7 +546,10 @@ function initChecks() {
     document.getElementById('stage').appendChild(p);
     p.addEventListener('click', onChecksClick);
     p.addEventListener('keydown', onChecksKey);
-    p.addEventListener('toggle', (e) => { if (e.target.matches('details.chk-acked')) checks.showAcked = e.target.open; }, true);
+    p.addEventListener('toggle', (e) => {
+      if (e.target.matches('details.chk-notes')) checks.showInfo = e.target.open;
+      else if (e.target.matches('details.chk-acked')) checks.showAcked = e.target.open;
+    }, true);
   }
   const prev = state.afterRender;
   state.afterRender = () => { prev && prev(); drawCheckMarks(); };
