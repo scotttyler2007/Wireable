@@ -139,21 +139,22 @@ function tpRouting(doc, nets) {
   const parse = (k) => { const i = k.indexOf(':'); return { c: Number(k.slice(0, i)), p: k.slice(i + 1) }; };
   // a real far end: a pin of an LRU or another part (not a splice, node or terminal, nor a shield end)
   const isEnd = (k) => { const r = parse(k); if (isShieldPin(r)) return false; const c = comps.get(r.c); return !!c && !isPointish(c); };
-  const next = (k) => [...(touch.get(k) || []).flatMap((w) => wireKeys.get(w.id)), ...(spots.get(k) || []), ...(shield.has(k) ? [shield.get(k)] : [])];
+  const next = (k) => [...(touch.get(k) || []).flatMap((w) => wireKeys.get(w.id).map((n) => ({ n, w: w.id }))), ...(spots.get(k) || []).map((n) => ({ n, w: null })), ...(shield.has(k) ? [{ n: shield.get(k), w: null }] : [])];
   // a shield end whose other end goes nowhere is where its shield stops: a far end in its own right,
   // so shields chained end to end are each listed (REV-301). The chain still carries on past it.
   const shieldStop = (k) => { const o = shield.get(k); return !!o && !(touch.get(o) || []).length && !(spots.get(o) || []).length; };
   // Out from `fromK` through `seeds` ([{ k, direct }]): the far ends reached, [{ ref, direct }].
   // `direct`: reached without passing a junction (the wire's own other end, or a pin on the pin).
+  // Each far end also carries `wires`: the ids of every wire on the way to it (REV-302).
   const reach = (fromK, seeds) => {
-    const seen = new Set([fromK]), found = new Map(), queue = [...seeds];
+    const seen = new Set([fromK]), found = new Map(), queue = seeds.map((s) => ({ ...s, wires: s.wires || [] }));
     while (queue.length) {
-      const { k, direct } = queue.shift();
+      const { k, direct, wires } = queue.shift();
       if (seen.has(k)) { if (direct && found.has(k)) found.get(k).direct = true; continue; }
       seen.add(k);
-      if (isEnd(k)) { found.set(k, { ref: parse(k), direct }); continue; }
-      if (shieldStop(k)) found.set(k, { ref: parse(k), direct });
-      for (const n of next(k)) if (!seen.has(n)) queue.push({ k: n, direct: false });
+      if (isEnd(k)) { found.set(k, { ref: parse(k), direct, wires }); continue; }
+      if (shieldStop(k)) found.set(k, { ref: parse(k), direct, wires });
+      for (const { n, w } of next(k)) if (!seen.has(n)) queue.push({ k: n, direct: false, wires: w == null || wires.includes(w) ? wires : [...wires, w] });
     }
     return [...found.values()];
   };
@@ -171,11 +172,11 @@ function tpRouting(doc, nets) {
     // the far ends of one wire on this pin; a wire that leads nowhere gives its own far end
     along(ref, w) {
       const fromK = key(ref), ends = [key(w.a), key(w.b)];
-      const seeds = wireKeys.get(w.id).filter((k) => k !== fromK).map((k) => ({ k, direct: ends.includes(k) }));
+      const seeds = wireKeys.get(w.id).filter((k) => k !== fromK).map((k) => ({ k, direct: ends.includes(k), wires: [w.id] }));
       const out = destinations(ref, reach(fromK, seeds));
       if (out.length) return out;
       const far = ends.find((k) => k !== fromK) || ends[0];
-      return [{ ref: parse(far), direct: true }];
+      return [{ ref: parse(far), direct: true, wires: [w.id] }];
     },
     // every far end of a pin or point: through each of its wires, and anything sitting on it
     all(ref) {
@@ -287,7 +288,7 @@ function pinTableRows(subject, rank = tpPartRanks()) {
 function tpEndInfo(doc, nets, ref, other) {
   if (isShieldPin(ref)) {
     const cb = getCable(ref.c);
-    return { lru: `Shield${cb && cableText(cb) ? ` of ${cableText(cb)}` : ''}`, conn: '', pin: `end ${ref.p.slice(7)}`, fn: '', box: false, sort: 'zz', ref };
+    return { lru: `Shield${cb && cableText(cb) ? ` of ${cableText(cb)}` : ''}`, conn: '', pin: '', fn: shieldEndText(ref), box: false, sort: 'zz', ref };
   }
   const c = getComp(ref.c);
   if (!c) return { lru: '?', conn: '', pin: '', fn: '', box: false, sort: 'zz', ref };
@@ -358,7 +359,7 @@ function wireTableRows(subject, lruOnly = true, rank = tpPartRanks()) {
             if (pairs.has(pair)) continue;
             pairs.add(pair);
           }
-          rows.push({ w, key: `${w.id}>${dk}`, from, to: tpEndInfo(doc, nets, d.ref, ref), wire: tpWireInfo(w), ra: rk(c.id), rb: rk(d.ref.c), si: si(c), type: tpTypeOf(c) });
+          rows.push({ w, ws: d.wires?.length ? d.wires : [w.id], key: `${w.id}>${dk}`, from, to: tpEndInfo(doc, nets, d.ref, ref), wire: tpWireInfo(w), ra: rk(c.id), rb: rk(d.ref.c), si: si(c), type: tpTypeOf(c) });
         }
       }
     }
@@ -468,7 +469,7 @@ function wireTableHtml(data) {
     }).join('');
     // each type after the first starts with its own headings
     const head = i > 0 && r.type !== data[i - 1].type ? `<tr class="tp-type-head">${headRow(r.type)}</tr>` : '';
-    return `${head}<tr class="tp-wire" data-wire="${r.w.id}" data-type="${tpEsc(r.type)}">${cells}</tr>`;
+    return `${head}<tr class="tp-wire" data-wire="${r.w.id}" data-ws="${(r.ws || [r.w.id]).join(',')}" data-type="${tpEsc(r.type)}">${cells}</tr>`;
   }).join('');
   const groups = '<tr class="tp-cols"><th colspan="4" class="tp-e1">From</th><th colspan="4" class="tp-e1">To</th><th colspan="4" class="tp-w1">Wire</th></tr>';
   return `<table class="tp-table tp-wires"><thead>${groups}<tr>${headRow(data[0]?.type)}</tr></thead><tbody>${rows || `<tr><td colspan="12" class="tp-empty">${tp.lruOnly ? 'No connections from LRUs in this view. Turn off <b>LRUs only</b> to list all the wiring.' : 'No connections in this view.'}</td></tr>`}</tbody></table>`;
@@ -728,13 +729,20 @@ function tpClickSec(key, e) {
   tpReveal(s.ids.map((id) => pinWorld({ c: c.id, p: id })).filter(Boolean));
   emit(); invalidate();
 }
-function tpClickWire(id, e) {
-  const w = getWire(id);
+// A connection's row picks every wire on its way to the far end: a shield chain's links too (REV-302).
+function tpClickWire(id, e, ids = [id]) {
+  const w = getWire(id), ws = ids.map(getWire).filter(Boolean);
   if (!w) return;
-  if (e.ctrlKey || e.metaKey) { if (state.pick) state.pick = null; toggleSel({ t: 'wire', id }); }
-  else if (e.shiftKey) { state.pick = null; state.sel.set(`w${id}`, { t: 'wire', id }); }
-  else selectOnly({ t: 'wire', id });
-  tpReveal(wirePath(w));
+  if (e.ctrlKey || e.metaKey) {
+    if (state.pick) state.pick = null;
+    const on = state.sel.has(`w${id}`);
+    for (const x of ws) if (on) state.sel.delete(`w${x.id}`); else state.sel.set(`w${x.id}`, { t: 'wire', id: x.id });
+  } else {
+    if (!e.shiftKey) selectOnly({ t: 'wire', id });
+    state.pick = null;
+    for (const x of ws) state.sel.set(`w${x.id}`, { t: 'wire', id: x.id });
+  }
+  tpReveal(ws.flatMap(wirePath));
   emit(); invalidate();
 }
 function tpClickComp(id) {
@@ -776,7 +784,7 @@ function onTablesClick(e) {
   if (window.getSelection()?.toString()) return; // selecting text to copy is not a click
   tp.fromTable = true;
   if (d.pin) tpClickPin(d.pin, e);
-  else if (d.wire) tpClickWire(Number(d.wire), e);
+  else if (d.wire) tpClickWire(Number(d.wire), e, (d.ws || d.wire).split(',').map(Number));
   else if (d.comp) tpClickComp(Number(d.comp));
   else if (d.hsec) tpClickSec(d.hsec, e);
   // a pin or wire row: the table keeps the keys, so ↑ ↓ step through its rows (REV-273)

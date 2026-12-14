@@ -34,8 +34,26 @@ function chkPinName(c, p) {
   const num = `${cn ? `${cn}-` : ''}${p.label || '?'}`;
   return p.func ? `${num} (${p.func})` : num;
 }
+// A shield end named by the part it's nearest on the drawing (REV-302): "GMA 340". The parts its
+// own conductors land on at that end come first; failing those, any part. Where both ends are
+// nearest the same part, each end takes the part that is most on its own side.
+function shieldEndPart(ref) {
+  const side = ref.p.slice(7), here = pinWorld(ref), there = pinWorld({ c: ref.c, p: `shield:${side === 'A' ? 'B' : 'A'}` });
+  if (!here) return '';
+  const cb = getCable(ref.c), conds = cb ? cableMembers(cb) : [getWire(ref.c)].filter(Boolean);
+  const isPart = (c) => !!c && !isPointish(c) && !isAnnot(c);
+  const landed = [...new Set(conds.map((w) => getComp((side === 'A' ? w.a : w.b).c)).filter(isPart))];
+  const parts = landed.length ? landed : state.doc.comps.filter(isPart);
+  const gap = (c, pt) => { if (!pt) return 0; let b; try { b = worldBounds(c); } catch { return Infinity; } return Math.hypot(Math.max(b.x0 - pt.x, 0, pt.x - b.x1), Math.max(b.y0 - pt.y, 0, pt.y - b.y1)); };
+  const best = (score) => parts.reduce((m, c) => { const s = score(c); return s < m.s ? { c, s } : m; }, { c: null, s: Infinity }).c;
+  let c = best((x) => gap(x, here));
+  if (c && there && best((x) => gap(x, there)) === c) c = best((x) => gap(x, here) - gap(x, there)) || c;
+  return c ? chkCompName(c) : '';
+}
+// "the GMA 340 end", or "end B" where there's no part to go by
+const shieldEndText = (ref) => { const n = shieldEndPart(ref); return n ? `${n} end` : `end ${ref.p.slice(7)}`; };
 const chkRefName = (doc, ref) => {
-  if (isShieldPin(ref)) return `shield end ${ref.p.slice(7)}`;
+  if (isShieldPin(ref)) { const cb = getCable(ref.c); return `shield${cb && cableText(cb) ? ` of ${cableText(cb)}` : ''}, ${shieldEndText(ref)}`; }
   const c = doc.comps.find((x) => x.id === ref.c);
   const p = c?.pins?.find((q) => q.id === ref.p);
   return p ? `${chkCompName(c)} ${chkPinName(c, p)}` : `${chkCompName(c)} pin ${c && typeof tpPartPin === 'function' ? tpPartPin(c, ref.p) : ref.p}`;
