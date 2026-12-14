@@ -798,9 +798,12 @@ function hideShowRow(c, ids) {
 // ('sub') pins?
 // Its hidden pins don't count against it (REV-82): a hand pick can only take the drawn ones, and
 // picking those by hand must show the same panel as clicking the part's name.
+// A pick holding hidden pins came from a list or a name, not by hand: it must match exactly, or a
+// group whose pins are all hidden would also match its connector when the rest of that is hidden
+// too (REV-307).
 function pickIsExactly(c, picked, key, id) {
-  const drawn = boxLayout(c).rows;
-  const is = (ids) => ids.length > 0 && picked.every((x) => ids.includes(x)) && ids.every((x) => picked.includes(x) || !drawn.has(x));
+  const drawn = boxLayout(c).rows, byHand = picked.every((x) => drawn.has(x));
+  const is = (ids) => ids.length > 0 && picked.every((x) => ids.includes(x)) && ids.every((x) => picked.includes(x) || (byHand && !drawn.has(x)));
   if (is(memberPins(c, key, id))) return true;
   // a group split across the box's sides: its pins on one side count as the group too (REV-256)
   if (key === 'conn') return false;
@@ -1899,11 +1902,21 @@ function syncMixed() {
 // while anything is picked, and back when nothing is (REV-297). Runs after every inspector refresh,
 // a rebuild included, so the count is always the pick's.
 function syncHideCount() {
+  const it = inspItems()[0], c = it && getComp(it.id), pk = boxPicks();
+  if (!c?.pins) return;
+  // Show hidden counts what it would show: the picked pins' hidden ones, or with none picked the
+  // LRU's (REV-305)
+  const sb = document.querySelector('#inspector button[data-act="pins-show"]');
+  if (sb) {
+    let sids = pk && pk.comp === c ? pk.pins : c.pins.map((p) => p.id);
+    if (c.viewPins) sids = sids.filter((id) => c.viewPins.includes(id));
+    const k = hideTargets(c, sids, 'show').length, label = `Show hidden${k ? ` (${k})` : ''}`;
+    if (sb.textContent !== label) sb.textContent = label;
+    sb.disabled = !k;
+  }
   const b = document.querySelector('#inspector button[data-act="pins-hidesel"], #inspector button[data-act="pins-hide"]');
   if (!b) return;
   if (!b.dataset.orig) b.dataset.orig = b.dataset.act;
-  const it = inspItems()[0], c = it && getComp(it.id), pk = boxPicks();
-  if (!c?.pins) return;
   let ids = pk && pk.comp === c ? pk.pins : [];
   if (c.viewPins) ids = ids.filter((id) => c.viewPins.includes(id));
   let act = 'pins-hidesel', label, k;

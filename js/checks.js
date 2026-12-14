@@ -165,7 +165,10 @@ function computeWarnings(doc = state.doc) {
     }
     const ins = box.filter((m) => m.p.dir === 'in' || m.p.dir === 'pwrin');
     const drivers = box.filter((m) => m.p.dir !== 'in' && m.p.dir !== 'pwrin').length + parts.filter((m) => m.kind !== 'ground' || ins.some((i) => i.p.dir === 'in')).length;
-    if (ins.length && !drivers) {
+    // a Terminal is an off-sheet end: the wire goes on to something this drawing doesn't show, which
+    // may well drive it (REV-306)
+    const offSheet = [...n.keys].some((k) => { const c = doc.comps.find((x) => x.id === Number(k.slice(0, k.indexOf(':')))); return !!c && kindOf(c) === 'terminal'; });
+    if (ins.length && !drivers && !offSheet) {
       const id = `undriven:${sortedKey(ins.map((m) => m.ref))}`;
       add(id, 'undriven', `${ins.length > 1 ? 'Inputs' : 'Input'} ${list(ins)} ${ins.length > 1 ? 'have' : 'has'} nothing driving ${ins.length > 1 ? 'them' : 'it'}: no output on the wire.`, whereOf(ins, n));
     }
@@ -438,7 +441,7 @@ function refreshChecksUI() {
     btn.classList.toggle('has', n > 0);
     btn.classList.toggle('on', checks.panel);
     btn.setAttribute('aria-pressed', checks.panel);
-    btn.title = n ? `Checks: ${n} open warning${n === 1 ? '' : 's'}` : 'Checks: no open warnings';
+    btn.title = `${n ? `Checks: ${n} open warning${n === 1 ? '' : 's'}` : 'Checks: no open warnings'} (X)`;
   }
   const panel = document.getElementById('checks-panel');
   if (panel) {
@@ -544,6 +547,17 @@ function initChecks() {
   const prev = state.afterRender;
   state.afterRender = () => { prev && prev(); drawCheckMarks(); };
   subscribe(scheduleChecks);
+  // X opens and closes the panel (REV-308; no part's key sequence uses X)
+  window.addEventListener('keydown', (e) => {
+    const tag = e.target.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.target.isContentEditable) return;
+    if (!document.getElementById('help')?.hidden || (typeof tplUI !== 'undefined' && tplUI.open)) return;
+    if (e.key.toLowerCase() === 'x' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      e.preventDefault(); e.stopImmediatePropagation();
+      toggleChecksPanel();
+      if (!checks.panel) state.canvas.focus();
+    }
+  }, true);
   recomputeChecks();
   refreshChecksUI();
 }
