@@ -1618,15 +1618,13 @@ function removeBoxPin(c, pinId) {
   cleanupNodes();
 }
 // Remove pins the way their − button does. A linked LRU never loses a pin (every contact of
-// its connectors exists): the pin is marked unused instead, by moving it into the box's "Unused"
-// group (made, hidden, if the box has none), and it hides unless a wire is on it. That is a job
-// override of the pin's state: Reset (in the pin's panel) puts it back. On a box built from scratch,
-// or one whose template is being edited, the pins are deleted; their wires stay, with loose ends.
-// The removed pins leave the pick.
+// its connectors exists): the pin is hidden instead, as Hide does, and stays where it is, in its
+// group (REV-293: it used to be moved into an "Unused" group). Show hidden brings it back. On a box
+// built from scratch, or one whose template is being edited, the pins are deleted; their wires
+// stay, with loose ends. The removed pins leave the pick.
 function removePins(c, ids) {
   if (lruLocked(c)) {
-    const g = ensureUnusedGroup(c);
-    for (const p of c.pins) if (ids.includes(p.id)) { p.group = g.id; delete p.sub; p.state = 'unused'; }
+    hidePins(c, ids);
     packBox(c);
   } else {
     for (const id of ids) removeBoxPin(c, id);
@@ -1636,7 +1634,7 @@ function removePins(c, ids) {
     if (!state.pick.pins.length) state.pick = null;
   }
 }
-// The same as one undo step (a shake if nothing changed: the pins were already unused).
+// The same as one undo step (a shake if nothing changed: the pins were already hidden).
 function removePinsUndoable(c, ids) {
   const snap = snapshot();
   removePins(c, ids);
