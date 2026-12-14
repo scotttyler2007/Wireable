@@ -140,6 +140,9 @@ function tpRouting(doc, nets) {
   // a real far end: a pin of an LRU or another part (not a splice, node or terminal, nor a shield end)
   const isEnd = (k) => { const r = parse(k); if (isShieldPin(r)) return false; const c = comps.get(r.c); return !!c && !isPointish(c); };
   const next = (k) => [...(touch.get(k) || []).flatMap((w) => wireKeys.get(w.id)), ...(spots.get(k) || []), ...(shield.has(k) ? [shield.get(k)] : [])];
+  // a shield end whose other end goes nowhere is where its shield stops: a far end in its own right,
+  // so shields chained end to end are each listed (REV-301). The chain still carries on past it.
+  const shieldStop = (k) => { const o = shield.get(k); return !!o && !(touch.get(o) || []).length && !(spots.get(o) || []).length; };
   // Out from `fromK` through `seeds` ([{ k, direct }]): the far ends reached, [{ ref, direct }].
   // `direct`: reached without passing a junction (the wire's own other end, or a pin on the pin).
   const reach = (fromK, seeds) => {
@@ -149,6 +152,7 @@ function tpRouting(doc, nets) {
       if (seen.has(k)) { if (direct && found.has(k)) found.get(k).direct = true; continue; }
       seen.add(k);
       if (isEnd(k)) { found.set(k, { ref: parse(k), direct }); continue; }
+      if (shieldStop(k)) found.set(k, { ref: parse(k), direct });
       for (const n of next(k)) if (!seen.has(n)) queue.push({ k: n, direct: false });
     }
     return [...found.values()];
