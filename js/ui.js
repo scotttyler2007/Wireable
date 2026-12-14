@@ -405,6 +405,18 @@ function selectionSig() {
   return [...state.sel.keys()].join(',') + '|' + state.tool + '|' + extra + '|' + tplForm + '|' + grp + '|' + joints + '|' + lru + '|' + views + '|' + notesSig() + (arrangeApplies() ? '|A' : '') + `|t${tplState.repo.length}` + `|co${[...condOnly].join('.')}`; // the repository's list loaded: newer versions show (REV-174) // Arrange comes and goes with overlaps (REV-97)
 }
 // The cable the selection belongs to, if every selected item is part of one cable.
+// The cables the selection is (REV-292): one or several whole cables, each selected as a cable (not
+// as its conductors), and nothing else. Empty when the selection is anything else.
+function pickedCables(items) {
+  const one = selectedCable(items);
+  if (one) return isCableSel(one) || items.some((it) => it.t === 'tp') ? [one] : [];
+  if (!items.length || !items.every((it) => it.t === 'wire')) return [];
+  const cbs = [...new Set(items.map((it) => getWire(it.id)?.cable))].map((id) => (id != null ? getCable(id) : null));
+  if (cbs.some((cb) => !cb || isSolo(cb) || !isCableSel(cb))) return [];
+  return cbs.reduce((n, cb) => n + cableMembers(cb).length, 0) === items.length ? cbs : [];
+}
+// The selected cable(s) the cable fields and buttons work on: the one cable, or every picked one.
+const cablesOf = (items) => { const cb = selectedCable(items); return cb ? [cb] : pickedCables(items); };
 function selectedCable(items) {
   let cb = null;
   for (const it of items) {
@@ -458,7 +470,7 @@ function labelOwner(bind) {
   if (bind === 'label') return { kind: 'comp', obj: getComp(it.id) };
   if (bind === 'ctext') return { kind: 'text', obj: getComp(it.id) };
   if (bind === 'wlabel') return { kind: 'wire', obj: getWire(it.id) };
-  if (bind === 'cblabel') return { kind: 'cable', obj: selectedCable(items) };
+  if (bind === 'cblabel') return { kind: 'cable', obj: cablesOf(items)[0] };
   if (bind === 'mlabel') { const o = labelItems(items)[0]; return o ? { kind: o.a != null ? 'wire' : 'comp', obj: o } : {}; }
   return {};
 }
@@ -491,6 +503,19 @@ function selectField(p, value) {
 function shieldField(on, act = 'shield-toggle', own = false) {
   const note = on === MIXED ? 'mixed' : on ? (own ? 'its own, inside the cable\'s · wire either end to ground' : 'wire either shield end to ground') : '';
   return `<div class="field">${varTitle('shield', own ? 'Own shield' : undefined)}<div class="chip-row">${shieldChip(on === true, `data-act="${act}"`)}${note ? `<span class="muted">${note}</span>` : ''}</div></div>`;
+}
+// Several cables selected (REV-292): their shared label, gauge, color and shield, set on all of them.
+const PICK_CONDS = '<button data-act="pick-conds" title="Select these conductors on their own, as Ctrl-clicking each would">Select conductors</button>';
+function multiCableHtml(cbs) {
+  const lab = wireVal(cbs, (o) => o.label || ''), g = wireVal(cbs, (o) => o.gauge || ''), col = wireVal(cbs, (o) => o.color || 'WHT');
+  const sh = wireVal(cbs, (o) => !!o.shield), n = cbs.reduce((k, cb) => k + cableMembers(cb).length, 0);
+  return `${titleSec(`${cbs.length} cables <span class="muted">${n} conductors</span>${infoTip('What you set here goes on every selected cable. A field the cables differ in says mixed. <b>Select conductors</b> selects their conductors on their own instead, to set conductor fields.')}`)}
+    ${labelSec(labelField('cblabel', 'Cable label', lab === MIXED ? '' : lab, 'cable', cbs[0], lab === MIXED ? 'mixed' : 'e.g. 22ga 2C SHLD', wireLabelButtons(cbs[0], 'cl', 'cable')))}
+    ${sec(`${secHead('Properties')}${stepField('Cable gauge', 'gauge', 'cbgauge', g === MIXED ? '' : g, g === MIXED ? 'mixed' : 'e.g. 22', 'ga')}
+      <div class="field"><span>Cable color</span><div class="sw-grid">${swatches(col === MIXED ? '' : col, 'ccolor', false)}</div></div>
+      ${shieldField(sh)}`)}
+    ${orderRow()}
+    ${actsSec(actRow(`${PICK_CONDS}<button data-act="clear-bends" title="Remove every bend point (Backspace)">Clear bends</button>`), actRow('<button data-act="delete" class="danger">Delete cables</button>'))}`;
 }
 const cableLabelField = (cb) => labelField('cblabel', 'Cable label', cb.label, 'cable', cb, 'e.g. 22ga 2C SHLD', wireLabelButtons(cb, 'cl', 'cable'));
 // A cable's fields; the cable's own panel shows its label in the label section instead.
@@ -1602,7 +1627,9 @@ function refreshInspector() {
       ${labelSec(cableLabelField(cbSel))}
       ${sec(`${secHead('Properties')}${cableFields(cbSel, false)}`)}
       ${orderRow()}
-    ${actsSec(actRow('<button data-act="add-cond">Add conductor</button><button data-act="clear-bends" title="Remove every bend point (Backspace)">Clear bends</button>'), actRow('<button data-act="delete" class="danger">Delete cable</button>'))}`;
+    ${actsSec(actRow('<button data-act="add-cond">Add conductor</button><button data-act="clear-bends" title="Remove every bend point (Backspace)">Clear bends</button>'), actRow(PICK_CONDS), actRow('<button data-act="delete" class="danger">Delete cable</button>'))}`;
+  } else if (pickedCables(items).length > 1) {
+    html = multiCableHtml(pickedCables(items));
   } else if (items.length > 1 && items.every((it) => it.t === 'wire')) {
     html = multiWireHtml(items.map((it) => getWire(it.id)).filter(Boolean));
   } else if (items.length > 1) {
@@ -1752,11 +1779,17 @@ function bound(input) {
   const allWires = (f, set) => ws.length > 0 && { get: () => (wireVal(ws, f) === MIXED ? '' : f(ws[0])), set: (v) => ws.forEach((w) => set(w, v)), mixed: () => wireVal(ws, f) === MIXED };
   if (b === 'wlabel') return allWires((w) => w.label || '', (w, v) => { w.label = v; });
   if (b === 'mlabel') { const os = labelItems(items), f = (o) => o.label || ''; return os.length > 0 && { get: () => (wireVal(os, f) === MIXED ? '' : f(os[0])), set: (v) => os.forEach((o) => { o.label = v; }), mixed: () => wireVal(os, f) === MIXED }; }
-  if (b === 'cblabel') { const cb = selectedCable([it]); return cb && { get: () => cb.label, set: (v) => { cb.label = v; } }; }
+  if (b === 'cblabel') {
+    const cbs = cablesOf(items), f = (o) => o.label || '';
+    return cbs.length > 0 && { get: () => (wireVal(cbs, f) === MIXED ? '' : f(cbs[0])), set: (v) => cbs.forEach((cb) => { cb.label = v; }), mixed: () => wireVal(cbs, f) === MIXED };
+  }
   // a gauge takes any wire size typed (22, 4/0, 0000...); emptied, it goes back to none (or the cable's)
   const gaugeOf = (o) => o && { get: () => o.gauge || '', set: (v) => { const g = parseGauge(v); if (g) o.gauge = g; else if (!v.trim()) delete o.gauge; } };
   if (b === 'wgauge') return allWires((w) => w.gauge || '', (w, v) => gaugeOf(w).set(v));
-  if (b === 'cbgauge') return gaugeOf(selectedCable(items));
+  if (b === 'cbgauge') {
+    const cbs = cablesOf(items), f = (o) => o.gauge || '';
+    return cbs.length > 0 && { get: () => (wireVal(cbs, f) === MIXED ? '' : f(cbs[0])), set: (v) => cbs.forEach((cb) => gaugeOf(cb).set(v)), mixed: () => wireVal(cbs, f) === MIXED };
+  }
   if (b.startsWith('param:')) {
     // the one part's value, or every selected part's (REV-135); parts that differ read '' (mixed)
     const key = b.slice(6), cs = paramParts(items, key), f = (c) => (c[key] != null ? String(c[key]) : '');
@@ -1873,8 +1906,8 @@ function syncInspectorValues() {
     document.querySelectorAll('#inspector [data-icolor]').forEach((s) => s.classList.toggle('on', (s.dataset.icolor || null) === color));
     document.querySelectorAll('#inspector [data-itracer]').forEach((s) => s.classList.toggle('on', (s.dataset.itracer || null) === tracer));
   }
-  const cb = selectedCable(items);
-  if (cb) document.querySelectorAll('#inspector [data-ccolor]').forEach((s) => s.classList.toggle('on', s.dataset.ccolor === (cb.color || 'WHT')));
+  const cbs = cablesOf(items);
+  if (cbs.length) { const col = wireVal(cbs, (o) => o.color || 'WHT'); document.querySelectorAll('#inspector [data-ccolor]').forEach((s) => s.classList.toggle('on', s.dataset.ccolor === col)); }
 }
 // Redraw a chip field from its label (only when something changed, so a drag in progress survives).
 function renderTokField(f, raw) {
@@ -1968,7 +2001,7 @@ function stepBound(bind, dir) {
       const c = getComp(it.id);
       if (c?.mate && !c.mate.type) { if (mateResize(c, c.mate.order.length + dir)) mateSync(c); else notify('That pin has a wire. Take the wire off first.'); }
     }
-    else if (bind === 'cbgauge') { const cb = selectedCable(items); if (cb) cb.gauge = stepGauge(cb.gauge, dir); }
+    else if (bind === 'cbgauge') { for (const cb of cablesOf(items)) cb.gauge = stepGauge(cb.gauge, dir); }
     else if (bind.startsWith('param:')) {
       // each part from its own value, as wire gauges step (REV-135)
       for (const c of paramParts(items, bind.slice(6))) {
@@ -2047,10 +2080,11 @@ const INSPECTOR_ACTIONS = {
   'select-cable'({ it }) { const cb = selectedCable([it]); if (cb) { selectCable(cb); emit(); invalidate(); } },
   'shield-toggle'({ items, it }) {
     // a cable (or shielded wire) switches its shield; a plain wire becomes a shielded one
-    const cb = selectedCable(items), w = it.t === 'wire' ? getWire(it.id) : null;
-    if (!cb && !w) return;
+    const cbs = cablesOf(items), w = it.t === 'wire' ? getWire(it.id) : null;
+    if (!cbs.length && !w) return;
     change(() => {
-      if (cb) setShield(cb, !cb.shield); else wireToCable(w);
+      // several cables: all on, unless all are on already (REV-292)
+      if (cbs.length) { const on = !cbs.every((cb) => cb.shield); cbs.forEach((cb) => { if (!!cb.shield !== on) setShield(cb, on); }); } else wireToCable(w);
       cleanupNodes();
     });
     state.canvas.focus();
@@ -2093,16 +2127,18 @@ const INSPECTOR_ACTIONS = {
   },
   // a wire's or cable's label: turn it over, or move it round top (1, the default) -> centre (0) -> bottom (-1)
   'wl-flip'() { const ws = selectedWires(); if (ws.length) change(() => { const v = !ws[0].labelFlip; ws.forEach((w) => { w.labelFlip = v; }); }); },
-  'cl-flip'({ items }) { flipLabel(selectedCable(items)); },
+  'cl-flip'({ items }) { const cbs = cablesOf(items); if (cbs.length) change(() => { const v = !cbs[0].labelFlip; cbs.forEach((cb) => { cb.labelFlip = v; }); }); },
   // hide or show the label (REV-214): on every selected wire, by the first one's state
   'wl-hide'() { const ws = selectedWires(); if (ws.length) change(() => { const v = !ws[0].labelHidden; ws.forEach((w) => { if (v) w.labelHidden = true; else delete w.labelHidden; }); }); },
-  'cl-hide'({ items }) { const cb = selectedCable(items); if (cb) change(() => { if (cb.labelHidden) delete cb.labelHidden; else cb.labelHidden = true; }); },
+  'cl-hide'({ items }) { const cbs = cablesOf(items); if (cbs.length) change(() => { const v = !cbs[0].labelHidden; cbs.forEach((cb) => { if (v) cb.labelHidden = true; else delete cb.labelHidden; }); }); },
+  // the picked cables as conductors (REV-292): each conductor its own, as Ctrl-clicking them would
+  'pick-conds'({ items }) { const cbs = cablesOf(items); if (cbs.length) { cbs.forEach((cb) => condOnly.add(cb.id)); emit(); invalidate(); } },
   lhide({ it }) { const c = getComp(it.id); if (c) change(() => { if (c.labelHidden) delete c.labelHidden; else c.labelHidden = true; }); },
   'wl-side'() {
     const ws = selectedWires(), s = ws[0]?.labelSide;
     if (ws.length) change(() => { const v = s === 0 ? -1 : s === -1 ? 1 : 0; ws.forEach((w) => { w.labelSide = v; }); });
   },
-  'cl-side'({ items }) { cycleLabelSide(selectedCable(items)); },
+  'cl-side'({ items }) { const cbs = cablesOf(items), s = cbs[0]?.labelSide; if (cbs.length) change(() => { const v = s === 0 ? -1 : s === -1 ? 1 : 0; cbs.forEach((cb) => { cb.labelSide = v; }); }); },
   // a text label's style (REV-106 to REV-111)
   // on every selected label (REV-135): a toggle goes on for all unless all have it already
   talign(_, b) { const cs = selTexts(); if (cs.length) change(() => cs.forEach((c) => { if (b.dataset.v === 'left') delete c.align; else c.align = b.dataset.v; })); },
@@ -2263,7 +2299,7 @@ function inspectorValueButton({ items, it }, b) {
     state.canvas.focus();
     return;
   }
-  if ('ccolor' in d) { const cb = selectedCable(items); if (cb) change(() => { cb.color = d.ccolor; }); return; }
+  if ('ccolor' in d) { const cbs = cablesOf(items); if (cbs.length) change(() => cbs.forEach((cb) => { cb.color = d.ccolor; })); return; }
   if ('icolor' in d || 'itracer' in d) {
     const ws = selectedWires(); // one wire, or several at once (REV-1)
     if (!ws.length) return;
