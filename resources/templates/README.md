@@ -76,7 +76,7 @@ Pins 8 and 9 aren't listed: the connector has 9 contacts, so the app adds them, 
 - `sig` (optional): the signal type: `power`, `ground`, `lighting`, `discrete-in`, `discrete-out`, `analog`, `audio`, `arinc429-a`, `arinc429-b`, `rs232`, `rs422` (RS-422/485), `can`, `ethernet`, `usb`, `rf`, `synchro`, `shield` or `other`. It's data only: it never colors the drawing.
 - `state` (optional): `"unused"`, `"reserved"`, `"nc"` (no connect) or `"config"` (configurable). Left out, the pin is used.
 - `req` (optional): `true` when the pin must be connected for the unit to work.
-- `volt`, `amp`, `gauge` (optional): the voltage, the current and the wire gauge (AWG), as text, e.g. `"28 V"`, `"3 A"`, `"22"`.
+- `volt`, `amp`, `gauge` (optional): the voltage, the current and the wire gauge (e.g. `"22"`, shown as 22ga), as text, e.g. `"28 V"`, `"3 A"`, `"22"`.
 - `lead` (optional): the color of the wire that lands on this pin in the maker's harness, or of a flying lead, e.g. `"RED"` or `"WHT/BLU"` (base color / tracer). Use the app's codes where they fit: BLK, BRN, RED, ORN, YEL, GRN, BLU, VIO, GRY, WHT, PNK, TAN. Any other text (e.g. `"LT BRN"`) is kept as written. Format 2 called this `color`.
 - `notes` (optional): anything about this one pin.
 - `opts` (optional): for a configurable pin, the functions it can be set to, e.g. `["SQUAT SWITCH", "EXTERNAL STANDBY"]`. In a drawing, the chosen (or written-in) function is shown on the box with a small "cfg" mark.

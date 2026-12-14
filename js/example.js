@@ -17,11 +17,11 @@ function buildExample() {
   const lamp = C('H', 28, 5, { label: 'LANDING LT' });
   const g3 = C('G', 31, 9);
 
-  W(bat, '1', cb, '1', [[4, 3]], { color: 'RED', label: '18 AWG RED' });
+  W(bat, '1', cb, '1', [[4, 3]], { color: 'RED', label: '18ga RED' });
   W(cb, '2', n1, '1', [], { color: 'RED' });
   W(n1, '1', sw, 'A0', [], { color: 'RED' });
   W(n1, '1', k1, '30', [[11, 6]], { color: 'RED' });
-  W(sw, 'B0', k1, '86', [[18, 3], [18, 9]], { color: 'YEL', tracer: 'BLK', label: '22 AWG YEL/BLK', labelSeg: 1 });
+  W(sw, 'B0', k1, '86', [[18, 3], [18, 9]], { color: 'YEL', tracer: 'BLK', label: '22ga YEL/BLK', labelSeg: 1 });
   W(k1, '85', g2, '1', [], { color: 'BLK' });
   W(k1, '87', lamp, '1', [], { color: 'ORN', label: 'ORN' });
   W(lamp, '2', g3, '1', [[31, 5]], { color: 'BLK' });
@@ -50,9 +50,9 @@ function buildExample() {
   });
   const g4 = C('G', 3, 20);
   W(bus, '1', cb2, '1', [], { color: 'RED' });
-  W(cb2, '2', gtn, 'a1', [], { color: 'RED', label: '22 AWG' });
+  W(cb2, '2', gtn, 'a1', [], { color: 'RED', label: '22ga' });
   W(gtn, 'a2', g4, '1', [[3, 18]], { color: 'BLK' });
-  W(gtn, 'a3', gma, 'b1', [], { color: 'WHT', label: '24 AWG SHLD TWP' });
+  W(gtn, 'a3', gma, 'b1', [], { color: 'WHT', label: '24ga SHLD TWP' });
   W(gtn, 'a4', gma, 'b2', [], { color: 'WHT', tracer: 'BLU' });
   W(gtn, 'a5', gma, 'b3', [], { color: 'WHT', tracer: 'ORN', label: 'WHT/ORN' });
   reindex();

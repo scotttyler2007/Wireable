@@ -372,7 +372,7 @@ function tpFuncHtml(fn) {
   return `${tpEsc(fn.built)} <span class="tp-ref" title="The reference (manual's) function">ref: ${tpEsc(fn.ref || '—')}</span>`;
 }
 // a label that already says the gauge or color (a "{gauge} {color}" label) isn't repeated
-const tpWireText = (wi) => [wi.num, wi.gauge && !wi.num.includes(`${wi.gauge} AWG`) && `${wi.gauge} AWG`, wi.color && !wi.num.includes(wi.color) && wi.color, wi.extra].filter(Boolean).join(' · ');
+const tpWireText = (wi) => [wi.num, wi.gauge && !wi.num.includes(`${wi.gauge}ga`) && !wi.num.includes(`${wi.gauge} AWG`) && `${wi.gauge}ga`, wi.color && !wi.num.includes(wi.color) && wi.color, wi.extra].filter(Boolean).join(' · ');
 function tpPinRowHtml(r) {
   const wires = r.wires.length ? r.wires.map(tpWireText).map((t) => tpEsc(t || 'wire')).join('<br>') : r.used ? '<span class="muted">pin to pin</span>' : '';
   const far = r.far.map((f) => tpEsc(f.text)).join('<br>');
@@ -425,7 +425,7 @@ function pinTableHtml(data) {
 // Returns, per row, a mark per column: '' (show the value), 'mid' or 'end'.
 const RUN_MIN = 3;
 const wireCells = (r) => [r.from.lru, r.from.conn, r.from.pin, r.from.fn, r.to.lru, r.to.conn, r.to.pin, r.to.fn,
-  r.wire.num, r.wire.gauge ? `${r.wire.gauge} AWG` : '', r.wire.color, r.wire.extra];
+  r.wire.num, r.wire.gauge ? `${r.wire.gauge}ga` : '', r.wire.color, r.wire.extra];
 function tableRuns(data) {
   const vals = data.map(wireCells), n = 12, marks = data.map(() => Array(n).fill(''));
   const cont = data.map(() => Array(n).fill(false));

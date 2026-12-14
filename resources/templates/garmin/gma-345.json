@@ -35,7 +35,7 @@
    "plug": "330-00185-44",
    "crimp": "336-00021-00",
    "backshell": "011-00950-02",
-   "notes": "Connector kit 011-02302-00. Contact M39029/58-360 for 22-28 AWG; 336-00044-00 for 18-20 AWG power and ground (not in the kit). Ground adapter 011-01169-00. Gender derived. GMA 342/345 IM 190-01878-02 Rev 6, Tables 2-5, 3-1, Figure 4-2. Shields terminate at the shield block backshell (no shield pin)."
+   "notes": "Connector kit 011-02302-00. Contact M39029/58-360 for 22-28ga; 336-00044-00 for 18-20ga power and ground (not in the kit). Ground adapter 011-01169-00. Gender derived. GMA 342/345 IM 190-01878-02 Rev 6, Tables 2-5, 3-1, Figure 4-2. Shields terminate at the shield block backshell (no shield pin)."
   },
   {
    "name": "J3402",

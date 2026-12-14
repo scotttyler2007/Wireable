@@ -33,7 +33,7 @@
    "plug": "330-00185-62",
    "crimp": "336-00021-00",
    "backshell": "330-00220-37",
-   "notes": "Connector kit 011-00583-00. 336-00044-00 for 18-20 AWG power, 336-00044-01 for 16 AWG. Nutplate 125-00056-00. Gender derived. GTX 330 IM 190-00207-02 Rev K, Table 3-1, Figure B-2, Figure 4-1. Shield grounds terminate at the back plate via the card-edge connector (3.2), not on P3301 pins."
+   "notes": "Connector kit 011-00583-00. 336-00044-00 for 18-20ga power, 336-00044-01 for 16ga. Nutplate 125-00056-00. Gender derived. GTX 330 IM 190-00207-02 Rev K, Table 3-1, Figure B-2, Figure 4-1. Shield grounds terminate at the back plate via the card-edge connector (3.2), not on P3301 pins."
   }
  ],
  "groups": [
