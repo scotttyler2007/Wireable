@@ -1,0 +1,1597 @@
+{
+ "app": "wireable",
+ "version": 6,
+ "comps": [
+  {
+   "id": 1,
+   "seq": "A",
+   "x": 0,
+   "y": 0,
+   "rot": 0,
+   "mir": false,
+   "label": "",
+   "pinLabels": {},
+   "text": "CHECKS AUDIT: one failing case for every check the app runs",
+   "size": 16,
+   "bold": true
+  },
+  {
+   "id": 2,
+   "seq": "A",
+   "x": 0,
+   "y": 2,
+   "rot": 0,
+   "mir": false,
+   "label": "",
+   "pinLabels": {},
+   "text": "Each block below is labelled with the check it trips (its requirement in brackets). Open Checks (X) to see them all.",
+   "size": 11,
+   "bold": false
+  },
+  {
+   "id": 3,
+   "seq": "A",
+   "x": 0,
+   "y": 4,
+   "rot": 0,
+   "mir": false,
+   "label": "",
+   "pinLabels": {},
+   "text": "1. Outputs tied together [LRU-80]: two outputs on one wire",
+   "size": 12,
+   "bold": true
+  },
+  {
+   "id": 4,
+   "seq": "B",
+   "x": 0,
+   "y": 6,
+   "rot": 0,
+   "mir": false,
+   "label": "UNIT A1",
+   "pinLabels": {},
+   "pins": [
+    {
+     "id": "o",
+     "label": "1",
+     "func": "DISCRETE OUT",
+     "dir": "out",
+     "side": "R",
+     "row": 0
+    }
+   ],
+   "conns": [],
+   "groups": [],
+   "hideUnused": false,
+   "links": []
+  },
+  {
+   "id": 5,
+   "seq": "B",
+   "x": 34,
+   "y": 6,
+   "rot": 0,
+   "mir": false,
+   "label": "UNIT B1",
+   "pinLabels": {},
+   "pins": [
+    {
+     "id": "o",
+     "side": "L",
+     "label": "1",
+     "func": "DISCRETE OUT",
+     "dir": "out",
+     "row": 0
+    }
+   ],
+   "conns": [],
+   "groups": [],
+   "hideUnused": false,
+   "links": []
+  },
+  {
+   "id": 7,
+   "seq": "A",
+   "x": 0,
+   "y": 16,
+   "rot": 0,
+   "mir": false,
+   "label": "",
+   "pinLabels": {},
+   "text": "2. Power output into ground [LRU-80]: a power output wired to a ground pin",
+   "size": 12,
+   "bold": true
+  },
+  {
+   "id": 8,
+   "seq": "B",
+   "x": 0,
+   "y": 18,
+   "rot": 0,
+   "mir": false,
+   "label": "UNIT A2",
+   "pinLabels": {},
+   "pins": [
+    {
+     "id": "p",
+     "label": "1",
+     "func": "28V OUT",
+     "dir": "pwrout",
+     "sig": "power",
+     "side": "R",
+     "row": 0
+    }
+   ],
+   "conns": [],
+   "groups": [],
+   "hideUnused": false,
+   "links": []
+  },
+  {
+   "id": 9,
+   "seq": "B",
+   "x": 34,
+   "y": 18,
+   "rot": 0,
+   "mir": false,
+   "label": "UNIT B2",
+   "pinLabels": {},
+   "pins": [
+    {
+     "id": "g",
+     "side": "L",
+     "label": "1",
+     "func": "GROUND",
+     "dir": "gnd",
+     "sig": "ground",
+     "row": 0
+    }
+   ],
+   "conns": [],
+   "groups": [],
+   "hideUnused": false,
+   "links": []
+  },
+  {
+   "id": 11,
+   "seq": "A",
+   "x": 0,
+   "y": 28,
+   "rot": 0,
+   "mir": false,
+   "label": "",
+   "pinLabels": {},
+   "text": "3. Input with nothing driving it [LRU-80]: two inputs wired together, no output",
+   "size": 12,
+   "bold": true
+  },
+  {
+   "id": 12,
+   "seq": "B",
+   "x": 0,
+   "y": 30,
+   "rot": 0,
+   "mir": false,
+   "label": "UNIT A3",
+   "pinLabels": {},
+   "pins": [
+    {
+     "id": "i",
+     "label": "1",
+     "func": "DISCRETE IN",
+     "dir": "in",
+     "side": "R",
+     "row": 0
+    }
+   ],
+   "conns": [],
+   "groups": [],
+   "hideUnused": false,
+   "links": []
+  },
+  {
+   "id": 13,
+   "seq": "B",
+   "x": 34,
+   "y": 30,
+   "rot": 0,
+   "mir": false,
+   "label": "UNIT B3",
+   "pinLabels": {},
+   "pins": [
+    {
+     "id": "i",
+     "side": "L",
+     "label": "1",
+     "func": "DISCRETE IN",
+     "dir": "in",
+     "row": 0
+    }
+   ],
+   "conns": [],
+   "groups": [],
+   "hideUnused": false,
+   "links": []
+  },
+  {
+   "id": 15,
+   "seq": "A",
+   "x": 0,
+   "y": 40,
+   "rot": 0,
+   "mir": false,
+   "label": "",
+   "pinLabels": {},
+   "text": "4. Signal type mismatch [LRU-81]: an RS-232 output wired to an audio input",
+   "size": 12,
+   "bold": true
+  },
+  {
+   "id": 16,
+   "seq": "B",
+   "x": 0,
+   "y": 42,
+   "rot": 0,
+   "mir": false,
+   "label": "UNIT A4",
+   "pinLabels": {},
+   "pins": [
+    {
+     "id": "t",
+     "label": "1",
+     "func": "RS-232 TX",
+     "dir": "out",
+     "sig": "rs232",
+     "side": "R",
+     "row": 0
+    }
+   ],
+   "conns": [],
+   "groups": [],
+   "hideUnused": false,
+   "links": []
+  },
+  {
+   "id": 17,
+   "seq": "B",
+   "x": 34,
+   "y": 42,
+   "rot": 0,
+   "mir": false,
+   "label": "UNIT B4",
+   "pinLabels": {},
+   "pins": [
+    {
+     "id": "a",
+     "side": "L",
+     "label": "1",
+     "func": "AUDIO IN",
+     "dir": "in",
+     "sig": "audio",
+     "row": 0
+    }
+   ],
+   "conns": [],
+   "groups": [],
+   "hideUnused": false,
+   "links": []
+  },
+  {
+   "id": 19,
+   "seq": "A",
+   "x": 0,
+   "y": 52,
+   "rot": 0,
+   "mir": false,
+   "label": "",
+   "pinLabels": {},
+   "text": "5. Pair split [LRU-82]: a twisted pair's two wires go to different units",
+   "size": 12,
+   "bold": true
+  },
+  {
+   "id": 20,
+   "seq": "B",
+   "x": 0,
+   "y": 54,
+   "rot": 0,
+   "mir": false,
+   "label": "UNIT A5",
+   "pinLabels": {},
+   "pins": [
+    {
+     "id": "h",
+     "label": "1",
+     "func": "AUDIO HI",
+     "side": "R",
+     "row": 0
+    },
+    {
+     "id": "l",
+     "label": "2",
+     "func": "AUDIO LO",
+     "side": "R",
+     "row": 1
+    }
+   ],
+   "conns": [],
+   "groups": [],
+   "hideUnused": false,
+   "links": [
+    {
+     "id": "k1",
+     "kind": "pair",
+     "pins": [
+      "h",
+      "l"
+     ]
+    }
+   ]
+  },
+  {
+   "id": 21,
+   "seq": "B",
+   "x": 34,
+   "y": 52,
+   "rot": 0,
+   "mir": false,
+   "label": "UNIT B5",
+   "pinLabels": {},
+   "pins": [
+    {
+     "id": "h",
+     "side": "L",
+     "label": "1",
+     "func": "AUDIO HI",
+     "row": 0
+    }
+   ],
+   "conns": [],
+   "groups": [],
+   "hideUnused": false,
+   "links": []
+  },
+  {
+   "id": 22,
+   "seq": "B",
+   "x": 34,
+   "y": 57,
+   "rot": 0,
+   "mir": false,
+   "label": "UNIT C5",
+   "pinLabels": {},
+   "pins": [
+    {
+     "id": "l",
+     "side": "L",
+     "label": "1",
+     "func": "AUDIO LO",
+     "row": 0
+    }
+   ],
+   "conns": [],
+   "groups": [],
+   "hideUnused": false,
+   "links": []
+  },
+  {
+   "id": 25,
+   "seq": "A",
+   "x": 0,
+   "y": 64,
+   "rot": 0,
+   "mir": false,
+   "label": "",
+   "pinLabels": {},
+   "text": "6. Pair reversed [LRU-82]: pair A to the far pair's B, and B to A",
+   "size": 12,
+   "bold": true
+  },
+  {
+   "id": 26,
+   "seq": "B",
+   "x": 0,
+   "y": 66,
+   "rot": 0,
+   "mir": false,
+   "label": "UNIT A6",
+   "pinLabels": {},
+   "pins": [
+    {
+     "id": "a",
+     "label": "1",
+     "func": "PAIR A",
+     "side": "R",
+     "row": 0
+    },
+    {
+     "id": "b",
+     "label": "2",
+     "func": "PAIR B",
+     "side": "R",
+     "row": 1
+    }
+   ],
+   "conns": [],
+   "groups": [],
+   "hideUnused": false,
+   "links": [
+    {
+     "id": "k1",
+     "kind": "pair",
+     "pins": [
+      "a",
+      "b"
+     ]
+    }
+   ]
+  },
+  {
+   "id": 27,
+   "seq": "B",
+   "x": 34,
+   "y": 66,
+   "rot": 0,
+   "mir": false,
+   "label": "UNIT B6",
+   "pinLabels": {},
+   "pins": [
+    {
+     "id": "a",
+     "side": "L",
+     "label": "1",
+     "func": "PAIR A",
+     "row": 0
+    },
+    {
+     "id": "b",
+     "side": "L",
+     "label": "2",
+     "func": "PAIR B",
+     "row": 1
+    }
+   ],
+   "conns": [],
+   "groups": [],
+   "hideUnused": false,
+   "links": [
+    {
+     "id": "k1",
+     "kind": "pair",
+     "pins": [
+      "a",
+      "b"
+     ]
+    }
+   ]
+  },
+  {
+   "id": 30,
+   "seq": "A",
+   "x": 0,
+   "y": 76,
+   "rot": 0,
+   "mir": false,
+   "label": "",
+   "pinLabels": {},
+   "text": "7. Pair reversed, ARINC 429 [LRU-82]: an A line wired to a B line, no pairs set",
+   "size": 12,
+   "bold": true
+  },
+  {
+   "id": 31,
+   "seq": "B",
+   "x": 0,
+   "y": 78,
+   "rot": 0,
+   "mir": false,
+   "label": "UNIT A7",
+   "pinLabels": {},
+   "pins": [
+    {
+     "id": "a",
+     "label": "1",
+     "func": "429 OUT A",
+     "dir": "out",
+     "sig": "arinc429-a",
+     "side": "R",
+     "row": 0
+    }
+   ],
+   "conns": [],
+   "groups": [],
+   "hideUnused": false,
+   "links": []
+  },
+  {
+   "id": 32,
+   "seq": "B",
+   "x": 34,
+   "y": 78,
+   "rot": 0,
+   "mir": false,
+   "label": "UNIT B7",
+   "pinLabels": {},
+   "pins": [
+    {
+     "id": "b",
+     "side": "L",
+     "label": "1",
+     "func": "429 IN B",
+     "dir": "in",
+     "sig": "arinc429-b",
+     "row": 0
+    }
+   ],
+   "conns": [],
+   "groups": [],
+   "hideUnused": false,
+   "links": []
+  },
+  {
+   "id": 34,
+   "seq": "A",
+   "x": 0,
+   "y": 88,
+   "rot": 0,
+   "mir": false,
+   "label": "",
+   "pinLabels": {},
+   "text": "8. Shield not terminated, at this unit [LRU-82]: the drain pin has no wire",
+   "size": 12,
+   "bold": true
+  },
+  {
+   "id": 35,
+   "seq": "B",
+   "x": 0,
+   "y": 90,
+   "rot": 0,
+   "mir": false,
+   "label": "UNIT A8",
+   "pinLabels": {},
+   "pins": [
+    {
+     "id": "s",
+     "label": "1",
+     "func": "SIGNAL",
+     "side": "R",
+     "row": 0
+    },
+    {
+     "id": "d",
+     "label": "2",
+     "func": "SHIELD",
+     "sig": "shield",
+     "side": "R",
+     "row": 1
+    }
+   ],
+   "conns": [],
+   "groups": [],
+   "hideUnused": false,
+   "links": [
+    {
+     "id": "k1",
+     "kind": "shield",
+     "pins": [
+      "s"
+     ],
+     "shield": "d",
+     "end": "unit"
+    }
+   ]
+  },
+  {
+   "id": 36,
+   "seq": "B",
+   "x": 34,
+   "y": 90,
+   "rot": 0,
+   "mir": false,
+   "label": "UNIT B8",
+   "pinLabels": {},
+   "pins": [
+    {
+     "id": "s",
+     "side": "L",
+     "label": "1",
+     "func": "SIGNAL",
+     "row": 0
+    }
+   ],
+   "conns": [],
+   "groups": [],
+   "hideUnused": false,
+   "links": []
+  },
+  {
+   "id": 38,
+   "seq": "A",
+   "x": 0,
+   "y": 100,
+   "rot": 0,
+   "mir": false,
+   "label": "",
+   "pinLabels": {},
+   "text": "9. Shield not terminated, at the far end [LRU-82]: the wire isn't in a shielded cable",
+   "size": 12,
+   "bold": true
+  },
+  {
+   "id": 39,
+   "seq": "B",
+   "x": 0,
+   "y": 102,
+   "rot": 0,
+   "mir": false,
+   "label": "UNIT A9",
+   "pinLabels": {},
+   "pins": [
+    {
+     "id": "s",
+     "label": "1",
+     "func": "SIGNAL",
+     "side": "R",
+     "row": 0
+    },
+    {
+     "id": "d",
+     "label": "2",
+     "func": "SHIELD",
+     "sig": "shield",
+     "side": "R",
+     "row": 1
+    }
+   ],
+   "conns": [],
+   "groups": [],
+   "hideUnused": false,
+   "links": [
+    {
+     "id": "k1",
+     "kind": "shield",
+     "pins": [
+      "s"
+     ],
+     "shield": "d",
+     "end": "far"
+    }
+   ]
+  },
+  {
+   "id": 40,
+   "seq": "B",
+   "x": 34,
+   "y": 102,
+   "rot": 0,
+   "mir": false,
+   "label": "UNIT B9",
+   "pinLabels": {},
+   "pins": [
+    {
+     "id": "s",
+     "side": "L",
+     "label": "1",
+     "func": "SIGNAL",
+     "row": 0
+    }
+   ],
+   "conns": [],
+   "groups": [],
+   "hideUnused": false,
+   "links": []
+  },
+  {
+   "id": 42,
+   "seq": "A",
+   "x": 70,
+   "y": 4,
+   "rot": 0,
+   "mir": false,
+   "label": "",
+   "pinLabels": {},
+   "text": "10. TX/RX not complementary, TX to TX [LRU-42]: a TX wired to a TX (info)",
+   "size": 12,
+   "bold": true
+  },
+  {
+   "id": 43,
+   "seq": "B",
+   "x": 70,
+   "y": 6,
+   "rot": 0,
+   "mir": false,
+   "label": "UNIT A10",
+   "pinLabels": {},
+   "pins": [
+    {
+     "id": "tx",
+     "label": "1",
+     "func": "RS-232 TX",
+     "side": "R",
+     "row": 0
+    },
+    {
+     "id": "rx",
+     "label": "2",
+     "func": "RS-232 RX",
+     "side": "R",
+     "row": 1
+    }
+   ],
+   "conns": [],
+   "groups": [],
+   "hideUnused": false,
+   "links": [
+    {
+     "id": "k1",
+     "kind": "txrx",
+     "pins": [
+      "tx",
+      "rx"
+     ]
+    }
+   ]
+  },
+  {
+   "id": 44,
+   "seq": "B",
+   "x": 104,
+   "y": 6,
+   "rot": 0,
+   "mir": false,
+   "label": "UNIT B10",
+   "pinLabels": {},
+   "pins": [
+    {
+     "id": "tx",
+     "side": "L",
+     "label": "1",
+     "func": "RS-232 TX",
+     "row": 0
+    },
+    {
+     "id": "rx",
+     "side": "L",
+     "label": "2",
+     "func": "RS-232 RX",
+     "row": 1
+    }
+   ],
+   "conns": [],
+   "groups": [],
+   "hideUnused": false,
+   "links": [
+    {
+     "id": "k1",
+     "kind": "txrx",
+     "pins": [
+      "tx",
+      "rx"
+     ]
+    }
+   ]
+  },
+  {
+   "id": 47,
+   "seq": "A",
+   "x": 70,
+   "y": 16,
+   "rot": 0,
+   "mir": false,
+   "label": "",
+   "pinLabels": {},
+   "text": "11. TX/RX not complementary, two links [LRU-42]: TX and RX reach two different TX/RX pairs (info)",
+   "size": 12,
+   "bold": true
+  },
+  {
+   "id": 48,
+   "seq": "B",
+   "x": 70,
+   "y": 18,
+   "rot": 0,
+   "mir": false,
+   "label": "UNIT A11",
+   "pinLabels": {},
+   "pins": [
+    {
+     "id": "tx",
+     "label": "1",
+     "func": "RS-232 TX",
+     "side": "R",
+     "row": 0
+    },
+    {
+     "id": "rx",
+     "label": "2",
+     "func": "RS-232 RX",
+     "side": "R",
+     "row": 1
+    }
+   ],
+   "conns": [],
+   "groups": [],
+   "hideUnused": false,
+   "links": [
+    {
+     "id": "k1",
+     "kind": "txrx",
+     "pins": [
+      "tx",
+      "rx"
+     ]
+    }
+   ]
+  },
+  {
+   "id": 49,
+   "seq": "B",
+   "x": 104,
+   "y": 18,
+   "rot": 0,
+   "mir": false,
+   "label": "UNIT B11",
+   "pinLabels": {},
+   "pins": [
+    {
+     "id": "tx1",
+     "side": "L",
+     "label": "1",
+     "func": "PORT 1 TX",
+     "row": 0
+    },
+    {
+     "id": "rx1",
+     "side": "L",
+     "label": "2",
+     "func": "PORT 1 RX",
+     "row": 1
+    },
+    {
+     "id": "tx2",
+     "side": "L",
+     "label": "3",
+     "func": "PORT 2 TX",
+     "row": 2
+    },
+    {
+     "id": "rx2",
+     "side": "L",
+     "label": "4",
+     "func": "PORT 2 RX",
+     "row": 3
+    }
+   ],
+   "conns": [],
+   "groups": [],
+   "hideUnused": false,
+   "links": [
+    {
+     "id": "k1",
+     "kind": "txrx",
+     "pins": [
+      "tx1",
+      "rx1"
+     ]
+    },
+    {
+     "id": "k2",
+     "kind": "txrx",
+     "pins": [
+      "tx2",
+      "rx2"
+     ]
+    }
+   ]
+  },
+  {
+   "id": 52,
+   "seq": "A",
+   "x": 70,
+   "y": 28,
+   "rot": 0,
+   "mir": false,
+   "label": "",
+   "pinLabels": {},
+   "text": "12. Required pin unconnected [LRU-83]: a pin marked required has no wire",
+   "size": 12,
+   "bold": true
+  },
+  {
+   "id": 53,
+   "seq": "B",
+   "x": 70,
+   "y": 30,
+   "rot": 0,
+   "mir": false,
+   "label": "UNIT A12",
+   "pinLabels": {},
+   "pins": [
+    {
+     "id": "r",
+     "label": "1",
+     "func": "AIRCRAFT POWER",
+     "req": true,
+     "side": "R",
+     "row": 0
+    }
+   ],
+   "conns": [],
+   "groups": [],
+   "hideUnused": false,
+   "links": []
+  },
+  {
+   "id": 54,
+   "seq": "A",
+   "x": 70,
+   "y": 40,
+   "rot": 0,
+   "mir": false,
+   "label": "",
+   "pinLabels": {},
+   "text": "13. Wire thinner than recommended [LRU-84]: a 24ga wire on a pin that recommends 20ga",
+   "size": 12,
+   "bold": true
+  },
+  {
+   "id": 55,
+   "seq": "B",
+   "x": 70,
+   "y": 42,
+   "rot": 0,
+   "mir": false,
+   "label": "UNIT A13",
+   "pinLabels": {},
+   "pins": [
+    {
+     "id": "p",
+     "label": "1",
+     "func": "POWER IN",
+     "gauge": "20",
+     "side": "R",
+     "row": 0
+    }
+   ],
+   "conns": [],
+   "groups": [],
+   "hideUnused": false,
+   "links": []
+  },
+  {
+   "id": 56,
+   "seq": "B",
+   "x": 104,
+   "y": 42,
+   "rot": 0,
+   "mir": false,
+   "label": "UNIT B13",
+   "pinLabels": {},
+   "pins": [
+    {
+     "id": "p",
+     "side": "L",
+     "label": "1",
+     "func": "POWER OUT",
+     "row": 0
+    }
+   ],
+   "conns": [],
+   "groups": [],
+   "hideUnused": false,
+   "links": []
+  },
+  {
+   "id": 58,
+   "seq": "A",
+   "x": 70,
+   "y": 52,
+   "rot": 0,
+   "mir": false,
+   "label": "",
+   "pinLabels": {},
+   "text": "14. Differs from its template [LRU-85] and 15. Newer template version [REV-174] (both info): label changed, version set older",
+   "size": 12,
+   "bold": true
+  },
+  {
+   "id": 59,
+   "seq": "B",
+   "x": 70,
+   "y": 54,
+   "rot": 0,
+   "mir": false,
+   "label": "TURN COORDINATOR (EDITED)",
+   "pinLabels": {},
+   "pins": [
+    {
+     "id": "t1",
+     "side": "L",
+     "label": "A",
+     "func": "T&B A+",
+     "conn": "tk1",
+     "group": "tg1",
+     "row": 0
+    },
+    {
+     "id": "t2",
+     "side": "L",
+     "label": "B",
+     "func": "AIRFRAME GROUND",
+     "sig": "ground",
+     "conn": "tk1",
+     "group": "tg1",
+     "row": 1
+    },
+    {
+     "id": "t3",
+     "side": "R",
+     "label": "C",
+     "func": "RATE GYRO SIGNAL",
+     "lead": "BLK",
+     "conn": "tk1",
+     "group": "tg2",
+     "row": 0
+    },
+    {
+     "id": "t4",
+     "side": "R",
+     "label": "D",
+     "func": "RATE GYRO REFERENCE",
+     "lead": "WHT",
+     "conn": "tk1",
+     "group": "tg2",
+     "row": 1
+    },
+    {
+     "id": "t5",
+     "side": "R",
+     "label": "E",
+     "func": "GYRO TACH",
+     "lead": "GRN",
+     "conn": "tk1",
+     "group": "tg2",
+     "row": 2
+    }
+   ],
+   "conns": [
+    {
+     "id": "tk1",
+     "name": "P1"
+    }
+   ],
+   "groups": [
+    {
+     "id": "tg1",
+     "name": "Power",
+     "hidden": false,
+     "color": "red"
+    },
+    {
+     "id": "tg2",
+     "name": "Rate gyro",
+     "hidden": false,
+     "color": "orange"
+    }
+   ],
+   "hideUnused": false,
+   "template": {
+    "id": "s-tec-turn-coordinator",
+    "name": "Turn coordinator",
+    "maker": "S-TEC",
+    "model": "S-TEC turn coordinator / rate gyro (Sys 40/50/55/60/65)",
+    "partNumber": "",
+    "keywords": [
+     "s-tec",
+     "stec",
+     "meggitt",
+     "genesys",
+     "autopilot",
+     "a/p",
+     "rate based",
+     "turn coordinator",
+     "rate gyro",
+     "turn and bank",
+     "t&b",
+     "tc"
+    ],
+    "version": "1.0",
+    "source": "repo",
+    "notes": "Source: S-TEC (Meggitt Avionics) Flight Line Service Manual for Rate Based Autopilots, P/N 87102 (1st Ed. 11 May 2001, 1st Rev. 15 May 2003), Section 7, drawings 1013 Rev L (Sys 40/50), 1093 Rev G (Sys 55/55X), 1001 Rev K, 1002 Rev N (Sys 60-1/60-2) and 1016 Rev F (Sys 65), all of which agree.\n\nThe autopilot rate-gyro connector of the S-TEC turn coordinator used with the System 40 and later autopilots. (The System 20/30 turn coordinator contains the roll computer: use the System 20/30 TC/roll computer template.) Part number not given on the drawings. Wire colors are the autopilot cable's.\n\n- Pin A (T&B A+) is fed from the battery bus through the T&B breaker (5 A max)."
+   },
+   "ref": {
+    "label": "Turn coordinator",
+    "hideUnused": false,
+    "pins": [
+     {
+      "id": "t1",
+      "side": "L",
+      "label": "A",
+      "func": "T&B A+",
+      "conn": "tk1",
+      "group": "tg1",
+      "row": 0
+     },
+     {
+      "id": "t2",
+      "side": "L",
+      "label": "B",
+      "func": "AIRFRAME GROUND",
+      "sig": "ground",
+      "conn": "tk1",
+      "group": "tg1",
+      "row": 1
+     },
+     {
+      "id": "t3",
+      "side": "R",
+      "label": "C",
+      "func": "RATE GYRO SIGNAL",
+      "lead": "BLK",
+      "conn": "tk1",
+      "group": "tg2",
+      "row": 0
+     },
+     {
+      "id": "t4",
+      "side": "R",
+      "label": "D",
+      "func": "RATE GYRO REFERENCE",
+      "lead": "WHT",
+      "conn": "tk1",
+      "group": "tg2",
+      "row": 1
+     },
+     {
+      "id": "t5",
+      "side": "R",
+      "label": "E",
+      "func": "GYRO TACH",
+      "lead": "GRN",
+      "conn": "tk1",
+      "group": "tg2",
+      "row": 2
+     }
+    ],
+    "conns": [
+     {
+      "id": "tk1",
+      "name": "P1"
+     }
+    ],
+    "groups": [
+     {
+      "id": "tg1",
+      "name": "Power",
+      "hidden": false,
+      "color": "red"
+     },
+     {
+      "id": "tg2",
+      "name": "Rate gyro",
+      "hidden": false,
+      "color": "orange"
+     }
+    ],
+    "links": []
+   }
+  },
+  {
+   "id": 60,
+   "seq": "A",
+   "x": 70,
+   "y": 64,
+   "rot": 0,
+   "mir": false,
+   "label": "",
+   "pinLabels": {},
+   "text": "16. LRUs overlap [REV-51]: one box drawn over another",
+   "size": 12,
+   "bold": true
+  },
+  {
+   "id": 61,
+   "seq": "B",
+   "x": 70,
+   "y": 66,
+   "rot": 0,
+   "mir": false,
+   "label": "UNIT A16",
+   "pinLabels": {},
+   "pins": [
+    {
+     "id": "p",
+     "label": "1",
+     "func": "PIN",
+     "side": "R",
+     "row": 0
+    }
+   ],
+   "conns": [],
+   "groups": [],
+   "hideUnused": false,
+   "links": []
+  },
+  {
+   "id": 62,
+   "seq": "B",
+   "x": 73,
+   "y": 67,
+   "rot": 0,
+   "mir": false,
+   "label": "UNIT B16",
+   "pinLabels": {},
+   "pins": [
+    {
+     "id": "p",
+     "label": "1",
+     "func": "PIN",
+     "side": "R",
+     "row": 0
+    }
+   ],
+   "conns": [],
+   "groups": [],
+   "hideUnused": false,
+   "links": []
+  },
+  {
+   "id": 63,
+   "seq": "A",
+   "x": 70,
+   "y": 76,
+   "rot": 0,
+   "mir": false,
+   "label": "",
+   "pinLabels": {},
+   "text": "17. Flag without a note and 18. Empty note [REV-148]: a flag pointing at no note, and a note with no text",
+   "size": 12,
+   "bold": true
+  },
+  {
+   "id": 64,
+   "seq": "AN",
+   "x": 70,
+   "y": 78,
+   "rot": 0,
+   "mir": false,
+   "label": "",
+   "pinLabels": {},
+   "w": 30,
+   "title": "NOTES",
+   "shape": "tri",
+   "size": 10,
+   "notes": [
+    {
+     "id": 65,
+     "text": "A note with text."
+    },
+    {
+     "id": 66,
+     "text": ""
+    }
+   ]
+  },
+  {
+   "id": 67,
+   "seq": "A~",
+   "x": 104,
+   "y": 78,
+   "rot": 0,
+   "mir": false,
+   "label": "",
+   "pinLabels": {},
+   "note": 99999
+  }
+ ],
+ "wires": [
+  {
+   "id": 6,
+   "a": {
+    "c": 4,
+    "p": "o"
+   },
+   "b": {
+    "c": 5,
+    "p": "o"
+   },
+   "pts": [],
+   "label": "",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": "WHT",
+   "tracer": null,
+   "gauge": "22",
+   "mid": 0
+  },
+  {
+   "id": 10,
+   "a": {
+    "c": 8,
+    "p": "p"
+   },
+   "b": {
+    "c": 9,
+    "p": "g"
+   },
+   "pts": [],
+   "label": "",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": "WHT",
+   "tracer": null,
+   "gauge": "22",
+   "mid": 0
+  },
+  {
+   "id": 14,
+   "a": {
+    "c": 12,
+    "p": "i"
+   },
+   "b": {
+    "c": 13,
+    "p": "i"
+   },
+   "pts": [],
+   "label": "",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": "WHT",
+   "tracer": null,
+   "gauge": "22",
+   "mid": 0
+  },
+  {
+   "id": 18,
+   "a": {
+    "c": 16,
+    "p": "t"
+   },
+   "b": {
+    "c": 17,
+    "p": "a"
+   },
+   "pts": [],
+   "label": "",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": "WHT",
+   "tracer": null,
+   "gauge": "22",
+   "mid": 0
+  },
+  {
+   "id": 23,
+   "a": {
+    "c": 20,
+    "p": "h"
+   },
+   "b": {
+    "c": 21,
+    "p": "h"
+   },
+   "pts": [],
+   "label": "",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": "WHT",
+   "tracer": null,
+   "gauge": "22",
+   "mid": 0
+  },
+  {
+   "id": 24,
+   "a": {
+    "c": 20,
+    "p": "l"
+   },
+   "b": {
+    "c": 22,
+    "p": "l"
+   },
+   "pts": [],
+   "label": "",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": "WHT",
+   "tracer": null,
+   "gauge": "22",
+   "mid": 0
+  },
+  {
+   "id": 28,
+   "a": {
+    "c": 26,
+    "p": "a"
+   },
+   "b": {
+    "c": 27,
+    "p": "b"
+   },
+   "pts": [],
+   "label": "",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": "WHT",
+   "tracer": null,
+   "gauge": "22",
+   "mid": 0
+  },
+  {
+   "id": 29,
+   "a": {
+    "c": 26,
+    "p": "b"
+   },
+   "b": {
+    "c": 27,
+    "p": "a"
+   },
+   "pts": [],
+   "label": "",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": "BLU",
+   "tracer": null,
+   "gauge": "22",
+   "mid": 0
+  },
+  {
+   "id": 33,
+   "a": {
+    "c": 31,
+    "p": "a"
+   },
+   "b": {
+    "c": 32,
+    "p": "b"
+   },
+   "pts": [],
+   "label": "",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": "WHT",
+   "tracer": null,
+   "gauge": "22",
+   "mid": 0
+  },
+  {
+   "id": 37,
+   "a": {
+    "c": 35,
+    "p": "s"
+   },
+   "b": {
+    "c": 36,
+    "p": "s"
+   },
+   "pts": [],
+   "label": "",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": "WHT",
+   "tracer": null,
+   "gauge": "22",
+   "mid": 0
+  },
+  {
+   "id": 41,
+   "a": {
+    "c": 39,
+    "p": "s"
+   },
+   "b": {
+    "c": 40,
+    "p": "s"
+   },
+   "pts": [],
+   "label": "",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": "WHT",
+   "tracer": null,
+   "gauge": "22",
+   "mid": 0
+  },
+  {
+   "id": 45,
+   "a": {
+    "c": 43,
+    "p": "tx"
+   },
+   "b": {
+    "c": 44,
+    "p": "tx"
+   },
+   "pts": [],
+   "label": "",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": "WHT",
+   "tracer": null,
+   "gauge": "22",
+   "mid": 0
+  },
+  {
+   "id": 46,
+   "a": {
+    "c": 43,
+    "p": "rx"
+   },
+   "b": {
+    "c": 44,
+    "p": "rx"
+   },
+   "pts": [],
+   "label": "",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": "BLU",
+   "tracer": null,
+   "gauge": "22",
+   "mid": 0
+  },
+  {
+   "id": 50,
+   "a": {
+    "c": 48,
+    "p": "tx"
+   },
+   "b": {
+    "c": 49,
+    "p": "rx1"
+   },
+   "pts": [],
+   "label": "",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": "WHT",
+   "tracer": null,
+   "gauge": "22",
+   "mid": 0
+  },
+  {
+   "id": 51,
+   "a": {
+    "c": 48,
+    "p": "rx"
+   },
+   "b": {
+    "c": 49,
+    "p": "tx2"
+   },
+   "pts": [],
+   "label": "",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": "BLU",
+   "tracer": null,
+   "gauge": "22",
+   "mid": 0
+  },
+  {
+   "id": 57,
+   "a": {
+    "c": 55,
+    "p": "p"
+   },
+   "b": {
+    "c": 56,
+    "p": "p"
+   },
+   "pts": [],
+   "label": "",
+   "labelSeg": 0,
+   "labelT": 0.5,
+   "color": "RED",
+   "tracer": null,
+   "gauge": "24",
+   "mid": 0
+  }
+ ],
+ "cables": [],
+ "nextId": 69
+}
