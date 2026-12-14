@@ -331,7 +331,7 @@ function carryPinNodes() {
 // its lead. A pin with more than one wire is left alone (its wires are routed by hand), and so is
 // a pin whose part moved as a whole (its wires' nearest nodes move with it, REV-6).
 const STRAIGHT_RUN = 3;
-function straightRuns(now, endsBefore, moved) {
+function straightRuns(now, endsBefore, moved, only = null) {
   if (!endsBefore) return;
   const doc = state.doc, count = new Map();
   for (const w of doc.wires) for (const r of [w.a, w.b]) { const k = `${r.c}:${r.p}`; count.set(k, (count.get(k) || 0) + 1); }
@@ -343,6 +343,7 @@ function straightRuns(now, endsBefore, moved) {
     return { P: a, D: { x: Math.round(b.x - a.x), y: Math.round(b.y - a.y) } };
   };
   for (const w of doc.wires) {
+    if (only && !only.has(w.id)) continue; // a view's new wires only (REV-285)
     for (const end of ['a', 'b']) {
       const r = w[end], k = `${r.c}:${r.p}`;
       if (isShieldPin(r) || !now.has(k) || count.get(k) !== 1) continue;
