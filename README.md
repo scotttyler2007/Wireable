@@ -144,7 +144,7 @@ Click a warning to select what it's about (on an LRU its pins are picked) and br
 
 ## Views
 
-A view is a picture of part of a project's master, saved in the project as a tab beside it. The **Master** is always the first tab; each view is a tab after it. A view keeps only what it shows (its subject: LRUs, connectors or wires, by their ids in the master) and its own arrangement; what it draws always comes live from the master. Views need a project: in a one-off drawing, **New view** offers to make the drawing a project first.
+A view is a picture of part of a project's master, saved in the project as a tab beside it. The **Master** is always the first tab; each view is a tab after it. A view keeps only what it shows (its subject: LRUs, connectors or wires, by their ids in the master) and its own arrangement; what it draws always comes live from the master. Each LRU's and inline connector's pin order and blank rows are the view's own: moving pins in a view leaves the master's alone, and moving them on the master leaves the view's alone. Views need a project: in a one-off drawing, **New view** offers to make the drawing a project first.
 
 - **New view** (`V`, the **+ New view** button on the tab bar, or **New view** in the inspector) makes a view of the selection. The type follows the selection, and a small dialog lets you pick another that fits:
   - **Interconnect diagram:** two or more LRUs (one LRU brings every LRU it's wired to), or some wires. It shows only the connections between them (the pins involved, the wires, and any splices on the way), laid out like a manual's interconnect drawing: the units in a row facing each other, lined up so wires run straight across where they can.
