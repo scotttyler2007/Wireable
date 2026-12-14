@@ -134,15 +134,15 @@ function tpRouting(doc, nets) {
     const ks = list.map((o) => `${o.c.id}:${o.pin}`);
     for (const k of ks) spots.set(k, ks);
   }
-  const shield = new Map();
-  for (const cb of doc.cables) if (cb.shield) { shield.set(`${cb.id}:shield:A`, `${cb.id}:shield:B`); shield.set(`${cb.id}:shield:B`, `${cb.id}:shield:A`); }
   const parse = (k) => { const i = k.indexOf(':'); return { c: Number(k.slice(0, i)), p: k.slice(i + 1) }; };
   // a real far end: a pin of an LRU or another part (not a splice, node or terminal, nor a shield end)
   const isEnd = (k) => { const r = parse(k); if (isShieldPin(r)) return false; const c = comps.get(r.c); return !!c && !isPointish(c); };
-  const next = (k) => [...(touch.get(k) || []).flatMap((w) => wireKeys.get(w.id).map((n) => ({ n, w: w.id }))), ...(spots.get(k) || []).map((n) => ({ n, w: null })), ...(shield.has(k) ? [{ n: shield.get(k), w: null }] : [])];
-  // a shield end whose other end goes nowhere is where its shield stops: a far end in its own right,
-  // so shields chained end to end are each listed (REV-301). The chain still carries on past it.
-  const shieldStop = (k) => { const o = shield.get(k); return !!o && !(touch.get(o) || []).length && !(spots.get(o) || []).length; };
+  // A shield end is a far end in its own right, like a pin (REV-304): a wire on it is listed as going
+  // to that end, and the shield isn't followed through to its other end (that end's wires list it
+  // from there). The wires on a shield end still lead on, so shields chained end to end are each
+  // listed (REV-301).
+  const next = (k) => [...(touch.get(k) || []).flatMap((w) => wireKeys.get(w.id).map((n) => ({ n, w: w.id }))), ...(spots.get(k) || []).map((n) => ({ n, w: null }))];
+  const shieldStop = (k) => isShieldPin(parse(k));
   // Out from `fromK` through `seeds` ([{ k, direct }]): the far ends reached, [{ ref, direct }].
   // `direct`: reached without passing a junction (the wire's own other end, or a pin on the pin).
   // Each far end also carries `wires`: the ids of every wire on the way to it (REV-302).
@@ -183,7 +183,7 @@ function tpRouting(doc, nets) {
       const fromK = key(ref), out = new Map();
       const put = (d) => { const k = key(d.ref); if (k !== fromK && !out.has(k)) out.set(k, d); };
       for (const w of touch.get(fromK) || []) for (const d of rt.along(ref, w)) put(d);
-      const seeds = [...(spots.get(fromK) || []), ...(shield.has(fromK) ? [shield.get(fromK)] : [])].filter((k) => k !== fromK).map((k) => ({ k, direct: true }));
+      const seeds = (spots.get(fromK) || []).filter((k) => k !== fromK).map((k) => ({ k, direct: true }));
       if (seeds.length) for (const d of destinations(ref, reach(fromK, seeds))) put(d);
       return [...out.values()];
     },
@@ -658,9 +658,13 @@ function tpHighlight() {
   // a picked pin's wires, in the interconnect table
   const pickWires = new Set();
   if (picked.size) for (const w of state.doc.wires) if (picked.has(`${w.a.c}:${w.a.p}`) || picked.has(`${w.b.c}:${w.b.p}`)) pickWires.add(w.id);
-  for (const tr of sc.querySelectorAll('tr[data-wire]')) {
-    const id = Number(tr.dataset.wire);
-    mark(tr, wires.has(id) || pickWires.has(id));
+  // a row is marked when all the wires on its way are selected, and no longer row of the same wire
+  // is: clicking a shield chain's row marks that row only, not the shorter rows inside it (REV-303)
+  const wrows = [...sc.querySelectorAll('tr[data-wire]')].map((tr) => ({ tr, id: Number(tr.dataset.wire), ws: (tr.dataset.ws || tr.dataset.wire).split(',').map(Number) }));
+  const full = (r) => r.ws.every((x) => wires.has(x));
+  for (const r of wrows) {
+    const on = full(r) && !wrows.some((o) => o !== r && o.id === r.id && o.ws.length > r.ws.length && full(o) && r.ws.every((x) => o.ws.includes(x)));
+    mark(r.tr, on || pickWires.has(r.id));
   }
   if (!first && wirePins.size) first = sc.querySelector('tr.wsel');
   // bring the first match into view, unless the row was just clicked
@@ -853,6 +857,7 @@ function tpAddHelp() {
   const k = (s) => `<kbd>${s}</kbd>`;
   grid.insertAdjacentHTML('beforeend',
     `<div class="help-row" data-tp-help><span class="seq">${k('E')}</span><span>Tables: the pin and interconnect tables of what the view shows</span></div>`
+    + `<div class="help-row" data-tp-help><span class="seq">${k('X')}</span><span>Checks: the warnings about the drawing</span></div>`
     + `<div class="help-row" data-tp-help><span class="seq">${k('Ctrl')}${k('P')}</span><span>Export PDF: the drawing or a table, on Letter</span></div>`
     + `<div class="help-row" data-tp-help><span class="seq">Interconnect table</span><span>One row per connection from an LRU pin, to the real far end through splices; rows follow each box's pin order</span></div>`
     + `<div class="help-row" data-tp-help><span class="seq">click a table row</span><span>Select that pin or wire (${k('Ctrl')}-click toggles, ${k('Shift')}-click picks the run); then ${k('↑')} ${k('↓')} step through the rows</span></div>`);

@@ -45,7 +45,7 @@ A quick diagram doesn't need a project: **New** always opens a blank one-off dra
 | `T` | Terminal: a labelled end point for a wire leaving the drawing (a bus, stud or external reference) | `2`–`9` terminal strip with that many poles (one connection point each) · `B` terminal block, then `2`–`9` poles (two connection points each) |
 | `W` | Wire tool (always opens on a plain wire) | `2`–`9` multi-conductor cable (press another digit to change the count) |
 
-`E` opens the tables (see **Tables**), `V` makes a new view of the selection (see **Views**), and `Ctrl` `P` exports a PDF (see **PDF and CSV export**). Press `?` in the app for the full list and the mouse controls.
+`E` opens the tables (see **Tables**), `X` opens the checks, `V` makes a new view of the selection (see **Views**), and `Ctrl` `P` exports a PDF (see **PDF and CSV export**). Press `?` in the app for the full list and the mouse controls.
 
 **The hotkey bar.** While you're placing a part or drawing, the bar at the bottom shows what you're making, the keys that refine it, and what `Esc` does. Its back button (top left, or `⌫`) steps back one level: one key of a part's sequence, or the last point of a wire. Each key shown in the bar is a button too: click one to jump back to that step.
 
