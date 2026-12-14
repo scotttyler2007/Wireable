@@ -502,7 +502,7 @@ function drawWire(ctx, wire, pts) {
 // like every other line on the canvas. A shielded single wire is drawn as the wire itself.
 function drawBundle(ctx, cb, highlight) {
   const P = cableSpine(cb);
-  if (P.length < 2 || cableMembers(cb).length < 2) return;
+  if (P.length < 2 || !cableMembers(cb).length || isSolo(cb)) return; // (a view's one-conductor cable is still a band, REV-289)
   const W = cableWidth(cb) * G;
   tracePath(ctx, P);
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';

@@ -1661,8 +1661,9 @@ function refreshInspector() {
       const w = getWire(it.id);
       if (!w) { el.hidden = true; return; }
       const cb = w.cable != null ? getCable(w.cable) : null;
-      const n = cb ? cableMembers(cb).length : 0;
-      const solo = cb && n === 1; // a shielded wire: still just a wire, with a shield
+      // a view's cable counts the master's conductors (REV-289)
+      const n = cb ? masterConductors(cb) : 0;
+      const solo = cb && isSolo(cb); // a shielded wire: still just a wire, with a shield
       const tip = cb && !solo ? infoTip('One conductor of a cable: its own label, gauge, color, tracer and shield, like any wire. <b>Own shield</b> shields just this conductor, inside the cable\'s shield: it shows round its leads where they leave the cable, and wires connect to its outer ends. Wire onto a lead to splice into it. The cable label, gauge and shield are below, shared by every conductor. Drag along the conductor lead to bend it; drag along the cable band to add a route point. <b>Select whole cable</b> selects every conductor; <b>Add conductor</b> routes one more out of the cable.')
         : infoTip('Drag a segment to bend it. Double-click a bend point to remove it. Drag the label along the wire. Drag an end to move it, onto another pin, wire or empty spot. ' + kbd('Ctrl') + '-drag an end to extend: a new wire from that point. ' + kbd('Shift') + '-drag an end to move every wire end on that point together; dropped on a pin that has wires, the two sets swap. New wires drawn with this wire selected copy all of it: color, tracer, gauge, label, label position and shield.');
       html = `${titleSec(`${solo ? 'Shielded wire' : cb ? `Conductor ${w.ci + 1} <span class="muted">of ${n}</span>` : 'Wire'}${tip}`)}

@@ -24,7 +24,8 @@ function normalizeDoc(doc) {
     known.add(cb.id); // shield ends are wireable
     cb.color = cb.color || 'WHT';
     const ms = doc.wires.filter((w) => w.cable === cb.id);
-    if (ms.length === 1 && cb.label) { if (!ms[0].label) ms[0].label = cb.label; cb.label = ''; }
+    // (not in a view, where a cable may show one of several conductors, REV-289)
+    if (ms.length === 1 && cb.label && !(shownMaster && doc !== shownMaster)) { if (!ms[0].label) ms[0].label = cb.label; cb.label = ''; }
   }
   doc.comps = doc.comps.filter((c) => known.has(c.id));
   for (const w of doc.wires) if (w.shield) known.add(w.id); // so are a conductor's own shield's (REV-3)
@@ -549,7 +550,7 @@ const LABEL_VARS = {
   gauge: { title: 'Gauge', wire: (w) => (wireGauge(w) ? `${wireGauge(w)}ga` : ''), cable: (cb) => (cb.gauge ? `${cb.gauge}ga` : '') },
   color: { title: 'Color', wire: colorText },
   // every conductor counts, drain wires included
-  conductors: { title: 'Conductors', cable: (cb) => `${cableMembers(cb).length}C` },
+  conductors: { title: 'Conductors', cable: (cb) => `${masterConductors(cb)}C` }, // the master's count, in a view too (REV-289)
   shield: { title: 'Shield', wire: (w) => (wireShielded(w) ? 'SHLD' : ''), cable: (cb) => (cb.shield ? 'SHLD' : '') },
   rating: { title: 'Rating', comp: (c) => (c.rating ? `${c.rating}A` : '') },
   part: { title: 'Part', comp: (c) => c.template?.name || resolveSeq(c.seq)?.name || '' },
@@ -621,7 +622,10 @@ function stepNumber(v, dir, steps, from) {
 }
 const CABLE_COLORS = [['WHT', null], ['WHT', 'BLU'], ['WHT', 'ORN'], ['WHT', 'GRN'], ['WHT', 'RED'], ['WHT', 'BLK'], ['WHT', 'YEL'], ['WHT', 'VIO'], ['WHT', 'GRY']];
 const cableMembers = (cb) => state.doc.wires.filter((w) => w.cable === cb.id).sort((a, b) => a.ci - b.ci);
-const isSolo = (cb) => cableMembers(cb).length === 1;
+// A shielded single wire: a cable of one conductor. In a view, a cable showing only one of its
+// conductors is still a cable: it counts the master's conductors (REV-289).
+const masterConductors = (cb) => masterDoc().wires.filter((w) => w.cable === cb.id).length;
+const isSolo = (cb) => cableMembers(cb).length === 1 && masterConductors(cb) === 1;
 // Clearance from the route to whatever sits beside it: the shield, or the band's edge.
 const cableRadius = (cb) => (cb.shield ? SHIELD_R : cableWidth(cb) / 2);
 
@@ -1533,8 +1537,18 @@ function migrateBox(c) {
 // is the shared grid point, so moving the parts apart is all it takes to undo it.
 const spotKey = (p) => `${Math.round(p.x * 100)},${Math.round(p.y * 100)}`;
 // Every component pin, by position: key -> [{ c, pin, w }].
+// In a view, pins that meet are joined only where the master joins them (REV-288): a view never
+// connects anything, so two parts laid over each other there just overlap. vw.pinJoins holds the
+// master's pin pairs; spots.joinOk is set only in a view.
+const pinPairKey = (a, ap, b, bp) => { const x = `${a}:${ap}`, y = `${b}:${bp}`; return x < y ? `${x}|${y}` : `${y}|${x}`; };
+function viewPinJoins() {
+  return shownMaster && state.doc !== shownMaster && typeof vw !== 'undefined' && vw.id && vw.pinJoins ? vw.pinJoins : null;
+}
+// The others at a spot that a pin (c, pin) is joined to.
+const spotOthers = (spots, k, c, pin) => (spots.get(k) || []).filter((o) => o.c !== c && (!spots.joinOk || spots.joinOk(c.id, pin, o)));
 function pinSpots() {
-  const m = new Map();
+  const m = new Map(), vj = viewPinJoins();
+  if (vj) m.joinOk = (cid, pin, o) => vj.has(pinPairKey(cid, pin, o.c.id, o.pin));
   for (const c of state.doc.comps) {
     const sym = symbolFor(c);
     for (const p of sym.pins) {
@@ -1548,9 +1562,7 @@ function pinSpots() {
 // The parts joined directly to c.
 function jointsOf(c, spots = pinSpots()) {
   const out = new Set(), sym = symbolFor(c);
-  for (const p of sym.pins) {
-    for (const o of spots.get(spotKey(xf(c, sym, p.x, p.y))) || []) if (o.c !== c) out.add(o.c);
-  }
+  for (const p of sym.pins) for (const o of spotOthers(spots, spotKey(xf(c, sym, p.x, p.y)), c, p.id)) out.add(o.c);
   return out;
 }
 // Which connection points are connected: a Map "compId:pinId" -> true/false for every pin of every
@@ -1562,17 +1574,17 @@ function jointsOf(c, spots = pinSpots()) {
 function connectionStatus() {
   const doc = state.doc, out = new Map(), spots = pinSpots(), counts = new Map();
   for (const w of doc.wires) for (const r of [w.a, w.b]) { const k = `${r.c}:${r.p}`; counts.set(k, (counts.get(k) || 0) + 1); }
-  const othersAt = (c, p) => (spots.get(spotKey(p)) || []).filter((o) => o.c !== c).length;
+  const othersAt = (c, p, pin) => spotOthers(spots, spotKey(p), c, pin).length;
   for (const c of doc.comps) {
     const sym = symbolFor(c);
     if (isPointish(c)) {
       // a wire's two free ends lying on one spot aren't connected to each other (REV-44)
       const sameWire = (o) => isFreePoint(c) && isFreePoint(o.c) && doc.wires.some((w) => (w.a.c === c.id && w.b.c === o.c.id) || (w.b.c === c.id && w.a.c === o.c.id));
-      const others = (spots.get(spotKey(xf(c, sym, 0, 0))) || []).filter((o) => o.c !== c && !sameWire(o)).length;
+      const others = spotOthers(spots, spotKey(xf(c, sym, 0, 0)), c, '1').filter((o) => !sameWire(o)).length;
       const n = (counts.get(`${c.id}:1`) || 0) + (c.host ? 1 : 0) + others;
       out.set(`${c.id}:1`, kindOf(c) === 'terminal' ? n >= 1 : n >= 2);
     } else {
-      for (const p of sym.pins) out.set(`${c.id}:${p.id}`, othersAt(c, xf(c, sym, p.x, p.y)) > 0 || counts.has(`${c.id}:${p.id}`));
+      for (const p of sym.pins) out.set(`${c.id}:${p.id}`, othersAt(c, xf(c, sym, p.x, p.y), p.id) > 0 || counts.has(`${c.id}:${p.id}`));
     }
   }
   return out;
@@ -1755,7 +1767,7 @@ function seatLooseEnds() {
   for (const n of [...doc.comps]) {
     if (!isFreePoint(n) || !doc.comps.includes(n)) continue;
     const P = pinWorld({ c: n.id, p: '1' });
-    const at = P ? (pinSpots().get(spotKey(P)) || []).filter((o) => o.c !== n && !symbolFor(o.c).pinMap.get(o.pin)?.blank) : [];
+    const at = P ? spotOthers(pinSpots(), spotKey(P), n, '1').filter((o) => !symbolFor(o.c).pinMap.get(o.pin)?.blank) : [];
     if (!at.length) continue;
     const rank = (o) => (isFreePoint(o.c) ? 2 : o.c.host != null ? 1 : 0);
     const t = at.sort((x, y) => rank(x) - rank(y) || x.c.id - y.c.id)[0];

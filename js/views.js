@@ -1232,6 +1232,12 @@ function buildActive(v) {
   if (storeLayout(v, state.doc)) viewsChanged();
   vw.good = snapshot();
   vw.masterConn = withMaster(() => connectionStatus());
+  // the master's pin-to-pin joins: the only ones a view has, wherever its parts sit (REV-288)
+  vw.pinJoins = withMaster(() => {
+    const s = new Set();
+    for (const l of pinSpots().values()) for (let i = 0; i < l.length; i++) for (let j = i + 1; j < l.length; j++) if (l[i].c !== l[j].c) s.add(pinPairKey(l[i].c.id, l[i].pin, l[j].c.id, l[j].pin));
+    return s;
+  });
   vw.joins = joinsKey(masterJoins(new Set(state.doc.comps.filter((c) => kindOf(c) !== 'node').map((c) => c.id))));
 }
 function enterView(id) {
@@ -1252,7 +1258,7 @@ function leaveView() {
   redoStack.splice(0, redoStack.length, ...(vw.mRedo || []));
   // one undo step on the master takes back what the view changed there
   if (vw.masterAtEnter && masterSnapshot() !== vw.masterAtEnter) pushUndo(vw.masterAtEnter);
-  vw.id = null; vw.mUndo = vw.mRedo = null; vw.masterConn = null; vw.masterAtEnter = '';
+  vw.id = null; vw.mUndo = vw.mRedo = null; vw.masterConn = null; vw.pinJoins = null; vw.masterAtEnter = '';
 }
 // Show a tab: a view's id, or null for the master. The selection comes along (LRU-66).
 function showTab(id) {
