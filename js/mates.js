@@ -284,6 +284,7 @@ function matePanelHtml(c, title, rot) {
     ${labelSec(labelField('label', 'Label', c.label, 'comp', c, 'e.g. Adapter harness', labelPosButton(c)))}
     ${foldSec(`${secHead('Connector')}${typeSel}<div class="field-pair">${count}</div>${show}`, 'mate-conn')}
     ${halves}
+    ${typeof matePinListSec === 'function' ? matePinListSec(c) : ''}
     ${orderRow()}
     ${actsSec(hideShowRow(c, c.pins.map((p) => p.id)), actRow(primaryBtn(c)), actRow(rot ? '<button data-act="rotate">Rotate</button><button data-act="mirror">Mirror</button>' : ''), actRow('<button data-act="delete" class="danger">Delete</button>'))}`;
 }
