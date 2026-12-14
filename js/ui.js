@@ -1752,6 +1752,7 @@ function refreshInspector() {
   // each field's own placeholder, for when it stops (or starts) being "mixed" (syncInspectorValues)
   el.querySelectorAll('[data-bind]').forEach((f) => { f.dataset.ph = f.dataset.placeholder ?? f.placeholder ?? ''; });
   syncMixed();
+  syncHideCount();
   if (tipFor && !tipFor.isConnected) hideTip();
   // a Required box over pins that differ shows as neither ticked nor clear
   el.querySelectorAll('input[data-mixed]').forEach((x) => { x.indeterminate = true; });
@@ -1885,13 +1886,23 @@ function syncMixed() {
 }
 // Hide counts and hides only the pins picked now (REV-296): a panel kept while the pick changes
 // from its lists keeps its Hide button's count up to date.
+// The LRU's own panel, kept while pins are picked from its lists, swaps its Hide unused for Hide
+// while anything is picked, and back when nothing is (REV-297). Runs after every inspector refresh,
+// a rebuild included, so the count is always the pick's.
 function syncHideCount() {
-  const b = document.querySelector('#inspector button[data-act="pins-hidesel"]');
+  const b = document.querySelector('#inspector button[data-act="pins-hidesel"], #inspector button[data-act="pins-hide"]');
   if (!b) return;
+  if (!b.dataset.orig) b.dataset.orig = b.dataset.act;
   const it = inspItems()[0], c = it && getComp(it.id), pk = boxPicks();
-  let ids = c && pk && pk.comp === c ? pk.pins : [];
-  if (c?.viewPins) ids = ids.filter((id) => c.viewPins.includes(id));
-  const k = c ? hideTargets(c, ids, 'sel').length : 0, label = `Hide${k ? ` (${k})` : ''}`;
+  if (!c?.pins) return;
+  let ids = pk && pk.comp === c ? pk.pins : [];
+  if (c.viewPins) ids = ids.filter((id) => c.viewPins.includes(id));
+  let act = 'pins-hidesel', label, k;
+  if (!ids.length && b.dataset.orig === 'pins-hide') {
+    const all = c.viewPins ? c.pins.map((p) => p.id).filter((id) => c.viewPins.includes(id)) : c.pins.map((p) => p.id);
+    act = 'pins-hide'; k = hideTargets(c, all, 'unused').length; label = `Hide unused${k ? ` (${k})` : ''}`;
+  } else { k = hideTargets(c, ids, 'sel').length; label = `Hide${k ? ` (${k})` : ''}`; }
+  if (b.dataset.act !== act) b.dataset.act = act;
   if (b.textContent !== label) b.textContent = label;
   b.disabled = !k;
 }
