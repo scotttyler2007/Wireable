@@ -455,6 +455,22 @@ function partExtent(c) {
   }
   return b;
 }
+// Parts joined pin to pin, as a key: the view's must stay the master's (REV-286)
+const joinsKey = (pairs) => pairs.map((p) => p.join('|')).sort().join(',');
+function viewJoins() {
+  const parts = state.doc.comps.filter((c) => kindOf(c) !== 'node'), ids = new Set(parts.map((c) => c.id)), spots = pinSpots(), out = [];
+  for (const c of parts) for (const o of jointsOf(c, spots)) if (ids.has(o.id) && c.id < o.id) out.push([c.id, o.id]);
+  return out;
+}
+// interact.js: a move in a view that would join two parts pin to pin, or part two the master joins,
+// doesn't happen (REV-286)
+// (or leaves them as they were when the move began, `start`, so nothing is stuck)
+const viewJoinsNow = () => joinsKey(viewJoins());
+function viewJointsOk(start = null) {
+  if (!vw.id || vw.joins == null) return true;
+  const k = viewJoinsNow();
+  return k === vw.joins || (start != null && k === start);
+}
 function masterJoins(ids) {
   return withMaster(() => {
     const spots = pinSpots(), out = [];
@@ -1164,7 +1180,8 @@ function settleView() {
   const v = activeView();
   if (!v || !shownMaster) return;
   const before = JSON.parse(vw.good), after = state.doc;
-  const why = structureChange(before, after) || applyData(before, after);
+  // (a safety net: what would change a connection is stopped before it starts, REV-286)
+  const why = structureChange(before, after) || (viewJointsOk() ? '' : 'Parts are joined and taken apart on the Master tab.') || applyData(before, after);
   if (why) { blockViewEdit(why); return; }
   if (storeLayout(v, after) || JSON.stringify(compareKey(before)) !== JSON.stringify(compareKey(after))) viewsChanged();
   vw.good = snapshot();
@@ -1203,6 +1220,7 @@ function buildActive(v) {
   if (storeLayout(v, state.doc)) viewsChanged();
   vw.good = snapshot();
   vw.masterConn = withMaster(() => connectionStatus());
+  vw.joins = joinsKey(masterJoins(new Set(state.doc.comps.filter((c) => kindOf(c) !== 'node').map((c) => c.id))));
 }
 function enterView(id) {
   const v = projectViews().find((x) => x.id === id);
