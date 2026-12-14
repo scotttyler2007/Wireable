@@ -284,9 +284,8 @@ function matePanelHtml(c, title, rot) {
     ${labelSec(labelField('label', 'Label', c.label, 'comp', c, 'e.g. Adapter harness', labelPosButton(c)))}
     ${foldSec(`${secHead('Connector')}${typeSel}<div class="field-pair">${count}</div>${show}`, 'mate-conn')}
     ${halves}
-    ${boxPinsHtml(c)}
     ${orderRow()}
-    ${actsSec(actRow(primaryBtn(c)), actRow(rot ? '<button data-act="rotate">Rotate</button><button data-act="mirror">Mirror</button>' : ''), actRow('<button data-act="delete" class="danger">Delete</button>'))}`;
+    ${actsSec(hideShowRow(c, c.pins.map((p) => p.id)), actRow(primaryBtn(c)), actRow(rot ? '<button data-act="rotate">Rotate</button><button data-act="mirror">Mirror</button>' : ''), actRow('<button data-act="delete" class="danger">Delete</button>'))}`;
 }
 // One half's connector data: its name, contacts, part numbers and notes (as an LRU connector's).
 // A half's section: folded by default in the pair's panel (REV-242), open in the half's own panel.

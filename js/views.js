@@ -342,6 +342,9 @@ function applyArrangement(c, A) {
   packBox(c);
 }
 function flipPins(c) {
+  // a plug and jack pair turns round by mirroring: its halves' outlines follow their sides, so
+  // swapping just its pins' sides put the plug's rounded corners against the jack (REV-291)
+  if (c.mate) { c.mir = !c.mir; if (!c.mir) delete c.mir; delete c.viewFlip; return; }
   for (const p of c.pins || []) p.side = p.side === 'L' ? 'R' : 'L';
   if (c.gaps) c.gaps = Object.fromEntries(Object.entries(c.gaps).map(([k, n]) => [k.replace(/:([LR])$/, (m, s) => (s === 'L' ? ':R' : ':L')), n]));
   c.viewFlip = !c.viewFlip;
