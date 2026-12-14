@@ -364,9 +364,11 @@ function buildViewDoc(v, M) {
       if (at.flip && isBoxComp(k)) flipPins(k);
       placed.comps.add(c.id);
     }
-    // the view's own arrangement of the box, if it has one (REV-163)
+    // the view's own arrangement of the box, if it has one (REV-163); a box new to the view starts
+    // packed, without the master's blank rows (REV-285)
     const arr = L.boxes?.[c.id];
     if (arr && isBoxComp(k)) applyArrangement(k, arr);
+    else if (isBoxComp(k) && !placed.comps.has(c.id) && k.gaps) { delete k.gaps; packBox(k); }
     doc.comps.push(k);
   }
   for (const w of wires) {
@@ -428,11 +430,77 @@ const median = (a) => { const s = [...a].sort((x, y) => x - y); return s.length 
 const pinAt = (c, pid) => pinWorld({ c: c.id, p: pid });
 // Lay out whatever has no place in the view yet, as the view's type draws it.
 function defaultLayout(v, placed) {
+  const fresh = new Set(state.doc.comps.filter((c) => !placed.comps.has(c.id)).map((c) => c.id));
   if (v.type === 'interconnect') layoutInterconnect(placed);
   else if (v.type === 'power') layoutPower(placed);
   else layoutFaces(placed);
   placeLoose(placed);
+  if (v.type !== 'faces') spreadParts(fresh);
   routeWires(placed);
+}
+// ---------- room to breathe (REV-285) ----------
+// Parts are joined where their pins meet (jointsOf), so a view must never put one part's pin on
+// another's unless the master joins them there: that would connect them in the view only. Parts the
+// master joins move as one, kept as the master has them. Each part new to the view (and any part
+// that meets another the master doesn't join it to) is moved down until it stands clear of every
+// other, texts included, by VIEW_GAP grid units all round.
+const VIEW_GAP = 3;
+// a part's extent with its texts (label, pin names), in grid units
+function partExtent(c) {
+  const b = { ...worldBounds(c) };
+  for (const t of compLabels(c)) {
+    if (!t.text || !t.rect) continue;
+    b.x0 = Math.min(b.x0, t.rect.x0 / G); b.y0 = Math.min(b.y0, t.rect.y0 / G);
+    b.x1 = Math.max(b.x1, t.rect.x1 / G); b.y1 = Math.max(b.y1, t.rect.y1 / G);
+  }
+  return b;
+}
+function masterJoins(ids) {
+  return withMaster(() => {
+    const spots = pinSpots(), out = [];
+    for (const c of state.doc.comps) if (ids.has(c.id)) for (const o of jointsOf(c, spots)) if (ids.has(o.id) && c.id < o.id) out.push([c.id, o.id]);
+    return out;
+  });
+}
+function spreadParts(fresh) {
+  const doc = state.doc, M = shownMaster;
+  const parts = doc.comps.filter((c) => kindOf(c) !== 'node'); // a splice sits on its wire
+  const ids = new Set(parts.map((c) => c.id));
+  // the master's joined groups
+  const root = new Map(parts.map((c) => [c.id, c.id]));
+  const find = (id) => { while (root.get(id) !== id) id = root.get(id); return id; };
+  const joins = masterJoins(ids), joined = new Set(joins.map((p) => p.join('|')));
+  for (const [a, b] of joins) root.set(find(a), find(b));
+  const units = new Map();
+  for (const c of parts) { const r = find(c.id); if (!units.has(r)) units.set(r, []); units.get(r).push(c); }
+  const mc = (id) => M.comps.find((x) => x.id === id);
+  for (const u of units.values()) {
+    if (u.length < 2 || !u.some((c) => fresh.has(c.id))) continue;
+    // laid out as the master has them, from a part already placed (or the first box, or the first)
+    const anchor = u.find((c) => !fresh.has(c.id)) || u.find(isBoxComp) || u[0], ma = mc(anchor.id);
+    for (const c of u) {
+      const m = mc(c.id);
+      if (c === anchor || !fresh.has(c.id) || !m || !ma) continue;
+      c.x = anchor.x + (m.x - ma.x); c.y = anchor.y + (m.y - ma.y);
+    }
+  }
+  reindex();
+  // parts meeting pin to pin where the master doesn't join them
+  const spots = pinSpots(), wrong = new Set();
+  for (const c of parts) for (const o of jointsOf(c, spots)) if (ids.has(o.id) && !joined.has([c.id, o.id].sort((x, y) => x - y).join('|'))) wrong.add(isBoxComp(c) && !isBoxComp(o) ? o.id : c.id);
+  const rect = (u, g) => u.map(partExtent).reduce((a, b) => ({ x0: Math.min(a.x0, b.x0) - g, y0: Math.min(a.y0, b.y0) - g, x1: Math.max(a.x1, b.x1) + g, y1: Math.max(a.y1, b.y1) + g }));
+  const hits = (a, b) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
+  const list = [...units.values()];
+  const moving = (u) => u.some((c) => fresh.has(c.id) || wrong.has(c.id));
+  const fixed = list.filter((u) => !moving(u)).map((u) => rect(u, 0));
+  // boxes first, then the other parts in the order they were laid out
+  const todo = list.filter(moving).sort((a, b) => Number(!a.some(isBoxComp)) - Number(!b.some(isBoxComp)));
+  for (const u of todo) {
+    let r = rect(u, VIEW_GAP), n = 0;
+    while (fixed.some((f) => hits(r, f)) && n++ < 2000) { for (const c of u) c.y += 1; r = rect(u, VIEW_GAP); }
+    fixed.push(rect(u, 0));
+  }
+  reindex();
 }
 // Interconnect (LRU-52): the LRUs in a row, left to right as they are in the master, facing each other
 // (the end units' pins turned to face in), each lined up with the one before it so wires run straight
@@ -608,25 +676,21 @@ function placeLoose(placed) {
 // Wires with no route yet: square across, each jog in its own column; a wire carrying splices runs
 // through them. Cable conductors run straight into their cable, which runs between their ends.
 function routeWires(placed) {
-  const doc = state.doc;
-  let k = 0;
+  const doc = state.doc, fresh = new Set();
   for (const w of doc.wires) {
     if (placed.wires.has(w.id)) continue;
+    fresh.add(w.id);
     w.mid = 0; w.labelSeg = 0; w.labelT = 0.5;
     if (w.cable != null && getCable(w.cable)) { w.pts = []; continue; }
     const a = pinWorld(w.a), b = pinWorld(w.b);
     if (!a || !b) { w.pts = []; continue; }
     const splices = doc.comps.filter((c) => c.host === w.id && isPointish(c));
-    let pts;
+    // point to point (REV-285): none of the master's bends; a wire through splices runs through them
+    let pts = [];
     if (splices.length) {
       const sx = Math.round(splices[0].x);
       const ys = splices.map((s) => ({ s, y: Math.round(s.y) })).sort((p, q) => Math.abs(p.y - a.y) - Math.abs(q.y - a.y));
       pts = [{ x: sx, y: Math.round(a.y) }, ...ys.map(({ s, y }) => { s.x = sx; s.y = y; return { x: sx, y, splice: s.id }; }), { x: sx, y: Math.round(b.y) }];
-    } else if (Math.abs(a.y - b.y) < 0.01 || Math.abs(a.x - b.x) < 0.01) {
-      pts = [];
-    } else {
-      const x = Math.round((a.x + b.x) / 2) + ((k++ % 7) - 3);
-      pts = [{ x, y: Math.round(a.y) }, { x, y: Math.round(b.y) }];
     }
     // no point on an end, and no point twice in a row (a splice's point always stays)
     w.pts = pts.filter((p, i) => p.splice || (!eqP(p, a) && !eqP(p, b) && !(i && eqP(p, pts[i - 1]))));
@@ -651,6 +715,9 @@ function routeWires(placed) {
     }
     cb.labelSeg = 0; cb.labelT = 0.5;
   }
+  // the new wires leave LRU and inline connector pins straight out, as on the master (REV-255, REV-285)
+  const boxPins = new Set(doc.comps.filter(isBoxComp).flatMap((c) => c.pins.map((p) => `${c.id}:${p.id}`)));
+  if (fresh.size) straightRuns(boxPins, new Map(), () => true, fresh);
 }
 
 // A box's pins with a wire, for Hide unused and Show unused (REV-155): in a view, wired in the master
