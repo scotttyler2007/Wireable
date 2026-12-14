@@ -314,7 +314,10 @@ function boxArrangement(c, flip = false) {
   // the blocks' extra rows (REV-217), their keys' sides swapped with the box's
   const gaps = {};
   for (const [k, n] of Object.entries(c.gaps || {})) gaps[flip ? k.replace(/:([LR])$/, (m, s) => `:${sw(s)}`) : k] = n;
-  return { pins, order: (c.pins || []).map((p) => p.id), conns: (c.conns || []).map((g) => g.id), groups: (c.groups || []).map((g) => g.id), subs, gaps };
+  const A = { pins, order: (c.pins || []).map((p) => p.id), conns: (c.conns || []).map((g) => g.id), groups: (c.groups || []).map((g) => g.id), subs, gaps };
+  // a plug and jack pair's row order and blank rows are its arrangement too (REV-287)
+  if (c.mate) A.mate = { order: [...(c.mate.order || [])], gaps: { ...(c.mate.gaps || {}) } };
+  return A;
 }
 // a list in the order of `ids`, anything not in it after, as it was
 const orderLike = (list, ids) => {
@@ -328,6 +331,14 @@ function applyArrangement(c, A) {
   if (A.groups) c.groups = orderLike(c.groups || [], A.groups);
   for (const g of c.groups || []) if (g.subs && A.subs?.[g.id]) g.subs = orderLike(g.subs, A.subs[g.id]);
   if (A.gaps) { if (Object.keys(A.gaps).length) c.gaps = structuredClone(A.gaps); else delete c.gaps; }
+  if (A.mate && c.mate) {
+    // the rows the pair has now: the arrangement's order, then any row added since, as the pair has it
+    const have = c.mate.order || [], order = A.mate.order.filter((k) => have.includes(k));
+    for (const k of have) if (!order.includes(k)) order.push(k);
+    c.mate.order = order;
+    const gaps = Object.fromEntries(Object.entries(A.mate.gaps || {}).filter(([k, n]) => have.includes(k) && n > 0));
+    if (Object.keys(gaps).length) c.mate.gaps = gaps; else delete c.mate.gaps;
+  }
   packBox(c);
 }
 function flipPins(c) {
@@ -368,7 +379,10 @@ function buildViewDoc(v, M) {
     // packed, without the master's blank rows (REV-285)
     const arr = L.boxes?.[c.id];
     if (arr && isBoxComp(k)) applyArrangement(k, arr);
-    else if (isBoxComp(k) && !placed.comps.has(c.id) && k.gaps) { delete k.gaps; packBox(k); }
+    else if (isBoxComp(k) && !placed.comps.has(c.id)) {
+      if (k.gaps) { delete k.gaps; packBox(k); }
+      if (k.mate?.gaps) delete k.mate.gaps;
+    }
     doc.comps.push(k);
   }
   for (const w of wires) {
@@ -405,12 +419,9 @@ function storeLayout(v, doc) {
     if (c.hiddenPins?.length) (L.hidden ||= {})[c.id] = [...c.hiddenPins];
     if (c.primary) L.primary = c.id;
     if (c.faceAt && Object.keys(c.faceAt).length) (L.faces ||= {})[c.id] = structuredClone(c.faceAt);
-    // a box arranged differently from the master's (REV-163)
-    const m = isBoxComp(c) && shownMaster?.comps.find((x) => x.id === c.id);
-    if (m) {
-      const mine = boxArrangement(c);
-      if (JSON.stringify(mine) !== JSON.stringify(boxArrangement(m, !!c.viewFlip))) (L.boxes ||= {})[c.id] = mine;
-    }
+    // a box's arrangement is always the view's own (REV-163, REV-287): its pins' places, blank rows
+    // and order, whatever the master does with its own
+    if (isBoxComp(c)) (L.boxes ||= {})[c.id] = boxArrangement(c);
   }
   for (const w of doc.wires) {
     L.wires[w.id] = { pts: structuredClone(w.pts) };
@@ -1103,6 +1114,7 @@ function compData(c) {
     d.pins = c.pins.map((p) => omit(p, ['side', 'row'])).sort(byId);
     if (Array.isArray(c.conns)) d.conns = [...c.conns].sort(byId);
     if (Array.isArray(c.groups)) d.groups = c.groups.map((g) => (g.subs ? { ...g, subs: [...g.subs].sort(byId) } : g)).sort(byId);
+    if (c.mate) d.mate = omit(c.mate, ['order', 'gaps']); // the pair's rows are the view's own (REV-287)
   }
   return d;
 }
