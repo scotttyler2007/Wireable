@@ -722,7 +722,7 @@ function childListSec(key, title, items, c) {
   });
   const so = listSort[key] || { col: 0, dir: 1 };
   rows.sort((a, b) => so.dir * listCmp(a.vals[so.col], b.vals[so.col]) || listCmp(a.vals[0], b.vals[0]));
-  const th = heads.map((h, i) => `<th${i && !(pinList && i === 1) ? ' class="num"' : ''}><button class="list-sort${so.col === i ? ' on' : ''}" data-lsort="${esc(key)}" data-col="${i}" title="Sort by ${h.toLowerCase()}${so.col === i ? `, ${so.dir > 0 ? 'the other way' : 'up'}` : ''}">${h}${so.col === i ? LIST_ARROW(so.dir > 0) : ''}</button></th>`).join('');
+  const th = heads.map((h, i) => `<th${i && !(pinList && i === 1) ? ' class="num"' : ''}><button class="list-sort${so.col === i ? ' on' : ''}" data-lsort="${esc(key)}" data-col="${i}" title="Sort by ${h.toLowerCase()}${so.col === i ? `, ${so.dir > 0 ? 'the other way' : 'up'}` : ''}">${h}<span class="list-arrow">${LIST_ARROW(so.col !== i || so.dir > 0)}</span></button></th>`).join('');
   const row = (r, i) => {
     const { x, ids, hid, on } = r;
     const cells = pinList ? [esc(x.func || ''), hid ? 'yes' : ''] : [String(ids.length), hid ? String(hid) : ''];
