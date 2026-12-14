@@ -1164,9 +1164,11 @@ function detachSelection() {
   }
   return m;
 }
+// (o.ax: 'y' moves it up and down only, 'x' sideways only, REV-290)
 function applyMove(m, dx, dy) {
-  for (const o of m.comps) { o.c.x = o.x + dx; o.c.y = o.y + dy; }
-  for (const o of m.pts) o.arr[o.i] = { ...o.arr[o.i], x: o.x + dx, y: o.y + dy };
+  const mx = (o) => (o.ax === 'y' ? 0 : dx), my = (o) => (o.ax === 'x' ? 0 : dy);
+  for (const o of m.comps) { o.c.x = o.x + mx(o); o.c.y = o.y + my(o); }
+  for (const o of m.pts) o.arr[o.i] = { ...o.arr[o.i], x: o.x + mx(o), y: o.y + my(o) };
 }
 // The arrow keys: one grid step. mode 'detach' (Ctrl) moves the selection alone, off everything;
 // 'nonodes' (Shift) moves it without the nearest wire and cable nodes (REV-93).
@@ -1216,16 +1218,16 @@ function transformSel(fn, mirror = false) {
   // one part at a time: turning several, each about its own centre, rarely makes sense (REV-134)
   if (inspItems().length > 1) { if (typeof flash === 'function') flash(); return; }
   // a text label turns but is never mirrored: it would read backwards (REV-105)
-  const comps = selectedComps().filter((c) => symbolFor(c).rotatable && !(mirror && kindOf(c) === 'text'));
-  if (!comps.length) return;
-  if (viewOn()) { // not if it would join or part pins (REV-286)
+  const ids = selectedComps().filter((c) => symbolFor(c).rotatable && !(mirror && kindOf(c) === 'text')).map((c) => c.id);
+  if (!ids.length) return;
+  if (viewOn()) { // not if it would take apart parts the master joins (REV-286)
     const snap = snapshot(), j0 = viewJoinsAt();
-    comps.forEach(fn); reindex();
+    ids.forEach((id) => fn(getComp(id))); reindex();
     const ok = viewJoinsOk(j0);
-    revertTo(snap);
+    revertTo(snap); // (a fresh copy of the drawing: the parts are looked up again below, REV-288)
     if (!ok) { viewRefuse(); return; }
   }
-  change(() => comps.forEach(fn));
+  change(() => ids.forEach((id) => fn(getComp(id))));
 }
 const rotateSel = (dir = 1) => transformSel((c) => { c.rot = ((c.rot || 0) + dir + 4) % 4; });
 const mirrorSel = () => transformSel((c) => { c.mir = !c.mir; }, true);
@@ -2184,8 +2186,25 @@ function onPointerMove(e) {
         // Ctrl-drag on a splice takes it off its wire, with its branch wires (detachSelection)
         selectOnly({ t: 'comp', id: s.id });
         state.drag = { kind: 'move', start: snapP(down.w), m: null, moved: false, leave: false, detach: true };
-      } else state.drag = { kind: 'move', start: snapP(down.w), moved: false,
-        m: { comps: s ? [{ c: s, x: s.x, y: s.y }] : [], pts: [{ arr, i: h.i, x: p.x, y: p.y }] } };
+      } else {
+        const pts = [{ arr, i: h.i, x: p.x, y: p.y }];
+        // Shift-drag (REV-290): the bend points next to it that line up with it, level or upright,
+        // come along on that line (a level one moves up and down with it, an upright one sideways),
+        // so its straight runs stay straight. Which ones is settled now, as the drag starts.
+        if (down.shift && !down.ctrl) {
+          const leg = h.t === 'cp' && h.wire.cable != null ? legSplit(h.wire) : null; // a conductor's two leads are apart
+          const sameLeg = (j) => leg == null || (j < leg) === (h.i < leg);
+          for (const j of [h.i - 1, h.i + 1]) {
+            const q = arr[j];
+            if (!q || !sameLeg(j) || (q.x !== p.x && q.y !== p.y)) continue;
+            const ax = q.x === p.x && q.y === p.y ? null : q.y === p.y ? 'y' : 'x';
+            const qs = q.splice && getComp(q.splice);
+            pts.push({ arr, i: j, x: q.x, y: q.y, ax, splice: qs ? { c: qs, x: qs.x, y: qs.y } : null });
+          }
+        }
+        const comps = [...(s ? [{ c: s, x: s.x, y: s.y }] : []), ...pts.slice(1).filter((o) => o.splice).map((o) => ({ ...o.splice, ax: o.ax }))];
+        state.drag = { kind: 'move', start: snapP(down.w), moved: false, m: { comps, pts } };
+      }
     } else if (d.kind === 'pendingPin' && viewRefuse()) {
       state.drag = { kind: 'none' }; // no new wire in a view (REV-286)
     } else if ((d.kind === 'pendingEnd' || d.kind === 'pendingGang') && viewRefuse()) {
