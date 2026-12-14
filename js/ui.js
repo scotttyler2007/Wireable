@@ -783,7 +783,10 @@ function hideShowRow(c, ids) {
   const hideTip = pinsInView(c) ? 'Hide the picked pins in this view, with their wires. Show hidden brings them back.' : 'Hide the picked pins. A pin with a wire stays: take the wire off first.';
   // with pins picked, Hide (Hide unused would hide the same pins on the master); with none, the
   // LRU's Hide unused (Hide would be every pin) (REV-184)
-  return actRow(`${picked ? btn('pins-hidesel', 'sel', 'Hide', hideTip) : btn('pins-hide', 'unused', 'Hide unused', `Hide ${scope} pins that have no wire. They stay hidden until shown again; a wire put on one shows it.`)}${btn('pins-show', 'show', 'Show hidden', `Show ${scope} hidden pins again`)}`);
+  // pins the old − marked unused on a linked LRU (before REV-293): back as the template has them (REV-298)
+  const ov = lruLocked(c) ? ids.filter((id) => { const p = c.pins.find((q) => q.id === id); return p && p.state === 'unused' && stateOverridden(c, p); }) : [];
+  const unRow = ov.length ? actRow(`<button data-act="pins-unstate" title="Put ${scope} pins marked unused back as the template has them: their state, group and place, and shown">Mark used (${ov.length})</button>`) : '';
+  return actRow(`${picked ? btn('pins-hidesel', 'sel', 'Hide', hideTip) : btn('pins-hide', 'unused', 'Hide unused', `Hide ${scope} pins that have no wire. They stay hidden until shown again; a wire put on one shows it.`)}${btn('pins-show', 'show', 'Show hidden', `Show ${scope} hidden pins again`)}`) + unRow;
 }
 // Are the picked pins exactly this connector's (key 'conn'), group's ('group') or sub-group's
 // ('sub') pins?
@@ -897,14 +900,14 @@ function onePinHtml(c, p) {
   // (a linked pin's number is the template's, named in the title's path: no field for it, REV-99)
   return labelSec(`${locked ? '' : `<label class="field"><span>Number</span><input data-bind="pinlabel" value="${esc(p.label)}" placeholder="e.g. 12"></label>`}
     ${c.mate ? '' : `<label class="field"><span class="field-title">Function${infoTip('The function of the pin as the manual writes it, for example <i>RS-232 OUT 1</i>; the box shows it beside the pin. On a linked LRU this job can change it: the function from the template stays below it, with <b>Reset</b> once changed.')}</span><input data-bind="pinfunc" value="${esc(p.func)}" placeholder="e.g. 28V PWR"></label>`}
-    ${r ? ovLine(r.func || '', { k: 'func', pin: p.id }, 'func', o.func !== undefined) : ''}`)
+    ${r ? ovLine(r.func || '', { k: 'func', pin: p.id }, 'func', o.func !== undefined) : ''}
+    ${stateLine ? `<div class="field"><span>State</span><span class="val">${esc(optName(PIN_STATES, p.state || 'used'))} on this job</span>${stateLine}</div>` : ''}`)
     + foldSec(`${secHead('Properties')}
     ${opts.length || p.cfg || p.state === 'config' ? `<label class="field"><span class="field-title">Configured as${cfgTip}</span><input data-bind="pincfg" list="${listId}" value="${esc(p.cfg || '')}" placeholder="not set: shows ${esc(p.func || 'the function')}" autocomplete="off"><datalist id="${listId}">${opts.map((x) => `<option value="${esc(x)}">`).join('')}</datalist></label>
     ${r ? ovLine('not set', { k: 'cfg', pin: p.id }, 'cfg', !!p.cfg) : ''}
     ${locked ? '' : textField('Possible functions', 'pinopts', opts.join('; '), 'from the manual, separated by ;')}` : ''}
     ${pinFieldsHtml([p], locked)}
-    ${r ? ovLine(r.notes || '', { k: 'notes', pin: p.id }, 'notes', o.notes !== undefined) : ''}
-    ${stateLine}`, 'pin-props');
+    ${r ? ovLine(r.notes || '', { k: 'notes', pin: p.id }, 'notes', o.notes !== undefined) : ''}`, 'pin-props'); // (the state's Reset is out of the fold, REV-298)
 }
 // What a pin is wired to (LRU-153, LRU-107): its wires, and every far end (LRU, connector, pin,
 // function, or another part), worked out on the whole master as the tables do (js/panels.js).
@@ -2224,6 +2227,14 @@ const INSPECTOR_ACTIONS = {
   'pick-none'() { state.pick = null; emit(); invalidate(); state.canvas.focus(); },
   // REV-151: on the picked pins, else every pin of the LRU
   'pins-hidesel'({ it }) { pinsHideShow(it, 'sel'); },
+  // REV-298: pins marked unused by the old − go back to the template's state, group and place, shown
+  'pins-unstate'({ it }) {
+    const c = it && getComp(it.id), pk = boxPicks();
+    if (!c?.pins) return;
+    const ids = (pk && pk.comp === c ? pk.pins : c.pins.map((p) => p.id)).filter((id) => { const p = c.pins.find((q) => q.id === id); return p && p.state === 'unused' && stateOverridden(c, p); });
+    if (!ids.length) { flash(); return; }
+    change(() => { ids.forEach((id) => resetOverride(c, { k: 'state', pin: id })); showPins(c, ids); });
+  },
   'face-reset'() { faceAction('face-reset'); },
   'face-pins'() { faceAction('face-pins'); },
   'face-lru'() { faceAction('face-lru'); },
@@ -2297,6 +2308,7 @@ function inspectorValueButton({ items, it }, b) {
     if (!c?.ref) return;
     const snap = snapshot();
     resetOverride(c, r);
+    if (r.k === 'state' && r.pin) showPins(c, [r.pin]); // a pin marked unused comes back into view too (REV-298)
     if (snapshot() !== snap) { pushUndo(snap); touch(); } else flash();
     inspSig = '';
     return;
