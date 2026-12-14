@@ -669,6 +669,8 @@ function layoutActions(el) {
   if (hidden.length) { const d = grid(hidden, 'acts-del'); d.hidden = true; out.push(d); }
   s.replaceChildren(...out);
 }
+// what a view doesn't offer (REV-286): each would add, delete, connect or disconnect something
+const VIEW_NO_ACTS = ['delete', 'make-cable', 'join-wires', 'add-cond', 'detach'];
 const actsSec = (...rows) => { const r = rows.filter(Boolean); return r.length ? sec(r.join(''), 'acts-sec') : ''; };
 const actRow = (btns, cls = '') => (btns ? `<div class="insp-actions${cls ? ` ${cls}` : ''}">${btns}</div>` : '');
 // What an LRU, connector or group holds, one level down (REV-188): a collapsible list whose items
@@ -1694,6 +1696,11 @@ function refreshInspector() {
   // the view buttons outside a view (REV-97) go into the panel's actions, before Delete
   const acts = el.querySelectorAll(':scope > .acts-sec');
   if (acts.length > 1) for (const x of [...acts].slice(1)) { acts[0].append(...x.querySelectorAll('button')); x.remove(); }
+  // in a view, nothing that would add, delete, connect or disconnect is offered (REV-286)
+  if (typeof vw !== 'undefined' && vw.id) {
+    for (const b of el.querySelectorAll(VIEW_NO_ACTS.map((a) => `button[data-act="${a}"]`).join(','))) b.remove();
+    for (const f of el.querySelectorAll('[data-bind="matecount"], [data-step-bind="matecount"]')) { f.disabled = true; f.title = 'Pins are added and removed on the Master tab'; }
+  }
   orderSections(el);
   layoutActions(el);
   hideEmptySections(el);

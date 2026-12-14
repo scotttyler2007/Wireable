@@ -506,7 +506,22 @@ function selectAll() {
 }
 
 // ---------- tools ----------
+// Views (REV-286): a view arranges the master and never changes its connections. Parts move, pins
+// and their connectors and groups move and reorder, wires and cables route freely; nothing that
+// would connect or disconnect anything starts: no new wires or parts, no wire end pulled off or put
+// on, nothing detached or deleted (a bend point can go), and no move that would put one part's pin
+// on another's, or take apart parts the master joins pin to pin.
+const viewOn = () => typeof vw !== 'undefined' && !!vw.id;
+const VIEW_CONN = 'Connections are made on the Master tab: a view moves parts and routes wires, but never connects or disconnects anything.';
+function viewRefuse(why = VIEW_CONN) {
+  if (!viewOn()) return false;
+  if (typeof viewHint === 'function') viewHint(why); else flash();
+  return true;
+}
+const viewJoinsOk = (start = null) => !viewOn() || typeof viewJointsOk !== 'function' || viewJointsOk(start);
+const viewJoinsAt = () => (viewOn() && typeof viewJoinsNow === 'function' ? viewJoinsNow() : null);
 function setTool(t) {
+  if ((t === 'wire' || t === 'conductor' || t === 'place') && viewRefuse('Parts and wires are added on the Master tab: a view shows the master and arranges it.')) return;
   if (t === 'wire' && state.tool !== 'wire') copySelectedWireStyle();
   // menus start fresh every time: the wire tool always opens on a plain wire
   if (t === 'wire') { state.cableN = 0; state.cableShield = false; state.cableDraft = null; }
@@ -1183,10 +1198,12 @@ function reorderSel(how) {
 }
 function nudge(dx, dy, mode = null) {
   if (!state.sel.size) return;
-  const snap = snapshot();
+  if (mode === 'detach' && viewOn()) mode = null; // nothing comes off anything in a view (REV-286)
+  const snap = snapshot(), j0 = viewJoinsAt();
   const m = mode === 'detach' ? detachSelection() : collectMovable(false, mode === 'nonodes');
   if (!m.comps.length && !m.pts.length) { revertTo(snap); return; }
   applyMove(m, dx, dy);
+  if (!viewJoinsOk(j0)) { revertTo(snap); viewRefuse(); return; }
   cleanupNodes();
   pushUndo(snap);
   touch();
@@ -1200,7 +1217,15 @@ function transformSel(fn, mirror = false) {
   if (inspItems().length > 1) { if (typeof flash === 'function') flash(); return; }
   // a text label turns but is never mirrored: it would read backwards (REV-105)
   const comps = selectedComps().filter((c) => symbolFor(c).rotatable && !(mirror && kindOf(c) === 'text'));
-  if (comps.length) change(() => comps.forEach(fn));
+  if (!comps.length) return;
+  if (viewOn()) { // not if it would join or part pins (REV-286)
+    const snap = snapshot(), j0 = viewJoinsAt();
+    comps.forEach(fn); reindex();
+    const ok = viewJoinsOk(j0);
+    revertTo(snap);
+    if (!ok) { viewRefuse(); return; }
+  }
+  change(() => comps.forEach(fn));
 }
 const rotateSel = (dir = 1) => transformSel((c) => { c.rot = ((c.rot || 0) + dir + 4) % 4; });
 const mirrorSel = () => transformSel((c) => { c.mir = !c.mir; }, true);
@@ -1211,6 +1236,7 @@ const mirrorSel = () => transformSel((c) => { c.mir = !c.mir; }, true);
 const DUP_STEP = 2;
 function duplicateSel() {
   if (state.tool !== 'select' || state.drag || state.dup) return;
+  if (viewRefuse('Parts and wires are added on the Master tab: a view shows the master and arranges it.')) return;
   const doc = state.doc, comps = new Set(selectedComps().filter((c) => !isFreePoint(c) && !c.edit));
   const wireIds = new Set(selectedWires().map((w) => w.id));
   const isAuto = (c) => !!c && !!c.auto && kindOf(c) === 'node';
@@ -1339,6 +1365,11 @@ function clearBends(items = selItems()) {
   return true;
 }
 function deleteSelection() {
+  // in a view only bend points and route points go (REV-286)
+  if (viewOn() && (boxPicks()?.pins?.length || selItems().some((it) => it.t === 'comp' || it.t === 'wire'))) {
+    viewRefuse('Parts, wires and pins are deleted on the Master tab. Remove from view takes them out of this view.');
+    return;
+  }
   if (deletePickedPins()) return; // picked pins go before the box they're on
   if (deleteSelNote()) return; // and a picked note before its notes block
   if (!state.sel.size) return;
@@ -2144,17 +2175,21 @@ function onPointerMove(e) {
       // Ctrl moves just the selection, off everything it's connected to (detachSelection); Shift
       // moves it without the nearest wire and cable nodes a plain drag takes along (REV-93).
       if (d.mod) modDragSel(d.mod);
-      const detach = down.ctrl, noNodes = down.shift && !down.ctrl;
+      const detach = down.ctrl && !viewOn(), noNodes = down.shift && !down.ctrl; // in a view nothing comes off (REV-286)
       state.drag = { kind: 'move', start: snapP(down.w), m: detach ? null : collectMovable(false, noNodes), moved: false, detach };
     } else if (d.kind === 'pendingNode') {
       const h = d.hit, arr = h.t === 'cp' ? h.wire.pts : h.cable.pts, p = arr[h.i];
       const s = p.splice && getComp(p.splice); // a splice on the node goes with it
-      if (s && down.ctrl) {
+      if (s && down.ctrl && !viewOn()) {
         // Ctrl-drag on a splice takes it off its wire, with its branch wires (detachSelection)
         selectOnly({ t: 'comp', id: s.id });
         state.drag = { kind: 'move', start: snapP(down.w), m: null, moved: false, leave: false, detach: true };
       } else state.drag = { kind: 'move', start: snapP(down.w), moved: false,
         m: { comps: s ? [{ c: s, x: s.x, y: s.y }] : [], pts: [{ arr, i: h.i, x: p.x, y: p.y }] } };
+    } else if (d.kind === 'pendingPin' && viewRefuse()) {
+      state.drag = { kind: 'none' }; // no new wire in a view (REV-286)
+    } else if ((d.kind === 'pendingEnd' || d.kind === 'pendingGang') && viewRefuse()) {
+      state.drag = { kind: 'none' }; // no wire end comes off in a view (REV-286)
     } else if (d.kind === 'pendingPin') {
       // the wire tool (and its bar) comes up as soon as the drag starts; finishing the wire goes
       // back to select. The wire's style is taken first, while the selection still counts.
@@ -2271,8 +2306,15 @@ function onPointerMove(e) {
       if (!dx && !dy) return;
       checkpoint(); dd.moved = true;
       if (dd.detach) dd.m = detachSelection();
+      dd.ok = { dx: 0, dy: 0 }; dd.j0 = viewJoinsAt();
     }
     applyMove(dd.m, dx, dy);
+    // in a view the parts stop where their pins would meet another's, or part from a joined one (REV-286)
+    if (viewOn() && dd.ok) {
+      reindex();
+      if (viewJoinsOk(dd.j0)) dd.ok = { dx, dy };
+      else { applyMove(dd.m, dd.ok.dx, dd.ok.dy); if (!dd.refused) { dd.refused = true; flash(); } }
+    }
     touch();
   } else if (dd.kind === 'leader') {
     // a leader's dot snaps to half a grid step (REV-109)
