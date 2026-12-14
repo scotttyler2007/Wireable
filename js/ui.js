@@ -1857,7 +1857,8 @@ function pinsHideShow(it, how) {
   const c = it && getComp(it.id);
   if (!c?.pins) return;
   const pk = boxPicks();
-  let ids = pk && pk.comp === c ? pk.pins : c.pins.map((p) => p.id);
+  // Hide takes the picked pins only, never the whole LRU's when the pick was emptied (REV-296)
+  let ids = pk && pk.comp === c ? pk.pins : how === 'sel' ? [] : c.pins.map((p) => p.id);
   if (c.viewPins) ids = ids.filter((id) => c.viewPins.includes(id));
   const list = hideTargets(c, ids, how);
   if (!list.length) { flash(); return; }
@@ -1882,8 +1883,21 @@ function syncMixed() {
     if (inp.classList.contains('tok-field')) inp.dataset.placeholder = ph; else inp.placeholder = ph;
   });
 }
+// Hide counts and hides only the pins picked now (REV-296): a panel kept while the pick changes
+// from its lists keeps its Hide button's count up to date.
+function syncHideCount() {
+  const b = document.querySelector('#inspector button[data-act="pins-hidesel"]');
+  if (!b) return;
+  const it = inspItems()[0], c = it && getComp(it.id), pk = boxPicks();
+  let ids = c && pk && pk.comp === c ? pk.pins : [];
+  if (c?.viewPins) ids = ids.filter((id) => c.viewPins.includes(id));
+  const k = c ? hideTargets(c, ids, 'sel').length : 0, label = `Hide${k ? ` (${k})` : ''}`;
+  if (b.textContent !== label) b.textContent = label;
+  b.disabled = !k;
+}
 function syncInspectorValues() {
   syncMixed();
+  syncHideCount();
   document.querySelectorAll('#inspector [data-bind]').forEach((inp) => {
     if (inp === document.activeElement) return;
     const b = bound(inp);
