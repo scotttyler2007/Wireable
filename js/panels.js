@@ -57,10 +57,13 @@ const TP_TYPES = { switch: 'Switch', rotary: 'Rotary switch', push: 'Push button
   buzzer: 'Buzzer', horn: 'Horn', motor: 'Motor', altrear: 'Alternator', jack: 'Audio jack', tblock: 'Terminal block', terminal: 'Terminal' };
 const tpTypeOf = (c) => (isMate(c) ? 'Connector' : tpIsBox(c) ? 'LRU' : TP_TYPES[kindOf(c)] || kindOf(c).replace(/^./, (x) => x.toUpperCase()));
 // A part that isn't an LRU, at one of its pins: "CB1 5A" or "K1 pin 86" (only parts with several pins).
+// A part's pin as the drawing names it (REV-282): its own label when it has one, else the symbol's
+// default label, else the pin's id.
+const tpPartPin = (c, pid) => c.pinLabels?.[pid] || symbolFor(c)?.pinMap?.get(pid)?.label || String(pid);
 function tpPartName(c, pid) {
   const name = chkCompName(c);
   const n = symbolFor(c)?.pins?.length || 0;
-  return n > 1 ? `${name} pin ${pid}` : name;
+  return n > 1 ? `${name} pin ${tpPartPin(c, pid)}` : name;
 }
 // A pin's function: the reference text (the manual's) and the as-built one, when they differ.
 // TEMPLATE OVERRIDES HOOK: today the only as-built function is a configured one (pin.cfg, LRU-28).
@@ -295,7 +298,7 @@ function tpEndInfo(doc, nets, ref, other) {
     const joins = tpFarEnds(doc, nets, ref, [other]).map((f) => f.text);
     return { lru: chkCompName(c), conn: '', pin: '', fn: joins.length ? `joins ${joins.join(', ')}` : '', box: false, splice: true, ref, sort: `zy${chkCompName(c)}` };
   }
-  return { lru: chkCompName(c), conn: '', pin: (symbolFor(c)?.pins?.length || 0) > 1 ? ref.p : '', fn: '', box: false, ref, sort: `zx${chkCompName(c)}\u0001${ref.p}` };
+  return { lru: chkCompName(c), conn: '', pin: (symbolFor(c)?.pins?.length || 0) > 1 ? tpPartPin(c, ref.p) : '', fn: '', box: false, ref, sort: `zx${chkCompName(c)}\u0001${ref.p}` };
 }
 // The interconnect table (LRU-165, REV-20 to REV-22) starts at the LRUs: one row per connection
 // from an LRU pin, read as the instructions for making it: the pin, the wire on that pin, and the
