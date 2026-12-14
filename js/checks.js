@@ -94,7 +94,7 @@ const sigClass = (s) => (!s || s === 'other' ? null : SIG_CLASS[s] || s);
 const SIG_OK = new Set(['discrete|power', 'discrete|ground', 'ground|shield']);
 const sigOk = (a, b) => a === b || SIG_OK.has([a, b].sort().join('|'));
 
-// A pin's recommended gauge as one AWG size: the thinnest it allows ("20-24" -> 24), or null.
+// A pin's recommended gauge as one size: the thinnest it allows ("20-24" -> 24), or null.
 function pinGaugeLimit(s) {
   const one = parseGauge(s);
   if (one) return one;
@@ -289,7 +289,7 @@ function computeWarnings(doc = state.doc) {
       const r = w[end], c = doc.comps.find((x) => x.id === r.c), p = c?.pins?.find((q) => q.id === r.p);
       const lim = p?.gauge && pinGaugeLimit(p.gauge);
       if (!lim || gaugeNum(g) <= gaugeNum(lim)) continue;
-      add(`gauge:${w.id}:${end}`, 'gauge', `${g} AWG wire on ${chkCompName(c)} ${chkPinName(c, p)}, which recommends ${p.gauge} AWG.`, { comp: c.id, pins: [p.id], wires: [w.id], refs: [r] });
+      add(`gauge:${w.id}:${end}`, 'gauge', `${g}ga wire on ${chkCompName(c)} ${chkPinName(c, p)}, which recommends ${p.gauge}ga.`, { comp: c.id, pins: [p.id], wires: [w.id], refs: [r] });
     }
   }
   // notes (REV-148): a flag whose note is gone, a note with no text

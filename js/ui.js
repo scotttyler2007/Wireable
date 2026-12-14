@@ -258,7 +258,7 @@ function hudSpec() {
 // The rest of the style copied from the selected wire (REV-2), as the wire bar says it.
 function copiedStyleText() {
   const x = state.wireExtra || {}, out = [];
-  if (x.gauge) out.push(`${x.gauge} AWG`);
+  if (x.gauge) out.push(`${x.gauge}ga`);
   if (x.label) out.push(`label ${x.label}`);
   if (x.labelSide === -1) out.push('label below'); else if (x.labelSide === 0) out.push('label on the wire');
   if (x.labelFlip) out.push('label turned over');
@@ -492,12 +492,12 @@ function shieldField(on, act = 'shield-toggle', own = false) {
   const note = on === MIXED ? 'mixed' : on ? (own ? 'its own, inside the cable\'s · wire either end to ground' : 'wire either shield end to ground') : '';
   return `<div class="field">${varTitle('shield', own ? 'Own shield' : undefined)}<div class="chip-row">${shieldChip(on === true, `data-act="${act}"`)}${note ? `<span class="muted">${note}</span>` : ''}</div></div>`;
 }
-const cableLabelField = (cb) => labelField('cblabel', 'Cable label', cb.label, 'cable', cb, 'e.g. 22 AWG 2C SHLD', wireLabelButtons(cb, 'cl', 'cable'));
+const cableLabelField = (cb) => labelField('cblabel', 'Cable label', cb.label, 'cable', cb, 'e.g. 22ga 2C SHLD', wireLabelButtons(cb, 'cl', 'cable'));
 // A cable's fields; the cable's own panel shows its label in the label section instead.
 function cableFields(cb, withLabel = true) {
   const n = cableMembers(cb).length;
   return `${withLabel ? cableLabelField(cb) : ''}
-    ${stepField('Cable gauge', 'gauge', 'cbgauge', cb.gauge || '', 'e.g. 22', 'AWG')}
+    ${stepField('Cable gauge', 'gauge', 'cbgauge', cb.gauge || '', 'e.g. 22', 'ga')}
     <div class="field inline">${varTitle('conductors')}<span class="val">${n}</span></div>
     <div class="field"><span>Cable color</span><div class="sw-grid">${swatches(cb.color || 'WHT', 'ccolor', false)}</div></div>
     ${shieldField(cb.shield)}`;
@@ -1510,9 +1510,9 @@ function multiWireHtml(ws, title = `${ws.length} wires selected`) {
   const mixed = '<span class="muted"> mixed</span>';
   const tip = infoTip(`Each field sets every selected wire, as one undo step; a field whose values differ shows <i>mixed</i> until you set it. The gauge arrows step each wire's own gauge.<br><br>Drag any of them to move them all; the arrow keys step them. ${kbd('Ctrl')}-click adds or removes one, ${kbd('Shift')}-click adds one. ${kbd('Ctrl')}-drag moves them alone, off everything they are connected to. ${kbd('Del')} deletes them all; ${kbd('Esc')} clears the selection.${bundle ? '<br><br><b>Make cable</b> bundles the selected wires into one multi-conductor cable. Each wire keeps its ends, color, tracer, gauge and label; its bend points give way to the route of the cable.' : ''}${join ? '<br><br><b>Join wires</b> makes the two wires one, through the free point where their ends meet. The joined wire keeps the label and style of the first. Two wires that make a loop become one wire whose ends lie on the same spot, not connected: a wire never connects to itself.' : ''}`);
   return `${titleSec(`${title}${tip}`)}
-    ${labelSec(labelField('wlabel', 'Label', label === MIXED ? '' : label, 'wire', ws[0], 'e.g. 22 AWG WHT/BLU', wireLabelButtons(ws[0])))}
+    ${labelSec(labelField('wlabel', 'Label', label === MIXED ? '' : label, 'wire', ws[0], 'e.g. 22ga WHT/BLU', wireLabelButtons(ws[0])))}
     ${sec(`${secHead('Properties')}
-    ${stepField('Gauge', 'gauge', 'wgauge', gauge === MIXED ? '' : gauge, 'e.g. 22', 'AWG')}
+    ${stepField('Gauge', 'gauge', 'wgauge', gauge === MIXED ? '' : gauge, 'e.g. 22', 'ga')}
     <div class="field"><span>${varTitle('color')}${color === MIXED ? mixed : ''}</span><div class="sw-grid">${swatches(color, 'icolor')}</div></div>
     <div class="field"><span>Tracer${tracer === MIXED ? mixed : ''}</span><div class="sw-grid">${swatches(tracer, 'itracer')}</div></div>
     ${shieldField(shield, 'wshield-toggle')}`)}
@@ -1664,9 +1664,9 @@ function refreshInspector() {
       const tip = cb && !solo ? infoTip('One conductor of a cable: its own label, gauge, color, tracer and shield, like any wire. <b>Own shield</b> shields just this conductor, inside the cable\'s shield: it shows round its leads where they leave the cable, and wires connect to its outer ends. Wire onto a lead to splice into it. The cable label, gauge and shield are below, shared by every conductor. Drag along the conductor lead to bend it; drag along the cable band to add a route point. <b>Select whole cable</b> selects every conductor; <b>Add conductor</b> routes one more out of the cable.')
         : infoTip('Drag a segment to bend it. Double-click a bend point to remove it. Drag the label along the wire. Drag an end to move it, onto another pin, wire or empty spot. ' + kbd('Ctrl') + '-drag an end to extend: a new wire from that point. ' + kbd('Shift') + '-drag an end to move every wire end on that point together; dropped on a pin that has wires, the two sets swap. New wires drawn with this wire selected copy all of it: color, tracer, gauge, label, label position and shield.');
       html = `${titleSec(`${solo ? 'Shielded wire' : cb ? `Conductor ${w.ci + 1} <span class="muted">of ${n}</span>` : 'Wire'}${tip}`)}
-        ${labelSec(labelField('wlabel', 'Label', w.label, 'wire', w, 'e.g. 22 AWG WHT/BLU', wireLabelButtons(w)))}
+        ${labelSec(labelField('wlabel', 'Label', w.label, 'wire', w, 'e.g. 22ga WHT/BLU', wireLabelButtons(w)))}
         ${sec(`${secHead('Properties')}
-        ${stepField('Gauge', 'gauge', 'wgauge', w.gauge || '', cb && !solo ? (cb.gauge ? `${cb.gauge} (cable)` : 'as the cable') : 'e.g. 22', 'AWG')}
+        ${stepField('Gauge', 'gauge', 'wgauge', w.gauge || '', cb && !solo ? (cb.gauge ? `${cb.gauge} (cable)` : 'as the cable') : 'e.g. 22', 'ga')}
         <div class="field">${varTitle('color')}<div class="sw-grid">${swatches(w.color, 'icolor')}</div></div>
         <div class="field"><span>Tracer</span><div class="sw-grid">${swatches(w.tracer, 'itracer')}</div></div>
         ${shieldField(wireShielded(w), 'wshield-toggle', cb && !solo)}`)}
@@ -1745,7 +1745,7 @@ function bound(input) {
   if (b === 'wlabel') return allWires((w) => w.label || '', (w, v) => { w.label = v; });
   if (b === 'mlabel') { const os = labelItems(items), f = (o) => o.label || ''; return os.length > 0 && { get: () => (wireVal(os, f) === MIXED ? '' : f(os[0])), set: (v) => os.forEach((o) => { o.label = v; }), mixed: () => wireVal(os, f) === MIXED }; }
   if (b === 'cblabel') { const cb = selectedCable([it]); return cb && { get: () => cb.label, set: (v) => { cb.label = v; } }; }
-  // a gauge takes any AWG size typed (22, 4/0, 0000...); emptied, it goes back to none (or the cable's)
+  // a gauge takes any wire size typed (22, 4/0, 0000...); emptied, it goes back to none (or the cable's)
   const gaugeOf = (o) => o && { get: () => o.gauge || '', set: (v) => { const g = parseGauge(v); if (g) o.gauge = g; else if (!v.trim()) delete o.gauge; } };
   if (b === 'wgauge') return allWires((w) => w.gauge || '', (w, v) => gaugeOf(w).set(v));
   if (b === 'cbgauge') return gaugeOf(selectedCable(items));
@@ -1946,7 +1946,7 @@ function caretRangeAt(x, y) {
   if (!p) return null;
   const r = document.createRange(); r.setStart(p.offsetNode, p.offset); return r;
 }
-// Step a number field up or down: a gauge through the AWG sizes, a part value through its steps.
+// Step a number field up or down: a gauge through the wire sizes, a part value through its steps.
 // The selected parts that have a part value (`key`): the one selected part, or several (REV-135).
 const paramParts = (items, key) => (items.length > 1 ? multiParts(items) : items.filter((it) => it.t === 'comp').map((it) => getComp(it.id)).filter(Boolean))
   .filter((c) => partParams(c).some((q) => q.key === key));

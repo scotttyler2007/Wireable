@@ -1668,7 +1668,7 @@
      "plug": "330-00184-25",
      "crimp": "336-00022-00",
      "backshell": "330-00220-25",
-     "notes": "Contact M39029/63-368, 20-24 AWG; 336-00023-00 for the 18 AWG power and ground pins 11, 12, 21, 22. Nutplate 125-00046-00. Backshell read from the drawing. Gender derived. 400W IM Rev E, Table 3-4, Figure F-2, 4.1.2. Shield grounds terminate at the back plate via the card-edge connector, not on pins.",
+     "notes": "Contact M39029/63-368, 20-24ga; 336-00023-00 for the 18ga power and ground pins 11, 12, 21, 22. Nutplate 125-00046-00. Backshell read from the drawing. Gender derived. 400W IM Rev E, Table 3-4, Figure F-2, 4.1.2. Shield grounds terminate at the back plate via the card-edge connector, not on pins.",
      "gender": "pins",
      "contacts": 25
     },
@@ -3724,7 +3724,7 @@
       "plug": "330-00184-25",
       "crimp": "336-00022-00",
       "backshell": "330-00220-25",
-      "notes": "Contact M39029/63-368, 20-24 AWG; 336-00023-00 for the 18 AWG power and ground pins 11, 12, 21, 22. Nutplate 125-00046-00. Backshell read from the drawing. Gender derived. 400W IM Rev E, Table 3-4, Figure F-2, 4.1.2. Shield grounds terminate at the back plate via the card-edge connector, not on pins.",
+      "notes": "Contact M39029/63-368, 20-24ga; 336-00023-00 for the 18ga power and ground pins 11, 12, 21, 22. Nutplate 125-00046-00. Backshell read from the drawing. Gender derived. 400W IM Rev E, Table 3-4, Figure F-2, 4.1.2. Shield grounds terminate at the back plate via the card-edge connector, not on pins.",
       "gender": "pins",
       "contacts": 25
      },
@@ -4369,7 +4369,7 @@
    "notes": [
     {
      "id": 63,
-     "text": "All wires 24 AWG or larger unless noted."
+     "text": "All wires 24ga or larger unless noted."
     },
     {
      "id": 64,

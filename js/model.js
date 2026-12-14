@@ -496,11 +496,11 @@ const COND_SHIELD_R = 0.3; // a conductor's own shield, inside its cable's (REV-
 const shieldR = (ref) => (getCable(ref.c) ? SHIELD_R : COND_SHIELD_R);
 
 // ---------- wire gauge ----------
-// Standard AWG sizes, thinnest first, so "up" goes towards 4/0 (0000). Stored as these strings.
+// Standard wire gauge sizes (shown as 22ga, REV-283), thinnest first, so "up" goes towards 4/0 (0000). Stored as these strings.
 const GAUGES = ['30', '28', '26', '24', '22', '20', '18', '16', '14', '12', '10', '8', '6', '4', '2', '1', '1/0', '2/0', '3/0', '4/0'];
-// "0000", "4/0", "4-0" -> "4/0"; "22", "22 AWG" -> "22"; anything else -> null
+// "0000", "4/0", "4-0" -> "4/0"; "22", "22ga", "22 GA", "22 AWG" -> "22"; anything else -> null
 function parseGauge(s) {
-  const t = String(s ?? '').trim().toUpperCase().replace(/\s*AWG$/, '');
+  const t = String(s ?? '').trim().toUpperCase().replace(/\s*(AWG|GA)$/, '');
   if (!t) return null;
   if (/^0{1,4}$/.test(t)) return `${t.length}/0`;
   let m = t.match(/^([1-4])\s*[/-]\s*0$/);
@@ -508,7 +508,7 @@ function parseGauge(s) {
   m = t.match(/^\d{1,2}$/);
   return m && Number(t) >= 1 && Number(t) <= 40 ? String(Number(t)) : null;
 }
-// A gauge as a number on the AWG scale: 22 -> 22, 1/0 -> 0, 4/0 -> -3.
+// A gauge as a number on the gauge scale: 22 -> 22, 1/0 -> 0, 4/0 -> -3.
 const gaugeNum = (g) => (/\/0$/.test(g) ? 1 - Number(g[0]) : Number(g));
 // The next standard size up (dir 1, thicker) or down (dir -1) from g; from nothing, `from` or 22.
 function stepGauge(g, dir, from = '22') {
@@ -545,7 +545,7 @@ const CABLE_W_S = (2 * WIRE_W.S.casing) / G; // the band an ungauged cable draws
 // in the inspector, whose title can be dragged into a label to insert it.
 const colorText = (w) => [w.color, w.tracer].filter(Boolean).join('/');
 const LABEL_VARS = {
-  gauge: { title: 'Gauge', wire: (w) => (wireGauge(w) ? `${wireGauge(w)} AWG` : ''), cable: (cb) => (cb.gauge ? `${cb.gauge} AWG` : '') },
+  gauge: { title: 'Gauge', wire: (w) => (wireGauge(w) ? `${wireGauge(w)}ga` : ''), cable: (cb) => (cb.gauge ? `${cb.gauge}ga` : '') },
   color: { title: 'Color', wire: colorText },
   // every conductor counts, drain wires included
   conductors: { title: 'Conductors', cable: (cb) => `${cableMembers(cb).length}C` },
