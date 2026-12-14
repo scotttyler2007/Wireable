@@ -466,6 +466,10 @@ table.insp-list th { padding: 0 6px 3px; text-align: left; border-bottom: 1px so
 table.insp-list th.num, table.insp-list td.num { text-align: right; }
 table.insp-list button.list-sort { display: inline-flex; align-items: center; gap: 3px; padding: 0; border: 0; background: none; cursor: pointer; font: inherit; font-size: 10.5px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.3px; }
 table.insp-list button.list-sort:hover, table.insp-list button.list-sort.on { color: var(--ink); }
+/* every heading keeps room for the sort arrow, shown only on the sorted column, so sorting never
+   changes a column's width (REV-295) */
+table.insp-list .list-arrow { display: inline-flex; width: 8px; visibility: hidden; }
+table.insp-list button.list-sort.on .list-arrow { visibility: visible; }
 table.insp-list td { padding: 2px 6px; white-space: nowrap; }
 table.insp-list td:first-child { padding-left: 8px; }
 table.insp-list td.muted:not(.num) { white-space: normal; }
