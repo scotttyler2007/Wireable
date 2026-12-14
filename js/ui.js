@@ -375,6 +375,7 @@ function lockHint(what = 'Its connectors, pins and groups') {
 // ---------- inspector ----------
 let inspSig = '';
 let listLast = null, listHold = null; // an inspector list's last clicked row, and the panel its pick keeps (REV-258)
+const listSort = {}; // each list's sort (REV-294): { col, dir }, by the list's key; the first column up to start
 let inspSnap = null;
 function selectionSig() {
   const extra = inspItems().map((it) => {
@@ -703,29 +704,42 @@ const actRow = (btns, cls = '') => (btns ? `<div class="insp-actions${cls ? ` ${
 // Each row is the way to pick its pins (REV-258): a click picks them, Ctrl-click adds or takes
 // them out, Shift-click adds every row from the last one clicked in this list. A row shows picked
 // when all its drawn pins are. Its count says how many of its pins are hidden.
+// A table (REV-294): a heading row whose cells sort the list by that column (again: the other way),
+// sorted by the first column to start. A list of pins has Pin, Function and Hidden; any other has
+// Name, Pins and Hidden (how many of its pins are hidden).
+const listCmp = (a, b) => (typeof a === 'number' && typeof b === 'number' ? a - b : String(a).localeCompare(String(b), undefined, { numeric: true, sensitivity: 'base' }));
+const LIST_ARROW = (up) => `<svg viewBox="0 0 10 6" width="8" height="5"><path d="${up ? 'M1.5 5 5 1.5 8.5 5' : 'M1.5 1 5 4.5 8.5 1'}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 function childListSec(key, title, items, c) {
   if (!items.length) return '';
   const drawn = c ? boxLayout(c).rows : null, pk = c ? boxPicks() : null;
   const picked = pk && pk.comp === c ? new Set(pk.pins) : new Set();
-  const row = (x, i) => {
+  const pinList = items.some((x) => x.func != null);
+  const heads = pinList ? ['Pin', 'Function', 'Hidden'] : ['Name', 'Pins', 'Hidden'];
+  const rows = items.map((x) => {
     const ids = x.ids || [], seen = drawn ? ids.filter((id) => drawn.has(id)) : ids, hid = ids.length - seen.length;
     const on = ids.length && (seen.length ? seen : ids).every((id) => picked.has(id));
-    const count = x.note != null ? esc(x.note) : `${plural(ids.length, 'pin')}${hid ? `, ${hid} hidden` : ''}`;
-    return `<li class="list-row${on ? ' on' : ''}" data-lpins="${esc(ids.join(' '))}" data-lkey="${esc(key)}" data-li="${i}" data-lcomp="${c ? c.id : ''}"><button class="link" data-lnav="1" title="${x.nav || 'Open it in the inspector'} (Ctrl-click adds or takes out its pins, Shift-click adds the rows from the last one)">${x.color ? `<span class="sw-chip" style="background:${x.color}"></span>` : ''}${esc(x.name || '(no name)')}</button><span class="muted">${count}</span></li>`;
+    return { x, ids, hid, on, vals: pinList ? [x.name || '', x.func || '', hid ? 1 : 0] : [x.name || '', ids.length, hid] };
+  });
+  const so = listSort[key] || { col: 0, dir: 1 };
+  rows.sort((a, b) => so.dir * listCmp(a.vals[so.col], b.vals[so.col]) || listCmp(a.vals[0], b.vals[0]));
+  const th = heads.map((h, i) => `<th${i && !(pinList && i === 1) ? ' class="num"' : ''}><button class="list-sort${so.col === i ? ' on' : ''}" data-lsort="${esc(key)}" data-col="${i}" title="Sort by ${h.toLowerCase()}${so.col === i ? `, ${so.dir > 0 ? 'the other way' : 'up'}` : ''}">${h}${so.col === i ? LIST_ARROW(so.dir > 0) : ''}</button></th>`).join('');
+  const row = (r, i) => {
+    const { x, ids, hid, on } = r;
+    const cells = pinList ? [esc(x.func || ''), hid ? 'yes' : ''] : [String(ids.length), hid ? String(hid) : ''];
+    return `<tr class="list-row${on ? ' on' : ''}" data-lpins="${esc(ids.join(' '))}" data-lkey="${esc(key)}" data-li="${i}" data-lcomp="${c ? c.id : ''}"><td><button class="link" data-lnav="1" title="${x.nav || 'Open it in the inspector'} (Ctrl-click adds or takes out its pins, Shift-click adds the rows from the last one)">${x.color ? `<span class="sw-chip" style="background:${x.color}"></span>` : ''}${esc(x.name || '(no name)')}</button></td>${cells.map((v, k) => `<td class="${pinList && !k ? 'muted' : 'num muted'}">${v}</td>`).join('')}</tr>`;
   };
   // Select all and Deselect all (REV-259), right of the heading, shown while the list is open
   // icon buttons, as the label's (REV-261): a ticked box, an emptied one
   const box = (inner) => `<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="2.5" width="11" height="11" rx="2.5"/>${inner}</svg>`;
   const btns = c ? `<span class="list-btns"><button class="icon" data-lall="1" title="Select all: add every row's pins to the pick" aria-label="Select all">${box('<path d="M5.2 8.2 7.1 10.1 10.8 6"/>')}</button><button class="icon" data-lnone="1" title="Deselect all: take every row's pins out of the pick" aria-label="Deselect all">${box('<path d="M5.5 8h5"/>')}</button></span>` : '';
-  return foldSec(`${secHead(`${esc(title)} <span class="muted">${items.length}</span>${btns}`)}<ul class="insp-tree">${items.map(row).join('')}</ul>`, `list-${key}`, true, 'list-sec');
+  return foldSec(`${secHead(`${esc(title)} <span class="muted">${items.length}</span>${btns}`)}<table class="insp-list"><thead><tr>${th}</tr></thead><tbody>${rows.map(row).join('')}</tbody></table>`, `list-${key}`, true, 'list-sec');
 }
 // A group's or sub-group's pins, listed in drawn order (REV-257): each pin's number, its function
 // beside it; a click picks that pin.
 function pinListSec(c, key, id) {
   const lay = boxLayout(c);
   const ps = ['L', 'R'].flatMap((sd) => sidePins(c, sd)).filter((p) => p[key] === id);
-  return childListSec(`pins-${key}`, 'Pins', ps.map((p) => ({ ids: [p.id], name: p.label || '(no number)', nav: 'Open this pin in the inspector',
-    note: `${p.func || ''}${lay.rows.has(p.id) ? '' : `${p.func ? ' · ' : ''}hidden`}` })), c);
+  return childListSec(`pins-${key}`, 'Pins', ps.map((p) => ({ ids: [p.id], name: p.label || '(no number)', nav: 'Open this pin in the inspector', func: p.func || '' })), c);
 }
 // What the LRU panel's Pins section held (REV-268), in its Unit section now (REV-270): its counts,
 // and how to pick and add pins
@@ -2524,6 +2538,14 @@ function bindInspector() {
     if (now) now.value = bound(now)?.get() || '';
   }, { passive: false });
   el.addEventListener('click', (e) => {
+    // a list's heading cell sorts it by that column; again, the other way (REV-294)
+    const srt = e.target.closest('[data-lsort]');
+    if (srt) {
+      const k = srt.dataset.lsort, col = +srt.dataset.col, cur = listSort[k] || { col: 0, dir: 1 };
+      listSort[k] = { col, dir: cur.col === col ? -cur.dir : 1 };
+      listLast = null; inspSig = null; refreshInspector();
+      return;
+    }
     const all = e.target.closest('[data-lall], [data-lnone]');
     if (all) { e.preventDefault(); listAllClick(all); return; } // (in the fold's heading: don't fold)
     const row = e.target.closest('[data-lpins]');
