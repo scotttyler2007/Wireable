@@ -18,7 +18,7 @@ emit();
 let fitted = false;
 new ResizeObserver(() => {
   if (!canvas.clientWidth) return;
-  if (!fitted) { fitted = true; fitView(); }
+  if (!fitted) { fitted = true; fitView({ instant: true }); }
   clampView(); invalidate();
 }).observe(canvas);
 canvas.focus();

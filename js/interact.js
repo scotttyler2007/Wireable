@@ -20,6 +20,7 @@ function clampView() {
   if (sy0 > H - m) v.py -= sy0 - (H - m);
 }
 function zoomAt(sx, sy, factor) {
+  stopCamera(); // a wheel turn takes over from a glide (REV-311)
   const v = state.view;
   const w = toWorld(sx, sy);
   v.zoom = clamp(v.zoom * factor, ZMIN, ZMAX);
@@ -27,23 +28,25 @@ function zoomAt(sx, sy, factor) {
   v.py = sy - w.y * v.zoom * G;
   clampView(); invalidate(); emit();
 }
+// The zoom buttons glide about the clear canvas's centre (REV-311); a run of clicks builds on where
+// the last one was going.
 function zoomCenter(factor) {
-  const cv = state.canvas;
-  zoomAt(cv.clientWidth / 2, cv.clientHeight / 2, factor);
+  const f = viewFree(), sx = (f.L + f.R) / 2, sy = (f.T + f.B) / 2;
+  const from = camAnim?.to || state.view, s = from.zoom * G;
+  const w = { x: (sx - from.px) / s, y: (sy - from.py) / s };
+  const zoom = clamp(from.zoom * factor, ZMIN, ZMAX);
+  const to = { zoom, px: sx - w.x * zoom * G, py: sy - w.y * zoom * G };
+  const keep = { ...state.view };
+  Object.assign(state.view, to); clampView(); Object.assign(to, { px: state.view.px, py: state.view.py }); Object.assign(state.view, keep);
+  animateView(to, { ms: 200 });
 }
-function fitView() {
-  const cv = state.canvas, v = state.view;
-  const W = cv.clientWidth, H = cv.clientHeight;
+// Fit the drawing in the canvas left clear by the panels: a glide, or `instant` (a drawing opening).
+function fitView(opts = {}) {
+  const v = state.view;
   const b = contentBounds();
-  if (!b) { v.zoom = 1; v.px = W / 2; v.py = H / 2; }
-  else {
-    const pad = 3;
-    const z = clamp(Math.min(W / ((b.x1 - b.x0 + pad * 2) * G), H / ((b.y1 - b.y0 + pad * 2) * G)), ZMIN, 2);
-    v.zoom = z;
-    v.px = W / 2 - ((b.x0 + b.x1) / 2) * G * z;
-    v.py = H / 2 - ((b.y0 + b.y1) / 2) * G * z;
-  }
-  clampView(); invalidate(); emit();
+  if (!b) { const f = viewFree(); animateView({ zoom: 1, px: (f.L + f.R) / 2, py: (f.T + f.B) / 2 }, opts); return; }
+  frameWorld([{ x: b.x0, y: b.y0 }, { x: b.x1, y: b.y1 }], { ...opts, maxZoom: 2 });
+  if (opts.instant) { clampView(); invalidate(); emit(); }
 }
 
 // ---------- hit testing ----------
@@ -1926,6 +1929,7 @@ function updateCursor() {
   else if (state.tool === 'select' && state.modCtrl && (h?.t === 'cable' || h?.t === 'wire')) cur = 'move'; // a conductor moves its cable (REV-208)
   else if (h && manySelected() && hitInSelection(h) && !state.spaceDown) cur = 'move'; // drags the selection
   else if (h) cur = HOVER_CURSORS[h.t] || 'move';
+  if (state.tool === 'select' && !state.drag && state.mouse?.inside && typeof checkMarkAt === 'function' && checkMarkAt(state.mouse.sx, state.mouse.sy)) cur = 'pointer';
   state.canvas.style.cursor = cur;
 }
 
@@ -1972,6 +1976,11 @@ function endPointHit(wire, end) {
 const END_PRESS_HITS = new Set(['pin', 'spin', 'wend', 'wire']);
 const END_PRESS_KINDS = new Set(['pendingPin', 'pendingEnd', 'pendingBend', 'pendingMove']);
 function onPointerDown(e) {
+  // a check's dot is a button (REV-312)
+  if (e.button === 0 && state.tool === 'select' && !e.ctrlKey && !e.metaKey && !e.shiftKey && !state.spaceDown && typeof checkMarkClick === 'function') {
+    const { sx, sy } = eventPos(e);
+    if (checkMarkClick(sx, sy)) { e.preventDefault(); return; }
+  }
   pressDown(e);
   const d = state.drag, h = down?.hit;
   if (state.tool !== 'select' || !down || !d || d !== state.drag || !END_PRESS_KINDS.has(d.kind)) return;
@@ -2008,6 +2017,7 @@ function pressDown(e) {
   else if (!pan) state.canvas.focus();
   state.canvas.setPointerCapture(e.pointerId);
   if (e.button === 1 || (e.button === 0 && state.spaceDown)) {
+    stopCamera(); // a hand pan takes over from a glide (REV-311)
     state.drag = { kind: 'pan', sx, sy, px: state.view.px, py: state.view.py };
     updateCursor();
     return;

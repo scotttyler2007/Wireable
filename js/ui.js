@@ -949,11 +949,13 @@ function pinWiringHtml(c, p) {
 function jumpToRef(key) {
   const i = key.indexOf(':'), c = getComp(Number(key.slice(0, i))), pid = key.slice(i + 1);
   if (!c) { notify('The far end is not in this view.'); return; }
+  // the pin we came from, so both ends of the connection are framed (REV-311)
+  const from = boxPicks(), fromPts = from ? from.pins.map((id) => pinWorld({ c: from.comp.id ?? from.comp, p: id })) : [];
   state.pick = null;
   selectOnly({ t: 'comp', id: c.id });
   if (tpIsBox(c)) pickPins(c, [pid]);
   const b = worldBounds(c);
-  tpReveal([pinWorld({ c: c.id, p: pid }) || { x: (b.x0 + b.x1) / 2, y: (b.y0 + b.y1) / 2 }]);
+  frameWorld([pinWorld({ c: c.id, p: pid }) || { x: (b.x0 + b.x1) / 2, y: (b.y0 + b.y1) / 2 }, ...fromPts], { ifNeeded: true, maxZoom: 2 });
   emit(); invalidate();
   state.canvas.focus();
 }
@@ -2696,7 +2698,7 @@ async function okToDiscard() {
 function openDocument(doc, name) {
   closeEditor();
   loadDoc(doc, name);
-  fitView();
+  fitView({ instant: true });
 }
 const actions = {
   async new() {

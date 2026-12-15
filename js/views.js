@@ -1276,7 +1276,8 @@ function showTab(id) {
   pruneSelection();
   document.body.classList.toggle('in-view', !!vw.id);
   const cam = vw.cams.get(id || 'master');
-  if (cam) { Object.assign(state.view, cam); clampView(); } else fitView();
+  stopCamera();
+  if (cam) { Object.assign(state.view, cam); clampView(); } else fitView({ instant: true });
   inspSig = '';
   emit(); invalidate();
   state.canvas.focus({ preventScroll: true });
