@@ -589,13 +589,15 @@ function drawScene(ctx, opts = {}) {
     const R = boxHitRects(hov.comp) || [worldBounds(hov.comp)];
     const [c, col] = hlOn(ctx);
     c.save();
-    // the box's own body stays white, as when this tint was drawn under it (REV-220)
+    // the box's own body stays white, as when this tint was drawn under it (REV-220), and so do its
+    // connector outlines, now filled white like it (REV-313)
     const sym = symbolFor(hov.comp);
     if (sym.box) {
-      const p = xf(hov.comp, sym, 0, 0), q = xf(hov.comp, sym, sym.box.inner, sym.box.H);
+      const rr = (x0, y0, x1, y1, r) => { const p = xf(hov.comp, sym, x0, y0), q = xf(hov.comp, sym, x1, y1); c.roundRect(Math.min(p.x, q.x) * G, Math.min(p.y, q.y) * G, Math.abs(q.x - p.x) * G, Math.abs(q.y - p.y) * G, r * G); };
       c.beginPath(); c.rect(-1e6, -1e6, 2e6, 2e6);
-      c.roundRect(Math.min(p.x, q.x) * G, Math.min(p.y, q.y) * G, Math.abs(q.x - p.x) * G, Math.abs(q.y - p.y) * G, BOX_R * G);
+      rr(0, 0, sym.box.inner, sym.box.H, BOX_R);
       c.clip('evenodd');
+      if (!hov.comp.mate) for (const o of sym.box.outlines) { c.beginPath(); c.rect(-1e6, -1e6, 2e6, 2e6); rr(o.x0, o.top, o.x1, o.bottom, BOX_R); c.clip('evenodd'); }
     }
     c.fillStyle = col;
     c.beginPath();
