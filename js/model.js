@@ -180,10 +180,14 @@ function touch() {
 // member that leaves a container leaves its blank rows to the member after it, and one that comes
 // in brings none. A new drawing (undo, a file) starts afresh.
 let gapSeq = null, gapSeqDoc = null;
+// A hidden pin is in no container (REV-319): hiding it is leaving, so the blank rows above it go to
+// the next one below that shows, and stay where they were on the box.
 function gapContainers(c) {
   const out = new Map(), add = (k, m) => { if (!out.has(k)) out.set(k, []); const a = out.get(k); if (a[a.length - 1] !== m) a.push(m); };
+  const wired = boxHides(c) ? boxWiredPins(c) : null;
   for (const side of ['L', 'R']) {
     for (const p of sidePins(c, side)) {
+      if (wired && pinHidden(c, p, wired)) continue;
       const cn = p.conn && boxConn(c, p.conn) ? p.conn : '', g = p.group && boxGroup(c, p.group) ? p.group : '';
       if (cn) add(`K|${side}`, blockKey('conn', cn, side));
       if (g) {
