@@ -163,7 +163,7 @@ function pinMove(c, ids, grab) {
     connId: kind === 'conn' ? units[0].node.conn : null, groupId: kind === 'group' ? units[0].node.group : null,
     order: orderKey(base.pins), index: new Map(base.pins.map((p, i) => [p.id, i])), rows: lay.rows, depth0: unitDepth(units[0]),
     // the box's blank rows as the move found them, which every place it tries starts from (REV-265)
-    gapBase: c.mate ? null : { cont: gapContainers(c), gaps: structuredClone(c.gaps || {}) } };
+    slotBase: slotBox(c) ? { L: slotsOf(c, 'L'), R: slotsOf(c, 'R') } : null };
 }
 // The pins' order and what each belongs to, by id: two boxes with the same key draw the same.
 const orderKey = (pins) => ['L', 'R'].map((s) => pins.filter((p) => p.side === s).sort((a, b) => a.row - b.row).map((p) => `${p.id}:${p.conn || ''}/${p.group || ''}/${p.sub || ''}`).join(',')).join('|');
@@ -295,7 +295,7 @@ function homeSlot(mv, s) {
 }
 // The row a pin is drawn at with the box's pins as given.
 // (with the gaps as they'd come out from the box as the move found it: REV-265)
-const rowIn = (mv, placed, id) => boxLayout({ ...mv.comp, ...placed, ...(mv.gapBase ? { gaps: gapsFrom(mv.comp, placed, mv.gapBase) } : {}) }).rows.get(id);
+const rowIn = (mv, placed, id) => boxLayout({ ...mv.comp, ...placed, ...(mv.slotBase ? { slots: mv.slotBase, gaps: undefined } : {}) }).rows.get(id);
 
 // While dragging: the slot nearest the pointer on `side` (display row `y` for the grabbed pin),
 // trying the slots as they show with the ghosts. Two at the same height: the one nearest the depth
@@ -330,12 +330,13 @@ function restoreMove(mv) {
   c.pins = b.pins; c.groups = b.groups; c.conns = b.conns;
   moveGaps(mv);
 }
-// The box's gaps for where the move has put its pins, from the box as the move found it (REV-265)
+// The box's blank rows back as the move found them: slotsOf carries them over to where the move has
+// put its pins (REV-265, REV-320).
 function moveGaps(mv) {
-  if (!mv.gapBase) return;
-  const c = mv.comp, g = gapsFrom(c, {}, mv.gapBase);
-  if (Object.keys(g).length) c.gaps = g; else delete c.gaps;
-  gapsSettle(c);
+  if (!mv.slotBase) return;
+  const c = mv.comp;
+  c.slots = structuredClone(mv.slotBase);
+  delete c.gaps;
 }
 
 // ---------- the keys ----------
@@ -385,44 +386,6 @@ function sideMove(c, ids, side) {
   for (const x of slotResults(mv, false, side)) if (!best || Math.abs(x.r - cur) < best.d) best = { d: Math.abs(x.r - cur), s: x.s };
   return best ? commitMove(mv, best.s) : false;
 }
-
-// ---------- free movement (REV-217) ----------
-// The block a pick is, when it's exactly one connector block on a side or one group block:
-// { kind: 'conn' | 'group', id, side }, else null.
-function pickBlock(c, ids) {
-  const bs = pickBlocks(c, ids);
-  return bs && bs.length === 1 ? bs[0] : null;
-}
-// The blocks a pick is, when every part of it is a whole connector block or group block (REV-252):
-// [{ kind, id, side }], else null. Several move together, as one does.
-function pickBlocks(c, ids) {
-  const { units } = moveUnits(c, ids, boxLayout(c).rows);
-  if (!units.length) return null;
-  const out = [];
-  for (const u of units) {
-    const k = unitKind(u);
-    if (k === 'conn') out.push({ kind: 'conn', id: u.node.conn, side: u.side });
-    else if (k === 'group') out.push({ kind: 'group', id: u.node.group, side: u.side });
-    else return null;
-  }
-  return out;
-}
-// Move several blocks `n` rows together (REV-252): the lowest first going down (so each pushes
-// what's below it), the highest first going up. All or nothing: false (and nothing changed) if any
-// can't go.
-function freeMoveMany(c, blocks, n) {
-  if (!n) return false;
-  const base = structuredClone(c.gaps || {}), tops = boxLayout(c).tops;
-  const top = (b) => tops.get(blockKey(b.kind, b.id, b.side)) ?? 0;
-  // a connector's own groups go with it: don't move them twice
-  const conns = new Set(blocks.filter((b) => b.kind === 'conn').map((b) => `${b.id}:${b.side}`));
-  const list = blocks.filter((b) => b.kind !== 'group' || !c.pins.some((p) => p.group === b.id && p.side === b.side && conns.has(`${p.conn}:${b.side}`)))
-    .sort((a, b) => (n > 0 ? top(b) - top(a) : top(a) - top(b)));
-  for (const b of list) {
-    if (!freeMove(c, b, n)) { c.gaps = base; if (!Object.keys(c.gaps).length) delete c.gaps; return false; }
-  }
-  return true;
-}
 // A partial pick spread over more than one group (or sub-group, or connector) steps each one's
 // picked pins within it, as a partial pick in one does (REV-252). All or nothing.
 function stepMoveEach(c, ids, dir, rehome) {
@@ -436,144 +399,90 @@ function stepMoveEach(c, ids, dir, rehome) {
   }
   return true;
 }
-// ---------- blank rows between a group's pins (REV-264) ----------
-// Inside a group, its pins (and its sub-groups, whole) move freely up and down, as groups do: a pick
-// goes `dir` rows, leaving blank rows behind; going down it pushes the pins below it in the group,
-// going up the ones above, as far as the group's first row (refused there). Nothing reorders. A
-// sub-group's own pins stay together. The blocks below on that side stay put unless pushed.
-// What a pick moves as: [{ key, side, cont, pins }] per pin or whole sub-group; null when a picked
-// pin is in no group, or the pick holds only part of a sub-group (those move the old way, reordering).
-function pinUnits(c, ids) {
-  if (c.mate || !ids.length) return null;
-  const out = new Map();
-  // part of one sub-group on its own reorders as before; part of one picked with anything else moves
-  // as the whole sub-group (REV-319)
-  const picked = c.pins.filter((q) => ids.includes(q.id));
-  const oneSub = picked.length && picked.every((q) => q.sub && q.sub === picked[0].sub && q.side === picked[0].side);
-  for (const p of picked) {
-    // a pin in no group moves among its connector's (or the box's) other pins in none (REV-267)
-    const g = p.group && boxGroup(c, p.group) ? p.group : '';
-    if (g && p.sub && oneSub) {
-      const all = c.pins.filter((q) => q.sub === p.sub && q.side === p.side);
-      if (!all.every((q) => ids.includes(q.id))) return null;
-    }
-    const key = g && p.sub ? blockKey('sub', p.sub, p.side) : blockKey('pin', p.id, p.side);
-    const cn = p.conn && boxConn(c, p.conn) ? p.conn : '';
-    if (!out.has(key)) out.set(key, { key, side: p.side, cont: `${p.side}|${cn}|${g}`, pins: [] });
-    out.get(key).pins.push(p.id);
+// ---------- plain moves: trading places with blank rows (REV-320) ----------
+// What a pick moves as, on the slot arrays: [{ side, kind, pins }] per whole connector, group,
+// sub-group or pin (the largest whole parts, as everywhere, LRU-206). Part of a sub-group picked
+// with anything else moves as the whole sub-group; part of one on its own: null (it reorders, as
+// sub-groups take no blank rows).
+function slotUnits(c, ids) {
+  if (!slotBox(c) || !ids.length) return null;
+  const { units } = moveUnits(c, ids, boxLayout(c).rows);
+  if (!units.length) return null;
+  if (units.every((u) => unitKind(u) === 'pin' && u.ctx.sub && u.ctx.sub === units[0].ctx.sub)) return null;
+  const out = [], seen = new Set();
+  for (const u of units) {
+    const node = unitKind(u) === 'pin' && u.ctx.sub ? u.ctx.sub : u.node;
+    if (seen.has(node)) continue;
+    seen.add(node);
+    out.push({ side: u.side, kind: isNode(node) ? node.kind : 'pin', pins: nodePins(node).map((p) => p.id) });
   }
-  return [...out.values()];
+  return out;
 }
-function pinFreeMove(c, ids, dir) {
-  const units = pinUnits(c, ids);
-  if (!units) return units;
+// A unit's slots on its side's array: [first, last]. A connector or group starts at its header; a
+// hidden pin just after a pin rides with it.
+function slotSpan(sl, heights, u) {
+  const at = new Map();
+  sl.forEach((t, i) => { if (slotKind(t) === 'p') at.set(slotId(t), i); });
+  const idx = u.pins.map((id) => at.get(id)).filter((i) => i != null);
+  if (!idx.length) return null;
+  let s = Math.min(...idx), e = Math.max(...idx);
+  if (u.kind === 'conn' || u.kind === 'group') {
+    const head = u.kind === 'conn' ? 'k' : 'g';
+    while (s > 0 && slotKind(sl[s]) !== head) s--;
+  } else {
+    const sub = u.kind === 'sub' ? sl[e].split('|')[2] : '';
+    while (e + 1 < sl.length && slotKind(sl[e + 1]) === 'p' && !heights[e + 1] && (sl[e + 1].split('|')[2] || '') === sub) e++;
+  }
+  return [s, e];
+}
+// Move a pick `dir` rows (+1 down, -1 up), a row at a time, nothing reordered: each part trades
+// places with the nearest blank row that way, and everything between moves along, headers and all
+// (the user's rule: a pin pushes what's in its way, which pushes what's in its way, until a blank
+// row takes up the push). Going down there's always room (the side grows); going up, with no blank
+// row above, the move is refused. The part furthest along goes first. All or nothing. Returns
+// true if it moved, false if it couldn't, null if the pick doesn't move this way (part of one
+// sub-group: it reorders).
+function slotMove(c, ids, dir, steps = 1) {
+  const units = slotUnits(c, ids);
+  if (!units) return null;
   if (!dir) return false;
-  const base = structuredClone(c.gaps || {});
-  const fail = () => { c.gaps = base; if (!Object.keys(c.gaps).length) delete c.gaps; return false; };
-  // each run of a container's units with nothing else between them (pins in no group can sit
-  // either side of a group: REV-267), as it stands now
-  const runsOf = (cont) => {
-    const [side, conn, group] = cont.split('|'), lay = boxLayout(c), out = [];
-    let run = null;
-    for (const p of sidePins(c, side)) {
-      if (!lay.rows.has(p.id)) continue; // a hidden pin takes no row
-      const cn = p.conn && boxConn(c, p.conn) ? p.conn : '', g = p.group && boxGroup(c, p.group) ? p.group : '';
-      if (cn !== conn || g !== group) { run = null; continue; }
-      const key = g && p.sub ? blockKey('sub', p.sub, side) : blockKey('pin', p.id, side);
-      if (!run) out.push(run = []);
-      const last = run[run.length - 1];
-      if (last && last.key === key) { last.sz++; continue; }
-      run.push({ key, pos: lay.rows.get(p.id), sz: 1, gap: Math.max(0, Math.round(c.gaps?.[key] || 0)) });
-    }
-    return out;
-  };
-  const jobs = [];
-  for (const cont of new Set(units.map((u) => u.cont))) {
-    const keys = new Set(units.filter((u) => u.cont === cont).map((u) => u.key));
-    runsOf(cont).forEach((run, i) => { if (run.some((u) => keys.has(u.key))) jobs.push({ cont, i, keys }); });
-  }
-  for (const { cont, i, keys } of jobs) {
-    const side = cont.split('|')[0], group = cont.split('|')[2], lay = boxLayout(c), before = lay.tops;
-    const seq = runsOf(cont)[i];
-    if (!seq) continue;
-    const moving = keys;
-    let floor = seq[0].pos - seq[0].gap;
-    const np = seq.map((u) => u.pos + (moving.has(u.key) ? dir : 0));
-    if (dir > 0) for (let i = 1; i < seq.length; i++) np[i] = Math.max(np[i], np[i - 1] + seq[i - 1].sz);
-    else for (let i = seq.length - 1; i > 0; i--) np[i - 1] = Math.min(np[i - 1], np[i] - seq[i - 1].sz);
-    // past the group's first row: the group grows upward into the blank rows above it, as it grows
-    // downward (REV-319); refused when it has none
-    if (np[0] < floor) {
-      const gk = group && i === 0 ? blockKey('group', group, side) : null, room = gk ? Math.max(0, Math.round(c.gaps?.[gk] || 0)) : 0;
-      if (!gk || room < floor - np[0]) return fail();
-      setGap(c, gk, room - (floor - np[0]));
-      floor = np[0];
-    }
-    seq.forEach((u, i) => setGap(c, u.key, np[i] - (i ? np[i - 1] + seq[i - 1].sz : floor)));
-    // the blocks further down on this side stay where they were, unless pushed
-    const end = seq[seq.length - 1].pos + seq[seq.length - 1].sz - 1;
-    const after = [...before].filter(([k, r]) => (k.startsWith('k:') || k.startsWith('g:')) && k.endsWith(`:${side}`) && k !== blockKey('group', group, side) && r > end).sort((x, y) => x[1] - y[1]);
-    for (const [k, r] of after) {
-      const now = boxLayout(c).tops.get(k);
-      if (now == null || now === r) continue;
-      setGap(c, k, Math.max(0, Math.round(c.gaps?.[k] || 0) - (now - r)));
-    }
-  }
-  const was = JSON.stringify(base), is = JSON.stringify(c.gaps || {});
-  return was !== is;
-}
-const setGap = (c, key, n) => { if (n > 0) (c.gaps ||= {})[key] = n; else if (c.gaps) { delete c.gaps[key]; if (!Object.keys(c.gaps).length) delete c.gaps; } };
-// Move a block `n` rows down (up when negative) with nothing reordered: the extra rows above it
-// change. Going down it pushes the blocks below; going up, out of rows of its own, it pushes the
-// block above it in the same container up too, and so on (REV-259), refused (false, nothing
-// changed) when the top one can go no further. Every block below it on that side stays where it
-// was, unless pushed down by it.
-function freeMove(c, b, n) {
-  if (!n) return false;
-  const key = blockKey(b.kind, b.id, b.side), before = boxLayout(c).tops;
-  if (!before.has(key)) return false;
-  if (n < 0) {
-    const base = structuredClone(c.gaps || {});
-    for (let i = 0; i < -n; i++) {
-      if (gapOf(c, b.kind, b.id, b.side) <= 0) {
-        const up = blockAbove(c, b);
-        if (!up || !freeMove(c, up, -1)) { c.gaps = base; if (!Object.keys(c.gaps).length) delete c.gaps; return false; }
+  const was = c.slots ? structuredClone(c.slots) : null, gapsWas = c.gaps ? structuredClone(c.gaps) : null;
+  const start = { L: slotsOf(c, 'L'), R: slotsOf(c, 'R') };
+  const fail = () => { if (was) c.slots = was; else delete c.slots; if (gapsWas) c.gaps = gapsWas; return false; };
+  c.slots = { L: [...start.L], R: [...start.R] };
+  delete c.gaps;
+  for (let n = 0; n < steps; n++) {
+    for (const side of ['L', 'R']) {
+      const mine = units.filter((u) => u.side === side);
+      if (!mine.length) continue;
+      const sl = c.slots[side], heights = boxLayout(c).heights[side];
+      // the parts' spans, overlapping ones joined, the one furthest along first
+      let spans = mine.map((u) => slotSpan(sl, heights, u)).filter(Boolean).sort((a, b) => a[0] - b[0]);
+      const joined = [];
+      for (const sp of spans) { const l = joined[joined.length - 1]; if (l && sp[0] <= l[1]) l[1] = Math.max(l[1], sp[1]); else joined.push([...sp]); }
+      spans = dir > 0 ? joined.reverse() : joined;
+      for (const [s, e] of spans) {
+        const hs = boxLayout(c).heights[side], arr = c.slots[side];
+        const free = (j) => arr[j] === SPACE && hs[j] > 0;
+        if (dir < 0) {
+          let j = s - 1;
+          while (j >= 0 && !free(j)) j--;
+          if (j < 0) return fail();
+          arr.splice(j, 1); arr.splice(e, 0, SPACE);
+        } else {
+          let j = e + 1;
+          while (j < arr.length && !free(j)) j++;
+          if (j >= arr.length) { arr.push(SPACE); j = arr.length - 1; }
+          arr.splice(j, 1); arr.splice(s, 0, SPACE);
+        }
       }
-      if (gapOf(c, b.kind, b.id, b.side) <= 0) { c.gaps = base; if (!Object.keys(c.gaps).length) delete c.gaps; return false; }
-      freeMoveBy(c, b, -1);
+      c.slots[side] = slotTrim(c.slots[side]);
     }
-    return true;
   }
-  return freeMoveBy(c, b, n);
-}
-// The block just above `b` in the same container on its side (connectors on the side; a group's
-// fellow groups in the same connector, or in none), or null.
-function blockAbove(c, b) {
-  const tops = boxLayout(c).tops, mine = tops.get(blockKey(b.kind, b.id, b.side));
-  const connOf = (gid) => c.pins.find((p) => p.group === gid && p.side === b.side)?.conn || '';
-  const ids = b.kind === 'conn' ? (c.conns || []).map((k) => k.id) : (c.groups || []).map((g) => g.id).filter((g) => connOf(g) === connOf(b.id));
-  let best = null, bt = -Infinity;
-  for (const id of ids) {
-    if (id === b.id) continue;
-    const t = tops.get(blockKey(b.kind, id, b.side));
-    if (t != null && t < mine && t > bt) { bt = t; best = { kind: b.kind, id, side: b.side }; }
-  }
-  return best;
-}
-function freeMoveBy(c, b, n) {
-  const key = blockKey(b.kind, b.id, b.side), before = boxLayout(c).tops;
-  const g1 = gapOf(c, b.kind, b.id, b.side) + n;
-  if (g1 < 0) return false;
-  setGap(c, key, g1);
-  // a connector's own groups go with it
-  const inside = new Set(b.kind === 'conn' ? c.pins.filter((p) => p.side === b.side && p.conn === b.id && p.group).map((p) => blockKey('group', p.group, b.side)) : []);
-  const after = [...before].filter(([k, r]) => k !== key && k.endsWith(`:${b.side}`) && !inside.has(k) && r > before.get(key)).sort((x, y) => x[1] - y[1]);
-  for (const [k, r] of after) {
-    const now = boxLayout(c).tops.get(k);
-    if (now == null || now === r) continue;
-    setGap(c, k, Math.max(0, Math.round(c.gaps?.[k] || 0) - (now - r)));
-  }
-  return true;
+  const moved = !['L', 'R'].every((s) => sameSlots(c.slots[s], start[s]));
+  slotsKeep(c);
+  if (!moved) { if (was) c.slots = was; else delete c.slots; if (gapsWas) c.gaps = gapsWas; }
+  return moved;
 }
 
 // ---------- the commands ----------

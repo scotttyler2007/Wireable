@@ -315,6 +315,8 @@ function boxArrangement(c, flip = false) {
   const gaps = {};
   for (const [k, n] of Object.entries(c.gaps || {})) gaps[flip ? k.replace(/:([LR])$/, (m, s) => `:${sw(s)}`) : k] = n;
   const A = { pins, order: (c.pins || []).map((p) => p.id), conns: (c.conns || []).map((g) => g.id), groups: (c.groups || []).map((g) => g.id), subs, gaps };
+  // an LRU's slots (its blank rows, REV-320), sides swapped with the box's
+  if (c.slots) A.slots = flip ? { L: [...(c.slots.R || [])], R: [...(c.slots.L || [])] } : structuredClone(c.slots);
   // a plug and jack pair's row order and blank rows are its arrangement too (REV-287)
   if (c.mate) A.mate = { order: [...(c.mate.order || [])], gaps: { ...(c.mate.gaps || {}) } };
   return A;
@@ -331,6 +333,7 @@ function applyArrangement(c, A) {
   if (A.groups) c.groups = orderLike(c.groups || [], A.groups);
   for (const g of c.groups || []) if (g.subs && A.subs?.[g.id]) g.subs = orderLike(g.subs, A.subs[g.id]);
   if (A.gaps) { if (Object.keys(A.gaps).length) c.gaps = structuredClone(A.gaps); else delete c.gaps; }
+  if (!c.mate) { if (A.slots) { c.slots = structuredClone(A.slots); delete c.gaps; } else delete c.slots; }
   if (A.mate && c.mate) {
     // the rows the pair has now: the arrangement's order, then any row added since, as the pair has it
     const have = c.mate.order || [], order = A.mate.order.filter((k) => have.includes(k));
@@ -347,6 +350,7 @@ function flipPins(c) {
   if (c.mate) { c.mir = !c.mir; if (!c.mir) delete c.mir; delete c.viewFlip; return; }
   for (const p of c.pins || []) p.side = p.side === 'L' ? 'R' : 'L';
   if (c.gaps) c.gaps = Object.fromEntries(Object.entries(c.gaps).map(([k, n]) => [k.replace(/:([LR])$/, (m, s) => (s === 'L' ? ':R' : ':L')), n]));
+  slotsSwapSides(c);
   c.viewFlip = !c.viewFlip;
   if (!c.viewFlip) delete c.viewFlip;
 }
@@ -384,6 +388,7 @@ function buildViewDoc(v, M) {
     if (arr && isBoxComp(k)) applyArrangement(k, arr);
     else if (isBoxComp(k) && !placed.comps.has(c.id)) {
       if (k.gaps) { delete k.gaps; packBox(k); }
+      if (!k.mate) delete k.slots;
       if (k.mate?.gaps) delete k.mate.gaps;
     }
     doc.comps.push(k);

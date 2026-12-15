@@ -152,6 +152,7 @@ function boxUpright(c) {
   if (swap) {
     for (const p of c.pins) p.side = p.side === 'L' ? 'R' : 'L';
     if (c.gaps) c.gaps = Object.fromEntries(Object.entries(c.gaps).map(([k, n]) => [k.replace(/:([LR])$/, (m, s) => (s === 'L' ? ':R' : ':L')), n]));
+    slotsSwapSides(c);
     packBox(c);
   }
   return true;
@@ -162,7 +163,7 @@ function touch() {
   for (const c of state.doc.comps) boxUpright(c); // before the pins' bends are carried: REV-230
   if (typeof matesSync === 'function') matesSync(); // plug and receptacle halves kept in step (REV-226)
   syncHiddenPins(); // REV-151: old hide settings become the list; a wired pin leaves it
-  gapsStay(); // blank rows keep their place when what's around them is reordered (REV-264)
+  slotsStay(); // blank rows keep their place when what's around them is reordered (REV-264, REV-320)
   carryPinNodes();
   syncSplices();
   if (typeof viewsAfterTouch === 'function') viewsAfterTouch(); // views.js: a view's edits go to its layout or the master
@@ -173,47 +174,137 @@ function touch() {
   invalidate();
 }
 
-// REV-264: an LRU's blank rows stay where they are when the blocks around them are reordered. Each
-// container (a side's connectors; a connector's groups, or a side's groups in none; a group's pins
-// and sub-groups) is kept from one edit to the next as its members in order. When they come back
-// reordered, each place keeps the blank rows it had: the i-th member gets what the i-th had. A
-// member that leaves a container leaves its blank rows to the member after it, and one that comes
-// in brings none. A new drawing (undo, a file) starts afresh.
-let gapSeq = null, gapSeqDoc = null;
-// A hidden pin is in no container (REV-319): hiding it is leaving, so the blank rows above it go to
-// the next one below that shows, and stay where they were on the box.
-function gapContainers(c) {
-  const out = new Map(), add = (k, m) => { if (!out.has(k)) out.set(k, []); const a = out.get(k); if (a[a.length - 1] !== m) a.push(m); };
-  const wired = boxHides(c) ? boxWiredPins(c) : null;
-  for (const side of ['L', 'R']) {
-    for (const p of sidePins(c, side)) {
-      if (wired && pinHidden(c, p, wired)) continue;
-      const cn = p.conn && boxConn(c, p.conn) ? p.conn : '', g = p.group && boxGroup(c, p.group) ? p.group : '';
-      if (cn) add(`K|${side}`, blockKey('conn', cn, side));
-      if (g) {
-        add(`G|${side}|${cn}`, blockKey('group', g, side));
-        add(`U|${side}|g:${g}`, p.sub ? blockKey('sub', p.sub, side) : blockKey('pin', p.id, side));
-      } else add(`U|${side}|k:${cn}`, blockKey('pin', p.id, side)); // pins in no group: their connector's, or the box's (REV-267)
-    }
+// ---------- the slot array (REV-320) ----------
+// Each side of an LRU box is one array of slots, top to bottom, c.slots = { L: [...], R: [...] }:
+//   'k|<conn>' a connector's run ('k|' for pins in none), drawn as its header row, with a blank row
+//              above it when anything is drawn above
+//   'g|<group>' a group's run inside it ('g|' for pins in no group), drawn as the blank row above the
+//              group's name (none for the first group drawn in a connector: its name sits on the
+//              row above its pins)
+//   'p|<pin>|<sub>' a pin (a hidden one takes no row, and rides with the slot above it)
+//   '_' a blank row.
+// The pins' order (p.side, p.row) and what each belongs to stay the source of truth for everything
+// else; the array adds where the blank rows are. A plain move only ever trades places with blank
+// rows (slotMove), so nothing is reordered or changes what it belongs to; anything that does reorder
+// or re-home pins (Shift, Ctrl, a template, a new pin) leaves the array to slotsOf, which keeps each
+// blank row where it was among its neighbours. Plug and jack pairs keep their own (REV-253).
+const SPACE = '_';
+const slotKind = (t) => t[0];
+const slotId = (t) => t.split('|')[1];
+// The side's slots with no blank rows, from its pins as they are.
+function slotFrame(c, side) {
+  const out = [];
+  let k, g;
+  for (const p of sidePins(c, side)) {
+    const cn = p.conn && boxConn(c, p.conn) ? p.conn : '', gr = p.group && boxGroup(c, p.group) ? p.group : '';
+    if (k === undefined || cn !== k) { out.push(`k|${cn}`); k = cn; g = undefined; }
+    if (g === undefined || gr !== g) { out.push(`g|${gr}`); g = gr; }
+    out.push(`p|${p.id}|${gr && p.sub ? p.sub : ''}`);
   }
-  for (const [k, a] of out) out.set(k, [...new Set(a)]);
   return out;
 }
-function gapsStay() {
-  const doc = state.doc, now = new Map();
-  const was = gapSeqDoc === doc ? gapSeq : null;
-  for (const c of doc.comps) if (Array.isArray(c.pins) && kindOf(c) === 'box' && !c.mate) now.set(c.id, gapContainers(c));
-  gapSeq = now; gapSeqDoc = doc;
-  for (const c of doc.comps) {
-    const cur = now.get(c.id), old = was?.get(c.id);
-    if (!cur || !c.gaps) continue;
-    if (old) { const g = gapsRemapped(cur, old, c.gaps); if (g) { c.gaps = g; if (!Object.keys(c.gaps).length) delete c.gaps; } }
-    // gaps only for blocks that are still there (REV-217)
-    const live = new Set([...cur.values()].flat());
-    for (const k of Object.keys(c.gaps || {})) if (!live.has(k)) delete c.gaps[k];
-    if (c.gaps && !Object.keys(c.gaps).length) delete c.gaps;
+// The key of the block that starts at each slot that isn't blank (null where a sub-group goes on),
+// and the container it's a member of: a side's connector runs, a connector run's group runs, a
+// group run's pins and sub-groups. A group run's own members are kept by the group (not by its
+// connector), so a group moved elsewhere keeps its blank rows.
+function slotKeys(tokens) {
+  const out = [], seenK = new Map();
+  let K = '', seenG = new Map(), G = '', U = '', lastSub = null;
+  for (const t of tokens) {
+    if (t === SPACE) { out.push(null); continue; }
+    const [kind, id, sub] = t.split('|');
+    if (kind === 'k') {
+      const n = seenK.get(id) || 0; seenK.set(id, n + 1);
+      K = `k|${id}#${n}`; seenG = new Map(); lastSub = null;
+      out.push({ cont: 'K', key: `K>${K}` });
+    } else if (kind === 'g') {
+      const n = seenG.get(id) || 0; seenG.set(id, n + 1);
+      G = `g|${id}#${n}`; lastSub = null;
+      U = id ? `U|${id}#${n}` : `U|${K}|${G}`;
+      out.push({ cont: `G|${K}`, key: `G|${K}>${G}` });
+    } else {
+      if (sub && sub === lastSub) { out.push(null); continue; }
+      lastSub = sub || null;
+      out.push({ cont: U, key: `${U}>${sub ? `s|${sub}` : `p|${id}`}` });
+    }
   }
+  return out;
 }
+// Containers (Map: container -> member keys) and the blank rows before each member, of an array.
+function slotTree(tokens) {
+  const keys = slotKeys(tokens), cont = new Map(), gaps = {};
+  let pend = 0;
+  tokens.forEach((t, i) => {
+    if (t === SPACE) { pend++; return; }
+    const k = keys[i];
+    if (!k) { pend = 0; return; } // a blank row inside a sub-group can't be: dropped
+    if (!cont.has(k.cont)) cont.set(k.cont, []);
+    const a = cont.get(k.cont);
+    if (!a.includes(k.key)) a.push(k.key);
+    if (pend) gaps[k.key] = (gaps[k.key] || 0) + pend;
+    pend = 0;
+  });
+  return { cont, gaps };
+}
+// A frame with each member's blank rows put back before it; none at the end.
+function slotBuild(frame, gaps) {
+  const keys = slotKeys(frame), out = [];
+  frame.forEach((t, i) => {
+    const n = keys[i] ? Math.max(0, Math.round(gaps[keys[i].key] || 0)) : 0;
+    for (let j = 0; j < n; j++) out.push(SPACE);
+    out.push(t);
+  });
+  return slotTrim(out);
+}
+const slotTrim = (a) => { let n = a.length; while (n && a[n - 1] === SPACE) n--; return n === a.length ? a : a.slice(0, n); };
+const slotFrameOf = (a) => a.filter((t) => t !== SPACE);
+const sameSlots = (a, b) => a.length === b.length && a.every((t, i) => t === b[i]);
+// A box's blank rows from the old way of keeping them (c.gaps: rows above each block, REV-217 and
+// REV-264), placed so the box draws as it did.
+function slotsFromGaps(c, side, frame) {
+  const wired = boxHides(c) ? boxWiredPins(c) : null, byId = new Map(c.pins.map((p) => [p.id, p])), out = [];
+  let lastSub = null;
+  for (const t of frame) {
+    const [kind, id, sub] = t.split('|');
+    let n = 0;
+    if (kind === 'k') { n = id ? gapOf(c, 'conn', id, side) : 0; lastSub = null; }
+    else if (kind === 'g') { n = id ? gapOf(c, 'group', id, side) : 0; lastSub = null; }
+    else {
+      const p = byId.get(id), hid = p && wired && pinHidden(c, p, wired);
+      if (sub) { if (sub !== lastSub && !hid) n = gapOf(c, 'sub', sub, side); if (!hid) lastSub = sub; }
+      else { lastSub = null; if (!hid) n = gapOf(c, 'pin', id, side); }
+    }
+    for (let j = 0; j < n; j++) out.push(SPACE);
+    out.push(t);
+  }
+  return slotTrim(out);
+}
+// Does this box keep its blank rows in slots? (LRU boxes; a plug and jack pair keeps its own.)
+const slotBox = (c) => Array.isArray(c?.pins) && !c.mate;
+// The side's slots as they stand: the box's array, its blank rows carried over to the pins as they
+// are now when they've changed since (reordered: each place keeps its rows; a member gone: its rows
+// go to the one after it; a newcomer: none, REV-264). Doesn't change the box.
+function slotsOf(c, side) {
+  const frame = slotFrame(c, side), old = c.slots?.[side];
+  if (old) {
+    if (sameSlots(slotFrameOf(old), frame)) return slotTrim(old);
+    const ot = slotTree(old), nt = slotTree(frame);
+    return slotBuild(frame, gapsRemapped(nt.cont, ot.cont, ot.gaps) || ot.gaps);
+  }
+  if (c.gaps && Object.keys(c.gaps).length) return slotsFromGaps(c, side, frame);
+  return frame;
+}
+// Keep each box's slots for its pins as they are now (after every edit): an array only where there
+// are blank rows; the old c.gaps go.
+function slotsKeep(c) {
+  if (!slotBox(c)) return;
+  const s = { L: slotsOf(c, 'L'), R: slotsOf(c, 'R') };
+  delete c.gaps;
+  if (s.L.includes(SPACE) || s.R.includes(SPACE)) c.slots = s; else delete c.slots;
+}
+function slotsStay() { for (const c of state.doc.comps) slotsKeep(c); }
+const slotsSwapSides = (c) => { if (c.slots) c.slots = { L: c.slots.R || [], R: c.slots.L || [] }; };
+
 // The gaps `gaps` (kept for containers `old`) as they come out for containers `cur`; null when
 // nothing changes. It reads nothing else, so a drag can work out any of its places from how the box
 // stood when it started (REV-265).
@@ -241,16 +332,6 @@ function gapsRemapped(cur, old, gaps) {
     }
     return changed ? next : null;
   }
-}
-// A box's gaps for pins arranged as `placed`, worked out from `base` (its containers and gaps as a
-// drag found them), not from where the drag has been since (REV-265).
-function gapsFrom(c, placed, base) {
-  const tmp = { ...c, ...placed };
-  return gapsRemapped(gapContainers(tmp), base.cont, base.gaps) || { ...base.gaps };
-}
-// The box's gaps were set for its pins as they are now: gapsStay takes this as its starting point.
-function gapsSettle(c) {
-  if (gapSeqDoc === state.doc && gapSeq) gapSeq.set(c.id, gapContainers(c));
 }
 
 // REV-221: a pin that moves on its LRU, whatever moved it (its connector or group moved, the pins
@@ -1326,7 +1407,76 @@ const boxHides = (c) => !!c.viewPins || !!c.hiddenPins?.length;
 // in no sub-group (p) or a sub-group (s) (REV-264)
 const blockKey = (kind, id, side) => `${{ conn: 'k', group: 'g', pin: 'p', sub: 's' }[kind] || 'g'}:${id}:${side}`;
 const gapOf = (c, kind, id, side) => Math.max(0, Math.round(c.gaps?.[blockKey(kind, id, side)] || 0));
+// An LRU box's layout from its slots (REV-320): the same rows the old layout drew. Also each side's
+// slots (slots) and the rows each takes (heights: a blank row counts only in a block that shows).
+function slotLayout(c) {
+  const rows = new Map(), heads = [], end = {}, used = {}, lastIsConn = {}, hidden = new Map(), tops = new Map(), slots = {}, heights = {};
+  const wired = boxHides(c) ? boxWiredPins(c) : null, byId = new Map(c.pins.map((p) => [p.id, p]));
+  const shows = (p) => !!p && !(wired && pinHidden(c, p, wired));
+  let hiddenCount = 0;
+  for (const side of ['L', 'R']) {
+    const sl = slotsOf(c, side), n = sl.length;
+    // which connector runs and group runs show a pin
+    const kr = [], gr = [], kShow = [], gShow = [];
+    let ci = -1, gi = -1;
+    sl.forEach((t, i) => {
+      const k = slotKind(t);
+      if (k === 'k') ci++; else if (k === 'g') gi++;
+      kr[i] = ci; gr[i] = gi;
+      if (k === 'p' && shows(byId.get(slotId(t)))) { kShow[ci] = true; gShow[gi] = true; }
+    });
+    // a blank row belongs to the block starting at the next slot that isn't blank, and is drawn
+    // only if that block shows; none at the end
+    const owner = new Array(n).fill(-1);
+    for (let i = n - 1, o = -1; i >= 0; i--) { if (sl[i] === SPACE) owner[i] = o; else o = i; }
+    const h = new Array(n).fill(0);
+    let r = 0, any = false, head = null, lastConn = false, pinBefore = false;
+    for (let i = 0; i < n; i++) {
+      const t = sl[i], k = slotKind(t);
+      if (t === SPACE) {
+        const o = owner[i];
+        if (o >= 0 && kShow[kr[o]] && (slotKind(sl[o]) === 'k' || gShow[gr[o]])) { h[i] = 1; r++; }
+        continue;
+      }
+      if (k === 'k') {
+        if (!kShow[kr[i]]) continue; // a connector with nothing showing on this side draws nothing there
+        const cn = slotId(t), blank = any ? 1 : 0; // a blank row on either side of a connector
+        h[i] = blank + (cn ? 1 : 0);
+        r += blank;
+        if (cn) { head = { conn: cn, side, row: r, last: r }; heads.push(head); tops.set(blockKey('conn', cn, side), r); r++; any = true; }
+        else head = null;
+        lastConn = !!cn; pinBefore = false;
+        continue;
+      }
+      if (k === 'g') {
+        if (!kShow[kr[i]] || !gShow[gr[i]]) continue;
+        // a blank row between groups; a group's name on the row above its pins
+        const sep = pinBefore ? 1 : 0, g = slotId(t);
+        h[i] = sep; r += sep;
+        if (g) tops.set(blockKey('group', g, side), r - 1);
+        continue;
+      }
+      const p = byId.get(slotId(t));
+      if (!p) continue;
+      if (!kShow[kr[i]] || !shows(p)) {
+        const g = p.group && boxGroup(c, p.group) ? p.group : '';
+        hidden.set(g, (hidden.get(g) || 0) + 1); hiddenCount++;
+        continue;
+      }
+      rows.set(p.id, r); h[i] = 1;
+      if (head) head.last = r;
+      r++; any = true; pinBefore = true;
+    }
+    lastIsConn[side] = lastConn;
+    used[side] = r;
+    end[side] = r + (lastConn ? 1 : 0);
+    slots[side] = sl; heights[side] = h;
+  }
+  return { rows, heads, end, used, lastIsConn, hidden, hiddenCount, tops, slots, heights };
+}
+// A plug and jack pair's layout (and any box an older path reaches): rows from its gaps.
 function boxLayout(c) {
+  if (slotBox(c)) return slotLayout(c);
   const rows = new Map(), heads = [], end = {}, used = {}, lastIsConn = {}, hidden = new Map(), tops = new Map();
   const wired = boxHides(c) ? boxWiredPins(c) : null;
   let hiddenCount = 0;

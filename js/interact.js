@@ -1573,15 +1573,10 @@ function arrowPins(k, rehome = false, reorder = false) {
     if (mateFreeMove(sp.comp, sp.pins, dir)) { pushUndo(snap); touch(); } else flash();
     return true;
   }
-  // whole connector and group blocks, one or several, move freely (REV-252)
-  const blks = vert && !rehome && !reorder ? pickBlocks(sp.comp, sp.pins) : null;
-  if (blks) {
-    if (freeMoveMany(sp.comp, blks, dir)) { pushUndo(snap); touch(); } else flash();
-    return true;
-  }
-  // pins (and whole sub-groups) inside groups move freely too, leaving blank rows (REV-264)
+  // connectors, groups, sub-groups and pins, one or several, move freely, trading places with blank
+  // rows (REV-252, REV-264, REV-320)
   if (vert && !rehome && !reorder) {
-    const r = pinFreeMove(sp.comp, sp.pins, dir);
+    const r = slotMove(sp.comp, sp.pins, dir);
     if (r !== null) { if (r) { pushUndo(snap); touch(); } else flash(); return true; }
   }
   const moved = vert ? stepMove(sp.comp, sp.pins, dir, rehome) || stepMoveEach(sp.comp, sp.pins, dir, rehome)
@@ -2284,16 +2279,10 @@ function onPointerMove(e) {
       // whole connector and group blocks (by a name or a picked pin), one or several, dragged with no
       // key held move freely up and down, nothing reordered (REV-217, REV-252); Shift reorders,
       // Ctrl moves out of where it is
-      const blks = plain && !d.sub ? pickBlocks(d.comp, pins) : null;
-      if (blks) {
-        state.drag = { kind: 'freeblock', comp: d.comp, blks, y0, n: 0, base: structuredClone(d.comp.gaps || {}), pre: dragPre() };
-        return;
-      }
-      // pins (or whole sub-groups) inside groups, dragged with no key held, move freely up and down
-      // in their group, leaving blank rows (REV-264); Shift reorders, Ctrl moves them out
-      const pu = plain ? pinUnits(d.comp, pins) : null;
-      if (pu) {
-        state.drag = { kind: 'pinfree', comp: d.comp, pins, y0, n: 0, base: structuredClone(d.comp.gaps || {}), pre: dragPre() };
+      // pins (or whole sub-groups, groups and connectors) dragged with no key held move freely up
+      // and down, trading places with blank rows (REV-264, REV-320); Shift reorders, Ctrl moves them out
+      if (plain && slotUnits(d.comp, pins)) {
+        state.drag = { kind: 'pinfree', comp: d.comp, pins, y0, n: 0, base: { slots: d.comp.slots ? structuredClone(d.comp.slots) : null, gaps: d.comp.gaps ? structuredClone(d.comp.gaps) : null }, pre: dragPre() };
         return;
       }
       // a partial pick over more than one group steps each group's pins, a row at a time (REV-252)
@@ -2401,7 +2390,10 @@ function onPointerMove(e) {
     const want = Math.round(l.y - dd.y0);
     if (want !== dd.n) {
       const reset = () => {
-        if (dd.kind === 'freeblock' || dd.kind === 'pinfree') { c.gaps = structuredClone(dd.base); if (!Object.keys(c.gaps).length) delete c.gaps; }
+        if (dd.kind === 'pinfree') {
+          if (dd.base.slots) c.slots = structuredClone(dd.base.slots); else delete c.slots;
+          if (dd.base.gaps) c.gaps = structuredClone(dd.base.gaps); else delete c.gaps;
+        }
         else if (dd.kind === 'matefree') c.mate = structuredClone(dd.base);
         else { const b = JSON.parse(JSON.stringify(dd.base)); c.pins = b.pins; c.conns = b.conns; c.groups = b.groups; }
       };
@@ -2409,8 +2401,8 @@ function onPointerMove(e) {
       const dir = Math.sign(want);
       let got = 0;
       for (let i = 0; i < Math.abs(want); i++) {
-        const ok = dd.kind === 'freeblock' ? freeMoveMany(c, dd.blks, dir) : dd.kind === 'matefree' ? mateFreeMove(c, dd.pins, dir)
-          : dd.kind === 'pinfree' ? pinFreeMove(c, dd.pins, dir) : stepMoveEach(c, dd.pins, dir, false);
+        const ok = dd.kind === 'matefree' ? mateFreeMove(c, dd.pins, dir)
+          : dd.kind === 'pinfree' ? slotMove(c, dd.pins, dir) : stepMoveEach(c, dd.pins, dir, false);
         if (!ok) break;
         got += dir;
       }
