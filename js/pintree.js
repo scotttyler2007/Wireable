@@ -446,10 +446,14 @@ function stepMoveEach(c, ids, dir, rehome) {
 function pinUnits(c, ids) {
   if (c.mate || !ids.length) return null;
   const out = new Map();
-  for (const p of c.pins.filter((q) => ids.includes(q.id))) {
+  // part of one sub-group on its own reorders as before; part of one picked with anything else moves
+  // as the whole sub-group (REV-319)
+  const picked = c.pins.filter((q) => ids.includes(q.id));
+  const oneSub = picked.length && picked.every((q) => q.sub && q.sub === picked[0].sub && q.side === picked[0].side);
+  for (const p of picked) {
     // a pin in no group moves among its connector's (or the box's) other pins in none (REV-267)
     const g = p.group && boxGroup(c, p.group) ? p.group : '';
-    if (g && p.sub) {
+    if (g && p.sub && oneSub) {
       const all = c.pins.filter((q) => q.sub === p.sub && q.side === p.side);
       if (!all.every((q) => ids.includes(q.id))) return null;
     }
@@ -492,11 +496,19 @@ function pinFreeMove(c, ids, dir) {
     const side = cont.split('|')[0], group = cont.split('|')[2], lay = boxLayout(c), before = lay.tops;
     const seq = runsOf(cont)[i];
     if (!seq) continue;
-    const moving = keys, floor = seq[0].pos - seq[0].gap;
+    const moving = keys;
+    let floor = seq[0].pos - seq[0].gap;
     const np = seq.map((u) => u.pos + (moving.has(u.key) ? dir : 0));
     if (dir > 0) for (let i = 1; i < seq.length; i++) np[i] = Math.max(np[i], np[i - 1] + seq[i - 1].sz);
     else for (let i = seq.length - 1; i > 0; i--) np[i - 1] = Math.min(np[i - 1], np[i] - seq[i - 1].sz);
-    if (np[0] < floor) return fail();
+    // past the group's first row: the group grows upward into the blank rows above it, as it grows
+    // downward (REV-319); refused when it has none
+    if (np[0] < floor) {
+      const gk = group && i === 0 ? blockKey('group', group, side) : null, room = gk ? Math.max(0, Math.round(c.gaps?.[gk] || 0)) : 0;
+      if (!gk || room < floor - np[0]) return fail();
+      setGap(c, gk, room - (floor - np[0]));
+      floor = np[0];
+    }
     seq.forEach((u, i) => setGap(c, u.key, np[i] - (i ? np[i - 1] + seq[i - 1].sz : floor)));
     // the blocks further down on this side stay where they were, unless pushed
     const end = seq[seq.length - 1].pos + seq[seq.length - 1].sz - 1;
