@@ -30,6 +30,8 @@ function onLabel(F, wx, wy) {
 // so ink under a highlight stays ink): where two highlights overlap it's tinted once, never darker.
 const HL_ALPHA = 0.3;
 let hl = null, hlCanvas = null; // the layer's context while a scene is drawn, and its canvas
+// open connection marks, white and kept clear of every highlight (REV-318): { m, x, y, r }
+let hlHoles = [];
 function hlBegin(ctx) {
   if (!ctx.canvas || typeof document === 'undefined') return;
   hlCanvas ||= document.createElement('canvas');
@@ -37,9 +39,16 @@ function hlBegin(ctx) {
   hl = hlCanvas.getContext('2d');
   hl.setTransform(1, 0, 0, 1, 0, 0);
   hl.clearRect(0, 0, hlCanvas.width, hlCanvas.height);
+  hlHoles = [];
 }
 function hlEnd(ctx) {
   if (!hl) return;
+  // cut the open marks out of the layer, so they stay white under a highlight
+  if (hlHoles.length) {
+    hl.save(); hl.globalCompositeOperation = 'destination-out'; hl.fillStyle = '#000';
+    for (const h of hlHoles) { hl.setTransform(h.m); hl.beginPath(); hl.arc(h.x, h.y, h.r, 0, Math.PI * 2); hl.fill(); }
+    hl.restore(); hlHoles = [];
+  }
   hl = null;
   ctx.save();
   ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -502,7 +511,9 @@ const strokeCircle = (ctx, p, r, color, width) => { traceCircle(ctx, p, r); ctx.
 function connectionMark(ctx, p, on, { r, fill, ring, ringW }) {
   traceCircle(ctx, p, r);
   if (on) { ctx.fillStyle = fill; ctx.fill(); return; }
-  ctx.fillStyle = COLORS.paper; ctx.fill();
+  // an open one is white, like a box, and no highlight shows through it (REV-318)
+  ctx.fillStyle = COLORS.boxFill; ctx.fill();
+  if (hl) hlHoles.push({ m: ctx.getTransform(), x: p.x * G, y: p.y * G, r: r + ringW / 2 });
   ctx.strokeStyle = ring; ctx.lineWidth = ringW; ctx.stroke();
 }
 
