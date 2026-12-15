@@ -42,17 +42,22 @@ function animateView(to, opts = {}) {
   stopCamera();
   const v = state.view;
   const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-  if (opts.instant || reduce) { Object.assign(v, to); invalidate(); emit(); return; }
+  if (opts.instant || reduce) { Object.assign(v, to); invalidate(); emit(); if (opts.retarget) settleFrame(opts); return; }
   const f = viewFree(), cx = (f.L + f.R) / 2, cy = (f.T + f.B) / 2;
   const at = (view) => ({ x: (cx - view.px) / (view.zoom * G), y: (cy - view.py) / (view.zoom * G) });
-  const a = at(v), b = at(to), z0 = Math.log(v.zoom), z1 = Math.log(to.zoom);
-  if (Math.abs(z0 - z1) < 1e-4 && Math.hypot(v.px - to.px, v.py - to.py) < 0.5) { Object.assign(v, to); invalidate(); emit(); return; }
+  const a = at(v);
+  let b = at(to), z1 = Math.log(to.zoom);
+  const z0 = Math.log(v.zoom);
+  if (!opts.retarget && Math.abs(z0 - z1) < 1e-4 && Math.hypot(v.px - to.px, v.py - to.py) < 0.5) { Object.assign(v, to); invalidate(); emit(); return; }
   const t0 = performance.now(), ms = opts.ms ?? CAM_MS;
   const step = (now) => {
+    // a framing move measures the clear canvas again on every frame (REV-317): the inspector, a panel
+    // or the tables that open with the same click take their room only after it started
+    if (opts.retarget) { const n = opts.retarget(); if (n) { to = n; b = at(to); z1 = Math.log(to.zoom); camAnim.to = to; } }
     const t = Math.min(1, (now - t0) / ms), e = camEase(t);
     const z = Math.exp(z0 + (z1 - z0) * e), x = a.x + (b.x - a.x) * e, y = a.y + (b.y - a.y) * e;
     v.zoom = z; v.px = cx - x * z * G; v.py = cy - y * z * G;
-    if (t >= 1) { Object.assign(v, to); camAnim = null; emit(); } else camAnim.raf = requestAnimationFrame(step);
+    if (t >= 1) { Object.assign(v, to); camAnim = null; emit(); if (opts.retarget) settleFrame(opts); } else camAnim.raf = requestAnimationFrame(step);
     invalidate();
   };
   camAnim = { raf: requestAnimationFrame(step), to };
@@ -76,6 +81,14 @@ function frameTarget(pts, opts = {}) {
   return { t, box: { x0, y0, x1, y1 }, fit };
 }
 
+// Once more on the next frame, for a panel that only opened as the move ended (or an instant one).
+function settleFrame(opts) {
+  requestAnimationFrame(() => {
+    if (camAnim) return;
+    const n = opts.retarget?.(), v = state.view;
+    if (n && (Math.abs(n.zoom - v.zoom) > 1e-4 || Math.hypot(n.px - v.px, n.py - v.py) > 0.5)) { Object.assign(v, n); invalidate(); emit(); }
+  });
+}
 function frameWorld(pts, opts = {}) {
   const r = frameTarget(pts, opts);
   if (!r) return;
@@ -85,5 +98,6 @@ function frameWorld(pts, opts = {}) {
     const inside = b.x0 * s + v.px >= f.L + m && b.x1 * s + v.px <= f.R - m && b.y0 * s + v.py >= f.T + m && b.y1 * s + v.py <= f.B - m;
     if (inside && v.zoom >= Math.min(0.75, r.t.zoom)) return;
   }
-  animateView(r.t, opts);
+  const o = { ...opts, retarget: () => frameTarget(pts, opts)?.t };
+  animateView(r.t, o);
 }
