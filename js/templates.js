@@ -587,7 +587,10 @@ function resetLayout(c, ids = null) {
     for (const p of c.pins) { const r = refBy.get(p.id); if (r) { p.side = r.side; p.row = r.row; } else p.row += 1e4; }
     for (const side of ['L', 'R']) sidePins(c, side).forEach((p, i) => { p.row = i; });
     packBox(c);
-    return pinOrder(c) !== before;
+    // the whole box back as the template has it: no blank rows (REV-320)
+    const had = !!(c.slots || c.gaps);
+    if (!c.mate) { delete c.slots; delete c.gaps; }
+    return pinOrder(c) !== before || had;
   }
   const set = new Set(withSubs(c, ids).filter((id) => refBy.has(id)));
   const lists = { L: sidePins(c, 'L').filter((p) => !set.has(p.id)), R: sidePins(c, 'R').filter((p) => !set.has(p.id)) };
