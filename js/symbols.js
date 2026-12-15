@@ -736,7 +736,11 @@ function buildBox(comp) {
     draw: (c) => {
       // the box and its connector outlines have slightly rounded corners; the leaders meet the
       // straight part of each edge, well clear of the corners
+      // an LRU's connector outlines are filled white like the box (REV-313), under the box so its
+      // edge stays on top where they meet
+      const connR = (o) => { const R = Math.min(CONN_OUT_R, (o.bottom - o.top) / 2, (o.x1 - o.x0) / 2); return o.side === 'L' ? [R, BOX_R, BOX_R, R] : [BOX_R, R, R, BOX_R]; };
       if (!mate) {
+        fillWith(c, COLORS.boxFill, (c) => { for (const o of outlines) rrect(c, o.x0, o.top, o.x1 - o.x0, o.bottom - o.top, connR(o)); });
         fillWith(c, COLORS.boxFill, (c) => rrect(c, 0, 0, inner, H, BOX_R));
         thick(c, 1.3, (c) => rrect(c, 0, 0, inner, H, BOX_R));
       }
@@ -747,10 +751,7 @@ function buildBox(comp) {
       const mateR = (o) => { if (o.conn !== MATE_HALVES.plug.conn) return 0; const r = Math.min(CONN_OUT_R, (o.bottom - o.top) / 2, (o.x1 - o.x0) / 2); return [0, r, r, 0]; };
       if (mate) fillWith(c, COLORS.boxFill, (c) => { for (const o of outlines) rrect(c, o.x0, o.top, o.x1 - o.x0, o.bottom - o.top, mateR(o)); });
       thick(c, mate ? 1.3 : 0.55, (c) => {
-        for (const o of outlines) {
-          const h = o.bottom - o.top, R = Math.min(CONN_OUT_R, h / 2, (o.x1 - o.x0) / 2);
-          rrect(c, o.x0, o.top, o.x1 - o.x0, h, mate ? mateR(o) : o.side === 'L' ? [R, BOX_R, BOX_R, R] : [BOX_R, R, R, BOX_R]);
-        }
+        for (const o of outlines) rrect(c, o.x0, o.top, o.x1 - o.x0, o.bottom - o.top, mate ? mateR(o) : connR(o));
       });
       S(c, (c) => { for (const p of spins) { if (p.blank) continue; if (p.side === 'L') L(c, p.x, p.y, 0, p.y); else L(c, inner, p.y, p.x, p.y); } });
       // Direction arrows on the leaders: an input points in, its point on the box's outline; an
