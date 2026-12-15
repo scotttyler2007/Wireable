@@ -621,14 +621,22 @@ function drawScene(ctx, opts = {}) {
     const [c, col] = hlOn(ctx);
     c.save();
     // the box's own body stays white, as when this tint was drawn under it (REV-220), and so do its
-    // connector outlines, now filled white like it (REV-313)
+    // connector outlines, filled white like it (REV-313), and an inline connector's halves: each
+    // cut out with the very corners it's drawn with (REV-316)
     const sym = symbolFor(hov.comp);
     if (sym.box) {
-      const rr = (x0, y0, x1, y1, r) => { const p = xf(hov.comp, sym, x0, y0), q = xf(hov.comp, sym, x1, y1); c.roundRect(Math.min(p.x, q.x) * G, Math.min(p.y, q.y) * G, Math.abs(q.x - p.x) * G, Math.abs(q.y - p.y) * G, r * G); };
-      c.beginPath(); c.rect(-1e6, -1e6, 2e6, 2e6);
-      rr(0, 0, sym.box.inner, sym.box.H, BOX_R);
-      c.clip('evenodd');
-      if (!hov.comp.mate) for (const o of sym.box.outlines) { c.beginPath(); c.rect(-1e6, -1e6, 2e6, 2e6); rr(o.x0, o.top, o.x1, o.bottom, BOX_R); c.clip('evenodd'); }
+      const mate = !!hov.comp.mate;
+      // in the part's own frame, so turned and mirrored parts keep their corners where they're drawn
+      const cut = (f) => { c.save(); c.translate(hov.comp.x * G, hov.comp.y * G); c.rotate((hov.comp.rot || 0) * Math.PI / 2); if (hov.comp.mir) c.scale(-1, 1); c.scale(G, G); c.translate(-sym.center.x, -sym.center.y); f(); c.restore(); };
+      const shapes = [];
+      if (!mate) shapes.push((c) => rrect(c, 0, 0, sym.box.inner, sym.box.H, BOX_R));
+      for (const o of sym.box.outlines) shapes.push((c) => rrect(c, o.x0, o.top, o.x1 - o.x0, o.bottom - o.top, mate ? mateR(o) : connR(o)));
+      for (const s of shapes) {
+        c.beginPath();
+        const m = c.getTransform(); c.setTransform(1, 0, 0, 1, 0, 0); c.rect(-1e7, -1e7, 2e7, 2e7); c.setTransform(m);
+        cut(() => s(c));
+        c.clip('evenodd');
+      }
     }
     c.fillStyle = col;
     c.beginPath();

@@ -568,6 +568,11 @@ const MATE_MIN_W = 2;
 // A rounded rectangle, as a sub-path. r is one radius or [top-left, top-right, bottom-right,
 // bottom-left]. A context without roundRect still gets the same rounded corners, drawn with arcs,
 // so every output (screen, PNG, PDF, print) looks the same (REV-224).
+// A connector outline's corner radii (REV-316: the fill, the stroke and the hover's white keep
+// to the same corners). An LRU's: rounded outside, the box's radius where it meets the box. An
+// inline connector's plug: rounded on its outer corners only; its jack square.
+const connR = (o) => { const R = Math.min(CONN_OUT_R, (o.bottom - o.top) / 2, (o.x1 - o.x0) / 2); return o.side === 'L' ? [R, BOX_R, BOX_R, R] : [BOX_R, R, R, BOX_R]; };
+const mateR = (o) => { if (o.conn !== MATE_HALVES.plug.conn) return 0; const r = Math.min(CONN_OUT_R, (o.bottom - o.top) / 2, (o.x1 - o.x0) / 2); return [0, r, r, 0]; };
 function rrect(c, x, y, w, h, r) {
   if (c.roundRect) { c.roundRect(x, y, w, h, r); return; }
   const rs = Array.isArray(r) ? r : [r, r, r, r];
@@ -738,7 +743,6 @@ function buildBox(comp) {
       // straight part of each edge, well clear of the corners
       // an LRU's connector outlines are filled white like the box (REV-313), under the box so its
       // edge stays on top where they meet
-      const connR = (o) => { const R = Math.min(CONN_OUT_R, (o.bottom - o.top) / 2, (o.x1 - o.x0) / 2); return o.side === 'L' ? [R, BOX_R, BOX_R, R] : [BOX_R, R, R, BOX_R]; };
       if (!mate) {
         fillWith(c, COLORS.boxFill, (c) => { for (const o of outlines) rrect(c, o.x0, o.top, o.x1 - o.x0, o.bottom - o.top, connR(o)); });
         fillWith(c, COLORS.boxFill, (c) => rrect(c, 0, 0, inner, H, BOX_R));
@@ -748,7 +752,6 @@ function buildBox(comp) {
       // frame. A pair's halves are the part's body, in the box's weight, sharing their mating face:
       // the receptacle square, the plug rounded on its outer corners only, square on the shared
       // face (REV-234, REV-235).
-      const mateR = (o) => { if (o.conn !== MATE_HALVES.plug.conn) return 0; const r = Math.min(CONN_OUT_R, (o.bottom - o.top) / 2, (o.x1 - o.x0) / 2); return [0, r, r, 0]; };
       if (mate) fillWith(c, COLORS.boxFill, (c) => { for (const o of outlines) rrect(c, o.x0, o.top, o.x1 - o.x0, o.bottom - o.top, mateR(o)); });
       thick(c, mate ? 1.3 : 0.55, (c) => {
         for (const o of outlines) rrect(c, o.x0, o.top, o.x1 - o.x0, o.bottom - o.top, mate ? mateR(o) : connR(o));
