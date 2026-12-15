@@ -59,12 +59,49 @@ const inRect = (x, y, r, pad = 0) => x >= r.x0 - pad && x <= r.x1 + pad && y >= 
 // The segment of `path` nearest to w (skipping index `skip`): { d, i, t }, or null.
 // Where a label drag grabbed it, from the point on the wire its centre stands for (REV-277): the
 // drag moves that point, not the pointer's own place beside the wire.
-function labelGrab(P, o, w, skip = -1) {
+function labelGrab(P, o, w, skip = -1) { // o: the label's place, { labelSeg, labelT }
   if (!P || P.length < 2) return { x: 0, y: 0 };
   let i = Math.min(Math.max(0, o.labelSeg || 0), P.length - 2);
   if (i === skip) i = i > 0 ? i - 1 : i + 1;
   const a = P[i], b = P[i + 1], t = o.labelT ?? 0.5;
   return { x: w.x - (a.x + (b.x - a.x) * t), y: w.y - (a.y + (b.y - a.y) * t) };
+}
+// A label drag (REV-314): the label pressed, or with Alt a copy of it pulled off it.
+function startLabelDrag(d, o, isCable) {
+  checkpoint();
+  let at = d.k >= 0 ? o.labelCopies?.[d.k] || o : o;
+  if (d.alt) { const c = { labelSeg: at.labelSeg || 0, labelT: at.labelT ?? 0.5 }; (o.labelCopies ||= []).push(c); at = c; }
+  const P = isCable ? cableSpine(o) : wirePath(o);
+  return { kind: isCable ? 'cblabel' : 'label', [isCable ? 'cable' : 'wire']: o, spot: at, copied: !!d.alt, off: labelGrab(P, at, down.w, isCable ? -1 : hiddenSeg(o)) };
+}
+// A copy dropped on a stretch that already has a label isn't kept: one label to a stretch.
+function keepLabelCopy(d) {
+  const o = d.wire || d.cable, isCable = !d.wire;
+  const lay = (at) => (isCable ? cableLabelLayout(o, at) : wireLabelLayout(o, at));
+  const seg = lay(d.spot)?.seg;
+  if (labelSpots(o).some((at) => at !== d.spot && lay(at)?.seg === seg)) {
+    o.labelCopies = o.labelCopies.filter((c) => c !== d.spot);
+    if (!o.labelCopies.length) delete o.labelCopies;
+    touch(); flash();
+  }
+}
+// A copy on the longest stretch without a label, false when every stretch has one.
+function addLabelCopy(o, isCable) {
+  const P = isCable ? cableSpine(o) : wirePath(o), hid = isCable ? -1 : hiddenSeg(o);
+  const used = new Set(labelLayouts(o, isCable).map((x) => x.L.seg));
+  let best = -1, bl = 0;
+  for (let i = 0; i < P.length - 1; i++) { if (i === hid || used.has(i)) continue; const l = dist(P[i], P[i + 1]); if (l > bl) { bl = l; best = i; } }
+  if (best < 0) return false;
+  (o.labelCopies ||= []).push({ labelSeg: best, labelT: 0.5 });
+  return true;
+}
+function addLabelCopies(os, isCable) {
+  const snap = snapshot();
+  if (os.filter((o) => addLabelCopy(o, isCable)).length) { pushUndo(snap); touch(); } else flash();
+}
+function dropLabelCopy(o, k) {
+  if (!(k >= 0) || !o.labelCopies?.[k]) { flash(); return; }
+  change(() => { o.labelCopies.splice(k, 1); if (!o.labelCopies.length) delete o.labelCopies; });
 }
 function nearestSeg(path, w, skip = -1) {
   let best = null;
@@ -131,16 +168,14 @@ function hitShieldPin(w, rimOnly = false) {
 function hitCableLabel(w) {
   for (const cb of state.doc.cables) {
     if (!cableText(cb) || isSolo(cb) || cb.labelHidden) continue;
-    const F = layoutFrame(cableLabelLayout(cb));
-    if (onLabel(F, w.x, w.y)) return { t: 'cblabel', cable: cb, F };
+    for (const { L, k } of labelLayouts(cb, true)) { const F = layoutFrame(L); if (onLabel(F, w.x, w.y)) return { t: 'cblabel', cable: cb, F, k }; }
   }
   return null;
 }
 function hitWireLabel(w) {
   for (const wire of state.doc.wires) {
     if (!wireText(wire) || wire.labelHidden) continue;
-    const F = layoutFrame(wireLabelLayout(wire));
-    if (onLabel(F, w.x, w.y)) return { t: 'wlabel', wire, F };
+    for (const { L, k } of labelLayouts(wire, false)) { const F = layoutFrame(L); if (onLabel(F, w.x, w.y)) return { t: 'wlabel', wire, F, k }; }
   }
   return null;
 }
@@ -777,7 +812,7 @@ function commitWire(endSpec) {
     } else {
       const added = [...ws.pts].reverse();
       const pts = dedupePts([...added, oldPos, ...ext.pts], pinWorld(b), pinWorld(ext.b));
-      ext.labelSeg = (ext.labelSeg || 0) + (pts.length - ext.pts.length);
+      for (const at of labelSpots(ext)) at.labelSeg = (at.labelSeg || 0) + (pts.length - ext.pts.length);
       // a cable conductor's new points belong to its lead into the cable
       if (ext.cable != null) ext.mid = (ext.mid || 0) + (pts.length - ext.pts.length);
       ext.pts = pts;
@@ -1364,8 +1399,9 @@ function clearBends(items = selItems()) {
   for (const w of ws) { const cb = getCable(w.cable); if (cb && (isSolo(cb) || isCableSel(cb))) cables.add(cb); }
   if (!ws.some((w) => w.pts?.length) && ![...cables].some((cb) => cb.pts.length > MIN_ROUTE_PTS)) return null;
   change(() => {
-    for (const w of ws) { w.pts = []; if (w.mid != null) w.mid = 0; if (w.labelSeg) w.labelSeg = 0; }
-    for (const cb of cables) { if (cb.pts.length > MIN_ROUTE_PTS) cb.pts = [cb.pts[0], cb.pts[cb.pts.length - 1]]; if (cb.labelSeg) cb.labelSeg = 0; }
+    // one stretch left, so one label: the copies go (REV-314)
+    for (const w of ws) { w.pts = []; if (w.mid != null) w.mid = 0; if (w.labelSeg) w.labelSeg = 0; delete w.labelCopies; }
+    for (const cb of cables) { if (cb.pts.length > MIN_ROUTE_PTS) { cb.pts = [cb.pts[0], cb.pts[cb.pts.length - 1]]; delete cb.labelCopies; } if (cb.labelSeg) cb.labelSeg = 0; }
   });
   return true;
 }
@@ -2039,7 +2075,7 @@ function pressDown(e) {
   const h = hitTest(w);
   const mode = modOf(e); // Ctrl-click toggles, Shift-click extends
   if (!(h?.t === 'comp' && h.note != null) && h?.t !== 'resize') state.noteSel = null;
-  down = { sx, sy, w, hit: h, shift: e.shiftKey, ctrl: e.ctrlKey || e.metaKey, mode };
+  down = { sx, sy, w, hit: h, shift: e.shiftKey, ctrl: e.ctrlKey || e.metaKey, alt: e.altKey, mode };
   // an add-pin zone adds one pin (Ctrl-click too: it keeps the pin being typed and adds the next)
   if (h?.t === 'boxadd') { addBoxPin(h.comp, h.side, h.conn); return; }
   if (dragsSelection(h, e) && !down.ctrl) { state.drag = { kind: 'pendingMove', handle: h }; return; }
@@ -2105,7 +2141,7 @@ function pressDown(e) {
   if (h.t === 'cblabel') {
     if (!mode) clickCable(h.cable);
     emit(); invalidate();
-    state.drag = { kind: 'pendingCableLabel', cable: h.cable, modSel: modSel({ cable: h.cable }) };
+    state.drag = { kind: 'pendingCableLabel', cable: h.cable, k: h.k ?? -1, alt: down.alt, modSel: modSel({ cable: h.cable }) };
     return;
   }
   if (h.t === 'cable') {
@@ -2136,7 +2172,7 @@ function pressDown(e) {
   if (h.t === 'wlabel' || h.t === 'wire') {
     if (!mode) clickSel(it);
     emit(); invalidate();
-    state.drag = h.t === 'wlabel' ? { kind: 'pendingLabel', wire: h.wire, modSel: modSel(it) } : { kind: 'pendingBend', wire: h.wire, seg: h.seg, modSel: modSel(it) };
+    state.drag = h.t === 'wlabel' ? { kind: 'pendingLabel', wire: h.wire, k: h.k ?? -1, alt: down.alt, modSel: modSel(it) } : { kind: 'pendingBend', wire: h.wire, seg: h.seg, modSel: modSel(it) };
     return;
   }
   // A part with Ctrl or Shift held: a click toggles it (Ctrl) or adds it (Shift) when the button
@@ -2297,8 +2333,7 @@ function onPointerMove(e) {
       checkpoint();
       state.drag = { kind: 'leader', comp: d.comp };
     } else if (d.kind === 'pendingCableLabel') {
-      checkpoint();
-      state.drag = { kind: 'cblabel', cable: d.cable, off: labelGrab(cableSpine(d.cable), d.cable, down.w) };
+      state.drag = startLabelDrag(d, d.cable, true);
     } else if (d.kind === 'pendingRoute') {
       // dragging along a cable's bundle pulls a new route point out of it
       const snap = snapshot();
@@ -2321,8 +2356,7 @@ function onPointerMove(e) {
       state.drag = { kind: 'move', start: P, m: { comps: [], pts: [{ arr: r.arr, i: r.i, x: P.x, y: P.y }] }, moved: true };
       touch();
     } else if (d.kind === 'pendingLabel') {
-      checkpoint();
-      state.drag = { kind: 'label', wire: d.wire, off: labelGrab(wirePath(d.wire), d.wire, down.w, hiddenSeg(d.wire)) };
+      state.drag = startLabelDrag(d, d.wire, false);
     }
     if (state.drag && state.drag !== d) { state.drag.conn = conn; state.drag.pre = pre; updateCursor(); }
   }
@@ -2353,10 +2387,13 @@ function onPointerMove(e) {
     // the label's centre follows the pointer along the wire, from where it was grabbed, right up to
     // and onto a bend point; past the bend it turns onto the next stretch (REV-277: no limits short
     // of the ends, REV-269, and no offset from where the label sits beside the wire)
-    const P = dd.kind === 'label' ? wirePath(o) : cableSpine(o);
+    // one label to a stretch (REV-314): on a stretch another label has, it stays at the end of its own
+    const P = dd.kind === 'label' ? wirePath(o) : cableSpine(o), at = dd.spot || o;
     const q = { x: w.x - (dd.off?.x || 0), y: w.y - (dd.off?.y || 0) };
-    const best = dd.kind === 'label' ? nearestSeg(P, q, hiddenSeg(o)) : nearestSeg(P, q);
-    if (best && (best.i !== o.labelSeg || best.t !== o.labelT)) { o.labelSeg = best.i; o.labelT = best.t; touch(); }
+    let best = dd.kind === 'label' ? nearestSeg(P, q, hiddenSeg(o)) : nearestSeg(P, q);
+    const all = labelLayouts(o, dd.kind === 'cblabel'), mine = all.find((x) => x.at === at)?.L.seg;
+    if (best && mine != null && best.i !== mine && all.some((x) => x.at !== at && x.L.seg === best.i)) best = { i: mine, t: distSeg(q, P[mine], P[mine + 1]).t };
+    if (best && (best.i !== at.labelSeg || best.t !== at.labelT)) { at.labelSeg = best.i; at.labelT = best.t; touch(); }
   } else if (dd.kind === 'freeblock' || dd.kind === 'matefree' || dd.kind === 'stepeach' || dd.kind === 'pinfree') {
     // to the grid row under the pointer, worked out from the box as the drag found it; as far as
     // it can go when the pointer is past that (REV-217, REV-252, REV-253)
@@ -2495,6 +2532,8 @@ function onPointerUp(e) {
         state.wire = ws;
       }
     }
+    else if ((d.kind === 'pendingLabel' || d.kind === 'pendingCableLabel') && d.alt) dropLabelCopy(d.wire || d.cable, d.k); // an Alt-click on a copy takes it away (REV-314)
+    else if ((d.kind === 'label' || d.kind === 'cblabel') && d.copied) keepLabelCopy(d);
     else if (d.modSel && d.kind.startsWith('pending')) modClick(d.modSel.m, d.modSel.mode); // a Ctrl or Shift click (REV-172)
     else if (d.kind === 'wend') { finishEndDrag(d, w); if (collapseNodes()) touch(); }
     else if (d.kind === 'gang') { finishGangDrag(d, w); if (collapseNodes()) touch(); }

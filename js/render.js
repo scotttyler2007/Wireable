@@ -152,7 +152,16 @@ function compLabels(comp) {
     bottom = Math.max(bottom, it.y / G + 0.35);
   }
   let x, y, align;
-  if (pos === 'E') { x = right * G + 6; y = ((b.y0 + b.y1) / 2) * G; align = 'left'; }
+  // placed anywhere round the part (REV-315): at the angle chosen, just clear of the part and its
+  // pin names, still reading level; a click on the position button puts it back on a side
+  const ang = radialLabelOk(comp) && typeof comp.labelAng === 'number' ? comp.labelAng * Math.PI / 180 : null;
+  if (ang != null) {
+    const dx = Math.cos(ang), dy = Math.sin(ang);
+    const cx = ((left + right) / 2) * G, cy = ((top + bottom) / 2) * G;
+    const reachX = ((right - left) / 2) * G + 6 + w / 2, reachY = ((bottom - top) / 2) * G + (dy < 0 ? 8 : 9) * scale;
+    const s = Math.min(Math.abs(dx) > 1e-6 ? reachX / Math.abs(dx) : Infinity, Math.abs(dy) > 1e-6 ? reachY / Math.abs(dy) : Infinity);
+    x = cx + dx * s; y = cy + dy * s; align = 'center';
+  } else if (pos === 'E') { x = right * G + 6; y = ((b.y0 + b.y1) / 2) * G; align = 'left'; }
   else if (pos === 'W') { x = left * G - 6; y = ((b.y0 + b.y1) / 2) * G; align = 'right'; }
   else if (pos === 'S') { x = ((b.x0 + b.x1) / 2) * G; y = bottom * G + 9 * scale; align = 'center'; }
   else {
@@ -186,6 +195,9 @@ function labelFrame(a, b) {
 }
 // Where a part's label goes: its chosen side, or the default (above; beside a vertical part).
 const LABEL_SIDES = ['N', 'E', 'S', 'W'];
+// Parts whose label can go anywhere round them (REV-315): not an LRU or inline connector, whose
+// labels keep to their sides, nor a text label, which is its own text.
+const radialLabelOk = (c) => !!c && !isAnnot(c) && !c.mate && !symbolFor(c).box;
 function labelSide(comp) {
   if (LABEL_SIDES.includes(comp.labelPos)) return comp.labelPos;
   const sym = symbolFor(comp);
@@ -194,13 +206,14 @@ function labelSide(comp) {
 
 // Wire label: LABEL_GAP off the chosen segment, rotated to it. Shielded or not, the gap is the same;
 // labels are drawn last, with a paper halo, so one on a shielded stretch reads over the shield.
-function wireLabelLayout(wire) {
+// `at`: which of its labels, the wire's own place or one of its copies (REV-314)
+function wireLabelLayout(wire, at = wire) {
   const path = wirePath(wire);
   if (path.length < 2) return null;
-  let i = Math.min(Math.max(0, wire.labelSeg || 0), path.length - 2);
+  let i = Math.min(Math.max(0, at.labelSeg || 0), path.length - 2);
   if (i === hiddenSeg(wire)) i = i > 0 ? i - 1 : i + 1; // never inside a cable's band
   const a = path[i], b = path[i + 1];
-  const t = wire.labelT ?? 0.5;
+  const t = at.labelT ?? 0.5;
   // Along the segment, turned to read left to right (top to bottom on a vertical one), on the
   // side "above" that reading direction. The inspector can flip the text over (labelFlip) and
   // move it to the other side of the wire (labelSide = -1); nothing else is decided for you.
@@ -223,11 +236,11 @@ function wireLabelLayout(wire) {
 }
 
 // Cable label: along the route, just outside the band (and its shield), never upside down.
-function cableLabelLayout(cb) {
+function cableLabelLayout(cb, at = cb) {
   const P = cableSpine(cb);
-  const i = Math.min(Math.max(0, cb.labelSeg || 0), P.length - 2);
+  const i = Math.min(Math.max(0, at.labelSeg || 0), P.length - 2);
   const a = P[i], b = P[i + 1];
-  const t = cb.labelT ?? 0.5;
+  const t = at.labelT ?? 0.5;
   const f = labelFrame(a, b);
   const mx = (a.x + (b.x - a.x) * t) * G, my = (a.y + (b.y - a.y) * t) * G;
   // like a wire's label: on its usual side (1), the other side (-1) or centred on the band (0),
@@ -236,7 +249,25 @@ function cableLabelLayout(cb) {
   const off = side * (cableRadius(cb) * G + 6);
   const text = cableText(cb);
   const w = text ? measure(text, FONTS.wire) : 24;
-  return { x: mx + f.nx * off, y: my + f.ny * off, angle: f.ang + (cb.labelFlip ? Math.PI : 0), w, h: LINE_H.wire };
+  return { x: mx + f.nx * off, y: my + f.ny * off, angle: f.ang + (cb.labelFlip ? Math.PI : 0), w, h: LINE_H.wire, seg: i };
+}
+
+// A wire's or cable's labels (REV-314): its own, then its copies, each { labelSeg, labelT } on a
+// stretch of its own. A copy left on a stretch that already has one (after a bend came out) isn't
+// drawn; the label being dragged always is. [{ L, at, k }], k -1 for its own label.
+const labelSpots = (o) => [o, ...(o.labelCopies || [])];
+function labelLayouts(o, isCable) {
+  const spots = labelSpots(o), dragged = state.drag?.spot, used = new Set(), out = [];
+  const lay = (at) => (isCable ? cableLabelLayout(o, at) : wireLabelLayout(o, at));
+  const first = dragged && spots.includes(dragged) ? lay(dragged) : null;
+  if (first) used.add(first.seg);
+  spots.forEach((at, k) => {
+    if (at === dragged) { if (first) out.push({ L: first, at, k: k - 1 }); return; }
+    const L = lay(at);
+    if (!L || (k > 0 && used.has(L.seg))) return;
+    used.add(L.seg); out.push({ L, at, k: k - 1 });
+  });
+  return out;
 }
 
 // Shield: a dotted capsule around the route, a constant SHIELD_R from it. Its ends and the outside
@@ -757,24 +788,25 @@ function drawScene(ctx, opts = {}) {
   for (const cb of doc.cables) {
     const text = cableText(cb);
     if (!text || isSolo(cb) || cb.labelHidden) continue;
-    const L = cableLabelLayout(cb);
-    ctx.save();
-    ctx.translate(L.x, L.y);
-    ctx.rotate(L.angle);
-    haloText(ctx, text, 0, 0, FONTS.cable, 'center', cableSel(cb) ? COLORS.accent : COLORS.ink);
-    ctx.restore();
+    for (const { L } of labelLayouts(cb, true)) {
+      ctx.save();
+      ctx.translate(L.x, L.y);
+      ctx.rotate(L.angle);
+      haloText(ctx, text, 0, 0, FONTS.cable, 'center', cableSel(cb) ? COLORS.accent : COLORS.ink);
+      ctx.restore();
+    }
   }
   for (const w of doc.wires) {
     const text = wireText(w);
     if (!text || w.labelHidden) continue;
-    const L = wireLabelLayout(w);
-    if (!L) continue;
-    ctx.save();
-    ctx.translate(L.x, L.y);
-    ctx.rotate(L.angle);
-    // one halo for every label position, centred on the wire included
-    haloText(ctx, text, 0, L.base, FONTS.wire, 'center', isSelWire(w) ? COLORS.accent : COLORS.ink, 'alphabetic');
-    ctx.restore();
+    for (const { L } of labelLayouts(w, false)) {
+      ctx.save();
+      ctx.translate(L.x, L.y);
+      ctx.rotate(L.angle);
+      // one halo for every label position, centred on the wire included
+      haloText(ctx, text, 0, L.base, FONTS.wire, 'center', isSelWire(w) ? COLORS.accent : COLORS.ink, 'alphabetic');
+      ctx.restore();
+    }
   }
 
   // text labels (REV-127): a layer of their own over the parts, wires and their labels, in their

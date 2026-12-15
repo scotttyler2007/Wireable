@@ -48,8 +48,8 @@ const COMP_LAYOUT = ['x', 'y', 'rot', 'mir', 'viewFlip'];
 // the view's own copy of these is never sent to the master; hiddenPins is the view's own hidden list (REV-155)
 // primary: the view's own primary LRU for the interconnect table (REV-160)
 const COMP_KEEP = ['viewPins', 'hiddenPins', 'primary', 'host', 'auto', 'faceAt'];
-const WIRE_LAYOUT = ['pts', 'mid', 'labelSeg', 'labelT'];
-const CABLE_LAYOUT = ['pts', 'labelSeg', 'labelT'];
+const WIRE_LAYOUT = ['pts', 'mid', 'labelSeg', 'labelT', 'labelCopies'];
+const CABLE_LAYOUT = ['pts', 'labelSeg', 'labelT', 'labelCopies'];
 
 const vw = {
   id: null, // the view whose tab is shown; null on the master
@@ -394,6 +394,8 @@ function buildViewDoc(v, M) {
     if (at && Array.isArray(at.pts)) {
       k.pts = structuredClone(at.pts);
       for (const f of ['mid', 'labelSeg', 'labelT']) if (at[f] != null) k[f] = at[f];
+      // a view's label copies are its own (REV-314)
+      if (at.labelCopies) k.labelCopies = structuredClone(at.labelCopies); else delete k.labelCopies;
       placed.wires.add(w.id);
     }
     doc.wires.push(k);
@@ -404,6 +406,7 @@ function buildViewDoc(v, M) {
     if (at && Array.isArray(at.pts) && at.pts.length) {
       k.pts = structuredClone(at.pts);
       for (const f of ['labelSeg', 'labelT']) if (at[f] != null) k[f] = at[f];
+      if (at.labelCopies) k.labelCopies = structuredClone(at.labelCopies); else delete k.labelCopies;
       placed.cables.add(cb.id);
     }
     doc.cables.push(k);
@@ -429,10 +432,12 @@ function storeLayout(v, doc) {
   for (const w of doc.wires) {
     L.wires[w.id] = { pts: structuredClone(w.pts) };
     for (const f of ['mid', 'labelSeg', 'labelT']) if (w[f] != null) L.wires[w.id][f] = w[f];
+    if (w.labelCopies?.length) L.wires[w.id].labelCopies = structuredClone(w.labelCopies);
   }
   for (const cb of doc.cables) {
     L.cables[cb.id] = { pts: structuredClone(cb.pts) };
     for (const f of ['labelSeg', 'labelT']) if (cb[f] != null) L.cables[cb.id][f] = cb[f];
+    if (cb.labelCopies?.length) L.cables[cb.id].labelCopies = structuredClone(cb.labelCopies);
   }
   const changed = JSON.stringify(L) !== JSON.stringify(v.layout);
   v.layout = L;
@@ -710,7 +715,7 @@ function routeWires(placed) {
   for (const w of doc.wires) {
     if (placed.wires.has(w.id)) continue;
     fresh.add(w.id);
-    w.mid = 0; w.labelSeg = 0; w.labelT = 0.5;
+    w.mid = 0; w.labelSeg = 0; w.labelT = 0.5; delete w.labelCopies;
     if (w.cable != null && getCable(w.cable)) { w.pts = []; continue; }
     const a = pinWorld(w.a), b = pinWorld(w.b);
     if (!a || !b) { w.pts = []; continue; }
@@ -743,7 +748,7 @@ function routeWires(placed) {
       bands.push({ y, x0, x1 });
       cb.pts = twoRoutePts({ x: A.x, y }, { x: B.x, y });
     }
-    cb.labelSeg = 0; cb.labelT = 0.5;
+    cb.labelSeg = 0; cb.labelT = 0.5; delete cb.labelCopies;
   }
   // the new wires leave LRU and inline connector pins straight out, as on the master (REV-255, REV-285)
   const boxPins = new Set(doc.comps.filter(isBoxComp).flatMap((c) => c.pins.map((p) => `${c.id}:${p.id}`)));

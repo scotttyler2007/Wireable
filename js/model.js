@@ -360,7 +360,7 @@ function straightRuns(now, endsBefore, moved, only = null) {
         const mid = legSplit(w);
         w.pts.unshift(N);
         if (w.cable != null) w.mid = mid + 1;
-        if (w.labelSeg > 0) w.labelSeg++;
+        for (const at of labelSpots(w)) if (at.labelSeg > 0) at.labelSeg++;
       } else w.pts.push(N);
     }
   }
@@ -698,14 +698,14 @@ function insertBend(w, seg, P) {
   const mid = legSplit(w);
   w.pts.splice(t.pt, 0, P);
   if (w.cable != null) w.mid = t.legA ? mid + 1 : mid;
-  if (w.labelSeg > seg) w.labelSeg++;
+  for (const at of labelSpots(w)) if (at.labelSeg > seg) at.labelSeg++;
   return { arr: w.pts, i: t.pt, item: { t: 'cp', id: w.id, i: t.pt } };
 }
 // A shielded wire's path runs through its route, so route edits shift its label's segment.
 function routeShift(cb, i, delta) {
   if (!isSolo(cb) || cb.pts.length < 2) return;
   const w = cableMembers(cb)[0], p = legSplit(w) + 1 + i;
-  if (w.labelSeg >= p) w.labelSeg = Math.max(0, w.labelSeg + delta);
+  for (const at of labelSpots(w)) if (at.labelSeg >= p) at.labelSeg = Math.max(0, at.labelSeg + delta);
 }
 // Every cable has at least two route points, so its band always has a length to grab and bend.
 const MIN_ROUTE_PTS = 2;
@@ -738,14 +738,14 @@ function insertRoutePt(cb, seg, P) {
   if (eqP(cb.pts[i - 1], P) || eqP(cb.pts[i], P)) return -1;
   cb.pts.splice(i, 0, P);
   routeShift(cb, i, 1);
-  if (cb.labelSeg >= i) cb.labelSeg++;
+  for (const at of labelSpots(cb)) if (at.labelSeg >= i) at.labelSeg++;
   return i;
 }
 function removeRoutePt(cb, i) {
   if (cb.pts.length <= MIN_ROUTE_PTS) return; // a cable always keeps two route points
   routeShift(cb, i, -1);
   cb.pts.splice(i, 1);
-  if (cb.labelSeg >= i && cb.labelSeg > 0) cb.labelSeg--;
+  for (const at of labelSpots(cb)) if (at.labelSeg >= i && at.labelSeg > 0) at.labelSeg--;
 }
 
 // Offset a polyline sideways by d (grid units), mitring the corners.
@@ -896,6 +896,7 @@ function wireToCable(w) {
   const cb = newCable(pts, { shield: true });
   // the wire keeps its label on the same stretch: its path is unchanged, only the bends became the route
   Object.assign(w, { cable: cb.id, ci: 0, pts: [], mid: 0 });
+  delete w.labelCopies; // its copies' stretches are the route's now (REV-314)
   if (bends < 2) w.labelSeg = Math.min(pts.length, (w.labelSeg || 0) + (bends === 0 ? Math.floor(pts.length / 2) : 1));
   return cb;
 }
@@ -928,8 +929,7 @@ function wiresToCable(ws) {
       const segs = w.pts.length; // segments 0..segs
       [w.a, w.b] = [w.b, w.a];
       w.pts = [...w.pts].reverse();
-      w.labelSeg = Math.max(0, segs - Math.min(segs, w.labelSeg || 0));
-      w.labelT = 1 - (w.labelT ?? 0.5);
+      for (const at of labelSpots(w)) { at.labelSeg = Math.max(0, segs - Math.min(segs, at.labelSeg || 0)); at.labelT = 1 - (at.labelT ?? 0.5); }
     }
   }
   const mean = (ps) => ({ x: ps.reduce((s, p) => s + p.x, 0) / ps.length, y: ps.reduce((s, p) => s + p.y, 0) / ps.length });
@@ -949,6 +949,7 @@ function wiresToCable(ws) {
     const last = w.pts.length; // the old path's last segment: a label there stays on the B lead
     const seg = w.labelSeg || 0;
     Object.assign(w, { cable: cb.id, ci: i, pts: [], mid: 0, labelSeg: seg >= last && last > 0 ? 2 : 0 });
+    delete w.labelCopies;
   });
   return cb;
 }
@@ -1629,7 +1630,7 @@ function removeCp(wire, i) {
   const j = ptPathIndex(wire, i);
   if (condLayout(wire) && i < legSplit(wire)) wire.mid = legSplit(wire) - 1;
   wire.pts.splice(i, 1);
-  if (wire.labelSeg >= j) wire.labelSeg--;
+  for (const at of labelSpots(wire)) if (at.labelSeg >= j) at.labelSeg--;
 }
 // Nodes that land on top of each other become one: a wire's bend point on the point before or after
 // it along the wire (another bend, a cable's band end, the wire's own end) is removed, and so is a
@@ -1816,7 +1817,7 @@ function joinWires(A, B) {
     const p = pinWorld(A.a);
     A.b = { c: addComp('N', p.x, p.y, { auto: true }).id, p: '1' };
   }
-  A.labelSeg = 0; A.labelT = 0.5;
+  A.labelSeg = 0; A.labelT = 0.5; delete A.labelCopies;
   delete A.mid;
   for (const c of state.doc.comps) if (c.host === B.id) c.host = A.id; // splices on B now sit on A
   state.doc.wires = state.doc.wires.filter((w) => w !== B);
