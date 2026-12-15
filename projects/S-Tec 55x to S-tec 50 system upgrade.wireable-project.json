@@ -1,10 +1,10 @@
 {
  "wireable": "project",
  "format": 1,
- "id": "0ad302e0-4e46-47db-8bc4-730ac68da9fe",
+ "id": "0ce8631c-8494-4ea1-afda-b365ae82ebcd",
  "name": "S-Tec 55x to S-tec 50 system upgrade",
  "created": "2026-12-11T12:00:00.000Z",
- "modified": "2026-12-11T19:18:10.222Z",
+ "modified": "2026-12-13T07:26:30.815Z",
  "master": {
   "app": "wireable",
   "version": 6,
@@ -12,8 +12,8 @@
    {
     "id": 2,
     "seq": "S22",
-    "x": -24,
-    "y": 8,
+    "x": -11,
+    "y": 4,
     "rot": 0,
     "mir": false,
     "label": "A/P MASTER",
@@ -23,8 +23,8 @@
    {
     "id": 3,
     "seq": "CB",
-    "x": -30,
-    "y": 6,
+    "x": -18,
+    "y": 2,
     "rot": 0,
     "mir": false,
     "label": "AUTOPILOT 5A",
@@ -34,8 +34,8 @@
    {
     "id": 4,
     "seq": "T",
-    "x": -37,
-    "y": 6,
+    "x": -24,
+    "y": 2,
     "rot": 0,
     "mir": false,
     "label": "BATTERY BUS",
@@ -45,8 +45,8 @@
    {
     "id": 5,
     "seq": "G",
-    "x": -24,
-    "y": 12,
+    "x": -10,
+    "y": 13,
     "rot": 0,
     "mir": false,
     "label": "",
@@ -55,8 +55,8 @@
    {
     "id": 6,
     "seq": "T",
-    "x": -22,
-    "y": 23,
+    "x": -24,
+    "y": 11,
     "rot": 0,
     "mir": false,
     "label": "INST. OR RADIO LIGHT DIMMER",
@@ -66,19 +66,19 @@
    {
     "id": 7,
     "seq": "SMC12",
-    "x": -24,
-    "y": 18,
+    "x": -11,
+    "y": 9,
     "rot": 0,
     "mir": false,
     "label": "A/P DISC TRIM INTR",
     "pinLabels": {},
-    "labelPos": "N"
+    "labelPos": "W"
    },
    {
     "id": 19,
     "seq": "T",
-    "x": -22,
-    "y": 27,
+    "x": 6,
+    "y": 13,
     "rot": 0,
     "mir": false,
     "label": "VOR/LOC CONVERTER: +RIGHT",
@@ -88,8 +88,8 @@
    {
     "id": 20,
     "seq": "T",
-    "x": -22,
-    "y": 31,
+    "x": 6,
+    "y": 12,
     "rot": 0,
     "mir": false,
     "label": "VOR/LOC CONVERTER: +LEFT",
@@ -97,179 +97,10 @@
     "labelPos": "W"
    },
    {
-    "id": 23,
-    "seq": "B",
-    "x": -33,
-    "y": 34,
-    "rot": 0,
-    "mir": false,
-    "label": "D.G. 6406",
-    "pinLabels": {},
-    "pins": [
-     {
-      "id": "t1",
-      "side": "R",
-      "label": "A",
-      "func": "AC HDG SIGNAL",
-      "lead": "ORN",
-      "conn": "tk1",
-      "group": "tg1",
-      "row": 0
-     },
-     {
-      "id": "t2",
-      "side": "R",
-      "label": "B",
-      "func": "EXCITATION REF",
-      "lead": "WHT",
-      "conn": "tk1",
-      "group": "tg1",
-      "row": 1
-     },
-     {
-      "id": "t3",
-      "side": "R",
-      "label": "D",
-      "func": "SIGNAL REF (JUMPER TO E)",
-      "conn": "tk1",
-      "group": "tg1",
-      "row": 2
-     },
-     {
-      "id": "t4",
-      "side": "R",
-      "label": "E",
-      "func": "SIGNAL REF",
-      "lead": "GRN",
-      "conn": "tk1",
-      "group": "tg1",
-      "row": 3
-     },
-     {
-      "id": "t5",
-      "side": "R",
-      "label": "H",
-      "func": "N/C",
-      "conn": "tk1",
-      "group": "tg1",
-      "row": 4
-     }
-    ],
-    "conns": [
-     {
-      "id": "tk1",
-      "name": "P1"
-     }
-    ],
-    "groups": [
-     {
-      "id": "tg1",
-      "name": "Heading",
-      "hidden": false,
-      "color": "red"
-     }
-    ],
-    "hideUnused": false,
-    "template": {
-     "id": "s-tec-directional-gyro-6406",
-     "name": "D.G. 6406",
-     "maker": "S-TEC",
-     "model": "S-TEC directional gyro 6401 / 6406-( )",
-     "partNumber": "6401, 6406-( )",
-     "keywords": [
-      "s-tec",
-      "stec",
-      "meggitt",
-      "genesys",
-      "autopilot",
-      "a/p",
-      "rate based",
-      "directional gyro",
-      "dg",
-      "d.g.",
-      "heading",
-      "6401",
-      "6406"
-     ],
-     "version": "1.1",
-     "source": "repo",
-     "notes": "Source: S-TEC (Meggitt Avionics) Flight Line Service Manual for Rate Based Autopilots, P/N 87102 (1st Ed. 11 May 2001, 1st Rev. 15 May 2003), Section 7, drawings 10113 Rev G (Sys 20/30), 1013 Rev L (Sys 40/50), 1093 Rev G (Sys 55/55X), 1001 Rev K, 1002 Rev N (Sys 60-1/60-2) and 1016 Rev F (Sys 65). The part numbers are from dwg 1093 note 9.\n\nPartial: only the autopilot heading pins are drawn. Wire colors are the autopilot cable's.\n\nPin notes:\n- A takes the AC heading signal; where the autopilot has an AC course line (Sys 55/55X, 60, 65) it is joined to A as well.\n- D is jumpered to E (signal reference) in the harness.\n- H is N/C."
-    },
-    "ref": {
-     "label": "D.G. 6406",
-     "hideUnused": false,
-     "pins": [
-      {
-       "id": "t1",
-       "side": "R",
-       "label": "A",
-       "func": "AC HDG SIGNAL",
-       "lead": "ORN",
-       "conn": "tk1",
-       "group": "tg1",
-       "row": 0
-      },
-      {
-       "id": "t2",
-       "side": "R",
-       "label": "B",
-       "func": "EXCITATION REF",
-       "lead": "WHT",
-       "conn": "tk1",
-       "group": "tg1",
-       "row": 1
-      },
-      {
-       "id": "t3",
-       "side": "R",
-       "label": "D",
-       "func": "SIGNAL REF (JUMPER TO E)",
-       "conn": "tk1",
-       "group": "tg1",
-       "row": 2
-      },
-      {
-       "id": "t4",
-       "side": "R",
-       "label": "E",
-       "func": "SIGNAL REF",
-       "lead": "GRN",
-       "conn": "tk1",
-       "group": "tg1",
-       "row": 3
-      },
-      {
-       "id": "t5",
-       "side": "R",
-       "label": "H",
-       "func": "N/C",
-       "conn": "tk1",
-       "group": "tg1",
-       "row": 4
-      }
-     ],
-     "conns": [
-      {
-       "id": "tk1",
-       "name": "P1"
-      }
-     ],
-     "groups": [
-      {
-       "id": "tg1",
-       "name": "Heading",
-       "hidden": false,
-       "color": "red"
-      }
-     ],
-     "links": []
-    }
-   },
-   {
     "id": 24,
     "seq": "B",
-    "x": -39,
-    "y": 44,
+    "x": -9,
+    "y": 37,
     "rot": 0,
     "mir": false,
     "label": "TURN COORDINATOR",
@@ -450,8 +281,8 @@
    {
     "id": 25,
     "seq": "B",
-    "x": -32,
-    "y": 52,
+    "x": -1,
+    "y": 15,
     "rot": 0,
     "mir": false,
     "label": "ALTITUDE TRANSDUCER",
@@ -583,8 +414,8 @@
    {
     "id": 37,
     "seq": "CB",
-    "x": -46,
-    "y": 46,
+    "x": -21,
+    "y": 39,
     "rot": 0,
     "mir": false,
     "label": "T&B (EXISTING, 5A MAX)",
@@ -594,8 +425,8 @@
    {
     "id": 38,
     "seq": "T",
-    "x": -52,
-    "y": 46,
+    "x": -30,
+    "y": 39,
     "rot": 0,
     "mir": false,
     "label": "BATTERY BUS",
@@ -605,8 +436,8 @@
    {
     "id": 41,
     "seq": "G",
-    "x": -44,
-    "y": 47,
+    "x": -20,
+    "y": 40,
     "rot": 0,
     "mir": false,
     "label": "",
@@ -615,8 +446,8 @@
    {
     "id": 48,
     "seq": "B",
-    "x": -25,
-    "y": 60,
+    "x": -3,
+    "y": 28,
     "label": "ROLL SERVO",
     "pinLabels": {},
     "pins": [
@@ -786,8 +617,8 @@
    {
     "id": 49,
     "seq": "B",
-    "x": -25,
-    "y": 70,
+    "x": -18,
+    "y": 17,
     "label": "PITCH SERVO",
     "pinLabels": {},
     "pins": [
@@ -799,7 +630,7 @@
       "lead": "RED",
       "conn": "tk1",
       "group": "tg1",
-      "row": 0
+      "row": 3
      },
      {
       "id": "t2",
@@ -810,7 +641,7 @@
       "lead": "BLK",
       "conn": "tk1",
       "group": "tg1",
-      "row": 1
+      "row": 4
      },
      {
       "id": "t3",
@@ -820,7 +651,7 @@
       "lead": "GRN",
       "conn": "tk1",
       "group": "tg1",
-      "row": 2
+      "row": 5
      },
      {
       "id": "t4",
@@ -830,7 +661,7 @@
       "lead": "YEL",
       "conn": "tk1",
       "group": "tg1",
-      "row": 3
+      "row": 6
      },
      {
       "id": "t5",
@@ -840,7 +671,7 @@
       "sig": "shield",
       "conn": "tk1",
       "group": "tg1",
-      "row": 4
+      "row": 7
      },
      {
       "id": "t6",
@@ -850,7 +681,7 @@
       "lead": "BLU",
       "conn": "tk1",
       "group": "tg2",
-      "row": 5
+      "row": 0
      },
      {
       "id": "t7",
@@ -860,7 +691,7 @@
       "lead": "WHT",
       "conn": "tk1",
       "group": "tg2",
-      "row": 6
+      "row": 1
      },
      {
       "id": "t8",
@@ -870,7 +701,7 @@
       "lead": "ORN",
       "conn": "tk1",
       "group": "tg2",
-      "row": 7
+      "row": 2
      }
     ],
     "conns": [
@@ -1030,8 +861,8 @@
    {
     "id": 67,
     "seq": "A",
-    "x": -64,
-    "y": -15,
+    "x": 2,
+    "y": -14,
     "rot": 0,
     "mir": false,
     "label": "",
@@ -1042,8 +873,8 @@
    {
     "id": 68,
     "seq": "AN",
-    "x": 132,
-    "y": 0,
+    "x": 79,
+    "y": 26,
     "rot": 0,
     "mir": false,
     "label": "",
@@ -1094,712 +925,708 @@
    {
     "id": 77,
     "seq": "J",
-    "x": 10,
-    "y": 0,
-    "rot": 0,
-    "mir": true,
     "label": "S-50 HARNESS CONNECTOR",
     "pinLabels": {},
     "pins": [
      {
       "id": "r16",
-      "side": "L",
-      "row": 0,
       "conn": "kJ",
-      "label": "16"
-     },
-     {
-      "id": "r37",
+      "label": "16",
       "side": "L",
-      "row": 1,
-      "conn": "kJ",
-      "label": "37"
-     },
-     {
-      "id": "r20",
-      "side": "L",
-      "row": 2,
-      "conn": "kJ",
-      "label": "20"
-     },
-     {
-      "id": "r42",
-      "side": "L",
-      "row": 3,
-      "conn": "kJ",
-      "label": "42"
-     },
-     {
-      "id": "r24",
-      "side": "L",
-      "row": 4,
-      "conn": "kJ",
-      "label": "24"
-     },
-     {
-      "id": "r7",
-      "side": "L",
-      "row": 5,
-      "conn": "kJ",
-      "label": "7"
-     },
-     {
-      "id": "r13",
-      "side": "L",
-      "row": 6,
-      "conn": "kJ",
-      "label": "13"
-     },
-     {
-      "id": "r14",
-      "side": "L",
-      "row": 7,
-      "conn": "kJ",
-      "label": "14"
-     },
-     {
-      "id": "r28",
-      "side": "L",
-      "row": 8,
-      "conn": "kJ",
-      "label": "28"
-     },
-     {
-      "id": "r8",
-      "side": "L",
-      "row": 9,
-      "conn": "kJ",
-      "label": "8"
-     },
-     {
-      "id": "r15",
-      "side": "L",
-      "row": 10,
-      "conn": "kJ",
-      "label": "15"
-     },
-     {
-      "id": "r25",
-      "side": "L",
-      "row": 11,
-      "conn": "kJ",
-      "label": "25"
-     },
-     {
-      "id": "r46",
-      "side": "L",
-      "row": 12,
-      "conn": "kJ",
-      "label": "46"
-     },
-     {
-      "id": "r11",
-      "side": "L",
-      "row": 13,
-      "conn": "kJ",
-      "label": "11"
-     },
-     {
-      "id": "r12",
-      "side": "L",
-      "row": 14,
-      "conn": "kJ",
-      "label": "12"
-     },
-     {
-      "id": "r5",
-      "side": "L",
-      "row": 15,
-      "conn": "kJ",
-      "label": "5"
-     },
-     {
-      "id": "r27",
-      "side": "L",
-      "row": 16,
-      "conn": "kJ",
-      "label": "27"
-     },
-     {
-      "id": "r19",
-      "side": "L",
-      "row": 17,
-      "conn": "kJ",
-      "label": "19"
-     },
-     {
-      "id": "r40",
-      "side": "L",
-      "row": 18,
-      "conn": "kJ",
-      "label": "40"
-     },
-     {
-      "id": "r38",
-      "side": "L",
-      "row": 19,
-      "conn": "kJ",
-      "label": "38"
-     },
-     {
-      "id": "r45",
-      "side": "L",
-      "row": 20,
-      "conn": "kJ",
-      "label": "45"
-     },
-     {
-      "id": "r17",
-      "side": "L",
-      "row": 21,
-      "conn": "kJ",
-      "label": "17"
-     },
-     {
-      "id": "r49",
-      "side": "L",
-      "row": 22,
-      "conn": "kJ",
-      "label": "49"
-     },
-     {
-      "id": "r50",
-      "side": "L",
-      "row": 23,
-      "conn": "kJ",
-      "label": "50"
-     },
-     {
-      "id": "r33",
-      "side": "L",
-      "row": 24,
-      "conn": "kJ",
-      "label": "33"
-     },
-     {
-      "id": "r48",
-      "side": "L",
-      "row": 25,
-      "conn": "kJ",
-      "label": "48"
-     },
-     {
-      "id": "r18",
-      "side": "L",
-      "row": 26,
-      "conn": "kJ",
-      "label": "18"
-     },
-     {
-      "id": "r35",
-      "side": "L",
-      "row": 27,
-      "conn": "kJ",
-      "label": "35"
-     },
-     {
-      "id": "r34",
-      "side": "L",
-      "row": 28,
-      "conn": "kJ",
-      "label": "34"
-     },
-     {
-      "id": "r1",
-      "side": "L",
-      "row": 29,
-      "conn": "kJ",
-      "label": "1"
-     },
-     {
-      "id": "r21",
-      "side": "L",
-      "row": 30,
-      "conn": "kJ",
-      "label": "21"
-     },
-     {
-      "id": "r43",
-      "side": "L",
-      "row": 31,
-      "conn": "kJ",
-      "label": "43"
-     },
-     {
-      "id": "r22",
-      "side": "L",
-      "row": 32,
-      "conn": "kJ",
-      "label": "22"
-     },
-     {
-      "id": "r36",
-      "side": "L",
-      "row": 33,
-      "conn": "kJ",
-      "label": "36"
+      "row": 0
      },
      {
       "id": "r6",
-      "side": "L",
-      "row": 34,
       "conn": "kJ",
-      "label": "6"
+      "label": "6",
+      "side": "L",
+      "row": 1
+     },
+     {
+      "id": "r20",
+      "conn": "kJ",
+      "label": "20",
+      "side": "L",
+      "row": 2
+     },
+     {
+      "id": "r37",
+      "conn": "kJ",
+      "label": "37",
+      "side": "L",
+      "row": 3
+     },
+     {
+      "id": "r42",
+      "conn": "kJ",
+      "label": "42",
+      "side": "L",
+      "row": 4
+     },
+     {
+      "id": "r28",
+      "conn": "kJ",
+      "label": "28",
+      "side": "L",
+      "row": 5
+     },
+     {
+      "id": "r24",
+      "conn": "kJ",
+      "label": "24",
+      "side": "L",
+      "row": 6
+     },
+     {
+      "id": "r7",
+      "conn": "kJ",
+      "label": "7",
+      "side": "L",
+      "row": 7
+     },
+     {
+      "id": "r14",
+      "conn": "kJ",
+      "label": "14",
+      "side": "L",
+      "row": 8
+     },
+     {
+      "id": "r13",
+      "conn": "kJ",
+      "label": "13",
+      "side": "L",
+      "row": 9
+     },
+     {
+      "id": "r19",
+      "conn": "kJ",
+      "label": "19",
+      "side": "L",
+      "row": 10
+     },
+     {
+      "id": "r40",
+      "conn": "kJ",
+      "label": "40",
+      "side": "L",
+      "row": 11
+     },
+     {
+      "id": "r38",
+      "conn": "kJ",
+      "label": "38",
+      "side": "L",
+      "row": 12
+     },
+     {
+      "id": "r8",
+      "conn": "kJ",
+      "label": "8",
+      "side": "L",
+      "row": 13
+     },
+     {
+      "id": "r15",
+      "conn": "kJ",
+      "label": "15",
+      "side": "L",
+      "row": 14
+     },
+     {
+      "id": "r25",
+      "conn": "kJ",
+      "label": "25",
+      "side": "L",
+      "row": 15
+     },
+     {
+      "id": "r46",
+      "conn": "kJ",
+      "label": "46",
+      "side": "L",
+      "row": 16
+     },
+     {
+      "id": "r45",
+      "conn": "kJ",
+      "label": "45",
+      "side": "L",
+      "row": 17
+     },
+     {
+      "id": "r18",
+      "conn": "kJ",
+      "label": "18",
+      "side": "L",
+      "row": 18
+     },
+     {
+      "id": "r35",
+      "conn": "kJ",
+      "label": "35",
+      "side": "L",
+      "row": 19
+     },
+     {
+      "id": "r34",
+      "conn": "kJ",
+      "label": "34",
+      "side": "L",
+      "row": 20
+     },
+     {
+      "id": "r1",
+      "conn": "kJ",
+      "label": "1",
+      "side": "L",
+      "row": 21
+     },
+     {
+      "id": "r21",
+      "conn": "kJ",
+      "label": "21",
+      "side": "L",
+      "row": 22
+     },
+     {
+      "id": "r43",
+      "conn": "kJ",
+      "label": "43",
+      "side": "L",
+      "row": 23
+     },
+     {
+      "id": "r22",
+      "conn": "kJ",
+      "label": "22",
+      "side": "L",
+      "row": 24
+     },
+     {
+      "id": "r36",
+      "conn": "kJ",
+      "label": "36",
+      "side": "L",
+      "row": 25
+     },
+     {
+      "id": "r17",
+      "conn": "kJ",
+      "label": "17",
+      "side": "L",
+      "row": 26
+     },
+     {
+      "id": "r49",
+      "conn": "kJ",
+      "label": "49",
+      "side": "L",
+      "row": 27
+     },
+     {
+      "id": "r50",
+      "conn": "kJ",
+      "label": "50",
+      "side": "L",
+      "row": 28
+     },
+     {
+      "id": "r33",
+      "conn": "kJ",
+      "label": "33",
+      "side": "L",
+      "row": 29
+     },
+     {
+      "id": "r48",
+      "conn": "kJ",
+      "label": "48",
+      "side": "L",
+      "row": 30
+     },
+     {
+      "id": "r11",
+      "conn": "kJ",
+      "label": "11",
+      "side": "L",
+      "row": 31
+     },
+     {
+      "id": "r12",
+      "conn": "kJ",
+      "label": "12",
+      "side": "L",
+      "row": 32
+     },
+     {
+      "id": "r5",
+      "conn": "kJ",
+      "label": "5",
+      "side": "L",
+      "row": 33
+     },
+     {
+      "id": "r27",
+      "conn": "kJ",
+      "label": "27",
+      "side": "L",
+      "row": 34
      },
      {
       "id": "r2",
-      "side": "L",
-      "row": 35,
       "conn": "kJ",
-      "label": "2"
+      "label": "2",
+      "side": "L",
+      "row": 35
      },
      {
       "id": "r3",
-      "side": "L",
-      "row": 36,
       "conn": "kJ",
-      "label": "3"
+      "label": "3",
+      "side": "L",
+      "row": 36
      },
      {
       "id": "r4",
-      "side": "L",
-      "row": 37,
       "conn": "kJ",
-      "label": "4"
+      "label": "4",
+      "side": "L",
+      "row": 37
      },
      {
       "id": "r9",
-      "side": "L",
-      "row": 38,
       "conn": "kJ",
-      "label": "9"
+      "label": "9",
+      "side": "L",
+      "row": 38
      },
      {
       "id": "r10",
-      "side": "L",
-      "row": 39,
       "conn": "kJ",
-      "label": "10"
+      "label": "10",
+      "side": "L",
+      "row": 39
      },
      {
       "id": "r23",
-      "side": "L",
-      "row": 40,
       "conn": "kJ",
-      "label": "23"
+      "label": "23",
+      "side": "L",
+      "row": 40
      },
      {
       "id": "r26",
-      "side": "L",
-      "row": 41,
       "conn": "kJ",
-      "label": "26"
+      "label": "26",
+      "side": "L",
+      "row": 41
      },
      {
       "id": "r29",
-      "side": "L",
-      "row": 42,
       "conn": "kJ",
-      "label": "29"
+      "label": "29",
+      "side": "L",
+      "row": 42
      },
      {
       "id": "r30",
-      "side": "L",
-      "row": 43,
       "conn": "kJ",
-      "label": "30"
+      "label": "30",
+      "side": "L",
+      "row": 43
      },
      {
       "id": "r31",
-      "side": "L",
-      "row": 44,
       "conn": "kJ",
-      "label": "31"
+      "label": "31",
+      "side": "L",
+      "row": 44
      },
      {
       "id": "r32",
-      "side": "L",
-      "row": 45,
       "conn": "kJ",
-      "label": "32"
+      "label": "32",
+      "side": "L",
+      "row": 45
      },
      {
       "id": "r39",
-      "side": "L",
-      "row": 46,
       "conn": "kJ",
-      "label": "39"
+      "label": "39",
+      "side": "L",
+      "row": 46
      },
      {
       "id": "r41",
-      "side": "L",
-      "row": 47,
       "conn": "kJ",
-      "label": "41"
+      "label": "41",
+      "side": "L",
+      "row": 47
      },
      {
       "id": "r44",
-      "side": "L",
-      "row": 48,
       "conn": "kJ",
-      "label": "44"
+      "label": "44",
+      "side": "L",
+      "row": 48
      },
      {
       "id": "r47",
-      "side": "L",
-      "row": 49,
       "conn": "kJ",
-      "label": "47"
+      "label": "47",
+      "side": "L",
+      "row": 49
      },
      {
       "id": "p16",
-      "side": "R",
-      "row": 0,
       "conn": "kP",
-      "label": "16"
-     },
-     {
-      "id": "p37",
+      "label": "16",
       "side": "R",
-      "row": 1,
-      "conn": "kP",
-      "label": "37"
-     },
-     {
-      "id": "p20",
-      "side": "R",
-      "row": 2,
-      "conn": "kP",
-      "label": "20"
-     },
-     {
-      "id": "p42",
-      "side": "R",
-      "row": 3,
-      "conn": "kP",
-      "label": "42"
-     },
-     {
-      "id": "p24",
-      "side": "R",
-      "row": 4,
-      "conn": "kP",
-      "label": "24"
-     },
-     {
-      "id": "p7",
-      "side": "R",
-      "row": 5,
-      "conn": "kP",
-      "label": "7"
-     },
-     {
-      "id": "p13",
-      "side": "R",
-      "row": 6,
-      "conn": "kP",
-      "label": "13"
-     },
-     {
-      "id": "p14",
-      "side": "R",
-      "row": 7,
-      "conn": "kP",
-      "label": "14"
-     },
-     {
-      "id": "p28",
-      "side": "R",
-      "row": 8,
-      "conn": "kP",
-      "label": "28"
-     },
-     {
-      "id": "p8",
-      "side": "R",
-      "row": 9,
-      "conn": "kP",
-      "label": "8"
-     },
-     {
-      "id": "p15",
-      "side": "R",
-      "row": 10,
-      "conn": "kP",
-      "label": "15"
-     },
-     {
-      "id": "p25",
-      "side": "R",
-      "row": 11,
-      "conn": "kP",
-      "label": "25"
-     },
-     {
-      "id": "p46",
-      "side": "R",
-      "row": 12,
-      "conn": "kP",
-      "label": "46"
-     },
-     {
-      "id": "p11",
-      "side": "R",
-      "row": 13,
-      "conn": "kP",
-      "label": "11"
-     },
-     {
-      "id": "p12",
-      "side": "R",
-      "row": 14,
-      "conn": "kP",
-      "label": "12"
-     },
-     {
-      "id": "p5",
-      "side": "R",
-      "row": 15,
-      "conn": "kP",
-      "label": "5"
-     },
-     {
-      "id": "p27",
-      "side": "R",
-      "row": 16,
-      "conn": "kP",
-      "label": "27"
-     },
-     {
-      "id": "p19",
-      "side": "R",
-      "row": 17,
-      "conn": "kP",
-      "label": "19"
-     },
-     {
-      "id": "p40",
-      "side": "R",
-      "row": 18,
-      "conn": "kP",
-      "label": "40"
-     },
-     {
-      "id": "p38",
-      "side": "R",
-      "row": 19,
-      "conn": "kP",
-      "label": "38"
-     },
-     {
-      "id": "p45",
-      "side": "R",
-      "row": 20,
-      "conn": "kP",
-      "label": "45"
-     },
-     {
-      "id": "p17",
-      "side": "R",
-      "row": 21,
-      "conn": "kP",
-      "label": "17"
-     },
-     {
-      "id": "p49",
-      "side": "R",
-      "row": 22,
-      "conn": "kP",
-      "label": "49"
-     },
-     {
-      "id": "p50",
-      "side": "R",
-      "row": 23,
-      "conn": "kP",
-      "label": "50"
-     },
-     {
-      "id": "p33",
-      "side": "R",
-      "row": 24,
-      "conn": "kP",
-      "label": "33"
-     },
-     {
-      "id": "p48",
-      "side": "R",
-      "row": 25,
-      "conn": "kP",
-      "label": "48"
-     },
-     {
-      "id": "p18",
-      "side": "R",
-      "row": 26,
-      "conn": "kP",
-      "label": "18"
-     },
-     {
-      "id": "p35",
-      "side": "R",
-      "row": 27,
-      "conn": "kP",
-      "label": "35"
-     },
-     {
-      "id": "p34",
-      "side": "R",
-      "row": 28,
-      "conn": "kP",
-      "label": "34"
-     },
-     {
-      "id": "p1",
-      "side": "R",
-      "row": 29,
-      "conn": "kP",
-      "label": "1"
-     },
-     {
-      "id": "p21",
-      "side": "R",
-      "row": 30,
-      "conn": "kP",
-      "label": "21"
-     },
-     {
-      "id": "p43",
-      "side": "R",
-      "row": 31,
-      "conn": "kP",
-      "label": "43"
-     },
-     {
-      "id": "p22",
-      "side": "R",
-      "row": 32,
-      "conn": "kP",
-      "label": "22"
-     },
-     {
-      "id": "p36",
-      "side": "R",
-      "row": 33,
-      "conn": "kP",
-      "label": "36"
+      "row": 0
      },
      {
       "id": "p6",
-      "side": "R",
-      "row": 34,
       "conn": "kP",
-      "label": "6"
+      "label": "6",
+      "side": "R",
+      "row": 1
+     },
+     {
+      "id": "p20",
+      "conn": "kP",
+      "label": "20",
+      "side": "R",
+      "row": 2
+     },
+     {
+      "id": "p37",
+      "conn": "kP",
+      "label": "37",
+      "side": "R",
+      "row": 3
+     },
+     {
+      "id": "p42",
+      "conn": "kP",
+      "label": "42",
+      "side": "R",
+      "row": 4
+     },
+     {
+      "id": "p28",
+      "conn": "kP",
+      "label": "28",
+      "side": "R",
+      "row": 5
+     },
+     {
+      "id": "p24",
+      "conn": "kP",
+      "label": "24",
+      "side": "R",
+      "row": 6
+     },
+     {
+      "id": "p7",
+      "conn": "kP",
+      "label": "7",
+      "side": "R",
+      "row": 7
+     },
+     {
+      "id": "p14",
+      "conn": "kP",
+      "label": "14",
+      "side": "R",
+      "row": 8
+     },
+     {
+      "id": "p13",
+      "conn": "kP",
+      "label": "13",
+      "side": "R",
+      "row": 9
+     },
+     {
+      "id": "p19",
+      "conn": "kP",
+      "label": "19",
+      "side": "R",
+      "row": 10
+     },
+     {
+      "id": "p40",
+      "conn": "kP",
+      "label": "40",
+      "side": "R",
+      "row": 11
+     },
+     {
+      "id": "p38",
+      "conn": "kP",
+      "label": "38",
+      "side": "R",
+      "row": 12
+     },
+     {
+      "id": "p8",
+      "conn": "kP",
+      "label": "8",
+      "side": "R",
+      "row": 13
+     },
+     {
+      "id": "p15",
+      "conn": "kP",
+      "label": "15",
+      "side": "R",
+      "row": 14
+     },
+     {
+      "id": "p25",
+      "conn": "kP",
+      "label": "25",
+      "side": "R",
+      "row": 15
+     },
+     {
+      "id": "p46",
+      "conn": "kP",
+      "label": "46",
+      "side": "R",
+      "row": 16
+     },
+     {
+      "id": "p45",
+      "conn": "kP",
+      "label": "45",
+      "side": "R",
+      "row": 17
+     },
+     {
+      "id": "p18",
+      "conn": "kP",
+      "label": "18",
+      "side": "R",
+      "row": 18
+     },
+     {
+      "id": "p35",
+      "conn": "kP",
+      "label": "35",
+      "side": "R",
+      "row": 19
+     },
+     {
+      "id": "p34",
+      "conn": "kP",
+      "label": "34",
+      "side": "R",
+      "row": 20
+     },
+     {
+      "id": "p1",
+      "conn": "kP",
+      "label": "1",
+      "side": "R",
+      "row": 21
+     },
+     {
+      "id": "p21",
+      "conn": "kP",
+      "label": "21",
+      "side": "R",
+      "row": 22
+     },
+     {
+      "id": "p43",
+      "conn": "kP",
+      "label": "43",
+      "side": "R",
+      "row": 23
+     },
+     {
+      "id": "p22",
+      "conn": "kP",
+      "label": "22",
+      "side": "R",
+      "row": 24
+     },
+     {
+      "id": "p36",
+      "conn": "kP",
+      "label": "36",
+      "side": "R",
+      "row": 25
+     },
+     {
+      "id": "p17",
+      "conn": "kP",
+      "label": "17",
+      "side": "R",
+      "row": 26
+     },
+     {
+      "id": "p49",
+      "conn": "kP",
+      "label": "49",
+      "side": "R",
+      "row": 27
+     },
+     {
+      "id": "p50",
+      "conn": "kP",
+      "label": "50",
+      "side": "R",
+      "row": 28
+     },
+     {
+      "id": "p33",
+      "conn": "kP",
+      "label": "33",
+      "side": "R",
+      "row": 29
+     },
+     {
+      "id": "p48",
+      "conn": "kP",
+      "label": "48",
+      "side": "R",
+      "row": 30
+     },
+     {
+      "id": "p11",
+      "conn": "kP",
+      "label": "11",
+      "side": "R",
+      "row": 31
+     },
+     {
+      "id": "p12",
+      "conn": "kP",
+      "label": "12",
+      "side": "R",
+      "row": 32
+     },
+     {
+      "id": "p5",
+      "conn": "kP",
+      "label": "5",
+      "side": "R",
+      "row": 33
+     },
+     {
+      "id": "p27",
+      "conn": "kP",
+      "label": "27",
+      "side": "R",
+      "row": 34
      },
      {
       "id": "p2",
-      "side": "R",
-      "row": 35,
       "conn": "kP",
-      "label": "2"
+      "label": "2",
+      "side": "R",
+      "row": 35
      },
      {
       "id": "p3",
-      "side": "R",
-      "row": 36,
       "conn": "kP",
-      "label": "3"
+      "label": "3",
+      "side": "R",
+      "row": 36
      },
      {
       "id": "p4",
-      "side": "R",
-      "row": 37,
       "conn": "kP",
-      "label": "4"
+      "label": "4",
+      "side": "R",
+      "row": 37
      },
      {
       "id": "p9",
-      "side": "R",
-      "row": 38,
       "conn": "kP",
-      "label": "9"
+      "label": "9",
+      "side": "R",
+      "row": 38
      },
      {
       "id": "p10",
-      "side": "R",
-      "row": 39,
       "conn": "kP",
-      "label": "10"
+      "label": "10",
+      "side": "R",
+      "row": 39
      },
      {
       "id": "p23",
-      "side": "R",
-      "row": 40,
       "conn": "kP",
-      "label": "23"
+      "label": "23",
+      "side": "R",
+      "row": 40
      },
      {
       "id": "p26",
-      "side": "R",
-      "row": 41,
       "conn": "kP",
-      "label": "26"
+      "label": "26",
+      "side": "R",
+      "row": 41
      },
      {
       "id": "p29",
-      "side": "R",
-      "row": 42,
       "conn": "kP",
-      "label": "29"
+      "label": "29",
+      "side": "R",
+      "row": 42
      },
      {
       "id": "p30",
-      "side": "R",
-      "row": 43,
       "conn": "kP",
-      "label": "30"
+      "label": "30",
+      "side": "R",
+      "row": 43
      },
      {
       "id": "p31",
-      "side": "R",
-      "row": 44,
       "conn": "kP",
-      "label": "31"
+      "label": "31",
+      "side": "R",
+      "row": 44
      },
      {
       "id": "p32",
-      "side": "R",
-      "row": 45,
       "conn": "kP",
-      "label": "32"
+      "label": "32",
+      "side": "R",
+      "row": 45
      },
      {
       "id": "p39",
-      "side": "R",
-      "row": 46,
       "conn": "kP",
-      "label": "39"
+      "label": "39",
+      "side": "R",
+      "row": 46
      },
      {
       "id": "p41",
-      "side": "R",
-      "row": 47,
       "conn": "kP",
-      "label": "41"
+      "label": "41",
+      "side": "R",
+      "row": 47
      },
      {
       "id": "p44",
-      "side": "R",
-      "row": 48,
       "conn": "kP",
-      "label": "44"
+      "label": "44",
+      "side": "R",
+      "row": 48
      },
      {
       "id": "p47",
-      "side": "R",
-      "row": 49,
       "conn": "kP",
-      "label": "47"
+      "label": "47",
+      "side": "R",
+      "row": 49
      }
     ],
     "mate": {
@@ -1807,31 +1634,23 @@
      "type": "DD-50",
      "order": [
       "16",
-      "37",
+      "6",
       "20",
+      "37",
       "42",
+      "28",
       "24",
       "7",
-      "13",
       "14",
-      "28",
+      "13",
+      "19",
+      "40",
+      "38",
       "8",
       "15",
       "25",
       "46",
-      "11",
-      "12",
-      "5",
-      "27",
-      "19",
-      "40",
-      "38",
       "45",
-      "17",
-      "49",
-      "50",
-      "33",
-      "48",
       "18",
       "35",
       "34",
@@ -1840,7 +1659,15 @@
       "43",
       "22",
       "36",
-      "6",
+      "17",
+      "49",
+      "50",
+      "33",
+      "48",
+      "11",
+      "12",
+      "5",
+      "27",
       "2",
       "3",
       "4",
@@ -1910,6 +1737,10 @@
       "50": "50"
      },
      "hid": [
+      "8",
+      "15",
+      "25",
+      "46",
       "2",
       "3",
       "4",
@@ -1927,12 +1758,20 @@
       "47"
      ],
      "gap": 0,
-     "next": 51
+     "next": 51,
+     "gaps": {
+      "6": 1,
+      "7": 1,
+      "11": 3,
+      "17": 2,
+      "18": 1,
+      "19": 2
+     }
     },
     "conns": [
      {
       "id": "kJ",
-      "name": "J1 (ADAPTER)",
+      "name": "J1",
       "gender": "sockets",
       "notes": "Adapter harness end that mates the aircraft's System 50 harness plug in place of the System 50 computer. Shell and contacts to match the existing plug: check it.",
       "type": "DD-50",
@@ -1940,7 +1779,7 @@
      },
      {
       "id": "kP",
-      "name": "P1 (A/C HARNESS)",
+      "name": "P1",
       "gender": "pins",
       "notes": "The aircraft's existing System 50 harness plug (dwg 1013 P1), as it is: unplugged from the System 50 computer and plugged into the adapter.",
       "type": "DD-50",
@@ -1948,7 +1787,15 @@
      }
     ],
     "groups": [],
+    "x": 28,
+    "y": 0,
+    "rot": 0,
+    "mir": true,
     "hiddenPins": [
+     "r8",
+     "r15",
+     "r25",
+     "r46",
      "r2",
      "r3",
      "r4",
@@ -1964,6 +1811,10 @@
      "r41",
      "r44",
      "r47",
+     "p8",
+     "p15",
+     "p25",
+     "p46",
      "p2",
      "p3",
      "p4",
@@ -2078,7 +1929,7 @@
       "lead": "WHT",
       "conn": "tk2",
       "group": "tg4",
-      "row": 5
+      "row": 6
      },
      {
       "id": "t10",
@@ -2088,7 +1939,7 @@
       "lead": "RED",
       "conn": "tk2",
       "group": "tg4",
-      "row": 6
+      "row": 5
      },
      {
       "id": "t11",
@@ -2098,17 +1949,17 @@
       "lead": "BLK",
       "conn": "tk2",
       "group": "tg4",
-      "row": 65
+      "row": 66
      },
      {
       "id": "t12",
-      "side": "L",
+      "side": "R",
       "label": "45",
       "func": "SHIELD GROUND",
       "sig": "shield",
       "conn": "tk2",
       "group": "tg4",
-      "row": 7
+      "row": 65
      },
      {
       "id": "t13",
@@ -2186,53 +2037,53 @@
      },
      {
       "id": "t21",
-      "side": "L",
+      "side": "R",
       "label": "7",
       "func": "AC HEADING (D.G. A)",
       "lead": "ORN",
       "conn": "tk2",
       "group": "tg7",
-      "row": 8
+      "row": 67
      },
      {
       "id": "t22",
-      "side": "L",
+      "side": "R",
       "label": "8",
       "func": "AC COURSE (D.G. A)",
       "lead": "RED",
       "conn": "tk2",
       "group": "tg7",
-      "row": 9
+      "row": 68
      },
      {
       "id": "t23",
-      "side": "L",
+      "side": "R",
       "label": "26",
       "func": "EXCITATION REF. (D.G. B)",
       "lead": "WHT",
       "conn": "tk2",
       "group": "tg7",
-      "row": 10
+      "row": 69
      },
      {
       "id": "t24",
-      "side": "L",
+      "side": "R",
       "label": "27",
       "func": "SIGNAL REFERENCE (D.G. E, D)",
       "lead": "GRN",
       "conn": "tk2",
       "group": "tg7",
-      "row": 11
+      "row": 70
      },
      {
       "id": "t25",
-      "side": "L",
+      "side": "R",
       "label": "42",
       "func": "SHIELD GROUND",
       "sig": "shield",
       "conn": "tk2",
       "group": "tg7",
-      "row": 12
+      "row": 71
      },
      {
       "id": "t26",
@@ -2242,7 +2093,7 @@
       "lead": "BLK",
       "conn": "tk2",
       "group": "tg9",
-      "row": 13
+      "row": 24
      },
      {
       "id": "t27",
@@ -2252,7 +2103,7 @@
       "lead": "WHT",
       "conn": "tk2",
       "group": "tg9",
-      "row": 14
+      "row": 25
      },
      {
       "id": "t28",
@@ -2262,7 +2113,7 @@
       "lead": "GRN",
       "conn": "tk2",
       "group": "tg9",
-      "row": 15
+      "row": 26
      },
      {
       "id": "t29",
@@ -2272,7 +2123,7 @@
       "sig": "shield",
       "conn": "tk2",
       "group": "tg9",
-      "row": 16
+      "row": 27
      },
      {
       "id": "t30",
@@ -2282,7 +2133,7 @@
       "lead": "GRN",
       "conn": "tk2",
       "group": "tg10",
-      "row": 17
+      "row": 7
      },
      {
       "id": "t31",
@@ -2293,7 +2144,7 @@
       "lead": "BLK",
       "conn": "tk2",
       "group": "tg10",
-      "row": 18
+      "row": 8
      },
      {
       "id": "t32",
@@ -2303,7 +2154,7 @@
       "lead": "RED",
       "conn": "tk2",
       "group": "tg10",
-      "row": 19
+      "row": 9
      },
      {
       "id": "t33",
@@ -2313,7 +2164,7 @@
       "sig": "shield",
       "conn": "tk2",
       "group": "tg10",
-      "row": 20
+      "row": 10
      },
      {
       "id": "t34",
@@ -2323,7 +2174,7 @@
       "lead": "RED",
       "conn": "tk2",
       "group": "tg15",
-      "row": 21
+      "row": 19
      },
      {
       "id": "t35",
@@ -2334,7 +2185,7 @@
       "lead": "BLK",
       "conn": "tk2",
       "group": "tg15",
-      "row": 22
+      "row": 20
      },
      {
       "id": "t36",
@@ -2344,7 +2195,7 @@
       "lead": "GRN",
       "conn": "tk2",
       "group": "tg15",
-      "row": 23
+      "row": 21
      },
      {
       "id": "t37",
@@ -2354,7 +2205,7 @@
       "lead": "WHT",
       "conn": "tk2",
       "group": "tg15",
-      "row": 24
+      "row": 22
      },
      {
       "id": "t38",
@@ -2364,7 +2215,7 @@
       "sig": "shield",
       "conn": "tk2",
       "group": "tg15",
-      "row": 25
+      "row": 23
      },
      {
       "id": "t39",
@@ -2374,7 +2225,7 @@
       "lead": "RED",
       "conn": "tk2",
       "group": "tg16",
-      "row": 26
+      "row": 11
      },
      {
       "id": "t40",
@@ -2385,7 +2236,7 @@
       "lead": "BLK",
       "conn": "tk2",
       "group": "tg16",
-      "row": 27
+      "row": 12
      },
      {
       "id": "t41",
@@ -2395,7 +2246,7 @@
       "lead": "GRN",
       "conn": "tk2",
       "group": "tg16",
-      "row": 28
+      "row": 13
      },
      {
       "id": "t42",
@@ -2405,7 +2256,7 @@
       "lead": "YEL",
       "conn": "tk2",
       "group": "tg16",
-      "row": 29
+      "row": 14
      },
      {
       "id": "t43",
@@ -2415,7 +2266,7 @@
       "lead": "BLU",
       "conn": "tk2",
       "group": "tg16",
-      "row": 30
+      "row": 15
      },
      {
       "id": "t44",
@@ -2425,7 +2276,7 @@
       "lead": "WHT",
       "conn": "tk2",
       "group": "tg16",
-      "row": 31
+      "row": 16
      },
      {
       "id": "t45",
@@ -2435,7 +2286,7 @@
       "lead": "ORN",
       "conn": "tk2",
       "group": "tg16",
-      "row": 32
+      "row": 17
      },
      {
       "id": "t46",
@@ -2445,7 +2296,7 @@
       "sig": "shield",
       "conn": "tk2",
       "group": "tg16",
-      "row": 33
+      "row": 18
      },
      {
       "id": "t47",
@@ -2688,7 +2539,7 @@
       "lead": "RED",
       "conn": "tk1",
       "group": "tg18",
-      "row": 37
+      "row": 38
      },
      {
       "id": "t71",
@@ -2698,7 +2549,7 @@
       "lead": "WHT/BRN",
       "conn": "tk1",
       "group": "tg18",
-      "row": 38
+      "row": 39
      },
      {
       "id": "t72",
@@ -2709,7 +2560,7 @@
       "lead": "BLK",
       "conn": "tk1",
       "group": "tg18",
-      "row": 39
+      "row": 40
      },
      {
       "id": "t73",
@@ -2719,7 +2570,7 @@
       "lead": "WHT",
       "conn": "tk1",
       "group": "tg18",
-      "row": 40
+      "row": 41
      },
      {
       "id": "t74",
@@ -2729,7 +2580,7 @@
       "lead": "WHT/RED",
       "conn": "tk1",
       "group": "tg18",
-      "row": 41
+      "row": 43
      },
      {
       "id": "t75",
@@ -2749,7 +2600,7 @@
       "lead": "GRY",
       "conn": "tk1",
       "group": "tg18",
-      "row": 43
+      "row": 37
      },
      {
       "id": "t77",
@@ -3192,7 +3043,12 @@
      "t91",
      "t92",
      "t93",
-     "t94"
+     "t94",
+     "t21",
+     "t22",
+     "t23",
+     "t24",
+     "t25"
     ],
     "links": [
      {
@@ -4438,23 +4294,31 @@
        ]
       }
      ]
+    },
+    "primary": true,
+    "gaps": {
+     "g:tg4:R": 2,
+     "g:tg15:L": 1,
+     "k:tk2:L": 1,
+     "g:tg9:L": 2
     }
    },
    {
     "id": 116,
     "seq": "SM",
-    "x": -22,
+    "x": 15,
     "y": 2,
     "rot": 0,
-    "mir": false,
+    "mir": true,
     "label": "CWS (WAS ALT ENGAGE)",
-    "pinLabels": {}
+    "pinLabels": {},
+    "labelPos": "S"
    },
    {
     "id": 119,
     "seq": "B",
-    "x": 109,
-    "y": -1,
+    "x": 95,
+    "y": -3,
     "rot": 0,
     "mir": false,
     "label": "ST-360 ALTITUDE SELECTOR/ALERTER",
@@ -4482,30 +4346,30 @@
      },
      {
       "id": "t3",
-      "side": "L",
+      "side": "R",
       "label": "6",
       "func": "14 VDC (JUMPER TO 7 FOR 14 V)",
       "conn": "tk1",
       "group": "tg2",
-      "row": 2
+      "row": 10
      },
      {
       "id": "t4",
-      "side": "L",
+      "side": "R",
       "label": "7",
       "func": "VOLTAGE SELECT JUMPER",
       "conn": "tk1",
       "group": "tg2",
-      "row": 3
+      "row": 11
      },
      {
       "id": "t5",
-      "side": "L",
+      "side": "R",
       "label": "14",
       "func": "28 VDC (JUMPER TO 7 FOR 28 V)",
       "conn": "tk1",
       "group": "tg2",
-      "row": 4
+      "row": 12
      },
      {
       "id": "t6",
@@ -4514,7 +4378,7 @@
       "func": "ALT ENGAGE",
       "conn": "tk1",
       "group": "tg3",
-      "row": 5
+      "row": 3
      },
      {
       "id": "t7",
@@ -4523,7 +4387,7 @@
       "func": "MANUAL/VS SELECT",
       "conn": "tk1",
       "group": "tg3",
-      "row": 6
+      "row": 4
      },
      {
       "id": "t8",
@@ -4532,7 +4396,7 @@
       "func": "VS COMMAND",
       "conn": "tk1",
       "group": "tg3",
-      "row": 7
+      "row": 5
      },
      {
       "id": "t9",
@@ -4541,7 +4405,7 @@
       "func": "MASTER DISC. SWITCH",
       "conn": "tk1",
       "group": "tg3",
-      "row": 8
+      "row": 2
      },
      {
       "id": "t10",
@@ -4551,7 +4415,7 @@
       "sig": "audio",
       "conn": "tk1",
       "group": "tg4",
-      "row": 9
+      "row": 6
      },
      {
       "id": "t11",
@@ -4971,13 +4835,16 @@
       }
      ],
      "links": []
+    },
+    "gaps": {
+     "g:tg3:L": 3
     }
    },
    {
     "id": 125,
     "seq": "G",
-    "x": 103,
-    "y": 3,
+    "x": 89,
+    "y": 0,
     "rot": 0,
     "mir": false,
     "label": "",
@@ -4986,8 +4853,8 @@
    {
     "id": 127,
     "seq": "R",
-    "x": 129,
-    "y": 13,
+    "x": 116,
+    "y": 14,
     "rot": 0,
     "mir": false,
     "label": "300 OHM 1/4 W",
@@ -4996,142 +4863,156 @@
    {
     "id": 129,
     "seq": "T",
-    "x": 137,
-    "y": 13,
+    "x": 119,
+    "y": 14,
     "rot": 0,
     "mir": false,
     "label": "AUDIO AMP: UNMUTED INPUT",
-    "pinLabels": {}
+    "pinLabels": {},
+    "labelPos": "E"
    },
    {
     "id": 131,
     "seq": "T",
-    "x": 133,
-    "y": 1,
+    "x": 119,
+    "y": -1,
     "rot": 0,
     "mir": false,
     "label": "ALT ENCODER: A1",
-    "pinLabels": {}
+    "pinLabels": {},
+    "labelPos": "E"
    },
    {
     "id": 133,
     "seq": "T",
-    "x": 133,
-    "y": 2,
+    "x": 119,
+    "y": 0,
     "rot": 0,
     "mir": false,
     "label": "ALT ENCODER: A2",
-    "pinLabels": {}
+    "pinLabels": {},
+    "labelPos": "E"
    },
    {
     "id": 135,
     "seq": "T",
-    "x": 133,
-    "y": 3,
+    "x": 119,
+    "y": 1,
     "rot": 0,
     "mir": false,
     "label": "ALT ENCODER: A4",
-    "pinLabels": {}
+    "pinLabels": {},
+    "labelPos": "E"
    },
    {
     "id": 137,
     "seq": "T",
-    "x": 133,
-    "y": 4,
+    "x": 119,
+    "y": 2,
     "rot": 0,
     "mir": false,
     "label": "ALT ENCODER: B1",
-    "pinLabels": {}
+    "pinLabels": {},
+    "labelPos": "E"
    },
    {
     "id": 139,
     "seq": "T",
-    "x": 133,
-    "y": 5,
+    "x": 119,
+    "y": 3,
     "rot": 0,
     "mir": false,
     "label": "ALT ENCODER: B2",
-    "pinLabels": {}
+    "pinLabels": {},
+    "labelPos": "E"
    },
    {
     "id": 141,
     "seq": "T",
-    "x": 133,
-    "y": 6,
+    "x": 119,
+    "y": 4,
     "rot": 0,
     "mir": false,
     "label": "ALT ENCODER: B4",
-    "pinLabels": {}
+    "pinLabels": {},
+    "labelPos": "E"
    },
    {
     "id": 143,
     "seq": "T",
-    "x": 133,
-    "y": 7,
+    "x": 119,
+    "y": 5,
     "rot": 0,
     "mir": false,
     "label": "ALT ENCODER: C1",
-    "pinLabels": {}
+    "pinLabels": {},
+    "labelPos": "E"
    },
    {
     "id": 145,
     "seq": "T",
-    "x": 133,
-    "y": 8,
+    "x": 119,
+    "y": 6,
     "rot": 0,
     "mir": false,
     "label": "ALT ENCODER: C2",
-    "pinLabels": {}
+    "pinLabels": {},
+    "labelPos": "E"
    },
    {
     "id": 147,
     "seq": "T",
-    "x": 133,
-    "y": 9,
+    "x": 119,
+    "y": 7,
     "rot": 0,
     "mir": false,
     "label": "ALT ENCODER: C4",
-    "pinLabels": {}
+    "pinLabels": {},
+    "labelPos": "E"
    },
    {
     "id": 149,
     "seq": "T",
-    "x": 133,
-    "y": 10,
+    "x": 119,
+    "y": 8,
     "rot": 0,
     "mir": false,
     "label": "ALT ENCODER: D4",
-    "pinLabels": {}
+    "pinLabels": {},
+    "labelPos": "E"
    },
    {
     "id": 151,
     "seq": "T",
-    "x": 106,
-    "y": 14,
+    "x": 119,
+    "y": 16,
     "rot": 0,
     "mir": false,
     "label": "VOR/LOC CONVERTER: NAV FLAG +",
-    "pinLabels": {}
+    "pinLabels": {},
+    "labelPos": "E"
    },
    {
     "id": 153,
     "seq": "T",
-    "x": 106,
-    "y": 15,
+    "x": 119,
+    "y": 17,
     "rot": 0,
     "mir": false,
     "label": "VOR/LOC CONVERTER: NAV FLAG -",
-    "pinLabels": {}
+    "pinLabels": {},
+    "labelPos": "E"
    },
    {
     "id": 155,
     "seq": "T",
-    "x": 106,
-    "y": 16,
+    "x": 119,
+    "y": 19,
     "rot": 0,
     "mir": false,
     "label": "VOR/LOC CONVERTER: LOC SWITCH",
-    "pinLabels": {}
+    "pinLabels": {},
+    "labelPos": "E"
    }
   ],
   "wires": [
@@ -5183,15 +5064,25 @@
      "c": 2,
      "p": "C0"
     },
-    "pts": [],
+    "pts": [
+     {
+      "x": -13,
+      "y": 5
+     },
+     {
+      "x": -13,
+      "y": 3
+     }
+    ],
     "label": "JUMPER",
-    "labelSeg": 0,
-    "labelT": 0.5,
+    "labelSeg": 1,
+    "labelT": 0.4620414406544908,
     "color": "WHT",
     "tracer": null,
     "gauge": "20",
-    "labelSide": 1,
-    "mid": 0
+    "labelSide": -1,
+    "mid": 0,
+    "labelFlip": true
    },
    {
     "id": 12,
@@ -5203,7 +5094,16 @@
      "c": 2,
      "p": "NC0"
     },
-    "pts": [],
+    "pts": [
+     {
+      "x": 23,
+      "y": 6
+     },
+     {
+      "x": -6,
+      "y": 3
+     }
+    ],
     "label": "",
     "labelSeg": 0,
     "labelT": 0.5,
@@ -5212,7 +5112,7 @@
     "gauge": "22",
     "cable": 11,
     "ci": 0,
-    "mid": 0
+    "mid": 1
    },
    {
     "id": 13,
@@ -5224,7 +5124,16 @@
      "c": 2,
      "p": "NC1"
     },
-    "pts": [],
+    "pts": [
+     {
+      "x": 23,
+      "y": 4
+     },
+     {
+      "x": -6,
+      "y": 6
+     }
+    ],
     "label": "",
     "labelSeg": 0,
     "labelT": 0.5,
@@ -5233,7 +5142,7 @@
     "gauge": "22",
     "cable": 11,
     "ci": 1,
-    "mid": 0
+    "mid": 1
    },
    {
     "id": 14,
@@ -5245,8 +5154,17 @@
      "c": 5,
      "p": "1"
     },
-    "pts": [],
-    "label": "",
+    "pts": [
+     {
+      "x": 23,
+      "y": 7
+     },
+     {
+      "x": -6,
+      "y": 13
+     }
+    ],
+    "label": "GROUND",
     "labelSeg": 0,
     "labelT": 0.5,
     "color": "BLK",
@@ -5254,7 +5172,8 @@
     "gauge": "22",
     "cable": 11,
     "ci": 2,
-    "mid": 0
+    "mid": 1,
+    "labelHidden": true
    },
    {
     "id": 15,
@@ -5266,7 +5185,20 @@
      "c": 6,
      "p": "1"
     },
-    "pts": [],
+    "pts": [
+     {
+      "x": 23,
+      "y": 11
+     },
+     {
+      "x": -6,
+      "y": 11
+     },
+     {
+      "x": -23,
+      "y": 11
+     }
+    ],
     "label": "",
     "labelSeg": 0,
     "labelT": 0.5,
@@ -5275,7 +5207,8 @@
     "gauge": "22",
     "cable": 11,
     "ci": 3,
-    "mid": 0
+    "mid": 1,
+    "labelFlip": false
    },
    {
     "id": 16,
@@ -5285,9 +5218,18 @@
     },
     "b": {
      "c": 7,
-     "p": "B1"
+     "p": "B0"
     },
-    "pts": [],
+    "pts": [
+     {
+      "x": 23,
+      "y": 9
+     },
+     {
+      "x": -6,
+      "y": 8
+     }
+    ],
     "label": "",
     "labelSeg": 0,
     "labelT": 0.5,
@@ -5296,7 +5238,7 @@
     "gauge": "22",
     "cable": 11,
     "ci": 4,
-    "mid": 0
+    "mid": 1
    },
    {
     "id": 17,
@@ -5306,9 +5248,26 @@
     },
     "b": {
      "c": 7,
-     "p": "A1"
+     "p": "A0"
     },
-    "pts": [],
+    "pts": [
+     {
+      "x": 23,
+      "y": 5
+     },
+     {
+      "x": -6,
+      "y": 7
+     },
+     {
+      "x": -14,
+      "y": 7
+     },
+     {
+      "x": -14,
+      "y": 8
+     }
+    ],
     "label": "",
     "labelSeg": 0,
     "labelT": 0.5,
@@ -5317,7 +5276,7 @@
     "gauge": "22",
     "cable": 11,
     "ci": 5,
-    "mid": 0
+    "mid": 1
    },
    {
     "id": 18,
@@ -5329,7 +5288,12 @@
      "c": 77,
      "p": "p28"
     },
-    "pts": [],
+    "pts": [
+     {
+      "x": 20,
+      "y": 8
+     }
+    ],
     "label": "",
     "labelSeg": 0,
     "labelT": 0.5,
@@ -5348,23 +5312,15 @@
      "c": 19,
      "p": "1"
     },
-    "pts": [
-     {
-      "x": -21,
-      "y": 8
-     },
-     {
-      "x": -21,
-      "y": 27
-     }
-    ],
+    "pts": [],
     "label": "VOR/LOC +RT",
     "labelSeg": 0,
-    "labelT": 0.5,
+    "labelT": 0.42779051602762513,
     "color": "WHT",
     "tracer": null,
     "gauge": "22",
-    "mid": 0
+    "mid": 0,
+    "labelHidden": true
    },
    {
     "id": 22,
@@ -5376,124 +5332,15 @@
      "c": 20,
      "p": "1"
     },
-    "pts": [
-     {
-      "x": -20,
-      "y": 9
-     },
-     {
-      "x": -20,
-      "y": 31
-     }
-    ],
+    "pts": [],
     "label": "VOR/LOC +LT",
     "labelSeg": 0,
-    "labelT": 0.5,
+    "labelT": 0.4213547818329368,
     "color": "WHT",
     "tracer": null,
     "gauge": "22",
-    "mid": 0
-   },
-   {
-    "id": 27,
-    "a": {
-     "c": 77,
-     "p": "p8"
-    },
-    "b": {
-     "c": 23,
-     "p": "t1"
-    },
-    "pts": [],
-    "label": "",
-    "labelSeg": 0,
-    "labelT": 0.5,
-    "color": "ORN",
-    "tracer": null,
-    "gauge": "22",
-    "cable": 26,
-    "ci": 0,
-    "mid": 0
-   },
-   {
-    "id": 28,
-    "a": {
-     "c": 77,
-     "p": "p25"
-    },
-    "b": {
-     "c": 23,
-     "p": "t4"
-    },
-    "pts": [],
-    "label": "",
-    "labelSeg": 0,
-    "labelT": 0.5,
-    "color": "GRN",
-    "tracer": null,
-    "gauge": "22",
-    "cable": 26,
-    "ci": 1,
-    "mid": 0
-   },
-   {
-    "id": 29,
-    "a": {
-     "c": 77,
-     "p": "p15"
-    },
-    "b": {
-     "c": 23,
-     "p": "t2"
-    },
-    "pts": [],
-    "label": "",
-    "labelSeg": 0,
-    "labelT": 0.5,
-    "color": "WHT",
-    "tracer": null,
-    "gauge": "22",
-    "cable": 26,
-    "ci": 2,
-    "mid": 0
-   },
-   {
-    "id": 30,
-    "a": {
-     "c": 26,
-     "p": "shield:A"
-    },
-    "b": {
-     "c": 77,
-     "p": "p46"
-    },
-    "pts": [],
-    "label": "",
-    "labelSeg": 0,
-    "labelT": 0.5,
-    "color": null,
-    "tracer": null,
-    "gauge": "22",
-    "mid": 0
-   },
-   {
-    "id": 31,
-    "a": {
-     "c": 23,
-     "p": "t3"
-    },
-    "b": {
-     "c": 23,
-     "p": "t4"
-    },
-    "pts": [],
-    "label": "",
-    "labelSeg": 0,
-    "labelT": 0.5,
-    "color": "WHT",
-    "tracer": null,
-    "gauge": "22",
-    "mid": 0
+    "mid": 0,
+    "labelHidden": true
    },
    {
     "id": 33,
@@ -5505,7 +5352,16 @@
      "c": 24,
      "p": "t3"
     },
-    "pts": [],
+    "pts": [
+     {
+      "x": 23,
+      "y": 39
+     },
+     {
+      "x": 11,
+      "y": 39
+     }
+    ],
     "label": "",
     "labelSeg": 0,
     "labelT": 0.5,
@@ -5514,7 +5370,7 @@
     "gauge": "22",
     "cable": 32,
     "ci": 0,
-    "mid": 0
+    "mid": 1
    },
    {
     "id": 34,
@@ -5547,7 +5403,16 @@
      "c": 24,
      "p": "t5"
     },
-    "pts": [],
+    "pts": [
+     {
+      "x": 23,
+      "y": 41
+     },
+     {
+      "x": 11,
+      "y": 41
+     }
+    ],
     "label": "",
     "labelSeg": 0,
     "labelT": 0.5,
@@ -5556,7 +5421,7 @@
     "gauge": "22",
     "cable": 32,
     "ci": 2,
-    "mid": 0
+    "mid": 1
    },
    {
     "id": 36,
@@ -5568,7 +5433,12 @@
      "c": 77,
      "p": "p27"
     },
-    "pts": [],
+    "pts": [
+     {
+      "x": 20,
+      "y": 42
+     }
+    ],
     "label": "",
     "labelSeg": 0,
     "labelT": 0.5,
@@ -5606,7 +5476,12 @@
      "c": 24,
      "p": "t1"
     },
-    "pts": [],
+    "pts": [
+     {
+      "x": -14,
+      "y": 39
+     }
+    ],
     "label": "T&B A+",
     "labelSeg": 0,
     "labelT": 0.5,
@@ -5625,7 +5500,12 @@
      "c": 41,
      "p": "1"
     },
-    "pts": [],
+    "pts": [
+     {
+      "x": -14,
+      "y": 40
+     }
+    ],
     "label": "",
     "labelSeg": 0,
     "labelT": 0.5,
@@ -5644,7 +5524,12 @@
      "c": 25,
      "p": "t1"
     },
-    "pts": [],
+    "pts": [
+     {
+      "x": 23,
+      "y": 16
+     }
+    ],
     "label": "",
     "labelSeg": 0,
     "labelT": 0.5,
@@ -5653,7 +5538,7 @@
     "gauge": "22",
     "cable": 43,
     "ci": 0,
-    "mid": 0
+    "mid": 1
    },
    {
     "id": 45,
@@ -5665,7 +5550,16 @@
      "c": 25,
      "p": "t2"
     },
-    "pts": [],
+    "pts": [
+     {
+      "x": 23,
+      "y": 17
+     },
+     {
+      "x": 12,
+      "y": 18
+     }
+    ],
     "label": "",
     "labelSeg": 0,
     "labelT": 0.5,
@@ -5674,7 +5568,7 @@
     "gauge": "22",
     "cable": 43,
     "ci": 1,
-    "mid": 0
+    "mid": 1
    },
    {
     "id": 46,
@@ -5686,7 +5580,16 @@
      "c": 25,
      "p": "t3"
     },
-    "pts": [],
+    "pts": [
+     {
+      "x": 23,
+      "y": 18
+     },
+     {
+      "x": 12,
+      "y": 19
+     }
+    ],
     "label": "",
     "labelSeg": 0,
     "labelT": 0.5,
@@ -5695,7 +5598,7 @@
     "gauge": "22",
     "cable": 43,
     "ci": 2,
-    "mid": 0
+    "mid": 1
    },
    {
     "id": 47,
@@ -5707,7 +5610,16 @@
      "c": 77,
      "p": "p45"
     },
-    "pts": [],
+    "pts": [
+     {
+      "x": 20,
+      "y": 18
+     },
+     {
+      "x": 23,
+      "y": 19
+     }
+    ],
     "label": "",
     "labelSeg": 0,
     "labelT": 0.5,
@@ -5726,7 +5638,16 @@
      "c": 48,
      "p": "t1"
     },
-    "pts": [],
+    "pts": [
+     {
+      "x": 23,
+      "y": 31
+     },
+     {
+      "x": 12,
+      "y": 30
+     }
+    ],
     "label": "",
     "labelSeg": 0,
     "labelT": 0.5,
@@ -5735,7 +5656,7 @@
     "gauge": "22",
     "cable": 50,
     "ci": 0,
-    "mid": 0
+    "mid": 1
    },
    {
     "id": 52,
@@ -5747,7 +5668,16 @@
      "c": 48,
      "p": "t2"
     },
-    "pts": [],
+    "pts": [
+     {
+      "x": 23,
+      "y": 32
+     },
+     {
+      "x": 12,
+      "y": 31
+     }
+    ],
     "label": "",
     "labelSeg": 0,
     "labelT": 0.5,
@@ -5756,7 +5686,7 @@
     "gauge": "22",
     "cable": 50,
     "ci": 1,
-    "mid": 0
+    "mid": 1
    },
    {
     "id": 53,
@@ -5768,7 +5698,12 @@
      "c": 48,
      "p": "t3"
     },
-    "pts": [],
+    "pts": [
+     {
+      "x": 23,
+      "y": 33
+     }
+    ],
     "label": "",
     "labelSeg": 0,
     "labelT": 0.5,
@@ -5777,7 +5712,7 @@
     "gauge": "22",
     "cable": 50,
     "ci": 2,
-    "mid": 0
+    "mid": 1
    },
    {
     "id": 54,
@@ -5789,7 +5724,16 @@
      "c": 48,
      "p": "t4"
     },
-    "pts": [],
+    "pts": [
+     {
+      "x": 23,
+      "y": 34
+     },
+     {
+      "x": 12,
+      "y": 33
+     }
+    ],
     "label": "",
     "labelSeg": 0,
     "labelT": 0.5,
@@ -5798,7 +5742,7 @@
     "gauge": "22",
     "cable": 50,
     "ci": 3,
-    "mid": 0
+    "mid": 1
    },
    {
     "id": 55,
@@ -5810,7 +5754,12 @@
      "c": 77,
      "p": "p48"
     },
-    "pts": [],
+    "pts": [
+     {
+      "x": 20,
+      "y": 35
+     }
+    ],
     "label": "",
     "labelSeg": 0,
     "labelT": 0.5,
@@ -5829,7 +5778,12 @@
      "c": 48,
      "p": "t5"
     },
-    "pts": [],
+    "pts": [
+     {
+      "x": 14,
+      "y": 34
+     }
+    ],
     "label": "",
     "labelSeg": 0,
     "labelT": 0.5,
@@ -5848,7 +5802,16 @@
      "c": 49,
      "p": "t1"
     },
-    "pts": [],
+    "pts": [
+     {
+      "x": 23,
+      "y": 21
+     },
+     {
+      "x": -6,
+      "y": 23
+     }
+    ],
     "label": "",
     "labelSeg": 0,
     "labelT": 0.5,
@@ -5857,7 +5820,7 @@
     "gauge": "22",
     "cable": 57,
     "ci": 0,
-    "mid": 0
+    "mid": 1
    },
    {
     "id": 59,
@@ -5869,7 +5832,12 @@
      "c": 49,
      "p": "t2"
     },
-    "pts": [],
+    "pts": [
+     {
+      "x": 23,
+      "y": 22
+     }
+    ],
     "label": "",
     "labelSeg": 0,
     "labelT": 0.5,
@@ -5878,7 +5846,7 @@
     "gauge": "22",
     "cable": 57,
     "ci": 1,
-    "mid": 0
+    "mid": 1
    },
    {
     "id": 60,
@@ -5890,7 +5858,12 @@
      "c": 49,
      "p": "t4"
     },
-    "pts": [],
+    "pts": [
+     {
+      "x": -6,
+      "y": 26
+     }
+    ],
     "label": "",
     "labelSeg": 0,
     "labelT": 0.5,
@@ -5911,7 +5884,16 @@
      "c": 49,
      "p": "t3"
     },
-    "pts": [],
+    "pts": [
+     {
+      "x": 23,
+      "y": 23
+     },
+     {
+      "x": -6,
+      "y": 25
+     }
+    ],
     "label": "",
     "labelSeg": 0,
     "labelT": 0.5,
@@ -5920,7 +5902,7 @@
     "gauge": "22",
     "cable": 57,
     "ci": 3,
-    "mid": 0
+    "mid": 1
    },
    {
     "id": 62,
@@ -5932,7 +5914,16 @@
      "c": 49,
      "p": "t6"
     },
-    "pts": [],
+    "pts": [
+     {
+      "x": 23,
+      "y": 25
+     },
+     {
+      "x": -6,
+      "y": 19
+     }
+    ],
     "label": "",
     "labelSeg": 0,
     "labelT": 0.5,
@@ -5941,7 +5932,7 @@
     "gauge": "22",
     "cable": 57,
     "ci": 4,
-    "mid": 0
+    "mid": 1
    },
    {
     "id": 63,
@@ -5953,7 +5944,16 @@
      "c": 49,
      "p": "t7"
     },
-    "pts": [],
+    "pts": [
+     {
+      "x": 23,
+      "y": 26
+     },
+     {
+      "x": -6,
+      "y": 20
+     }
+    ],
     "label": "",
     "labelSeg": 0,
     "labelT": 0.5,
@@ -5962,7 +5962,7 @@
     "gauge": "22",
     "cable": 57,
     "ci": 5,
-    "mid": 0
+    "mid": 1
    },
    {
     "id": 64,
@@ -5974,7 +5974,16 @@
      "c": 49,
      "p": "t8"
     },
-    "pts": [],
+    "pts": [
+     {
+      "x": 23,
+      "y": 27
+     },
+     {
+      "x": -6,
+      "y": 21
+     }
+    ],
     "label": "",
     "labelSeg": 0,
     "labelT": 0.5,
@@ -5983,7 +5992,7 @@
     "gauge": "22",
     "cable": 57,
     "ci": 6,
-    "mid": 0
+    "mid": 1
    },
    {
     "id": 65,
@@ -5995,7 +6004,12 @@
      "c": 77,
      "p": "p36"
     },
-    "pts": [],
+    "pts": [
+     {
+      "x": 20,
+      "y": 28
+     }
+    ],
     "label": "",
     "labelSeg": 0,
     "labelT": 0.5,
@@ -6014,7 +6028,12 @@
      "c": 49,
      "p": "t5"
     },
-    "pts": [],
+    "pts": [
+     {
+      "x": -4,
+      "y": 27
+     }
+    ],
     "label": "",
     "labelSeg": 0,
     "labelT": 0.5,
@@ -6035,12 +6054,8 @@
     },
     "pts": [
      {
-      "x": 51,
-      "y": 3
-     },
-     {
-      "x": 51,
-      "y": 5
+      "x": 33,
+      "y": 6
      }
     ],
     "label": "A/P A+",
@@ -6063,11 +6078,7 @@
     },
     "pts": [
      {
-      "x": 49,
-      "y": 4
-     },
-     {
-      "x": 49,
+      "x": 51,
       "y": 5
      }
     ],
@@ -6091,12 +6102,8 @@
     },
     "pts": [
      {
-      "x": 51,
-      "y": 6
-     },
-     {
-      "x": 51,
-      "y": 8
+      "x": 49,
+      "y": 9
      }
     ],
     "label": "A/P DISCONNECT",
@@ -6120,11 +6127,7 @@
     "pts": [
      {
       "x": 48,
-      "y": 5
-     },
-     {
-      "x": 48,
-      "y": 6
+      "y": 7
      }
     ],
     "label": "AIRFRAME GROUND",
@@ -6147,12 +6150,12 @@
     },
     "pts": [
      {
-      "x": 49,
-      "y": 7
+      "x": 33,
+      "y": 11
      },
      {
       "x": 49,
-      "y": 10
+      "y": 11
      }
     ],
     "label": "LIGHTS",
@@ -6173,16 +6176,22 @@
      "c": 77,
      "p": "r13"
     },
-    "pts": [],
+    "pts": [
+     {
+      "x": 49,
+      "y": 14
+     }
+    ],
     "label": "L-R +RT",
     "labelSeg": 0,
     "labelT": 0.5,
     "color": "WHT",
     "tracer": null,
-    "mid": 0,
+    "mid": 1,
     "gauge": "22",
     "cable": 166,
-    "ci": 1
+    "ci": 1,
+    "labelHidden": true
    },
    {
     "id": 85,
@@ -6194,7 +6203,12 @@
      "c": 77,
      "p": "r14"
     },
-    "pts": [],
+    "pts": [
+     {
+      "x": 33,
+      "y": 12
+     }
+    ],
     "label": "L-R +LT",
     "labelSeg": 0,
     "labelT": 0.5,
@@ -6203,91 +6217,8 @@
     "mid": 0,
     "gauge": "22",
     "cable": 166,
-    "ci": 0
-   },
-   {
-    "id": 87,
-    "a": {
-     "c": 78,
-     "p": "t21"
-    },
-    "b": {
-     "c": 77,
-     "p": "r8"
-    },
-    "pts": [],
-    "label": "AC HEADING",
-    "labelSeg": 0,
-    "labelT": 0.5,
-    "color": "ORN",
-    "tracer": null,
-    "mid": 0,
-    "gauge": "22",
-    "cable": 169,
-    "ci": 3
-   },
-   {
-    "id": 88,
-    "a": {
-     "c": 78,
-     "p": "t22"
-    },
-    "b": {
-     "c": 77,
-     "p": "r8"
-    },
-    "pts": [],
-    "label": "AC COURSE",
-    "labelSeg": 0,
-    "labelT": 0.5,
-    "color": "RED",
-    "tracer": null,
-    "mid": 0,
-    "gauge": "22",
-    "cable": 169,
-    "ci": 2
-   },
-   {
-    "id": 89,
-    "a": {
-     "c": 78,
-     "p": "t24"
-    },
-    "b": {
-     "c": 77,
-     "p": "r25"
-    },
-    "pts": [],
-    "label": "SIGNAL REF",
-    "labelSeg": 0,
-    "labelT": 0.5,
-    "color": "GRN",
-    "tracer": null,
-    "mid": 0,
-    "gauge": "22",
-    "cable": 169,
-    "ci": 0
-   },
-   {
-    "id": 90,
-    "a": {
-     "c": 78,
-     "p": "t23"
-    },
-    "b": {
-     "c": 77,
-     "p": "r15"
-    },
-    "pts": [],
-    "label": "EXCITATION REF",
-    "labelSeg": 0,
-    "labelT": 0.5,
-    "color": "WHT",
-    "tracer": null,
-    "mid": 0,
-    "gauge": "22",
-    "cable": 169,
-    "ci": 1
+    "ci": 0,
+    "labelHidden": true
    },
    {
     "id": 92,
@@ -6299,16 +6230,26 @@
      "c": 77,
      "p": "r11"
     },
-    "pts": [],
+    "pts": [
+     {
+      "x": 49,
+      "y": 39
+     },
+     {
+      "x": 33,
+      "y": 39
+     }
+    ],
     "label": "RATE GYRO SIG",
     "labelSeg": 0,
     "labelT": 0.5,
     "color": "BLK",
     "tracer": null,
-    "mid": 0,
+    "mid": 1,
     "gauge": "22",
     "cable": 172,
-    "ci": 2
+    "ci": 2,
+    "labelHidden": true
    },
    {
     "id": 93,
@@ -6329,7 +6270,8 @@
     "mid": 0,
     "gauge": "22",
     "cable": 172,
-    "ci": 1
+    "ci": 1,
+    "labelHidden": true
    },
    {
     "id": 94,
@@ -6341,16 +6283,26 @@
      "c": 77,
      "p": "r5"
     },
-    "pts": [],
+    "pts": [
+     {
+      "x": 49,
+      "y": 41
+     },
+     {
+      "x": 33,
+      "y": 41
+     }
+    ],
     "label": "RATE GYRO TACH",
     "labelSeg": 0,
     "labelT": 0.5,
     "color": "GRN",
     "tracer": null,
-    "mid": 0,
+    "mid": 1,
     "gauge": "22",
     "cable": 172,
-    "ci": 0
+    "ci": 0,
+    "labelHidden": true
    },
    {
     "id": 96,
@@ -6362,16 +6314,26 @@
      "c": 77,
      "p": "r19"
     },
-    "pts": [],
+    "pts": [
+     {
+      "x": 49,
+      "y": 16
+     },
+     {
+      "x": 33,
+      "y": 16
+     }
+    ],
     "label": "XDCR SIGNAL",
     "labelSeg": 0,
     "labelT": 0.5,
     "color": "GRN",
     "tracer": null,
-    "mid": 0,
+    "mid": 1,
     "gauge": "22",
     "cable": 175,
-    "ci": 2
+    "ci": 2,
+    "labelHidden": true
    },
    {
     "id": 97,
@@ -6383,7 +6345,12 @@
      "c": 77,
      "p": "r40"
     },
-    "pts": [],
+    "pts": [
+     {
+      "x": 33,
+      "y": 17
+     }
+    ],
     "label": "XDCR GROUND",
     "labelSeg": 0,
     "labelT": 0.5,
@@ -6392,7 +6359,8 @@
     "mid": 0,
     "gauge": "22",
     "cable": 175,
-    "ci": 1
+    "ci": 1,
+    "labelHidden": true
    },
    {
     "id": 98,
@@ -6404,16 +6372,26 @@
      "c": 77,
      "p": "r38"
     },
-    "pts": [],
+    "pts": [
+     {
+      "x": 49,
+      "y": 18
+     },
+     {
+      "x": 33,
+      "y": 18
+     }
+    ],
     "label": "10 VDC",
     "labelSeg": 0,
     "labelT": 0.5,
     "color": "RED",
     "tracer": null,
-    "mid": 0,
+    "mid": 1,
     "gauge": "22",
     "cable": 175,
-    "ci": 0
+    "ci": 0,
+    "labelHidden": true
    },
    {
     "id": 100,
@@ -6425,16 +6403,26 @@
      "c": 77,
      "p": "r17"
     },
-    "pts": [],
+    "pts": [
+     {
+      "x": 49,
+      "y": 31
+     },
+     {
+      "x": 33,
+      "y": 31
+     }
+    ],
     "label": "ROLL SOLENOID",
     "labelSeg": 0,
     "labelT": 0.5,
     "color": "RED",
     "tracer": null,
-    "mid": 0,
+    "mid": 1,
     "gauge": "22",
     "cable": 178,
-    "ci": 3
+    "ci": 3,
+    "labelHidden": true
    },
    {
     "id": 101,
@@ -6446,7 +6434,12 @@
      "c": 77,
      "p": "r49"
     },
-    "pts": [],
+    "pts": [
+     {
+      "x": 33,
+      "y": 32
+     }
+    ],
     "label": "ROLL SOL GND",
     "labelSeg": 0,
     "labelT": 0.5,
@@ -6455,7 +6448,8 @@
     "mid": 0,
     "gauge": "22",
     "cable": 178,
-    "ci": 2
+    "ci": 2,
+    "labelHidden": true
    },
    {
     "id": 102,
@@ -6467,16 +6461,26 @@
      "c": 77,
      "p": "r50"
     },
-    "pts": [],
+    "pts": [
+     {
+      "x": 49,
+      "y": 33
+     },
+     {
+      "x": 33,
+      "y": 33
+     }
+    ],
     "label": "ROLL MOTOR (SERVO 3)",
     "labelSeg": 0,
     "labelT": 0.5,
     "color": "GRN",
     "tracer": null,
-    "mid": 0,
+    "mid": 1,
     "gauge": "22",
     "cable": 178,
-    "ci": 1
+    "ci": 1,
+    "labelHidden": true
    },
    {
     "id": 103,
@@ -6488,16 +6492,26 @@
      "c": 77,
      "p": "r33"
     },
-    "pts": [],
+    "pts": [
+     {
+      "x": 49,
+      "y": 34
+     },
+     {
+      "x": 33,
+      "y": 34
+     }
+    ],
     "label": "ROLL MOTOR (SERVO 4)",
     "labelSeg": 0,
     "labelT": 0.5,
     "color": "WHT",
     "tracer": null,
-    "mid": 0,
+    "mid": 1,
     "gauge": "22",
     "cable": 178,
-    "ci": 0
+    "ci": 0,
+    "labelHidden": true
    },
    {
     "id": 105,
@@ -6509,16 +6523,28 @@
      "c": 77,
      "p": "r18"
     },
-    "pts": [],
+    "pts": [
+     {
+      "x": 48,
+      "y": 21
+     },
+     {
+      "x": 33,
+      "y": 21
+     }
+    ],
     "label": "PITCH SOLENOID",
     "labelSeg": 0,
-    "labelT": 0.5,
+    "labelT": 0.6083044077400164,
     "color": "RED",
     "tracer": null,
-    "mid": 0,
+    "mid": 1,
     "gauge": "22",
     "cable": 181,
-    "ci": 6
+    "ci": 6,
+    "labelSide": 1,
+    "labelFlip": false,
+    "labelHidden": true
    },
    {
     "id": 106,
@@ -6530,16 +6556,28 @@
      "c": 77,
      "p": "r35"
     },
-    "pts": [],
+    "pts": [
+     {
+      "x": 49,
+      "y": 22
+     },
+     {
+      "x": 33,
+      "y": 22
+     }
+    ],
     "label": "PITCH SOL GND",
     "labelSeg": 0,
-    "labelT": 0.5,
+    "labelT": 0.762556755488968,
     "color": "BLK",
     "tracer": null,
-    "mid": 0,
+    "mid": 1,
     "gauge": "22",
     "cable": 181,
-    "ci": 5
+    "ci": 5,
+    "labelSide": 1,
+    "labelFlip": false,
+    "labelHidden": true
    },
    {
     "id": 107,
@@ -6554,13 +6592,16 @@
     "pts": [],
     "label": "PITCH MOTOR (SERVO 4)",
     "labelSeg": 0,
-    "labelT": 0.5,
+    "labelT": 0.46342958919097804,
     "color": "YEL",
     "tracer": null,
     "mid": 0,
     "gauge": "22",
     "cable": 181,
-    "ci": 3
+    "ci": 3,
+    "labelSide": 1,
+    "labelFlip": false,
+    "labelHidden": true
    },
    {
     "id": 108,
@@ -6572,16 +6613,28 @@
      "c": 77,
      "p": "r34"
     },
-    "pts": [],
+    "pts": [
+     {
+      "x": 49,
+      "y": 23
+     },
+     {
+      "x": 33,
+      "y": 23
+     }
+    ],
     "label": "PITCH MOTOR (SERVO 3)",
     "labelSeg": 0,
-    "labelT": 0.5,
+    "labelT": 0.9857302320230682,
     "color": "GRN",
     "tracer": null,
-    "mid": 0,
+    "mid": 1,
     "gauge": "22",
     "cable": 181,
-    "ci": 4
+    "ci": 4,
+    "labelSide": 1,
+    "labelFlip": false,
+    "labelHidden": true
    },
    {
     "id": 109,
@@ -6593,16 +6646,28 @@
      "c": 77,
      "p": "r21"
     },
-    "pts": [],
+    "pts": [
+     {
+      "x": 49,
+      "y": 25
+     },
+     {
+      "x": 33,
+      "y": 25
+     }
+    ],
     "label": "TRIM SW UP",
     "labelSeg": 0,
-    "labelT": 0.5,
+    "labelT": 0.5918948383801966,
     "color": "BLU",
     "tracer": null,
-    "mid": 0,
+    "mid": 1,
     "gauge": "22",
     "cable": 181,
-    "ci": 2
+    "ci": 2,
+    "labelSide": 1,
+    "labelFlip": false,
+    "labelHidden": true
    },
    {
     "id": 110,
@@ -6614,16 +6679,28 @@
      "c": 77,
      "p": "r43"
     },
-    "pts": [],
+    "pts": [
+     {
+      "x": 49,
+      "y": 26
+     },
+     {
+      "x": 33,
+      "y": 26
+     }
+    ],
     "label": "TRIM SW COM",
     "labelSeg": 0,
-    "labelT": 0.5,
+    "labelT": 0.6444063978055254,
     "color": "WHT",
     "tracer": null,
-    "mid": 0,
+    "mid": 1,
     "gauge": "22",
     "cable": 181,
-    "ci": 1
+    "ci": 1,
+    "labelSide": 1,
+    "labelFlip": false,
+    "labelHidden": true
    },
    {
     "id": 111,
@@ -6635,16 +6712,28 @@
      "c": 77,
      "p": "r22"
     },
-    "pts": [],
+    "pts": [
+     {
+      "x": 49,
+      "y": 27
+     },
+     {
+      "x": 33,
+      "y": 27
+     }
+    ],
     "label": "TRIM SW DN",
     "labelSeg": 0,
-    "labelT": 0.5,
+    "labelT": 0.6050231188506577,
     "color": "ORN",
     "tracer": null,
-    "mid": 0,
+    "mid": 1,
     "gauge": "22",
     "cable": 181,
-    "ci": 0
+    "ci": 0,
+    "labelSide": 1,
+    "labelFlip": false,
+    "labelHidden": true
    },
    {
     "id": 113,
@@ -6656,7 +6745,12 @@
      "c": 78,
      "p": "t83"
     },
-    "pts": [],
+    "pts": [
+     {
+      "x": 33,
+      "y": 2
+     }
+    ],
     "label": "CWS",
     "labelSeg": 0,
     "labelT": 0.5,
@@ -6676,21 +6770,22 @@
     },
     "pts": [
      {
-      "x": 82,
+      "x": 85,
       "y": 11
      },
      {
-      "x": 82,
+      "x": 85,
       "y": 12
      }
     ],
     "label": "D.G. JUMPER",
-    "labelSeg": 0,
-    "labelT": 0.5,
+    "labelSeg": 2,
+    "labelT": 0.5098482990833958,
     "color": "WHT",
     "tracer": null,
     "mid": 0,
-    "gauge": "22"
+    "gauge": "22",
+    "labelSide": 1
    },
    {
     "id": 115,
@@ -6704,20 +6799,21 @@
     },
     "pts": [
      {
-      "x": 82,
+      "x": 85,
       "y": 3
      },
      {
-      "x": 82,
+      "x": 85,
       "y": 4
      }
     ],
     "label": "ALT SEL JUMPER",
-    "labelSeg": 0,
-    "labelT": 0.5,
+    "labelSeg": 2,
+    "labelT": 0.5011505551276713,
     "color": null,
     "tracer": null,
-    "mid": 0
+    "mid": 0,
+    "labelSide": 1
    },
    {
     "id": 117,
@@ -6729,13 +6825,19 @@
      "c": 77,
      "p": "p16"
     },
-    "pts": [],
+    "pts": [
+     {
+      "x": 23,
+      "y": 2
+     }
+    ],
     "label": "ALT SWITCH (EXISTING)",
     "labelSeg": 0,
-    "labelT": 0.5,
+    "labelT": 0.7454058257848134,
     "color": null,
     "tracer": null,
-    "mid": 0
+    "mid": 0,
+    "labelHidden": true
    },
    {
     "id": 118,
@@ -6749,16 +6851,16 @@
     },
     "pts": [
      {
-      "x": -19,
+      "x": 12,
       "y": 2
      },
      {
-      "x": -19,
-      "y": -6
+      "x": 12,
+      "y": -2
      },
      {
       "x": 83,
-      "y": -6
+      "y": -2
      },
      {
       "x": 83,
@@ -6766,83 +6868,12 @@
      }
     ],
     "label": "CWS GND (NEW)",
-    "labelSeg": 0,
-    "labelT": 0.5,
+    "labelSeg": 2,
+    "labelT": 0.6411712019947309,
     "color": null,
     "tracer": null,
-    "mid": 0
-   },
-   {
-    "id": 120,
-    "a": {
-     "c": 119,
-     "p": "t6"
-    },
-    "b": {
-     "c": 78,
-     "p": "t76"
-    },
-    "pts": [],
-    "label": "ALT ENGAGE",
-    "labelSeg": 0,
-    "labelT": 0.5,
-    "color": null,
-    "tracer": null,
-    "mid": 0
-   },
-   {
-    "id": 121,
-    "a": {
-     "c": 119,
-     "p": "t7"
-    },
-    "b": {
-     "c": 78,
-     "p": "t75"
-    },
-    "pts": [
-     {
-      "x": 104,
-      "y": 9
-     },
-     {
-      "x": 104,
-      "y": 7
-     }
-    ],
-    "label": "ALT SEL CONTROL",
-    "labelSeg": 0,
-    "labelT": 0.5,
-    "color": null,
-    "tracer": null,
-    "mid": 0
-   },
-   {
-    "id": 122,
-    "a": {
-     "c": 119,
-     "p": "t8"
-    },
-    "b": {
-     "c": 78,
-     "p": "t74"
-    },
-    "pts": [
-     {
-      "x": 105,
-      "y": 10
-     },
-     {
-      "x": 105,
-      "y": 6
-     }
-    ],
-    "label": "VS SIGNAL",
-    "labelSeg": 0,
-    "labelT": 0.5,
-    "color": null,
-    "tracer": null,
-    "mid": 0
+    "mid": 0,
+    "labelSide": 0
    },
    {
     "id": 123,
@@ -6851,33 +6882,38 @@
      "p": "t9"
     },
     "b": {
-     "c": 78,
-     "p": "t3"
+     "c": 77,
+     "p": "r42"
     },
     "pts": [
      {
-      "x": 103,
-      "y": 11
+      "x": 87,
+      "y": 5
      },
      {
-      "x": 103,
-      "y": -4
-     },
-     {
-      "x": 50,
-      "y": -4
+      "x": 87,
+      "y": -3
      },
      {
       "x": 50,
-      "y": 8
+      "y": -3
+     },
+     {
+      "x": 50,
+      "y": 4
+     },
+     {
+      "x": 34,
+      "y": 4
      }
     ],
     "label": "MASTER DISC",
-    "labelSeg": 0,
-    "labelT": 0.5,
+    "labelSeg": 2,
+    "labelT": 0.7604234662418333,
     "color": null,
     "tracer": null,
-    "mid": 0
+    "mid": 0,
+    "labelSide": 0
    },
    {
     "id": 124,
@@ -6891,20 +6927,29 @@
     },
     "pts": [
      {
-      "x": -28,
-      "y": 1
+      "x": 88,
+      "y": -1
      },
      {
-      "x": -28,
-      "y": 6
+      "x": 88,
+      "y": -4
+     },
+     {
+      "x": -16,
+      "y": -4
+     },
+     {
+      "x": -16,
+      "y": 1
      }
     ],
     "label": "A/P A+ (5A CB)",
-    "labelSeg": 0,
-    "labelT": 0.5,
+    "labelSeg": 2,
+    "labelT": 0.24729693425860613,
     "color": null,
     "tracer": null,
-    "mid": 0
+    "mid": 0,
+    "labelSide": 0
    },
    {
     "id": 126,
@@ -6916,22 +6961,14 @@
      "c": 125,
      "p": "1"
     },
-    "pts": [
-     {
-      "x": 104,
-      "y": 2
-     },
-     {
-      "x": 104,
-      "y": 3
-     }
-    ],
+    "pts": [],
     "label": "GROUND",
     "labelSeg": 0,
     "labelT": 0.5,
     "color": null,
     "tracer": null,
-    "mid": 0
+    "mid": 0,
+    "labelHidden": true
    },
    {
     "id": 128,
@@ -6943,13 +6980,23 @@
      "c": 127,
      "p": "1"
     },
-    "pts": [],
+    "pts": [
+     {
+      "x": 89,
+      "y": 10
+     },
+     {
+      "x": 89,
+      "y": 14
+     }
+    ],
     "label": "AUDIO",
-    "labelSeg": 0,
-    "labelT": 0.5,
+    "labelSeg": 2,
+    "labelT": 0.2861147427741549,
     "color": null,
     "tracer": null,
-    "mid": 0
+    "mid": 0,
+    "labelSide": 0
    },
    {
     "id": 130,
@@ -7159,14 +7206,26 @@
      "c": 151,
      "p": "1"
     },
-    "pts": [],
+    "pts": [
+     {
+      "x": 84,
+      "y": 16
+     },
+     {
+      "x": 114,
+      "y": 16
+     }
+    ],
     "label": "NAV FLAG + (NEW)",
-    "labelSeg": 0,
-    "labelT": 0.5,
+    "labelSeg": 4,
+    "labelT": 0.39950396928918225,
     "color": "GRN",
     "tracer": null,
-    "mid": 0,
-    "gauge": "22"
+    "mid": 1,
+    "gauge": "22",
+    "cable": 191,
+    "ci": 0,
+    "labelHidden": true
    },
    {
     "id": 154,
@@ -7178,14 +7237,26 @@
      "c": 153,
      "p": "1"
     },
-    "pts": [],
+    "pts": [
+     {
+      "x": 84,
+      "y": 17
+     },
+     {
+      "x": 114,
+      "y": 17
+     }
+    ],
     "label": "NAV FLAG - (NEW)",
-    "labelSeg": 0,
-    "labelT": 0.5,
+    "labelSeg": 4,
+    "labelT": 0.3960836366936036,
     "color": "ORN",
     "tracer": null,
-    "mid": 0,
-    "gauge": "22"
+    "mid": 1,
+    "gauge": "22",
+    "cable": 191,
+    "ci": 1,
+    "labelHidden": true
    },
    {
     "id": 156,
@@ -7200,82 +7271,10 @@
     "pts": [],
     "label": "LOC SWITCH (NEW)",
     "labelSeg": 0,
-    "labelT": 0.5,
+    "labelT": 0.5081644207404497,
     "color": "BLK",
     "tracer": null,
     "mid": 0,
-    "gauge": "22"
-   },
-   {
-    "id": 167,
-    "a": {
-     "c": 166,
-     "p": "shield:A"
-    },
-    "b": {
-     "c": 78,
-     "p": "t12"
-    },
-    "pts": [],
-    "label": "",
-    "labelSeg": 0,
-    "labelT": 0.5,
-    "color": null,
-    "tracer": null,
-    "gauge": "22"
-   },
-   {
-    "id": 168,
-    "a": {
-     "c": 166,
-     "p": "shield:B"
-    },
-    "b": {
-     "c": 77,
-     "p": "r28"
-    },
-    "pts": [],
-    "label": "",
-    "labelSeg": 0,
-    "labelT": 0.5,
-    "color": null,
-    "tracer": null,
-    "gauge": "22"
-   },
-   {
-    "id": 170,
-    "a": {
-     "c": 169,
-     "p": "shield:A"
-    },
-    "b": {
-     "c": 78,
-     "p": "t25"
-    },
-    "pts": [],
-    "label": "",
-    "labelSeg": 0,
-    "labelT": 0.5,
-    "color": null,
-    "tracer": null,
-    "gauge": "22"
-   },
-   {
-    "id": 171,
-    "a": {
-     "c": 169,
-     "p": "shield:B"
-    },
-    "b": {
-     "c": 77,
-     "p": "r46"
-    },
-    "pts": [],
-    "label": "",
-    "labelSeg": 0,
-    "labelT": 0.5,
-    "color": null,
-    "tracer": null,
     "gauge": "22"
    },
    {
@@ -7288,13 +7287,19 @@
      "c": 78,
      "p": "t29"
     },
-    "pts": [],
+    "pts": [
+     {
+      "x": 45,
+      "y": 42
+     }
+    ],
     "label": "",
     "labelSeg": 0,
     "labelT": 0.5,
     "color": null,
     "tracer": null,
-    "gauge": "22"
+    "gauge": "22",
+    "labelHidden": true
    },
    {
     "id": 174,
@@ -7306,7 +7311,12 @@
      "c": 77,
      "p": "r27"
     },
-    "pts": [],
+    "pts": [
+     {
+      "x": 36,
+      "y": 42
+     }
+    ],
     "label": "",
     "labelSeg": 0,
     "labelT": 0.5,
@@ -7324,7 +7334,12 @@
      "c": 78,
      "p": "t33"
     },
-    "pts": [],
+    "pts": [
+     {
+      "x": 45,
+      "y": 19
+     }
+    ],
     "label": "",
     "labelSeg": 0,
     "labelT": 0.5,
@@ -7342,7 +7357,16 @@
      "c": 77,
      "p": "r45"
     },
-    "pts": [],
+    "pts": [
+     {
+      "x": 36,
+      "y": 19
+     },
+     {
+      "x": 33,
+      "y": 19
+     }
+    ],
     "label": "",
     "labelSeg": 0,
     "labelT": 0.5,
@@ -7360,13 +7384,19 @@
      "c": 78,
      "p": "t38"
     },
-    "pts": [],
+    "pts": [
+     {
+      "x": 45,
+      "y": 35
+     }
+    ],
     "label": "",
     "labelSeg": 0,
     "labelT": 0.5,
     "color": null,
     "tracer": null,
-    "gauge": "22"
+    "gauge": "22",
+    "labelHidden": true
    },
    {
     "id": 180,
@@ -7378,7 +7408,12 @@
      "c": 77,
      "p": "r48"
     },
-    "pts": [],
+    "pts": [
+     {
+      "x": 36,
+      "y": 35
+     }
+    ],
     "label": "",
     "labelSeg": 0,
     "labelT": 0.5,
@@ -7396,7 +7431,12 @@
      "c": 78,
      "p": "t46"
     },
-    "pts": [],
+    "pts": [
+     {
+      "x": 45,
+      "y": 28
+     }
+    ],
     "label": "",
     "labelSeg": 0,
     "labelT": 0.5,
@@ -7414,13 +7454,157 @@
      "c": 77,
      "p": "r36"
     },
-    "pts": [],
+    "pts": [
+     {
+      "x": 33,
+      "y": 28
+     }
+    ],
     "label": "",
     "labelSeg": 0,
     "labelT": 0.5,
     "color": null,
     "tracer": null,
     "gauge": "22"
+   },
+   {
+    "id": 192,
+    "a": {
+     "c": 191,
+     "p": "shield:A"
+    },
+    "b": {
+     "c": 78,
+     "p": "t12"
+    },
+    "pts": [
+     {
+      "x": 87,
+      "y": 18
+     }
+    ],
+    "label": "",
+    "labelSeg": 0,
+    "labelT": 0.5,
+    "color": null,
+    "tracer": null
+   },
+   {
+    "id": 197,
+    "a": {
+     "c": 78,
+     "p": "t76"
+    },
+    "b": {
+     "c": 119,
+     "p": "t6"
+    },
+    "pts": [
+     {
+      "x": 83,
+      "y": 6
+     },
+     {
+      "x": 89,
+      "y": 6
+     }
+    ],
+    "label": "ALT ENGAGE",
+    "labelSeg": 0,
+    "labelT": 0.5,
+    "color": "GRY",
+    "tracer": null,
+    "gauge": "22",
+    "cable": 203,
+    "ci": 0,
+    "mid": 1,
+    "labelHidden": true
+   },
+   {
+    "id": 200,
+    "a": {
+     "c": 78,
+     "p": "t75"
+    },
+    "b": {
+     "c": 119,
+     "p": "t7"
+    },
+    "pts": [
+     {
+      "x": 83,
+      "y": 7
+     }
+    ],
+    "label": "ALT SEL CONTROL",
+    "labelSeg": 0,
+    "labelT": 0.50388671875,
+    "color": "BLU",
+    "tracer": null,
+    "gauge": "22",
+    "cable": 203,
+    "ci": 1,
+    "mid": 1,
+    "labelHidden": true
+   },
+   {
+    "id": 201,
+    "a": {
+     "c": 78,
+     "p": "t74"
+    },
+    "b": {
+     "c": 119,
+     "p": "t8"
+    },
+    "pts": [
+     {
+      "x": 83,
+      "y": 8
+     },
+     {
+      "x": 89,
+      "y": 8
+     }
+    ],
+    "label": "VS SIGNAL",
+    "labelSeg": 0,
+    "labelT": 0.5,
+    "color": "WHT",
+    "tracer": "RED",
+    "gauge": "22",
+    "cable": 203,
+    "ci": 2,
+    "mid": 1,
+    "labelHidden": true
+   },
+   {
+    "id": 204,
+    "a": {
+     "c": 119,
+     "p": "t4"
+    },
+    "b": {
+     "c": 119,
+     "p": "t5"
+    },
+    "pts": [
+     {
+      "x": 120,
+      "y": 11
+     },
+     {
+      "x": 120,
+      "y": 12
+     }
+    ],
+    "label": "VOLTAGE JUMPER",
+    "labelSeg": 2,
+    "labelT": 0.4810315262649401,
+    "color": "WHT",
+    "tracer": null,
+    "gauge": "22",
+    "labelSide": 1
    }
   ],
   "cables": [
@@ -7428,32 +7612,12 @@
     "id": 11,
     "pts": [
      {
-      "x": -7,
-      "y": 13
+      "x": 20,
+      "y": 7
      },
      {
-      "x": -14,
-      "y": 13
-     }
-    ],
-    "label": "{gauge} {conductors} {shield}",
-    "labelSeg": 0,
-    "labelT": 0.5,
-    "shield": true,
-    "color": "WHT",
-    "labelSide": 0,
-    "gauge": "22"
-   },
-   {
-    "id": 26,
-    "pts": [
-     {
-      "x": -7,
-      "y": 25
-     },
-     {
-      "x": -13,
-      "y": 25
+      "x": -2,
+      "y": 7
      }
     ],
     "label": "{gauge} {conductors} {shield}",
@@ -7468,12 +7632,12 @@
     "id": 32,
     "pts": [
      {
-      "x": -7,
-      "y": 32
+      "x": 20,
+      "y": 40
      },
      {
-      "x": -13,
-      "y": 32
+      "x": 14,
+      "y": 40
      }
     ],
     "label": "{gauge} {conductors} {shield}",
@@ -7488,12 +7652,12 @@
     "id": 43,
     "pts": [
      {
-      "x": -7,
-      "y": 38
+      "x": 20,
+      "y": 17
      },
      {
-      "x": -13,
-      "y": 38
+      "x": 14,
+      "y": 17
      }
     ],
     "label": "{gauge} {conductors} {shield}",
@@ -7508,12 +7672,12 @@
     "id": 50,
     "pts": [
      {
-      "x": -7,
-      "y": 44
+      "x": 20,
+      "y": 32
      },
      {
-      "x": -13,
-      "y": 44
+      "x": 14,
+      "y": 32
      }
     ],
     "label": "{gauge} {conductors} {shield}",
@@ -7528,12 +7692,12 @@
     "id": 57,
     "pts": [
      {
-      "x": -7,
-      "y": 53
+      "x": 20,
+      "y": 24
      },
      {
-      "x": -13,
-      "y": 53
+      "x": -3,
+      "y": 24
      }
     ],
     "label": "{gauge} {conductors} {shield}",
@@ -7548,31 +7712,12 @@
     "id": 166,
     "pts": [
      {
-      "x": 39,
-      "y": 11
+      "x": 45,
+      "y": 13
      },
      {
-      "x": 28,
-      "y": 11
-     }
-    ],
-    "label": "{gauge} {conductors} {shield}",
-    "labelSeg": 0,
-    "labelT": 0.5,
-    "shield": true,
-    "color": "WHT",
-    "gauge": "22"
-   },
-   {
-    "id": 169,
-    "pts": [
-     {
-      "x": 39,
-      "y": 15
-     },
-     {
-      "x": 28,
-      "y": 15
+      "x": 36,
+      "y": 13
      }
     ],
     "label": "{gauge} {conductors} {shield}",
@@ -7586,12 +7731,12 @@
     "id": 172,
     "pts": [
      {
-      "x": 39,
-      "y": 20
+      "x": 45,
+      "y": 40
      },
      {
-      "x": 28,
-      "y": 20
+      "x": 36,
+      "y": 40
      }
     ],
     "label": "{gauge} {conductors} {shield}",
@@ -7605,12 +7750,12 @@
     "id": 175,
     "pts": [
      {
-      "x": 39,
-      "y": 24
+      "x": 45,
+      "y": 17
      },
      {
-      "x": 28,
-      "y": 24
+      "x": 36,
+      "y": 17
      }
     ],
     "label": "{gauge} {conductors} {shield}",
@@ -7624,12 +7769,12 @@
     "id": 178,
     "pts": [
      {
-      "x": 39,
-      "y": 29
+      "x": 45,
+      "y": 32
      },
      {
-      "x": 28,
-      "y": 29
+      "x": 36,
+      "y": 32
      }
     ],
     "label": "{gauge} {conductors} {shield}",
@@ -7643,12 +7788,12 @@
     "id": 181,
     "pts": [
      {
-      "x": 39,
-      "y": 36
+      "x": 45,
+      "y": 24
      },
      {
-      "x": 28,
-      "y": 36
+      "x": 36,
+      "y": 24
      }
     ],
     "label": "{gauge} {conductors} {shield}",
@@ -7657,9 +7802,49 @@
     "shield": true,
     "color": "WHT",
     "gauge": "22"
+   },
+   {
+    "id": 191,
+    "pts": [
+     {
+      "x": 87,
+      "y": 16
+     },
+     {
+      "x": 110,
+      "y": 16
+     }
+    ],
+    "label": "{gauge} {conductors} {shield}",
+    "labelSeg": 0,
+    "labelT": 0.5,
+    "shield": true,
+    "color": "WHT",
+    "gauge": "22",
+    "labelSide": 0
+   },
+   {
+    "id": 203,
+    "pts": [
+     {
+      "x": 85,
+      "y": 7
+     },
+     {
+      "x": 88,
+      "y": 7
+     }
+    ],
+    "label": "{gauge} {conductors} {shield}",
+    "labelSeg": 0,
+    "labelT": 0.5,
+    "shield": true,
+    "color": "WHT",
+    "gauge": "22",
+    "labelSide": 0
    }
   ],
-  "nextId": 184
+  "nextId": 205
  },
  "views": [
   {
@@ -8133,49 +8318,6 @@
    }
   },
   {
-   "id": "vmxjbn5nzqqnu2",
-   "name": "AIRCRAFT HARNESS: SERVOS",
-   "type": "interconnect",
-   "subject": {
-    "all": false,
-    "lrus": [
-     77,
-     48,
-     49
-    ],
-    "wires": [],
-    "omit": [],
-    "conns": []
-   },
-   "layout": {
-    "comps": {},
-    "wires": {},
-    "cables": {}
-   }
-  },
-  {
-   "id": "vmxjbn5nz10gpj",
-   "name": "AIRCRAFT HARNESS: GYROS AND TRANSDUCER",
-   "type": "interconnect",
-   "subject": {
-    "all": false,
-    "lrus": [
-     77,
-     23,
-     24,
-     25
-    ],
-    "wires": [],
-    "omit": [],
-    "conns": []
-   },
-   "layout": {
-    "comps": {},
-    "wires": {},
-    "cables": {}
-   }
-  },
-  {
    "id": "vmxjbn5nzsphn9",
    "name": "55X TO ST-360",
    "type": "interconnect",
@@ -8190,8 +8332,36 @@
     "conns": []
    },
    "layout": {
-    "comps": {},
-    "wires": {},
+    "comps": {
+     "78": {
+      "x": 3,
+      "y": 0
+     },
+     "119": {
+      "x": 30,
+      "y": -3
+     }
+    },
+    "wires": {
+     "120": {
+      "pts": [],
+      "mid": 0,
+      "labelSeg": 0,
+      "labelT": 0.5
+     },
+     "121": {
+      "pts": [],
+      "mid": 0,
+      "labelSeg": 0,
+      "labelT": 0.5
+     },
+     "122": {
+      "pts": [],
+      "mid": 0,
+      "labelSeg": 0,
+      "labelT": 0.5
+     }
+    },
     "cables": {}
    }
   },
@@ -8215,9 +8385,572 @@
     "conns": []
    },
    "layout": {
-    "comps": {},
-    "wires": {},
-    "cables": {}
+    "comps": {
+     "2": {
+      "x": 111,
+      "y": 4
+     },
+     "3": {
+      "x": 118,
+      "y": 4
+     },
+     "4": {
+      "x": 125,
+      "y": 4
+     },
+     "5": {
+      "x": 111,
+      "y": 5
+     },
+     "7": {
+      "x": 111,
+      "y": 3
+     },
+     "24": {
+      "x": 23,
+      "y": 0
+     },
+     "25": {
+      "x": 83,
+      "y": 7
+     },
+     "37": {
+      "x": 11,
+      "y": 2
+     },
+     "38": {
+      "x": 4,
+      "y": 2
+     },
+     "41": {
+      "x": 11,
+      "y": 3
+     },
+     "48": {
+      "x": 63,
+      "y": 11
+     },
+     "49": {
+      "x": 43,
+      "y": 9
+     },
+     "77": {
+      "x": 100,
+      "y": 0,
+      "mir": true
+     },
+     "78": {
+      "x": 141,
+      "y": -2
+     },
+     "116": {
+      "x": 111,
+      "y": 2
+     },
+     "119": {
+      "x": 209,
+      "y": -3
+     },
+     "125": {
+      "x": 197,
+      "y": 0
+     }
+    },
+    "wires": {
+     "8": {
+      "pts": [],
+      "mid": 0,
+      "labelSeg": 0,
+      "labelT": 0.5
+     },
+     "9": {
+      "pts": [
+       {
+        "x": 112,
+        "y": 4
+       },
+       {
+        "x": 112,
+        "y": 2
+       }
+      ],
+      "mid": 0,
+      "labelSeg": 0,
+      "labelT": 0.5
+     },
+     "10": {
+      "pts": [],
+      "mid": 0,
+      "labelSeg": 0,
+      "labelT": 0.5
+     },
+     "12": {
+      "pts": [],
+      "mid": 0,
+      "labelSeg": 0,
+      "labelT": 0.5
+     },
+     "14": {
+      "pts": [],
+      "mid": 0,
+      "labelSeg": 0,
+      "labelT": 0.5
+     },
+     "16": {
+      "pts": [],
+      "mid": 0,
+      "labelSeg": 0,
+      "labelT": 0.5
+     },
+     "17": {
+      "pts": [],
+      "mid": 0,
+      "labelSeg": 0,
+      "labelT": 0.5
+     },
+     "18": {
+      "pts": [
+       {
+        "x": 57,
+        "y": 5
+       },
+       {
+        "x": 57,
+        "y": 8
+       }
+      ],
+      "mid": 0,
+      "labelSeg": 0,
+      "labelT": 0.5
+     },
+     "39": {
+      "pts": [],
+      "mid": 0,
+      "labelSeg": 0,
+      "labelT": 0.5
+     },
+     "40": {
+      "pts": [],
+      "mid": 0,
+      "labelSeg": 0,
+      "labelT": 0.5
+     },
+     "42": {
+      "pts": [],
+      "mid": 0,
+      "labelSeg": 0,
+      "labelT": 0.5
+     },
+     "45": {
+      "pts": [],
+      "mid": 0,
+      "labelSeg": 0,
+      "labelT": 0.5
+     },
+     "47": {
+      "pts": [
+       {
+        "x": 58,
+        "y": 17
+       },
+       {
+        "x": 58,
+        "y": 10
+       }
+      ],
+      "mid": 0,
+      "labelSeg": 0,
+      "labelT": 0.5
+     },
+     "52": {
+      "pts": [],
+      "mid": 0,
+      "labelSeg": 0,
+      "labelT": 0.5
+     },
+     "55": {
+      "pts": [
+       {
+        "x": 59,
+        "y": 32
+       },
+       {
+        "x": 59,
+        "y": 14
+       }
+      ],
+      "mid": 0,
+      "labelSeg": 0,
+      "labelT": 0.5
+     },
+     "56": {
+      "pts": [
+       {
+        "x": 44,
+        "y": 32
+       },
+       {
+        "x": 44,
+        "y": 14
+       }
+      ],
+      "mid": 0,
+      "labelSeg": 0,
+      "labelT": 0.5
+     },
+     "59": {
+      "pts": [],
+      "mid": 0,
+      "labelSeg": 0,
+      "labelT": 0.5
+     },
+     "65": {
+      "pts": [
+       {
+        "x": 61,
+        "y": 24
+       },
+       {
+        "x": 61,
+        "y": 12
+       }
+      ],
+      "mid": 0,
+      "labelSeg": 0,
+      "labelT": 0.5
+     },
+     "66": {
+      "pts": [
+       {
+        "x": 28,
+        "y": 24
+       },
+       {
+        "x": 28,
+        "y": 12
+       }
+      ],
+      "mid": 0,
+      "labelSeg": 0,
+      "labelT": 0.5
+     },
+     "79": {
+      "pts": [],
+      "mid": 0,
+      "labelSeg": 0,
+      "labelT": 0.5
+     },
+     "80": {
+      "pts": [
+       {
+        "x": 117,
+        "y": 3
+       },
+       {
+        "x": 117,
+        "y": 4
+       }
+      ],
+      "mid": 0,
+      "labelSeg": 0,
+      "labelT": 0.5
+     },
+     "81": {
+      "pts": [],
+      "mid": 0,
+      "labelSeg": 0,
+      "labelT": 0.5
+     },
+     "82": {
+      "pts": [],
+      "mid": 0,
+      "labelSeg": 0,
+      "labelT": 0.5
+     },
+     "97": {
+      "pts": [],
+      "mid": 0,
+      "labelSeg": 0,
+      "labelT": 0.5
+     },
+     "101": {
+      "pts": [],
+      "mid": 0,
+      "labelSeg": 0,
+      "labelT": 0.5
+     },
+     "106": {
+      "pts": [],
+      "mid": 0,
+      "labelSeg": 0,
+      "labelT": 0.5
+     },
+     "113": {
+      "pts": [
+       {
+        "x": 118,
+        "y": 2
+       },
+       {
+        "x": 118,
+        "y": 0
+       }
+      ],
+      "mid": 0,
+      "labelSeg": 0,
+      "labelT": 0.5
+     },
+     "114": {
+      "pts": [],
+      "mid": 0,
+      "labelSeg": 0,
+      "labelT": 0.5
+     },
+     "115": {
+      "pts": [],
+      "mid": 0,
+      "labelSeg": 0,
+      "labelT": 0.5
+     },
+     "117": {
+      "pts": [],
+      "mid": 0,
+      "labelSeg": 0,
+      "labelT": 0.5
+     },
+     "118": {
+      "pts": [
+       {
+        "x": 138,
+        "y": 2
+       },
+       {
+        "x": 138,
+        "y": 0
+       }
+      ],
+      "mid": 0,
+      "labelSeg": 0,
+      "labelT": 0.5
+     },
+     "123": {
+      "pts": [],
+      "mid": 0,
+      "labelSeg": 0,
+      "labelT": 0.5
+     },
+     "124": {
+      "pts": [
+       {
+        "x": 163,
+        "y": -1
+       },
+       {
+        "x": 163,
+        "y": 4
+       }
+      ],
+      "mid": 0,
+      "labelSeg": 0,
+      "labelT": 0.5
+     },
+     "126": {
+      "pts": [],
+      "mid": 0,
+      "labelSeg": 0,
+      "labelT": 0.5
+     },
+     "176": {
+      "pts": [
+       {
+        "x": 92,
+        "y": 17
+       },
+       {
+        "x": 92,
+        "y": 10
+       }
+      ],
+      "mid": 0,
+      "labelSeg": 0,
+      "labelT": 0.5
+     },
+     "177": {
+      "pts": [
+       {
+        "x": 71,
+        "y": 17
+       },
+       {
+        "x": 71,
+        "y": 10
+       }
+      ],
+      "mid": 0,
+      "labelSeg": 0,
+      "labelT": 0.5
+     },
+     "179": {
+      "pts": [
+       {
+        "x": 94,
+        "y": 32
+       },
+       {
+        "x": 94,
+        "y": 17
+       }
+      ],
+      "mid": 0,
+      "labelSeg": 0,
+      "labelT": 0.5
+     },
+     "180": {
+      "pts": [
+       {
+        "x": 66,
+        "y": 32
+       },
+       {
+        "x": 66,
+        "y": 14
+       }
+      ],
+      "mid": 0,
+      "labelSeg": 0,
+      "labelT": 0.5
+     },
+     "182": {
+      "pts": [
+       {
+        "x": 89,
+        "y": 24
+       },
+       {
+        "x": 89,
+        "y": 13
+       }
+      ],
+      "mid": 0,
+      "labelSeg": 0,
+      "labelT": 0.5
+     },
+     "183": {
+      "pts": [
+       {
+        "x": 68,
+        "y": 24
+       },
+       {
+        "x": 68,
+        "y": 12
+       }
+      ],
+      "mid": 0,
+      "labelSeg": 0,
+      "labelT": 0.5
+     }
+    },
+    "cables": {
+     "11": {
+      "pts": [
+       {
+        "x": 103,
+        "y": 4
+       },
+       {
+        "x": 107,
+        "y": 4
+       }
+      ],
+      "labelSeg": 0,
+      "labelT": 0.5
+     },
+     "43": {
+      "pts": [
+       {
+        "x": 95,
+        "y": 9
+       },
+       {
+        "x": 93,
+        "y": 9
+       }
+      ],
+      "labelSeg": 0,
+      "labelT": 0.5
+     },
+     "50": {
+      "pts": [
+       {
+        "x": 89,
+        "y": 13
+       },
+       {
+        "x": 81,
+        "y": 13
+       }
+      ],
+      "labelSeg": 0,
+      "labelT": 0.5
+     },
+     "57": {
+      "pts": [
+       {
+        "x": 83,
+        "y": 11
+       },
+       {
+        "x": 67,
+        "y": 11
+       }
+      ],
+      "labelSeg": 0,
+      "labelT": 0.5
+     },
+     "175": {
+      "pts": [
+       {
+        "x": 125,
+        "y": 9
+       },
+       {
+        "x": 114,
+        "y": 9
+       }
+      ],
+      "labelSeg": 0,
+      "labelT": 0.5
+     },
+     "178": {
+      "pts": [
+       {
+        "x": 125,
+        "y": 15
+       },
+       {
+        "x": 114,
+        "y": 15
+       }
+      ],
+      "labelSeg": 0,
+      "labelT": 0.5
+     },
+     "181": {
+      "pts": [
+       {
+        "x": 125,
+        "y": 12
+       },
+       {
+        "x": 114,
+        "y": 12
+       }
+      ],
+      "labelSeg": 0,
+      "labelT": 0.5
+     }
+    }
    }
   }
  ],
