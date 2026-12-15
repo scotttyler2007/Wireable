@@ -677,17 +677,10 @@ function tpHighlight() {
   tpCarry(sc);
 }
 // Pan the canvas (no zoom change) so the given world points are in view.
+// A glide that frames them (REV-311), left alone while they're already in sight: ↑ ↓ through the
+// rows only moves the view when the next row's pins or wires are off screen.
 function tpReveal(pts) {
-  pts = pts.filter(Boolean);
-  if (!pts.length) return;
-  const cv = state.canvas, v = state.view, s = v.zoom * G, m = 40;
-  const xs = pts.map((p) => p.x * s + v.px), ys = pts.map((p) => p.y * s + v.py);
-  const W = cv.clientWidth - (cv.clientWidth > 700 && !document.getElementById('inspector').hidden ? 276 : 0), H = cv.clientHeight;
-  const inside = Math.min(...xs) >= m && Math.max(...xs) <= W - m && Math.min(...ys) >= m && Math.max(...ys) <= H - m;
-  if (inside) return;
-  const cx = (Math.min(...xs) + Math.max(...xs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2;
-  v.px += W / 2 - cx; v.py += H / 2 - cy;
-  clampView();
+  frameWorld(pts, { ifNeeded: true, maxZoom: 2 });
 }
 function tpClickPin(key, e) {
   const i = key.indexOf(':'), c = getComp(Number(key.slice(0, i))), pid = key.slice(i + 1);

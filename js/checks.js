@@ -9,22 +9,28 @@
 // The rest of the file is the warnings panel and the canvas marks (REV-84: not in the inspector). It
 // loads after main.js and starts itself.
 
+// Each check has a level (REV-310):
+//  - warning: the wiring as drawn would damage something or can't work (red)
+//  - alert: probably wrong or unfinished, worth a look (amber)
+//  - note: for the record; folded away and not counted (grey)
 const CHECK_KINDS = {
-  'out-out': { req: 'LRU-80', title: 'Outputs tied together' },
-  'pwr-gnd': { req: 'LRU-80', title: 'Power output into ground' },
-  'undriven': { req: 'LRU-80', title: 'Input with nothing driving it' },
-  'type': { req: 'LRU-81', title: 'Signal type mismatch' },
-  'pair-split': { req: 'LRU-82', title: 'Pair split' },
-  'pair-reversed': { req: 'LRU-82', title: 'Pair reversed' },
-  'shield': { req: 'LRU-82', title: 'Shield not terminated' },
-  'txrx': { req: 'LRU-42', title: 'TX/RX not complementary' },
-  'required': { req: 'LRU-83', title: 'Required pin unconnected' },
-  'gauge': { req: 'LRU-84', title: 'Wire thinner than recommended' },
-  'template': { req: 'LRU-85', title: 'Differs from its template' },
-  'template-newer': { req: 'REV-174', title: 'Newer template version' },
-  'flag-orphan': { req: 'REV-148', title: 'Flag without a note' },
-  'note-empty': { req: 'REV-148', title: 'Empty note' },
+  'out-out': { req: 'LRU-80', title: 'Outputs tied together', level: 'warning' },
+  'pwr-gnd': { req: 'LRU-80', title: 'Power output into ground', level: 'warning' },
+  'undriven': { req: 'LRU-80', title: 'Input with nothing driving it', level: 'alert' },
+  'type': { req: 'LRU-81', title: 'Signal type mismatch', level: 'warning' },
+  'pair-split': { req: 'LRU-82', title: 'Pair split', level: 'alert' },
+  'pair-reversed': { req: 'LRU-82', title: 'Pair reversed', level: 'warning' },
+  'shield': { req: 'LRU-82', title: 'Shield not terminated', level: 'alert' },
+  'txrx': { req: 'LRU-42', title: 'TX/RX not complementary', level: 'alert' },
+  'required': { req: 'LRU-83', title: 'Required pin unconnected', level: 'warning' },
+  'gauge': { req: 'LRU-84', title: 'Wire thinner than recommended', level: 'warning' },
+  'overlap': { req: 'REV-51', title: 'LRUs overlap', level: 'alert' },
+  'template': { req: 'LRU-85', title: 'Differs from its template', level: 'note' },
+  'template-newer': { req: 'REV-174', title: 'Newer template version', level: 'note' },
+  'flag-orphan': { req: 'REV-148', title: 'Flag without a note', level: 'alert' },
+  'note-empty': { req: 'REV-148', title: 'Empty note', level: 'note' },
 };
+const CHECK_LEVELS = [['warning', 'Warnings'], ['alert', 'Alerts'], ['note', 'Notes']];
 
 // ---------- names ----------
 // (an unnamed plug and receptacle pair goes by its connectors' names, J1/P1: REV-226)
@@ -134,6 +140,7 @@ function txrxRole(c, pid) {
 function computeWarnings(doc = state.doc) {
   const out = new Map();
   const add = (id, kind, message, where, severity = 'warning') => {
+    severity = CHECK_KINDS[kind]?.level || (severity === 'info' ? 'note' : severity);
     if (out.has(id)) return;
     out.set(id, { id, kind, severity, message, where: { comp: null, pins: [], wires: [], refs: [], ...where } });
   };
@@ -319,10 +326,9 @@ function computeWarnings(doc = state.doc) {
 }
 
 // ---------- state ----------
-const checks = { list: [], open: [], sig: '', timer: 0, panel: false, ackFor: null, showAcked: false, showInfo: false };
-// Grey-dot checks (template differences, TX/RX notes...) are only notes: they sit in their own folded
-// section and don't count on the button (REV-309).
-const isNote = (w) => w.severity !== 'warning';
+const checks = { list: [], open: [], sig: '', timer: 0, panel: false, ackFor: null, showAcked: false, folded: { warning: false, alert: false, note: true } };
+// Notes are only for the record: folded away and not counted on the button (REV-309, REV-310).
+const isNote = (w) => w.severity === 'note';
 const acksOf = (doc = state.doc) => (doc.acks && typeof doc.acks === 'object' ? doc.acks : {});
 const isAcked = (w) => !!acksOf()[w.id];
 // This LRU's open (unacknowledged) warnings: for the LRU inspector (LRU-150).
@@ -374,34 +380,17 @@ function focusWarning(w) {
   }
   // the inspector and the panels take their new size first, so the free canvas is known
   emit();
-  // bring the problem itself into view (REV-85): the pins it is about, else its wires, else its
-  // parts (both of an overlap)
-  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-  const addP = (p) => { if (!p) return; x0 = Math.min(x0, p.x); y0 = Math.min(y0, p.y); x1 = Math.max(x1, p.x); y1 = Math.max(y1, p.y); };
-  for (const r of w.where.refs) addP(pinWorld(r));
-  if (x0 === Infinity) for (const id of w.where.wires) { const wr = getWire(id); if (wr) wirePath(wr).forEach(addP); }
-  if (x0 === Infinity) {
+  // frame the problem and its context (REV-85, REV-311): the pins it is about and the wires
+  // involved; else its parts (both of an overlap). A glide, zoomed to fit.
+  const pts = w.where.refs.map(pinWorld).filter(Boolean);
+  for (const id of w.where.wires) { const wr = getWire(id); if (wr) pts.push(...wirePath(wr)); }
+  if (!pts.length) {
     for (const id of [w.where.comp, ...(w.where.comps || [])]) {
       const p = id != null && getComp(id);
-      if (p) { const b = worldBounds(p); addP({ x: b.x0, y: b.y0 }); addP({ x: b.x1, y: b.y1 }); }
+      if (p) { const b = worldBounds(p); pts.push({ x: b.x0, y: b.y0 }, { x: b.x1, y: b.y1 }); }
     }
   }
-  if (x0 < Infinity) {
-    // centre it in the canvas left free by this panel (left), the inspector (right) and the key
-    // bar (below), as they are now
-    const cv = state.canvas, v = state.view, pad = 3, cr = cv.getBoundingClientRect();
-    const box = (id) => { const e = document.getElementById(id); return e && !e.hidden && e.offsetWidth ? e.getBoundingClientRect() : null; };
-    const panel = checks.panel ? box('checks-panel') : null, insp = box('inspector'), hud = box('hud');
-    // the docked panels (REV-119) all sit at the right: the canvas left free ends at the leftmost
-    const L = 0, R = Math.min(cr.width, ...[insp, panel].filter((b) => b && b.left < cr.right).map((b) => b.left - cr.left));
-    const B = hud && hud.top < cr.bottom && hud.top > cr.top + cr.height / 2 ? hud.top - cr.top : cr.height;
-    const W = Math.max(200, R - L), H = Math.max(150, B);
-    const fit = Math.min(W / ((x1 - x0 + pad * 2) * G), H / ((y1 - y0 + pad * 2) * G));
-    v.zoom = clamp(Math.min(Math.max(v.zoom, 1), fit), ZMIN, ZMAX);
-    v.px = L + W / 2 - ((x0 + x1) / 2) * G * v.zoom;
-    v.py = H / 2 - ((y0 + y1) / 2) * G * v.zoom;
-    clampView();
-  }
+  frameWorld(pts, { maxZoom: 2 });
   invalidate();
 }
 
@@ -425,15 +414,19 @@ function warningRowHtml(w, compact = false) {
   const actions = editing
     ? `<div class="chk-ackform"><input data-chk-note="${chkEsc(w.id)}" placeholder="Why this is fine (kept with the drawing)" spellcheck="true" autocomplete="off"><div class="chk-btns"><button class="primary" data-chk-save="${chkEsc(w.id)}">Acknowledge</button><button data-chk-cancel>Cancel</button></div></div>`
     : `<div class="chk-btns">${ack ? `<button data-chk-reopen="${chkEsc(w.id)}">Reopen</button>` : `<button data-chk-ack="${chkEsc(w.id)}">Acknowledge…</button>`}</div>`;
-  return `<li class="chk-row${ack ? ' acked' : ''}">${body}${note}${actions}</li>`;
+  return `<li class="chk-row${ack ? ' acked' : ''}${checks.cur === w.id ? ' cur' : ''}">${body}${note}${actions}</li>`;
 }
 function checksPanelHtml() {
-  const open = checks.open.filter((w) => !isNote(w)), notes = checks.open.filter(isNote), acked = checks.list.filter(isAcked);
+  const open = checks.open.filter((w) => !isNote(w)), acked = checks.list.filter(isAcked);
   const empty = !checks.list.length ? '<p class="chk-empty">No warnings. Checks run as you draw: directions, signal types, pairs and shields, required pins and wire gauges.</p>'
-    : !open.length ? `<p class="chk-empty">${checks.list.some((w) => !isNote(w)) ? 'Every warning is acknowledged.' : 'No warnings.'}</p>` : '';
+    : !open.length ? `<p class="chk-empty">${checks.list.some((w) => !isNote(w)) ? 'Every warning and alert is acknowledged.' : 'No warnings or alerts.'}</p>` : '';
+  // a section per level (REV-310): Warnings and Alerts open, Notes folded
+  const secs = CHECK_LEVELS.map(([lv, name]) => {
+    const ws = checks.open.filter((w) => w.severity === lv);
+    return ws.length ? `<details class="chk-sec chk-${lv}" data-chk-level="${lv}"${checks.folded[lv] ? '' : ' open'}><summary><span class="chk-dot ${lv}"></span>${name} (${ws.length})</summary><ul class="chk-list">${ws.map((w) => warningRowHtml(w)).join('')}</ul></details>` : '';
+  }).join('');
   return `<header><span class="chk-title">Checks</span><span class="muted">${open.length} open${acked.length ? `, ${acked.length} acknowledged` : ''}</span><button class="chk-close" data-chk-close title="Close">×</button></header>
-    <div class="chk-body">${empty}<ul class="chk-list">${open.map((w) => warningRowHtml(w)).join('')}</ul>
-    ${notes.length ? `<details class="chk-acked chk-notes"${checks.showInfo ? ' open' : ''}><summary>Notes (${notes.length})</summary><ul class="chk-list">${notes.map((w) => warningRowHtml(w)).join('')}</ul></details>` : ''}
+    <div class="chk-body">${empty}${secs}
     ${acked.length ? `<details class="chk-acked"${checks.showAcked ? ' open' : ''}><summary>Acknowledged (${acked.length})</summary><ul class="chk-list">${acked.map((w) => warningRowHtml(w)).join('')}</ul></details>` : ''}</div>`;
 }
 // The LRU inspector's section (LRU-150): this LRU's open warnings.
@@ -441,6 +434,7 @@ function refreshChecksUI() {
   const btn = document.getElementById('btn-checks');
   if (btn) {
     const n = checks.open.filter((w) => !isNote(w)).length;
+    btn.classList.toggle('warn', checks.open.some((w) => w.severity === 'warning'));
     btn.querySelector('.chk-badge').textContent = n;
     btn.classList.toggle('has', n > 0);
     btn.classList.toggle('on', checks.panel);
@@ -476,7 +470,7 @@ function onChecksClick(e) {
   e.preventDefault(); e.stopPropagation();
   const d = t.dataset, byId = (id) => checks.list.find((w) => w.id === id);
   if (d.chkClose != null) { toggleChecksPanel(false); state.canvas.focus(); return; }
-  if (d.chkGo) { const w = byId(d.chkGo); if (w) focusWarning(w); return; }
+  if (d.chkGo) { const w = byId(d.chkGo); if (w) { checks.cur = w.id; rerenderChecks(); focusWarning(w); } return; }
   if (d.chkAck) { checks.ackFor = d.chkAck; rerenderChecks(); return; }
   if (d.chkCancel != null) { checks.ackFor = null; rerenderChecks(); return; }
   if (d.chkSave) {
@@ -496,36 +490,65 @@ function onChecksKey(e) {
 }
 
 // ---------- canvas marks ----------
-// A small amber dot just above each pin with an open warning (and at the middle of a wire whose
-// warning names no pin). Connection marks stay as they are; this sits beside them.
-const CHK_MARK = '#e0a100';
+// A small dot just above each pin with an open warning or alert, in its level's color (red over
+// amber where both meet), at the middle of a wire whose check names no pin, or at the top corner of
+// a part whose check names neither (an overlap). Connection marks stay as they are; this sits beside
+// them. Each dot is a button (REV-312): a click opens Checks and frames what it's about.
+const CHK_MARK = { warning: '#d93a2b', alert: '#e0a100' };
 function drawCheckMarks() {
+  checks.marks = [];
   if (!checks.open.length) return;
   const cv = state.canvas, ctx = cv.getContext('2d'), dpr = window.devicePixelRatio || 1, v = state.view;
   ctx.save();
   ctx.setTransform(dpr * v.zoom, 0, 0, dpr * v.zoom, dpr * v.px, dpr * v.py);
-  const seen = new Set();
-  const dot = (x, y) => {
+  const seen = new Map();
+  const dot = (x, y, w) => {
     const k = `${Math.round(x)},${Math.round(y)}`;
-    if (seen.has(k)) return;
-    seen.add(k);
+    if (seen.has(k)) { seen.get(k).ws.push(w); return; }
+    const m = { x, y, ws: [w] };
+    seen.set(k, m); checks.marks.push(m);
     ctx.beginPath(); ctx.arc(x, y, 3.4, 0, Math.PI * 2);
-    ctx.fillStyle = CHK_MARK; ctx.fill();
+    ctx.fillStyle = CHK_MARK[w.severity]; ctx.fill();
     ctx.lineWidth = 1.5; ctx.strokeStyle = '#fff'; ctx.stroke();
   };
-  for (const w of checks.open) {
-    if (w.severity !== 'warning') continue;
-    const refs = w.where.refs.filter((r) => !isShieldPin(r));
-    for (const r of refs) { const p = pinWorld(r); if (p) dot(p.x * G, p.y * G - 8); }
-    if (refs.length) continue;
-    for (const id of w.where.wires) {
-      const wr = getWire(id), P = wr ? wirePath(wr) : [];
-      if (P.length < 2) continue;
-      const i = Math.floor((P.length - 1) / 2), a = P[i], b = P[i + 1];
-      dot(((a.x + b.x) / 2) * G, ((a.y + b.y) / 2) * G - 8);
+  // warnings first, so a spot with both shows red
+  for (const lv of ['warning', 'alert']) {
+    for (const w of checks.open) {
+      if (w.severity !== lv) continue;
+      const refs = w.where.refs.filter((r) => !isShieldPin(r));
+      for (const r of refs) { const p = pinWorld(r); if (p) dot(p.x * G, p.y * G - 8, w); }
+      if (refs.length) continue;
+      let any = false;
+      for (const id of w.where.wires) {
+        const wr = getWire(id), P = wr ? wirePath(wr) : [];
+        if (P.length < 2) continue;
+        const i = Math.floor((P.length - 1) / 2), a = P[i], b = P[i + 1];
+        dot(((a.x + b.x) / 2) * G, ((a.y + b.y) / 2) * G - 8, w); any = true;
+      }
+      const c = !any && w.where.comp != null ? getComp(w.where.comp) : null;
+      if (c) { const b = worldBounds(c); dot(b.x1 * G, b.y0 * G, w); }
     }
   }
   ctx.restore();
+}
+// The check dot under a canvas point (canvas pixels), or null. Its hit area is at least 8 px round,
+// however far out the view is.
+function checkMarkAt(sx, sy) {
+  const v = state.view, r = Math.max(8, 4.5 * v.zoom);
+  for (const m of checks.marks || []) if (Math.hypot(m.x * v.zoom + v.px - sx, m.y * v.zoom + v.py - sy) <= r) return m;
+  return null;
+}
+// A click on a check dot: Checks opens on that check, and the view frames it (REV-312).
+function checkMarkClick(sx, sy) {
+  const m = checkMarkAt(sx, sy);
+  if (!m) return false;
+  const w = m.ws[0];
+  checks.cur = w.id;
+  if (checks.folded[w.severity]) checks.folded[w.severity] = false;
+  toggleChecksPanel(true);
+  focusWarning(w);
+  requestAnimationFrame(() => document.querySelector(`#checks-panel [data-chk-go="${CSS.escape(w.id)}"]`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }));
+  return true;
 }
 
 // ---------- start ----------
@@ -547,7 +570,7 @@ function initChecks() {
     p.addEventListener('click', onChecksClick);
     p.addEventListener('keydown', onChecksKey);
     p.addEventListener('toggle', (e) => {
-      if (e.target.matches('details.chk-notes')) checks.showInfo = e.target.open;
+      if (e.target.matches('details.chk-sec')) checks.folded[e.target.dataset.chkLevel] = !e.target.open;
       else if (e.target.matches('details.chk-acked')) checks.showAcked = e.target.open;
     }, true);
   }

@@ -131,7 +131,15 @@ A cable bundles several conductors along one shared route, drawn as one band twi
 
 ## Checks
 
-Wireable warns about likely wiring mistakes as you draw, and never stops you drawing. The **Checks** button in the top bar shows how many warnings are open; click it for the panel listing each one with where it is.
+Wireable warns about likely wiring mistakes as you draw, and never stops you drawing. The **Checks** button in the top bar (or `X`) shows how many warnings and alerts are open; click it for the panel listing each one with where it is.
+
+Each check has a level, and the panel has a section for each:
+
+- **Warnings** (red): the wiring as drawn would damage something or can't work: outputs tied together, power into ground, signal types that don't match, a reversed pair, a required pin left open, a wire thinner than the pin wants.
+- **Alerts** (amber): probably wrong or unfinished, worth a look: an input with nothing driving it, a split pair, a shield not terminated, TX/RX not complementary, LRUs overlapping, a note flag whose note is gone.
+- **Notes** (grey): for the record, folded away and not counted: an LRU that differs from its template, a newer template version, an empty note.
+
+The button counts warnings and alerts; its badge is red while there's a warning.
 
 - **Direction:** two outputs (or power outputs) wired together, an input with nothing on its wire that could drive it, and a power output wired to ground (a ground pin or a ground symbol).
 - **Signal type:** pins of different types on one wire, for example ARINC 429 to RS-232, or audio to a discrete. Pins with no signal type (or Other) are left out; a discrete may meet power or ground, and a shield may meet ground.
@@ -140,7 +148,9 @@ Wireable warns about likely wiring mistakes as you draw, and never stops you dra
 - **Gauge:** a wire thinner than a pin's recommended gauge (a higher gauge number).
 - **Template:** an LRU that differs from its template is listed for review, once template comparison is in.
 
-Click a warning to select what it's about (on an LRU its pins are picked) and bring it into view. **Acknowledge…** keeps a note with the warning, saved in the drawing (`acks` in the file); acknowledged warnings move to a collapsed list, dimmed, and **Reopen** brings one back. Undo covers acknowledging too. On the canvas, a small amber dot sits just above each pin with an open warning; connection marks are unchanged. A selected LRU's inspector lists its own open warnings.
+Click a warning to select what it's about (on an LRU its pins are picked); the view glides to frame it and its wires. **Acknowledge…** keeps a note with the warning, saved in the drawing (`acks` in the file); acknowledged warnings move to a collapsed list, dimmed, and **Reopen** brings one back. Undo covers acknowledging too. On the canvas, a small dot in the level's color sits just above each pin with an open warning or alert (at a wire's middle, or a part's corner, when the check names no pin); connection marks are unchanged. Click a dot to open Checks on that check and frame it.
+
+`resources/examples/checks-audit.wireable.json` has one failing case for every check, for reviewing them. A selected LRU's inspector lists its own open warnings.
 
 ## Views
 
@@ -230,6 +240,7 @@ The scripts are plain classic scripts with no modules and no bundler. `index.htm
 3. `js/model.js`: document model, transforms, undo/redo, autosave, file migration.
 4. `js/render.js`: canvas rendering and label layout.
 5. `js/interact.js`: tools, hit testing, selection, inline label editor.
+5a. `js/camera.js`: smooth pans and zooms: `animateView`, `frameWorld` (frame points in the canvas the panels leave clear) and `viewFree`. Fit, the zoom buttons, Checks, table rows and far-end jumps all use it.
 6. `js/templates.js`: black box templates: repo index, My templates, search, import and export, linked LRUs (reference data, overrides, Reset layout), Edit template, Save as template and Compare with template.
 7. `js/example.js`: the starter diagram shown on first launch.
 8. `js/ui.js`: top bar, toolbar, hotkey bar, inspector, template search panel, help.

@@ -6,6 +6,7 @@
   font: 600 11px/1 var(--font); border-radius: 9px; background: #eef0ec; color: var(--muted);
 }
 #btn-checks.has .chk-badge { background: #fbefc9; color: #7a5800; }
+#btn-checks.has.warn .chk-badge { background: #fbe0dd; color: #a3261b; }
 
 #checks-panel {
   position: absolute; left: 12px; top: 12px; z-index: 5; width: 330px;
@@ -26,13 +27,22 @@
 .chk-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
 .chk-row { border: 1px solid transparent; border-radius: 9px; padding: 2px 2px 6px; }
 .chk-row:hover { border-color: var(--border); background: #fafaf8; }
+.chk-row.cur { border-color: #c9d8fb; background: var(--accent-soft); }
 .chk-go {
   display: flex; gap: 8px; align-items: flex-start; width: 100%; padding: 4px 6px; text-align: left;
   border: 0; border-radius: 7px; background: transparent; cursor: pointer;
 }
 .chk-go:hover .chk-msg { color: var(--ink); }
+/* the levels (REV-310): warning red, alert amber, note grey */
 .chk-dot { flex: none; width: 8px; height: 8px; margin-top: 5px; border-radius: 50%; background: #e0a100; }
-.chk-dot.info { background: #9aa0a6; }
+.chk-dot.warning { background: #d93a2b; }
+.chk-dot.alert { background: #e0a100; }
+.chk-dot.note { background: #9aa0a6; }
+.chk-sec { margin-top: 6px; }
+.chk-sec > summary { cursor: pointer; display: flex; align-items: center; gap: 7px; padding: 4px 6px; font-size: 12px; font-weight: 600; color: #3b4148; border-radius: 7px; }
+.chk-sec > summary .chk-dot { margin-top: 0; }
+.chk-sec > summary:hover { background: #f4f4f1; }
+.chk-sec.chk-note > summary { font-weight: 400; color: var(--muted); }
 .chk-text { display: grid; gap: 1px; min-width: 0; }
 .chk-kind { font-weight: 600; font-size: 12px; }
 .chk-req { font-weight: 400; color: var(--muted); font-size: 11px; margin-left: 4px; }
