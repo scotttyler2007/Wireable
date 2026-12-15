@@ -1,0 +1,125 @@
+{
+ "wireable": "template",
+ "format": 3,
+ "id": "garmin-gtn-750",
+ "name": "GTN 750",
+ "maker": "Garmin",
+ "model": "GTN 750 (GTN 6XX/7XX series)",
+ "partNumber": "",
+ "version": "1.0",
+ "keywords": [
+  "gps",
+  "nav",
+  "com",
+  "navigator",
+  "waas",
+  "gtn",
+  "750",
+  "gtn 7xx",
+  "gtn 6xx",
+  "vloc",
+  "gpss",
+  "autopilot"
+ ],
+ "label": "GTN 750",
+ "notes": "Source: Garmin GTN 6XX/7XX AML STC Installation Manual, 190-01007-A3 Rev. 4, Appendix E: Figure E-35 'GTN 6XX/7XX - S-TEC Interconnect' (sheets 1 to 3, pages E-80 to E-82) and Figure E-36 'GTN 7XX - Heading Synchro Interconnect' (page E-83).\n\nPartial: only the pins those drawings use are included (P1001 main CDI/VDI outputs, annunciator discretes and ARINC 429 OUT 1; P1005 heading synchro inputs, GTN 7XX only). The rest of the pinout (power, lighting, COM, NAV, audio, other serial ports, the other connectors) is not in the pages this was made from: add it from the manual's connector pinout section before using those pins. Directions follow the drawings' arrows.\n\nP1001's type and contact count are taken from its pin numbering (pins up to 70 on one connector); check them, and P1005's, against the manual's connector data. No mating connector parts are given here.\n\nPin notes:\n- Pins marked * (GPS ANNUNCIATE, VLOC ANNUNCIATE, ILS/GPS APPROACH) are active low.\n- ARINC 429 OUT 1 to an autopilot for GPSS: any GAMA format configuration carries the data GPSS needs; the 'ARINC 429' format can't be used (E-35 note 11, IM 5.5.1.1).\n- GPS ANNUNCIATE / VLOC ANNUNCIATE used only by the autopilot may be wired direct; if other systems need them, use a relay (E-35 sheet 2, notes 4, 6, 14).\n- Synchro valid: connect either the ACTIVE LOW or the ACTIVE HI input, not both (E-36 note 6). Configure the synchro heading input as 'Connected' (IM 5.5.1.9).\n\nShields: at the GTN, connect shield grounds to the connector backshell with leads under 3.0 in (E-35 note 3, E-36 note 3). The connectors have no shield pins, so the template has no shield links.",
+ "source": {
+  "title": "GTN 6XX/7XX AML STC Installation Manual",
+  "document": "190-01007-A3",
+  "revision": "4",
+  "ref": "Figures E-35 (sheets 1-3) and E-36"
+ },
+ "connectors": [
+  {
+   "name": "P1001",
+   "type": "DD-78HD",
+   "contacts": 78,
+   "notes": "Main connector. Type and contact count inferred from the pin numbers on Figure E-35 (up to 70): check against the IM's connector data. Shield grounds terminate at the backshell (E-35 note 3)."
+  },
+  {
+   "name": "P1005",
+   "notes": "GTN 7XX only. Type and contact count not in the pages used (Figure E-36 shows pins up to 56). Shield grounds terminate at the backshell (E-36 note 3)."
+  }
+ ],
+ "groups": [
+  {
+   "name": "Main CDI/VDI",
+   "color": "pink",
+   "subs": [
+    {
+     "name": "Lateral flag"
+    },
+    {
+     "name": "Lateral deviation"
+    },
+    {
+     "name": "Vertical flag"
+    },
+    {
+     "name": "Vertical deviation"
+    }
+   ]
+  },
+  {
+   "name": "Annunciators",
+   "color": "orange"
+  },
+  {
+   "name": "ARINC 429",
+   "color": "blue",
+   "subs": [
+    {
+     "name": "OUT 1"
+    }
+   ]
+  },
+  {
+   "name": "Heading synchro (GTN 7XX)",
+   "color": "pink",
+   "subs": [
+    {
+     "name": "Synchro"
+    },
+    {
+     "name": "Reference"
+    }
+   ]
+  },
+  {
+   "name": "Unused",
+   "color": "gray",
+   "hidden": true
+  }
+ ],
+ "pins": [
+  { "side": "L", "connector": "P1001", "group": "Main CDI/VDI", "sub": "Lateral flag", "label": "50", "func": "MAIN LATERAL +FLAG OUT", "dir": "out", "sig": "analog" },
+  { "side": "L", "connector": "P1001", "group": "Main CDI/VDI", "sub": "Lateral flag", "label": "69", "func": "MAIN LATERAL -FLAG OUT", "dir": "out", "sig": "analog" },
+  { "side": "L", "connector": "P1001", "group": "Main CDI/VDI", "sub": "Lateral deviation", "label": "49", "func": "MAIN LATERAL +LEFT OUT", "dir": "out", "sig": "analog" },
+  { "side": "L", "connector": "P1001", "group": "Main CDI/VDI", "sub": "Lateral deviation", "label": "68", "func": "MAIN LATERAL +RIGHT OUT", "dir": "out", "sig": "analog" },
+  { "side": "L", "connector": "P1001", "group": "Main CDI/VDI", "sub": "Vertical flag", "label": "51", "func": "MAIN VERTICAL +FLAG OUT", "dir": "out", "sig": "analog" },
+  { "side": "L", "connector": "P1001", "group": "Main CDI/VDI", "sub": "Vertical flag", "label": "70", "func": "MAIN VERTICAL -FLAG OUT", "dir": "out", "sig": "analog" },
+  { "side": "L", "connector": "P1001", "group": "Main CDI/VDI", "sub": "Vertical deviation", "label": "12", "func": "MAIN VERTICAL +UP OUT", "dir": "out", "sig": "analog" },
+  { "side": "L", "connector": "P1001", "group": "Main CDI/VDI", "sub": "Vertical deviation", "label": "31", "func": "MAIN VERTICAL +DOWN OUT", "dir": "out", "sig": "analog" },
+  { "side": "L", "connector": "P1001", "group": "Annunciators", "label": "15", "func": "GPS ANNUNCIATE*", "dir": "out", "sig": "discrete-out", "notes": "Active low. To the autopilot's GPSS STEERING and GPS TRACK GAIN inputs (E-35)." },
+  { "side": "L", "connector": "P1001", "group": "Annunciators", "label": "52", "func": "VLOC ANNUNCIATE*", "dir": "out", "sig": "discrete-out", "notes": "Active low. To an S-TEC ST-901 GPSS converter's GPS OVERRIDE (E-35 sheet 2)." },
+  { "side": "L", "connector": "P1001", "group": "Annunciators", "label": "56", "func": "ILS/GPS APPROACH*", "dir": "out", "sig": "discrete-out", "notes": "Active low. To the autopilot's LOC SWITCH input (E-35)." },
+  { "side": "L", "connector": "P1001", "group": "ARINC 429", "sub": "OUT 1", "label": "10", "func": "ARINC 429 OUT 1A", "dir": "out", "sig": "arinc429-a" },
+  { "side": "L", "connector": "P1001", "group": "ARINC 429", "sub": "OUT 1", "label": "29", "func": "ARINC 429 OUT 1B", "dir": "out", "sig": "arinc429-b" },
+  { "side": "R", "connector": "P1005", "group": "Heading synchro (GTN 7XX)", "sub": "Synchro", "label": "35", "func": "SYNCHRO X", "dir": "in", "sig": "synchro" },
+  { "side": "R", "connector": "P1005", "group": "Heading synchro (GTN 7XX)", "sub": "Synchro", "label": "14", "func": "SYNCHRO Y", "dir": "in", "sig": "synchro" },
+  { "side": "R", "connector": "P1005", "group": "Heading synchro (GTN 7XX)", "sub": "Synchro", "label": "56", "func": "SYNCHRO Z", "dir": "in", "sig": "synchro" },
+  { "side": "R", "connector": "P1005", "group": "Heading synchro (GTN 7XX)", "label": "33", "func": "SYNCHRO VALID INPUT (ACTIVE LOW)", "dir": "in", "sig": "discrete-in" },
+  { "side": "R", "connector": "P1005", "group": "Heading synchro (GTN 7XX)", "label": "54", "func": "SYNCHRO VALID INPUT (ACTIVE HI)", "dir": "in", "sig": "discrete-in" },
+  { "side": "R", "connector": "P1005", "group": "Heading synchro (GTN 7XX)", "sub": "Reference", "label": "36", "func": "SYNCHRO REF HI", "dir": "in", "sig": "synchro" },
+  { "side": "R", "connector": "P1005", "group": "Heading synchro (GTN 7XX)", "sub": "Reference", "label": "15", "func": "SYNCHRO REF LO", "dir": "in", "sig": "synchro" }
+ ],
+ "links": [
+  { "kind": "pair", "pins": [["P1001", "50"], ["P1001", "69"]] },
+  { "kind": "pair", "pins": [["P1001", "49"], ["P1001", "68"]] },
+  { "kind": "pair", "pins": [["P1001", "51"], ["P1001", "70"]] },
+  { "kind": "pair", "pins": [["P1001", "12"], ["P1001", "31"]] },
+  { "kind": "pair", "pins": [["P1001", "10"], ["P1001", "29"]] },
+  { "kind": "triple", "pins": [["P1005", "35"], ["P1005", "14"], ["P1005", "56"]] },
+  { "kind": "pair", "pins": [["P1005", "36"], ["P1005", "15"]] }
+ ]
+}

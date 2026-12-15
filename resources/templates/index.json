@@ -442,6 +442,30 @@
    "path": "garmin/gns-530w.json"
   },
   {
+   "id": "garmin-gtn-750",
+   "name": "GTN 750",
+   "maker": "Garmin",
+   "model": "GTN 750 (GTN 6XX/7XX series)",
+   "partNumber": "",
+   "version": "1.0",
+   "keywords": [
+    "gps",
+    "nav",
+    "com",
+    "navigator",
+    "waas",
+    "gtn",
+    "750",
+    "gtn 7xx",
+    "gtn 6xx",
+    "vloc",
+    "gpss",
+    "autopilot"
+   ],
+   "pins": 20,
+   "path": "garmin/gtn-750.json"
+  },
+  {
    "id": "garmin-gtx-327",
    "name": "GTX 327",
    "maker": "Garmin",
