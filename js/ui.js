@@ -381,8 +381,8 @@ function selectionSig() {
   const extra = inspItems().map((it) => {
     const w = it.t === 'wire' ? getWire(it.id) : null;
     const cb = w?.cable != null ? getCable(w.cable) : it.t === 'tp' ? getCable(it.id) : null;
-    const wl = w ? `${w.labelHidden ? 'h' : ''}${w.labelFlip ? 'f' : ''}${w.labelSide ?? ''}${w.shield ? 'S' : ''}/${w.color || ''}/${w.tracer || ''}` : '';
-    const cl = cb ? `${cb.labelHidden ? 'h' : ''}${cb.labelFlip ? 'f' : ''}${cb.labelSide ?? ''}` : '';
+    const wl = w ? `${w.labelHidden ? 'h' : ''}${w.labelFlip ? 'f' : ''}${w.labelSide ?? ''}${w.shield ? 'S' : ''}/${w.color || ''}/${w.tracer || ''}/${w.labelCopies?.length || 0}` : '';
+    const cl = cb ? `${cb.labelHidden ? 'h' : ''}${cb.labelFlip ? 'f' : ''}${cb.labelSide ?? ''}/${cb.labelCopies?.length || 0}` : '';
     const bp = it.t === 'bpin' ? getComp(it.id)?.pins?.find((p) => p.id === it.pin) : null;
     const pd = bp ? JSON.stringify([bp.dir, bp.sig, bp.state, bp.req, bp.opts, !!bp.cfg, pinLinks(getComp(it.id), bp.id)]) : '';
     // several parts' shared style and dropdown values (REV-135)
@@ -399,7 +399,7 @@ function selectionSig() {
     (box.groups || []).map((g) => [g.id, g.hidden, g.color, (g.subs || []).map((s) => [s.id, s.hidden])]),
     box.pins.map((p) => [p.id, p.dir || '', p.conn || '', p.group || '', p.sub || '', p.sig || '', p.state || '', !!p.req, p.opts || '', !!p.cfg]),
     box.links || [], [...boxLayout(box).hidden], [...boxWiredPins(box)]]) : '';
-  const joints = (box && !isPointish(box) ? jointsOf(box).size : 0) + (box ? labelSide(box) : '') + (box && kindOf(box) === 'text' ? `${state.fileName}|${masterDoc().rev || ''}|t${box.rot || 0}${box.align || ''}${box.bold ? 'b' : ''}${box.italic ? 'i' : ''}${box.frame ? 'f' : ''}${box.leader ? 'l' : ''}${box.color || ''}` : ''); // a text label's turn button shows its direction
+  const joints = (box && !isPointish(box) ? jointsOf(box).size : 0) + (box ? labelSide(box) + (box.labelAng ?? '') : '') + (box && kindOf(box) === 'text' ? `${state.fileName}|${masterDoc().rev || ''}|t${box.rot || 0}${box.align || ''}${box.bold ? 'b' : ''}${box.italic ? 'i' : ''}${box.frame ? 'f' : ''}${box.leader ? 'l' : ''}${box.color || ''}` : ''); // a text label's turn button shows its direction
   // a linked LRU: its template, whether it's being edited, and what's moved from the template's order
   const lru = box?.pins ? JSON.stringify([box.template?.id, box.template?.version, box.template?.name, !!box.edit, box.edit?.meta.name, movedPins(box).size, box.labelPos || '']) : '';
   const views = typeof viewInspectorSig === 'function' ? viewInspectorSig() : '';
@@ -1077,10 +1077,43 @@ const SIDE_TURN = { N: 0, E: 90, S: 180, W: 270 };
 const EYE_ICON = (hidden) => `<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 8S4 3.5 8 3.5 14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8z"/><circle cx="8" cy="8" r="2"/>${hidden ? '<path d="M2.5 13.5 13.5 2.5"/>' : ''}</svg>`;
 const hideLabelButton = (o, act) => `<button class="icon lpos${o?.labelHidden ? ' on' : ''}" data-act="${act}" title="${o?.labelHidden ? 'Label hidden (click to show it)' : 'Hide the label'}" aria-label="${o?.labelHidden ? 'Show label' : 'Hide label'}" aria-pressed="${o?.labelHidden ? 'true' : 'false'}">${EYE_ICON(!!o?.labelHidden)}</button>`;
 function labelPosButton(c) {
-  const side = labelSide(c);
-  return hideLabelButton(c, 'lhide') + `<button class="icon lpos" data-act="labelpos" title="Label ${SIDE_NAMES[side]} (click to move it round)" aria-label="Label position: ${SIDE_NAMES[side]}">
+  const side = labelSide(c), radial = radialLabelOk(c);
+  const hold = radial ? '; press and hold, then circle the pointer round the button, to place it anywhere round the part' : '';
+  // placed round the part (REV-315): an orbit with the label on it, where it sits
+  if (radial && typeof c.labelAng === 'number') {
+    const a = c.labelAng * Math.PI / 180, px = 8 + Math.cos(a) * 5.2, py = 8 + Math.sin(a) * 5.2;
+    return hideLabelButton(c, 'lhide') + `<button class="icon lpos on" data-act="labelpos" title="Label round the part at ${((Math.round(-c.labelAng) % 360) + 360) % 360}° (click to put it back above, right, below or left${hold})" aria-label="Label position: round the part">
+    <svg viewBox="0 0 16 16" width="16" height="16"><circle cx="8" cy="8" r="5.2" fill="none" stroke="currentColor" stroke-width="1.3" stroke-dasharray="1.6 1.9" stroke-linecap="round"/><circle cx="8" cy="8" r="1.3" fill="currentColor"/><rect x="${(px - 2.6).toFixed(2)}" y="${(py - 1.8).toFixed(2)}" width="5.2" height="3.6" rx="1" fill="currentColor"/></svg>
+  </button>`;
+  }
+  return hideLabelButton(c, 'lhide') + `<button class="icon lpos" data-act="labelpos" title="Label ${SIDE_NAMES[side]} (click to move it round${hold})" aria-label="Label position: ${SIDE_NAMES[side]}">
     <svg viewBox="0 0 16 16" width="16" height="16" style="transform:rotate(${SIDE_TURN[side]}deg)"><rect x="4.5" y="8.5" width="7" height="5" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M8 7V1.8M5.6 4.2 8 1.8l2.4 2.4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
   </button>`;
+}
+// Press and hold the label's position button (REV-315): after 300 ms the press point is a pivot,
+// and the label goes round the part at the angle from it to the pointer until the button comes up.
+let labelHeld = false;
+function labelHoldStart(e, b) {
+  const c = getComp(inspItems()[0]?.id);
+  if (e.button !== 0 || !radialLabelOk(c)) return;
+  const x0 = e.clientX, y0 = e.clientY;
+  let on = false, snap = null, lx = x0, ly = y0;
+  const aim = () => {
+    if (Math.hypot(lx - x0, ly - y0) < 4) return;
+    const a = Math.round(Math.atan2(ly - y0, lx - x0) * 180 / Math.PI);
+    if (c.labelAng !== a) { c.labelAng = a; touch(); }
+  };
+  const timer = setTimeout(() => { on = true; snap = snapshot(); b.classList.add('on'); document.body.style.cursor = 'crosshair'; aim(); }, 300);
+  const move = (ev) => { lx = ev.clientX; ly = ev.clientY; if (on) aim(); };
+  const up = () => {
+    clearTimeout(timer);
+    document.removeEventListener('pointermove', move); document.removeEventListener('pointerup', up); document.removeEventListener('pointercancel', up);
+    if (!on) return;
+    document.body.style.cursor = '';
+    labelHeld = true; setTimeout(() => { labelHeld = false; }, 0); // the click that follows isn't one
+    pushUndoIfChanged(snap);
+  };
+  document.addEventListener('pointermove', move); document.addEventListener('pointerup', up); document.addEventListener('pointercancel', up);
 }
 
 // A text label's turn button: an arrow along the way it reads; a click turns it a quarter,
@@ -1128,7 +1161,19 @@ function wireLabelButtons(w, p = 'wl', noun = 'wire', hide = true) {
     </button>
     <button class="icon lpos" data-act="${p}-side" title="Label ${side === 'on' ? 'centred on' : side} the ${noun} (click to move it: top, centre, bottom)" aria-label="Label position: ${side === 'on' ? 'centred on' : side} the ${noun}">
       <svg viewBox="0 0 16 16" width="16" height="16">${sideIcon}</svg>
+    </button>${labelCopyButtons(w, p, noun)}`;
+}
+// A copy of the label on another stretch (REV-314), and taking the copies away again. Alt-drag a
+// label on the canvas pulls a copy off it; Alt-click a copy takes it away.
+function labelCopyButtons(o, p, noun) {
+  const n = o.labelCopies?.length || 0;
+  const add = `<button class="icon lpos" data-act="${p}-copy" title="Add a copy of the label on the longest stretch of the ${noun} without one (or Alt-drag the label)" aria-label="Add a label copy">
+      <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="1.5" y="2" width="8" height="5" rx="1.2"/><rect x="6.5" y="9" width="8" height="5" rx="1.2"/><path d="M12.5 2v4.4M10.3 4.2h4.4"/></svg>
     </button>`;
+  const del = n ? `<button class="icon lpos" data-act="${p}-uncopy" title="Take away the label's ${n} cop${n === 1 ? 'y' : 'ies'} (or Alt-click a copy)" aria-label="Remove label copies">
+      <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="1.5" y="2" width="8" height="5" rx="1.2"/><rect x="6.5" y="9" width="8" height="5" rx="1.2" stroke-dasharray="2 2"/><path d="M10.3 4.2h4.4"/></svg>
+    </button>` : '';
+  return add + del;
 }
 
 // Parts attached pin to pin: how many, and a way to pull this one off.
@@ -2201,6 +2246,11 @@ const INSPECTOR_ACTIONS = {
     const ws = selectedWires(), s = ws[0]?.labelSide;
     if (ws.length) change(() => { const v = s === 0 ? -1 : s === -1 ? 1 : 0; ws.forEach((w) => { w.labelSide = v; }); });
   },
+  // label copies (REV-314): one more on each selected wire or cable, or take them all away
+  'wl-copy'() { addLabelCopies(selectedWires(), false); },
+  'cl-copy'({ items }) { addLabelCopies(cablesOf(items), true); },
+  'wl-uncopy'() { const ws = selectedWires().filter((w) => w.labelCopies); if (ws.length) change(() => ws.forEach((w) => delete w.labelCopies)); },
+  'cl-uncopy'({ items }) { const cbs = cablesOf(items).filter((cb) => cb.labelCopies); if (cbs.length) change(() => cbs.forEach((cb) => delete cb.labelCopies)); },
   'cl-side'({ items }) { const cbs = cablesOf(items), s = cbs[0]?.labelSide; if (cbs.length) change(() => { const v = s === 0 ? -1 : s === -1 ? 1 : 0; cbs.forEach((cb) => { cb.labelSide = v; }); }); },
   // a text label's style (REV-106 to REV-111)
   // on every selected label (REV-135): a toggle goes on for all unless all have it already
@@ -2216,11 +2266,14 @@ const INSPECTOR_ACTIONS = {
   'm-lhide'({ items }) { const os = labelItems(items), v = !os.every((o) => o.labelHidden); if (os.length) change(() => os.forEach((o) => { if (v) o.labelHidden = true; else delete o.labelHidden; })); },
   'm-labelpos'({ items }) {
     const cs = labelItems(items).filter((o) => o.a == null);
-    if (cs.length) { const next = LABEL_SIDES[(LABEL_SIDES.indexOf(labelSide(cs[0])) + 1) % 4]; change(() => cs.forEach((c) => { c.labelPos = next; })); }
+    if (cs.length) { const next = LABEL_SIDES[(LABEL_SIDES.indexOf(labelSide(cs[0])) + 1) % 4]; change(() => cs.forEach((c) => { c.labelPos = next; delete c.labelAng; })); }
   },
   labelpos({ it }) {
     const c = getComp(it.id);
-    if (c) change(() => { c.labelPos = LABEL_SIDES[(LABEL_SIDES.indexOf(labelSide(c)) + 1) % 4]; });
+    if (!c || labelHeld) return;
+    // a label placed round the part goes back on the side it had (REV-315); otherwise on round
+    if (typeof c.labelAng === 'number') change(() => { delete c.labelAng; });
+    else change(() => { c.labelPos = LABEL_SIDES[(LABEL_SIDES.indexOf(labelSide(c)) + 1) % 4]; });
   },
   detach({ it }) {
     const c = getComp(it.id);
@@ -2595,6 +2648,7 @@ function bindInspector() {
     const now = el.querySelector(`input[data-bind="${CSS.escape(input.dataset.bind)}"]`);
     if (now) now.value = bound(now)?.get() || '';
   }, { passive: false });
+  el.addEventListener('pointerdown', (e) => { const b = e.target.closest('button[data-act="labelpos"]'); if (b) labelHoldStart(e, b); });
   el.addEventListener('click', (e) => {
     // a list's heading cell sorts it by that column; again, the other way (REV-294)
     const srt = e.target.closest('[data-lsort]');
