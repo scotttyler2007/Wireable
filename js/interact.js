@@ -279,19 +279,21 @@ function hitBoxLead(w) {
   if (!c) return null;
   const sym = symbolFor(c);
   const l = invXf(c, sym, w.x, w.y), { inner } = sym.box;
+  const labels = compLabels(c);
+  // a group's or sub-group's name (its handle), then the pins' own labels: every one hit on its
+  // label frame (REV-153). Before the rows below, since a pin's name sits over its neighbour's row.
+  for (const h of handleFrames(c)) if (onLabel(h.F, w.x, w.y)) return h.sub ? { t: 'grun', comp: c, run: h.run, sub: h.sub, F: h.F } : { t: 'grun', comp: c, run: h.run, F: h.F };
+  for (const it of labels) {
+    if ((it.type === 'pin' || it.type === 'func') && it.text) { const F = rectFrame(it.rect); if (onLabel(F, w.x, w.y)) return { t: 'blead', comp: c, pin: it.pin, F }; }
+  }
+  // a pin's row is a whole grid row tall (REV-325), so a pick of neighbouring pins has no gaps
+  // between them where a drag would take the box instead
   for (const p of sym.pins) {
-    if (Math.abs(l.y - p.y) > 0.3) continue;
+    if (Math.abs(l.y - p.y) > 0.5) continue;
     // a pair's row is one pin across both halves, tip to tip (REV-235)
     if (c.mate) { if (l.x >= -sym.box.LL + BOX_TIP && l.x <= inner + sym.box.RL - BOX_TIP) return { t: 'blead', comp: c, pin: p.id }; continue; }
     const [lo, hi] = p.side === 'L' ? [p.x + BOX_TIP, -BOX_DEL_R] : [inner + BOX_DEL_R, p.x - BOX_TIP];
     if (l.x >= lo && l.x <= hi) return { t: 'blead', comp: c, pin: p.id };
-  }
-  const labels = compLabels(c);
-  // a group's or sub-group's name (its handle), then the pins' own labels: every one hit on its
-  // label frame (REV-153)
-  for (const h of handleFrames(c)) if (onLabel(h.F, w.x, w.y)) return h.sub ? { t: 'grun', comp: c, run: h.run, sub: h.sub, F: h.F } : { t: 'grun', comp: c, run: h.run, F: h.F };
-  for (const it of labels) {
-    if ((it.type === 'pin' || it.type === 'func') && it.text) { const F = rectFrame(it.rect); if (onLabel(F, w.x, w.y)) return { t: 'blead', comp: c, pin: it.pin, F }; }
   }
   // a pair's plug and receptacle names and edges are only drawing: the pair is one part (REV-235)
   if (c.mate) return null;
