@@ -43,8 +43,10 @@ const hasCallout = (o, lead = null, isCable = false) => (isCable ? cableCallout(
 function placeBreak(P) {
   const n = P.length, B = P.slice(1, -1);
   const toward = (p, q, d) => { const l = dist(p, q) || 1; return { x: p.x + ((q.x - p.x) * d) / l, y: p.y + ((q.y - p.y) * d) / l }; };
-  // on a level or upright stretch the end stays on the grid
-  const snap = (p, q, r) => (p.x === q.x || p.y === q.y ? { x: Math.round(r.x), y: Math.round(r.y) } : r);
+  // a break end sits on the grid (REV-328): on a level or upright stretch it's rounded along the
+  // stretch and stays on it; on a slanted one (a conductor's lead into its cable end) it goes to the
+  // nearest grid point, so the piece left drawn ends square on the grid
+  const snap = (p, q, r) => (p.y === q.y ? { x: Math.round(r.x), y: p.y } : p.x === q.x ? { x: p.x, y: Math.round(r.y) } : { x: Math.round(r.x), y: Math.round(r.y) });
   const out = (p, q, d) => snap(p, q, toward(p, q, d));
   let a, b, from = 0, to = B.length;
   if (!B.length) {
@@ -57,6 +59,11 @@ function placeBreak(P) {
     if (to < from || eqP(a, b)) { // one bend, both stretches short: halfway along each
       a = out(P[0], P[1], L0 / 2); b = out(P[n - 1], P[n - 2], Ln / 2); from = 0; to = B.length;
     }
+  }
+  // rounding can't put both ends on one point, or an end on the wire's own end
+  if (eqP(a, b) || eqP(a, P[0]) || eqP(b, P[n - 1])) {
+    const L = dist(P[0], P[1]), M = dist(P[n - 1], P[n - 2]);
+    a = toward(P[0], P[1], Math.min(CO_STUB, L / 2)); b = toward(P[n - 1], P[n - 2], Math.min(CO_STUB, M / 2));
   }
   const keep = B.slice(from, to);
   if (keep.some((p) => p.splice && getComp(p.splice))) return null;
@@ -149,10 +156,11 @@ function splitWire(w, lead = null) {
   const br = placeBreak(P);
   if (!br) return false;
   const before = labelPoints(w, false);
-  br.a.was = { route: routeKey(w.pts), labels: labelState(w) };
+  br.a.was = { route: routeKey(w.pts), labels: labelState(w), pts: structuredClone(w.pts), mid: w.mid };
   w.pts.splice(s, e - s, br.a, br.b);
   if (L && lead === 'A') w.mid = 2;
   else if (L) w.mid = mid;
+  br.a.was.snap = routeKey(w.pts); // the route as split: joined unchanged, the original comes back exactly
   const k = wireCallouts(w).find((c) => c.lead === lead).i, ia = ptPathIndex(w, k);
   respot(w, false, before, ia - 1, [ia - 1, ia + 1]);
   return true;
@@ -163,8 +171,9 @@ function splitCable(cb) {
   if (!br) return false;
   const ms = cableMembers(cb), solo = isSolo(cb);
   const before = labelPoints(cb, true), mBefore = ms.map((w) => labelPoints(w, false));
-  br.a.was = { route: routeKey(cb.pts), labels: labelState(cb), members: ms.map((w) => [w.id, labelState(w)]) };
+  br.a.was = { route: routeKey(cb.pts), labels: labelState(cb), members: ms.map((w) => [w.id, labelState(w)]), pts: structuredClone(cb.pts) };
   cb.pts.splice(1, cb.pts.length - 2, br.a, br.b);
+  br.a.was.snap = routeKey(cb.pts);
   respot(cb, true, before, 0, [0, 2]);
   // a shielded wire's own label is on its route: it shows on both pieces too
   ms.forEach((w, j) => { if (solo) { const ia = legSplit(w) + 2; respot(w, false, mBefore[j], ia - 1, [ia - 1, ia + 1]); } else respot(w, false, mBefore[j]); });
@@ -195,6 +204,13 @@ function joinWire(w, lead = null) {
   const co = wireCallouts(w).find((c) => c.lead === (L ? lead : null));
   if (!co) return false;
   const before = labelPoints(w, false), was = w.pts[co.i].was;
+  // nothing moved since the split: the route goes back exactly as it was, bends and all (REV-328)
+  if (was?.pts && was.snap === routeKey(w.pts)) {
+    w.pts = structuredClone(was.pts);
+    if (was.mid === undefined) delete w.mid; else w.mid = was.mid;
+    restoreLabels(w, was.labels);
+    return true;
+  }
   const n = joinPts(w.pts, co.i);
   if (L && co.lead === 'A') w.mid = legSplit(w) + n - 2;
   // the points the join left doing nothing go (one at a time: each changes its neighbours)
@@ -212,6 +228,12 @@ function joinCable(cb) {
   if (i < 0) return false;
   const ms = cableMembers(cb), solo = isSolo(cb);
   const before = labelPoints(cb, true), mBefore = ms.map((w) => labelPoints(w, false)), was = cb.pts[i].was;
+  if (was?.pts && was.snap === routeKey(cb.pts)) {
+    cb.pts = structuredClone(was.pts);
+    restoreLabels(cb, was.labels);
+    for (const [id, st] of was.members || []) { const w = getWire(id); if (w) restoreLabels(w, st); }
+    return true;
+  }
   for (let left = joinPts(cb.pts, i); left > 0 && cb.pts.length > MIN_ROUTE_PTS;) {
     const at = idleIn((k) => [cb.pts[k - 1], cb.pts[k], cb.pts[k + 1]], i, Math.min(left, cb.pts.length - i)).filter((k) => k > 0 && k < cb.pts.length - 1);
     if (!at.length) break;
