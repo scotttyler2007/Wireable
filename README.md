@@ -33,7 +33,7 @@ A quick diagram doesn't need a project: **New** always opens a blank one-off dra
 | `G` | Ground | `C` chassis ground |
 | `S` | Switch: SPST | `2` double throw, then `2`–`4` poles · `M` push button (`MC` normally closed) · `R` rotary, then `2`–`9` positions, then `1`–`4` layers |
 | `K` | Relay, 5-pin | `4` 4-pin |
-| `H` | Lamp | `2` dual filament lamp (inputs numbered 1 and 2, shared return) · `T` push to test lamp · `B` buzzer · `S` horn / speaker |
+| `H` | Lamp (indicators & probes) | `2` dual filament lamp (inputs numbered 1 and 2, shared return) · `T` push to test lamp · `B` buzzer · `S` horn / speaker · `P` temperature probe, resistive (an RTD or thermistor) · `P` `T` thermocouple probe (leads marked + and −) |
 | `J` | Connectors | `J` a plug and jack pair (the jack is the receptacle): pick its type (D-sub, Deutsch, Molex, MS circular...) or leave it generic and set the pin count, and show both halves or one, in the inspector. It's drawn like an LRU's connectors: the two halves share their mating face, the jack square and the plug rounded on its outer corners, each pin a leader with its number above. The pair is one part to click, and a plug pin and its jack pin are one row, picked together. Picked rows move freely with a drag or `↑`/`↓`, leaving blank rows behind: going down they push the rows below, going up the rows above, as far as the top; `Shift` with a drag or the arrows reorders them instead. `A` audio jack (TRS), then `2` mono (TS) · `4` TRRS. |
 | `M` | Motor | `B` brushed DC motor · `G` generator, then `A` alternator, or rear-view alternators `3` 3-wire (Chrysler), `6` 6-diode, `9` 9-diode |
 | `R` | Resistor | `V` variable · `P` potentiometer |

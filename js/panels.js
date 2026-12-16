@@ -54,7 +54,7 @@ const tpBoxName = (c) => chkCompName(c);
 const TP_TYPES = { switch: 'Switch', rotary: 'Rotary switch', push: 'Push button', relay: 'Relay', breaker: 'Breaker', fuse: 'Fuse',
   fuselink: 'Fusible link', limiter: 'Current limiter', resistor: 'Resistor', pot: 'Potentiometer', cap: 'Capacitor', inductor: 'Inductor',
   solenoid: 'Solenoid', diode: 'Diode', source: 'Power source', battery: 'Battery', ground: 'Ground', lamp: 'Lamp', pttlamp: 'Push to test lamp',
-  buzzer: 'Buzzer', horn: 'Horn', motor: 'Motor', altrear: 'Alternator', jack: 'Audio jack', tblock: 'Terminal block', terminal: 'Terminal' };
+  buzzer: 'Buzzer', horn: 'Horn', probe: 'Temp probe', motor: 'Motor', altrear: 'Alternator', jack: 'Audio jack', tblock: 'Terminal block', terminal: 'Terminal' };
 const tpTypeOf = (c) => (isMate(c) ? 'Connector' : tpIsBox(c) ? 'LRU' : TP_TYPES[kindOf(c)] || kindOf(c).replace(/^./, (x) => x.toUpperCase()));
 // A part that isn't an LRU, at one of its pins: "CB1 5A" or "K1 pin 86" (only parts with several pins).
 // A part's pin as the drawing names it (REV-282): its own label when it has one, else the symbol's
