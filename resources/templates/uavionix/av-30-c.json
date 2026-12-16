@@ -1,0 +1,271 @@
+{
+ "wireable": "template",
+ "format": 3,
+ "id": "uavionix-av-30-c",
+ "name": "AV-30-C",
+ "maker": "uAvionix",
+ "model": "AV-30-C (certified)",
+ "partNumber": "UAV-1003429-001",
+ "version": "1.0",
+ "keywords": [
+  "efis",
+  "attitude",
+  "adi",
+  "dg",
+  "directional gyro",
+  "av-30",
+  "av30",
+  "standby",
+  "uavionix"
+ ],
+ "label": "AV-30-C",
+ "notes": "Source: uAvionix AV-30-C Installation Guide, UAV-1003947-001 Rev Q (7/9/2025), 9.9 Unit Pinout, Table 7 Connector Pinout and Figure 17 Unit Connections - DB-15, Male (Rear Unit View); wiring from 9.7, Figures 11 to 13.\n\nUnit part numbers: UAV-1003429-001 (AV-30-C), -002 (with internal magnetometer), -003 (with extended NiMH battery pack). Installation kit UAV-1004091-001.\n\nPower: +12 to +28 VDC (input range +10 to +32 VDC), 6 W nominal, 12 W max (1.0 A at 12 VDC). Dedicated, labeled, pilot-resettable 2 A circuit breaker, fed from the main battery master relay. Shielding the power wire is recommended.\n\nWire: 22 or 24 AWG MIL-C-27500 shielded wire unless the drawings say otherwise. The manual calls the shell a DB-15; it is a standard-density 15-contact D-sub (DA-15 shell size).\n\nShields: terminate at the AV-30-C backshell (Figure 11 note 5, Figure 13 note 6), except the audio shield, which is connected at the audio panel only, never at the AV-30 (Figure 12 note 5). Ground braid strap (3/16 in, 8 in max) from a D-sub screw to aircraft ground; bond 2.5 milliohm or less. The connector has no shield or drain pin, so the template has no shield links.\n\nPin notes:\n- Navigation In (2) takes Aviation/NMEA GPS, BeaconX GPS or AV-HSI RS-232; may be paralleled with a second AV-30. Navigation Out (3) goes to the AV-HSI.\n- Serial 2 (4 in, 5 out) is for a transponder (tailBeaconX) or the AV-APA; twisted pair.\n- Serial 4 (6) is AV-Mag data. AV-Mag lead colors: brown = data (6), black = aux power return (10), red = power (13). For parallel AV-Mag operation connect pins 6, 10 and the shield to the second AV-30, not pin 13.\n- OAT probe (Davtron C307PS): white = OAT supply (7), white/blue = OAT return (14). A probe cannot be paralleled between two displays.\n- Audio (11 Hi, 12 Lo) goes to an unswitched audio panel input; AI installs only. Leave it disconnected when installed as a DG, and in non-metallic IFR aircraft.\n- MFG Serial (8 in, 15 out) is for field update (or a third-party EFIS, Figure 12).\n\nPitot and static quick-connect ports (1/4 in OD tube) are not electrical pins and are not in this template.",
+ "source": {
+  "title": "AV-30-C Installation Guide",
+  "document": "UAV-1003947-001",
+  "revision": "Q",
+  "ref": "9.9 Unit Pinout, Table 7 and Figure 17",
+  "url": "https://uavionix.com/wp-content/uploads/dlm_uploads/2025/09/AV-30-C-Installation-Manual-UAV-1003947-001-Rev-Q.pdf"
+ },
+ "connectors": [
+  {
+   "name": "DB-15",
+   "type": "DA-15",
+   "gender": "pins",
+   "contacts": 15,
+   "backshell": "977-015-020R121",
+   "notes": "15-pin male D-sub on the unit (manual: \"DB-15\", Table 1 and Figure 17). Mating 15-pin housing and contacts come in installation kit UAV-1004091-001 (part numbers not given). Backshell NorComp 977-015-020R121 or equivalent (Figure 11 note 4). Machined contacts: Daniels AFM8 with K13-1 positioner or M22520/2-01; older stamped contacts: NorComp 180-701-170-000 crimper (9.2). AV-30-C IM UAV-1003947-001 Rev Q."
+  }
+ ],
+ "groups": [
+  {
+   "name": "Power",
+   "color": "red"
+  },
+  {
+   "name": "RS-232",
+   "color": "violet",
+   "subs": [
+    {
+     "name": "Navigation"
+    },
+    {
+     "name": "Serial 2"
+    },
+    {
+     "name": "Field update"
+    }
+   ]
+  },
+  {
+   "name": "AV-Mag",
+   "color": "teal"
+  },
+  {
+   "name": "OAT probe",
+   "color": "pink"
+  },
+  {
+   "name": "Audio",
+   "color": "green"
+  }
+ ],
+ "pins": [
+  {
+   "side": "L",
+   "connector": "DB-15",
+   "group": "Power",
+   "label": "1",
+   "func": "POWER",
+   "dir": "pwrin",
+   "sig": "power",
+   "req": true,
+   "volt": "12/28 V",
+   "notes": "+12 to +28 VDC. 2 A circuit breaker."
+  },
+  {
+   "side": "L",
+   "connector": "DB-15",
+   "group": "Power",
+   "label": "9",
+   "func": "GROUND",
+   "dir": "gnd",
+   "sig": "ground",
+   "req": true,
+   "notes": "Aircraft ground."
+  },
+  {
+   "side": "R",
+   "connector": "DB-15",
+   "group": "RS-232",
+   "sub": "Navigation",
+   "label": "3",
+   "func": "NAVIGATION OUT",
+   "dir": "out",
+   "sig": "rs232",
+   "notes": "AV-HSI RS-232."
+  },
+  {
+   "side": "L",
+   "connector": "DB-15",
+   "group": "RS-232",
+   "sub": "Navigation",
+   "label": "2",
+   "func": "NAVIGATION IN",
+   "dir": "in",
+   "sig": "rs232",
+   "notes": "GPS or AV-HSI RS-232."
+  },
+  {
+   "side": "R",
+   "connector": "DB-15",
+   "group": "RS-232",
+   "sub": "Serial 2",
+   "label": "5",
+   "func": "SERIAL 2 OUT",
+   "dir": "out",
+   "sig": "rs232",
+   "notes": "Transponder or AV-APA (TXD)."
+  },
+  {
+   "side": "L",
+   "connector": "DB-15",
+   "group": "RS-232",
+   "sub": "Serial 2",
+   "label": "4",
+   "func": "SERIAL 2 IN",
+   "dir": "in",
+   "sig": "rs232",
+   "notes": "Transponder or AV-APA (RXD)."
+  },
+  {
+   "side": "R",
+   "connector": "DB-15",
+   "group": "RS-232",
+   "sub": "Field update",
+   "label": "15",
+   "func": "MFG SERIAL OUT",
+   "dir": "out",
+   "sig": "rs232",
+   "notes": "Field update (SYS SER OUT)."
+  },
+  {
+   "side": "L",
+   "connector": "DB-15",
+   "group": "RS-232",
+   "sub": "Field update",
+   "label": "8",
+   "func": "MFG SERIAL IN",
+   "dir": "in",
+   "sig": "rs232",
+   "notes": "Field update (SYS SER IN)."
+  },
+  {
+   "side": "L",
+   "connector": "DB-15",
+   "group": "AV-Mag",
+   "label": "6",
+   "func": "SERIAL 4 IN",
+   "dir": "in",
+   "sig": "rs232",
+   "notes": "AV-Mag data (MAG INPUT), brown lead."
+  },
+  {
+   "side": "R",
+   "connector": "DB-15",
+   "group": "AV-Mag",
+   "label": "13",
+   "func": "AV-MAG POWER OUT",
+   "dir": "pwrout",
+   "sig": "power",
+   "notes": "AV-Mag / auxiliary power, red lead. Do not connect to a second AV-30."
+  },
+  {
+   "side": "R",
+   "connector": "DB-15",
+   "group": "AV-Mag",
+   "label": "10",
+   "func": "AUX POWER RET",
+   "dir": "gnd",
+   "sig": "ground",
+   "notes": "AV-Mag / auxiliary power return, black lead."
+  },
+  {
+   "side": "R",
+   "connector": "DB-15",
+   "group": "OAT probe",
+   "label": "7",
+   "func": "OAT SUPPLY",
+   "dir": "out",
+   "sig": "analog",
+   "notes": "OAT HI. White probe wire."
+  },
+  {
+   "side": "R",
+   "connector": "DB-15",
+   "group": "OAT probe",
+   "label": "14",
+   "func": "OAT RETURN",
+   "dir": "in",
+   "sig": "analog",
+   "notes": "OAT LO. White/blue probe wire."
+  },
+  {
+   "side": "R",
+   "connector": "DB-15",
+   "group": "Audio",
+   "label": "11",
+   "func": "AUDIO H",
+   "dir": "out",
+   "sig": "audio",
+   "notes": "Audio alerts Hi, to an unswitched audio panel input. AI installs only."
+  },
+  {
+   "side": "R",
+   "connector": "DB-15",
+   "group": "Audio",
+   "label": "12",
+   "func": "AUDIO L",
+   "dir": "out",
+   "sig": "audio",
+   "notes": "Audio panel Lo. Shield grounded at the audio panel only."
+  }
+ ],
+ "links": [
+  {
+   "kind": "txrx",
+   "pins": [
+    ["DB-15", "3"],
+    ["DB-15", "2"]
+   ]
+  },
+  {
+   "kind": "txrx",
+   "pins": [
+    ["DB-15", "5"],
+    ["DB-15", "4"]
+   ]
+  },
+  {
+   "kind": "txrx",
+   "pins": [
+    ["DB-15", "15"],
+    ["DB-15", "8"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["DB-15", "7"],
+    ["DB-15", "14"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["DB-15", "11"],
+    ["DB-15", "12"]
+   ]
+  }
+ ]
+}
