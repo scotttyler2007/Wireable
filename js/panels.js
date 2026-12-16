@@ -662,10 +662,17 @@ function tpHighlight() {
   // is: clicking a shield chain's row marks that row only, not the shorter rows inside it (REV-303)
   const wrows = [...sc.querySelectorAll('tr[data-wire]')].map((tr) => ({ tr, id: Number(tr.dataset.wire), ws: (tr.dataset.ws || tr.dataset.wire).split(',').map(Number) }));
   const full = (r) => r.ws.every((x) => wires.has(x));
-  for (const r of wrows) {
-    const on = full(r) && !wrows.some((o) => o !== r && o.id === r.id && o.ws.length > r.ws.length && full(o) && r.ws.every((x) => o.ws.includes(x)));
-    mark(r.tr, on || pickWires.has(r.id));
+  const on = new Set(wrows.filter((r) => full(r) && !wrows.some((o) => o !== r && o.id === r.id && o.ws.length > r.ws.length && full(o) && r.ws.every((x) => o.ws.includes(x)))));
+  // a selected wire no marked row covers marks the shortest rows it's on (REV-324): one wire of a
+  // connection made through a splice marks that connection's row
+  const covered = new Set([...on].flatMap((r) => r.ws));
+  for (const id of wires) {
+    if (covered.has(id)) continue;
+    const rs = wrows.filter((r) => r.ws.includes(id));
+    const min = Math.min(...rs.map((r) => r.ws.length));
+    for (const r of rs) if (r.ws.length === min) on.add(r);
   }
+  for (const r of wrows) mark(r.tr, on.has(r) || pickWires.has(r.id));
   if (!first && wirePins.size) first = sc.querySelector('tr.wsel');
   // bring the first match into view, unless the row was just clicked
   if (first && !tp.fromTable) {
