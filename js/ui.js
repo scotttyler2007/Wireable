@@ -388,8 +388,10 @@ function selectionSig() {
     // several parts' shared style and dropdown values (REV-135)
     const c = it.t === 'comp' ? getComp(it.id) : null;
     const cs = c ? `${c.labelHidden ? 'H' : ''}${kindOf(c) === 'text' ? `${c.align || ''}${c.bold ? 'b' : ''}${c.italic ? 'i' : ''}${c.frame ? 'f' : ''}${c.leader ? 'l' : ''}${c.color || ''}` : ''}${partParams(c).filter((q) => q.type === 'select').map((q) => c[q.key] || '').join('/')}` : '';
+    // a split and its references' hide and place (REV-326; not their text, which is being typed)
+    const co = [...(w?.pts || []), ...(cb?.pts || [])].filter(isRefPt).map((p) => `${p.ref}${p.lab?.hid ? 'h' : ''}${p.lab?.pos || ''}`).join('');
     // the Primary LRU button flips at once (REV-181)
-    return (c?.primary ? 'P' : '') + (cb ? `${cb.id}${cb.shield ? 's' : ''}${cableMembers(cb).length}:${cb.pts.length}${cl}g${cb.gauge || ''}` : '') + wl + pd + cs;
+    return co + (c?.primary ? 'P' : '') + (cb ? `${cb.id}${cb.shield ? 's' : ''}${cableMembers(cb).length}:${cb.pts.length}${cl}g${cb.gauge || ''}` : '') + wl + pd + cs;
   }).join(',');
   const sole = soleSel(), box = sole?.t === 'comp' ? getComp(sole.id) : null;
   // (text fields stay out: typing in one mustn't rebuild the panel; syncInspectorValues keeps them
@@ -1699,8 +1701,9 @@ function refreshInspector() {
     html = `${titleSec(`Cable <span class="muted">${n} conductor${n > 1 ? 's' : ''}</span>${infoTip('Click a single conductor to change its color or label. Drag along the cable to add a route point.')}`)}
       ${labelSec(cableLabelField(cbSel))}
       ${sec(`${secHead('Properties')}${cableFields(cbSel, false)}`)}
+      ${calloutSecHtml(cbSel, true)}
       ${orderRow()}
-    ${actsSec(actRow('<button data-act="add-cond">Add conductor</button><button data-act="clear-bends" title="Remove every bend point (Backspace)">Clear bends</button>'), actRow(PICK_CONDS), actRow('<button data-act="delete" class="danger">Delete cable</button>'))}`;
+    ${actsSec(actRow('<button data-act="add-cond">Add conductor</button><button data-act="clear-bends" title="Remove every bend point (Backspace)">Clear bends</button>'), actRow(`${calloutButtons(cbSel, true)}`), actRow(PICK_CONDS), actRow('<button data-act="delete" class="danger">Delete cable</button>'))}`;
   } else if (pickedCables(items).length > 1) {
     html = multiCableHtml(pickedCables(items));
   } else if (items.length > 1 && items.every((it) => it.t === 'wire')) {
@@ -1774,8 +1777,9 @@ function refreshInspector() {
         <div class="field"><span>Tracer</span><div class="sw-grid">${swatches(w.tracer, 'itracer')}</div></div>
         ${shieldField(wireShielded(w), 'wshield-toggle', cb && !solo)}`)}
         ${cb && !solo ? sec(`${secHead('Cable', infoTip('The cable this conductor runs in: its label, gauge, color and shield, shared by every conductor.'))}${cableFields(cb)}<button class="link" data-act="select-cable">Select whole cable</button>`) : ''}
+        ${calloutSecHtml(w, false)}
         ${orderRow()}
-    ${actsSec(actRow(`${cb && !solo ? '<button data-act="add-cond">Add conductor</button>' : ''}<button data-act="clear-bends" title="Remove every bend point (Backspace)">Clear bends</button>`), actRow(`<button data-act="delete" class="danger">${cb && !solo ? 'Delete conductor' : 'Delete'}</button>`))}`;
+    ${actsSec(actRow(`${cb && !solo ? '<button data-act="add-cond">Add conductor</button>' : ''}<button data-act="clear-bends" title="Remove every bend point (Backspace)">Clear bends</button>`), actRow(calloutButtons(w, false)), actRow(`<button data-act="delete" class="danger">${cb && !solo ? 'Delete conductor' : 'Delete'}</button>`))}`;
     } else if (it.t === 'tp' || it.t === 'cp') {
       el.hidden = true; inspSig = ''; return; // nodes have no panel: double-click one to remove it
     } else if (it.t === 'bpin') {
@@ -2263,6 +2267,13 @@ const INSPECTOR_ACTIONS = {
   tleader() { const cs = selTexts(), on = !cs.every((c) => c.leader); if (cs.length) change(() => cs.forEach((c) => { if (!on) delete c.leader; else if (!c.leader) c.leader = { dx: -2, dy: 2 }; })); },
 
   'clear-bends'({ items }) { if (clearBends(items) === null) flash(); },
+  // reference callouts (REV-326): split and join a wire, a conductor's lead or a cable; a reference's
+  // hide and place. On the panel's wire, or the selected cable
+  ...Object.fromEntries(['co-split', 'co-join', 'co-split-A', 'co-split-B', 'co-join-A', 'co-join-B', 'co-hide', 'co-pos'].map((act) => [act, ({ items }, b) => {
+    const cb = selectedCable(items), whole = cb && isCableSel(cb) && items.length === cableMembers(cb).length && items.length > 1;
+    const w = getWire(items[0]?.id);
+    if (whole) calloutAct(act, cb, true, Number(b.dataset.co)); else if (w) calloutAct(act, w, false, Number(b.dataset.co));
+  }])),
   'm-lhide'({ items }) { const os = labelItems(items), v = !os.every((o) => o.labelHidden); if (os.length) change(() => os.forEach((o) => { if (v) o.labelHidden = true; else delete o.labelHidden; })); },
   'm-labelpos'({ items }) {
     const cs = labelItems(items).filter((o) => o.a == null);
@@ -2509,7 +2520,7 @@ function bindInspector() {
     document.execCommand('insertText', false, e.target.closest('.tok-field').dataset.multi ? t : t.replace(/\n+/g, ' '));
   });
   // typing in a field is one undo step, from focus to blur
-  const named = (t) => t.dataset.bind || t.dataset.gname || t.dataset.cname || t.dataset.sname || t.dataset.tm;
+  const named = (t) => t.dataset.bind || t.dataset.gname || t.dataset.cname || t.dataset.sname || t.dataset.tm || t.dataset.coText; // (a split's reference, REV-326)
   el.addEventListener('focusin', (e) => { if (named(e.target)) inspSnap = snapshot(); });
   el.addEventListener('focusout', (e) => {
     // a chip typed against a word gets its spaces when the field is left (REV-125)
@@ -2522,6 +2533,14 @@ function bindInspector() {
     inspSnap = null;
   });
   el.addEventListener('input', (e) => {
+    if (e.target.dataset.coText != null) {
+      // a split's reference text (REV-326)
+      const items = inspItems(), cb = selectedCable(items), whole = cb && isCableSel(cb) && items.length === cableMembers(cb).length && items.length > 1;
+      const w = getWire(items[0]?.id);
+      if (whole) calloutTextSet(cb, true, Number(e.target.dataset.coText), e.target.value.trim());
+      else if (w) calloutTextSet(w, false, Number(e.target.dataset.coText), e.target.value.trim());
+      return;
+    }
     if (e.target.dataset.tm) {
       // the template form: the template being edited is in the drawing; the draft isn't
       const m = templateFormMeta();

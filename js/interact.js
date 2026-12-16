@@ -62,7 +62,7 @@ const inRect = (x, y, r, pad = 0) => x >= r.x0 - pad && x <= r.x1 + pad && y >= 
 function labelGrab(P, o, w, skip = -1) { // o: the label's place, { labelSeg, labelT }
   if (!P || P.length < 2) return { x: 0, y: 0 };
   let i = Math.min(Math.max(0, o.labelSeg || 0), P.length - 2);
-  if (i === skip) i = i > 0 ? i - 1 : i + 1;
+  if (skipSeg(skip, i)) i = i > 0 ? i - 1 : i + 1;
   const a = P[i], b = P[i + 1], t = o.labelT ?? 0.5;
   return { x: w.x - (a.x + (b.x - a.x) * t), y: w.y - (a.y + (b.y - a.y) * t) };
 }
@@ -72,7 +72,7 @@ function startLabelDrag(d, o, isCable) {
   let at = d.k >= 0 ? o.labelCopies?.[d.k] || o : o;
   if (d.alt) { const c = { labelSeg: at.labelSeg || 0, labelT: at.labelT ?? 0.5 }; (o.labelCopies ||= []).push(c); at = c; }
   const P = isCable ? cableSpine(o) : wirePath(o);
-  return { kind: isCable ? 'cblabel' : 'label', [isCable ? 'cable' : 'wire']: o, spot: at, copied: !!d.alt, off: labelGrab(P, at, down.w, isCable ? -1 : hiddenSeg(o)) };
+  return { kind: isCable ? 'cblabel' : 'label', [isCable ? 'cable' : 'wire']: o, spot: at, copied: !!d.alt, off: labelGrab(P, at, down.w, isCable ? calloutSegs(P) : hiddenSegs(o, P)) };
 }
 // A copy dropped on a stretch that already has a label isn't kept: one label to a stretch.
 function keepLabelCopy(d) {
@@ -87,10 +87,10 @@ function keepLabelCopy(d) {
 }
 // A copy on the longest stretch without a label, false when every stretch has one.
 function addLabelCopy(o, isCable) {
-  const P = isCable ? cableSpine(o) : wirePath(o), hid = isCable ? -1 : hiddenSeg(o);
+  const P = isCable ? cableSpine(o) : wirePath(o), hid = isCable ? calloutSegs(P) : hiddenSegs(o, P);
   const used = new Set(labelLayouts(o, isCable).map((x) => x.L.seg));
   let best = -1, bl = 0;
-  for (let i = 0; i < P.length - 1; i++) { if (i === hid || used.has(i)) continue; const l = dist(P[i], P[i + 1]); if (l > bl) { bl = l; best = i; } }
+  for (let i = 0; i < P.length - 1; i++) { if (hid.includes(i) || used.has(i)) continue; const l = dist(P[i], P[i + 1]); if (l > bl) { bl = l; best = i; } }
   if (best < 0) return false;
   (o.labelCopies ||= []).push({ labelSeg: best, labelT: 0.5 });
   return true;
@@ -106,7 +106,7 @@ function dropLabelCopy(o, k) {
 function nearestSeg(path, w, skip = -1) {
   let best = null;
   for (let i = 0; i < path.length - 1; i++) {
-    if (i === skip) continue;
+    if (skipSeg(skip, i)) continue;
     const r = distSeg(w, path[i], path[i + 1]);
     if (!best || r.d < best.d) best = { d: r.d, i, t: r.t };
   }
@@ -187,10 +187,10 @@ function hitWireSeg(w, spliceable = false) {
   let best = null, bd = 0.3;
   // top first (drawn last, REV-30): on a tie the wire on top wins
   for (const wire of [...state.doc.wires].reverse()) {
-    const path = wirePath(wire), hid = hiddenSeg(wire);
+    const path = wirePath(wire), hid = hiddenSegs(wire, path); // and not across a split (REV-326)
     const ends = [wire.a, wire.b].filter(shieldEndRef).map((r) => ({ p: pinWorld(r), R: shieldR(r) })).filter((e) => e.p);
     for (let i = 0; i < path.length - 1; i++) {
-      if (i === hid) continue;
+      if (hid.includes(i)) continue;
       if (spliceable && wire.cable != null) { const t = segTarget(wire, i); if (!t || t.cb) continue; }
       const r = distSeg(w, path[i], path[i + 1]);
       if (r.d >= bd) continue;
@@ -218,8 +218,9 @@ function hitCableBand(w) {
   let best = null, bd = Infinity;
   for (const cb of [...state.doc.cables].reverse()) { // top first (REV-30)
     if (isSolo(cb)) continue; // a shielded wire is hit as the wire itself
-    const P = cableSpine(cb), lim = cableWidth(cb) / 2 + 0.15;
+    const P = cableSpine(cb), lim = cableWidth(cb) / 2 + 0.15, hid = calloutSegs(P);
     for (let i = 0; i < P.length - 1; i++) {
+      if (hid.includes(i)) continue; // a split's hidden stretch (REV-326)
       const r = distSeg(w, P[i], P[i + 1]);
       if (r.d < lim && r.d < bd) { bd = r.d; best = { t: 'cable', cable: cb, seg: i, segT: r.t }; }
     }
@@ -404,7 +405,7 @@ function hitTest(w, mode = 'select') {
   // a wire's or cable's label wins over the wires under it (REV-209: was the wire, REV-32, REV-153),
   // so a label sitting on its own conductor can be grabbed and moved; it still yields to parts,
   // pins and a selected wire's ends and bend points, which are tested above
-  const wlab = hitCableLabel(w) || hitWireLabel(w);
+  const wlab = hitCableLabel(w) || hitWireLabel(w) || hitCalloutLabel(w);
   if (wlab) return wlab;
   // Wires and cables are drawn above parts (REV-30): a wire is hit before any part.
   const wireHit = hitWireSeg(w) || hitCableBand(w);
@@ -444,6 +445,8 @@ function itemFromHit(h) {
     case 'tp': return { t: 'tp', id: h.cable.id, i: h.i };
     case 'spin': if (h.wire) return { t: 'wire', id: h.wire.id }; // a conductor's own shield
     // falls through: a cable's shield selects its cable
+    case 'colabel': if (h.wire) return { t: 'wire', id: h.wire.id }; // a split's reference (REV-326)
+    // falls through: a cable's selects its cable
     case 'cblabel': case 'cable': return { t: 'wire', id: cableMembers(h.cable)[0]?.id };
     case 'wire': case 'wlabel': case 'wend': return { t: 'wire', id: h.wire.id };
     default: return { t: 'comp', id: h.comp.id }; // a box's pins are picked, not selected (see pickPin)
@@ -1414,9 +1417,21 @@ function clearBends(items = selItems()) {
   for (const w of ws) { const cb = getCable(w.cable); if (cb && (isSolo(cb) || isCableSel(cb))) cables.add(cb); }
   if (!ws.some((w) => w.pts?.length) && ![...cables].some((cb) => cb.pts.length > MIN_ROUTE_PTS)) return null;
   change(() => {
-    // one stretch left, so one label: the copies go (REV-314)
-    for (const w of ws) { w.pts = []; if (w.mid != null) w.mid = 0; if (w.labelSeg) w.labelSeg = 0; delete w.labelCopies; }
-    for (const cb of cables) { if (cb.pts.length > MIN_ROUTE_PTS) { cb.pts = [cb.pts[0], cb.pts[cb.pts.length - 1]]; delete cb.labelCopies; } if (cb.labelSeg) cb.labelSeg = 0; }
+    // one stretch left, so one label: the copies go (REV-314). A split stays (REV-326): its ends are
+    // all that's left, and the label shows on both pieces again
+    for (const w of ws) {
+      const mid = legSplit(w);
+      if (w.mid != null) w.mid = w.pts.slice(0, mid).filter(isRefPt).length;
+      w.pts = w.pts.filter(isRefPt);
+      if (w.labelSeg) w.labelSeg = 0;
+      delete w.labelCopies;
+      for (const co of wireCallouts(w)) { const ia = ptPathIndex(w, co.i); respot(w, false, [], ia - 1, [ia - 1, ia + 1]); }
+    }
+    for (const cb of cables) {
+      if (cb.pts.length > MIN_ROUTE_PTS) { cb.pts = [cb.pts[0], ...cb.pts.slice(1, -1).filter(isRefPt), cb.pts[cb.pts.length - 1]]; delete cb.labelCopies; }
+      if (cb.labelSeg) cb.labelSeg = 0;
+      if (cableCallout(cb) >= 0) respot(cb, true, [], 0, [0, 2]);
+    }
   });
   return true;
 }
@@ -2178,6 +2193,14 @@ function pressDown(e) {
     state.drag = { kind: 'pendingNode', hit: h, modSel: modSel(h.t === 'cp' ? { t: 'wire', id: h.wire.id } : { cable: h.cable }) };
     return;
   }
+  // a split's reference (REV-326) selects its wire or cable; it isn't dragged
+  if (h.t === 'colabel') {
+    if (h.cable) clickCable(h.cable, mode);
+    else if (!mode) clickSel({ t: 'wire', id: h.wire.id });
+    else { const k = `w${h.wire.id}`; if (mode === 'toggle' && state.sel.has(k)) state.sel.delete(k); else state.sel.set(k, { t: 'wire', id: h.wire.id }); }
+    emit(); invalidate();
+    return;
+  }
   const it = itemFromHit(h);
   if (h.t === 'wlabel' || h.t === 'wire') {
     if (!mode) clickSel(it);
@@ -2394,7 +2417,7 @@ function onPointerMove(e) {
     // one label to a stretch (REV-314): on a stretch another label has, it stays at the end of its own
     const P = dd.kind === 'label' ? wirePath(o) : cableSpine(o), at = dd.spot || o;
     const q = { x: w.x - (dd.off?.x || 0), y: w.y - (dd.off?.y || 0) };
-    let best = dd.kind === 'label' ? nearestSeg(P, q, hiddenSeg(o)) : nearestSeg(P, q);
+    let best = dd.kind === 'label' ? nearestSeg(P, q, hiddenSegs(o, P)) : nearestSeg(P, q, calloutSegs(P));
     const all = labelLayouts(o, dd.kind === 'cblabel'), mine = all.find((x) => x.at === at)?.L.seg;
     if (best && mine != null && best.i !== mine && all.some((x) => x.at !== at && x.L.seg === best.i)) best = { i: mine, t: distSeg(q, P[mine], P[mine + 1]).t };
     if (best && (best.i !== at.labelSeg || best.t !== at.labelT)) { at.labelSeg = best.i; at.labelT = best.t; touch(); }

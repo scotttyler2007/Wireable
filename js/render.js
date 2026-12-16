@@ -220,7 +220,9 @@ function wireLabelLayout(wire, at = wire) {
   const path = wirePath(wire);
   if (path.length < 2) return null;
   let i = Math.min(Math.max(0, at.labelSeg || 0), path.length - 2);
-  if (i === hiddenSeg(wire)) i = i > 0 ? i - 1 : i + 1; // never inside a cable's band
+  // never inside a cable's band, nor across a split (REV-326): the nearest stretch that's drawn
+  const hid = hiddenSegs(wire, path);
+  if (hid.includes(i)) for (let k = 1; k < path.length; k++) { if (i - k >= 0 && !hid.includes(i - k)) { i -= k; break; } if (i + k <= path.length - 2 && !hid.includes(i + k)) { i += k; break; } }
   const a = path[i], b = path[i + 1];
   const t = at.labelT ?? 0.5;
   // Along the segment, turned to read left to right (top to bottom on a vertical one), on the
@@ -247,7 +249,9 @@ function wireLabelLayout(wire, at = wire) {
 // Cable label: along the route, just outside the band (and its shield), never upside down.
 function cableLabelLayout(cb, at = cb) {
   const P = cableSpine(cb);
-  const i = Math.min(Math.max(0, at.labelSeg || 0), P.length - 2);
+  let i = Math.min(Math.max(0, at.labelSeg || 0), P.length - 2);
+  const hid = calloutSegs(P); // never across a split (REV-326)
+  if (hid.includes(i)) i = i > 0 ? i - 1 : Math.min(i + 1, P.length - 2);
   const a = P[i], b = P[i + 1];
   const t = at.labelT ?? 0.5;
   const f = labelFrame(a, b);
@@ -282,8 +286,9 @@ function labelLayouts(o, isCable) {
 // Shield: a dotted capsule around the route, a constant SHIELD_R from it. Its ends and the outside
 // of every corner are arcs of that same radius; the inside of a corner meets in a point. `cb` is a
 // cable, or the points of a conductor's own shield (condShieldRun).
+// (`{ run, R }`: one piece of a split cable's, REV-326)
 function traceShield(ctx, cb) {
-  const R = Array.isArray(cb) ? COND_SHIELD_R : SHIELD_R, P = Array.isArray(cb) ? uniquePts(cb) : cableSpine(cb);
+  const R = cb.run ? cb.R : Array.isArray(cb) ? COND_SHIELD_R : SHIELD_R, P = cb.run ? uniquePts(cb.run) : Array.isArray(cb) ? uniquePts(cb) : cableSpine(cb);
   ctx.beginPath();
   if (P.length < 2) return;
   const n = P.length;
@@ -354,6 +359,12 @@ function shieldPieces(cb) {
 // (neighbouring shielded wires) dash in step and read as one dotted edge, never as a solid wire.
 const SHIELD_DASH = [2.5, 3];
 function strokeShield(ctx, cb) {
+  // a split cable's shield is drawn round each piece (REV-326)
+  if (!Array.isArray(cb) && !cb.run && cableCallout(cb) >= 0) {
+    const P = cableSpine(cb);
+    for (const run of splitRuns(P, calloutSegs(P))) if (run.length > 1) strokeShield(ctx, { run, R: SHIELD_R });
+    return;
+  }
   const period = SHIELD_DASH[0] + SHIELD_DASH[1];
   ctx.setLineDash(SHIELD_DASH);
   for (const pc of shieldPieces(cb)) {
@@ -395,12 +406,12 @@ const shieldEndRef = (ref) => shieldOn(ref); // a cable's shield, or a conductor
 function drawnPath(w) {
   let pts = wirePath(w);
   const contacts = [];
-  let hidden = hiddenSeg(w);
+  let hidden = hiddenSegs(w, pts); // inside its cable's band, and its splits (REV-326)
   if (pts.length < 2) return { pts, contacts, hidden };
   const dr = drainArcs(w);
   if (dr.a) {
     pts = [...dr.a, ...pts.slice(1)];
-    if (hidden >= 0) hidden += dr.a.length - 1;
+    hidden = hidden.map((h) => h + dr.a.length - 1);
     contacts.push({ p: dr.a[0], cb: getCable(w.cable), wire: w });
   }
   if (dr.b) {
@@ -413,7 +424,7 @@ function drawnPath(w) {
     const n = pts.length;
     pts = trimToRim(pts, shieldR(ref));
     if (atEnd) pts.reverse();
-    else if (hidden >= 0) hidden = Math.max(-1, hidden - (n - pts.length));
+    else hidden = hidden.map((h) => h - (n - pts.length)).filter((h) => h >= 0);
     contacts.push({ p: atEnd ? pts[pts.length - 1] : pts[0], cb: getCable(ref.c), wire: w });
   }
   return { pts, contacts, hidden };
@@ -546,19 +557,29 @@ function drawBundle(ctx, cb, highlight) {
   const P = cableSpine(cb);
   if (P.length < 2 || !cableMembers(cb).length || isSolo(cb)) return; // (a view's one-conductor cable is still a band, REV-289)
   const W = cableWidth(cb) * G;
-  tracePath(ctx, P);
+  // a split cable is drawn as its two pieces (REV-326)
+  const runs = splitRuns(P, calloutSegs(P)).filter((r) => r.length > 1);
+  const trace = (c) => { c.beginPath(); for (const r of runs) { c.moveTo(r[0].x * G, r[0].y * G); for (let i = 1; i < r.length; i++) c.lineTo(r[i].x * G, r[i].y * G); } };
+  trace(ctx);
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   if (highlight) {
     const [c, col] = hlOn(ctx);
-    c.save(); tracePath(c, P); c.lineCap = 'round'; c.lineJoin = 'round'; c.strokeStyle = col; c.lineWidth = W + 8; c.stroke(); c.restore();
+    c.save(); trace(c); c.lineCap = 'round'; c.lineJoin = 'round'; c.strokeStyle = col; c.lineWidth = W + 8; c.stroke(); c.restore();
   }
   ctx.strokeStyle = COLORS.casing; ctx.lineWidth = W; ctx.stroke();
   ctx.strokeStyle = colorHex(cb.color || 'WHT') || '#ffffff'; ctx.lineWidth = W - 3.2 * W / (CABLE_W_S * G); ctx.stroke();
 }
-// A cable conductor is drawn as its two leads: `pts` split around the stretch `hidden` inside the
-// bundle (-1 when nothing is hidden).
-const splitRuns = (pts, hidden) => (hidden < 0 ? [pts] : [pts.slice(0, hidden + 1), pts.slice(hidden + 1)]);
-const wireRuns = (w, pts) => splitRuns(pts, hiddenSeg(w));
+// A cable conductor is drawn as its two leads: `pts` split around the stretches `hidden` (a segment
+// index, or a list of them: inside the bundle, and each split, REV-326; -1 or [] for none).
+function splitRuns(pts, hidden) {
+  const hs = (Array.isArray(hidden) ? hidden : [hidden]).filter((h) => h >= 0).sort((a, b) => a - b);
+  const out = [];
+  let s = 0;
+  for (const h of hs) { out.push(pts.slice(s, h + 1)); s = h + 1; }
+  out.push(pts.slice(s));
+  return out;
+}
+const wireRuns = (w, pts) => splitRuns(pts, hiddenSegs(w, pts));
 
 // layer: 'all' | 'under' (the part beneath wires) | 'top' (everything else)
 function drawComp(ctx, comp, color, alpha = 1, layer = 'all') {
@@ -716,6 +737,9 @@ function drawScene(ctx, opts = {}) {
     drawBundle(ctx, cb, all || hovered || (!exp && cableSel(cb)));
   }
 
+  // the squiggles where wires and cables are split (REV-326)
+  drawCallouts(ctx, exp, 'marks');
+
   // cable shields, drawn over the wires and cables they wrap
   for (const cb of doc.cables) {
     if (!cb.shield) continue;
@@ -827,6 +851,8 @@ function drawScene(ctx, opts = {}) {
       ctx.restore();
     }
   }
+
+  drawCallouts(ctx, exp, 'labels'); // the references at splits (REV-326)
 
   // text labels (REV-127): a layer of their own over the parts, wires and their labels, in their
   // layer order among themselves; a label's leader (REV-109) just under it
