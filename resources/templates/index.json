@@ -1105,6 +1105,27 @@
    ],
    "pins": 25,
    "path": "trig/tt22.json"
+  },
+  {
+   "id": "uavionix-av-30-c",
+   "name": "AV-30-C",
+   "maker": "uAvionix",
+   "model": "AV-30-C (certified)",
+   "partNumber": "UAV-1003429-001",
+   "version": "1.0",
+   "keywords": [
+    "efis",
+    "attitude",
+    "adi",
+    "dg",
+    "directional gyro",
+    "av-30",
+    "av30",
+    "standby",
+    "uavionix"
+   ],
+   "pins": 15,
+   "path": "uavionix/av-30-c.json"
   }
  ]
 }
