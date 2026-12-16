@@ -255,32 +255,50 @@ function coFarRefs(w, from) {
   const ref = w[from], out = rt.along(ref, w).map((d) => d.ref);
   return out.filter((r) => !(r.c === ref.c && r.p === ref.p));
 }
-function calloutAuto(o, end, isCable) {
+// The far end's parts, connectors, pins and functions, as the reference's chips read them (REV-327):
+// { far, part, conn, pin, func }, several far ends listed once each, by ", ".
+function coFarInfo(o, end, isCable) {
   const key = `${isCable ? 'c' : 'w'}${o.id}:${end}`;
   if (!coNames) coNames = new Map();
   if (coNames.has(key)) return coNames.get(key);
-  let text = '';
+  const info = { far: '', part: '', conn: '', pin: '', func: '' };
   try {
-    text = withMaster(() => {
-      // 'a': the stub on the A side, so the names are the B side's (got by going from A)
+    withMaster(() => {
+      // 'a': the stub on the A side, so the far end is the B side's (got by going from A)
       const from = end === 'a' ? 'a' : 'b';
-      if (isCable) {
-        const cb = getCable(o.id);
-        if (!cb) return '';
-        // a shielded wire is named like a wire, pin by pin
-        const names = [...new Set(cableMembers(cb).flatMap((m) => coFarRefs(m, from).map(isSolo(cb) ? coPinName : coPartName)).filter(Boolean))];
-        return names.join(', ');
+      let refs = [];
+      if (isCable) { const cb = getCable(o.id); if (cb) refs = cableMembers(cb).flatMap((m) => coFarRefs(m, from)); }
+      else { const w = getWire(o.id); if (w) refs = coFarRefs(w, from); }
+      const solo = isCable && getCable(o.id) && isSolo(getCable(o.id));
+      const L = { far: [], part: [], conn: [], pin: [], func: [] };
+      for (const r of refs) {
+        const c = getComp(r.c);
+        const p = c && Array.isArray(c.pins) && kindOf(c) === 'box' ? c.pins.find((q) => q.id === r.p) : null;
+        // a cable's far end is the part (and connector) its conductors go to; a wire's, the pin
+        L.far.push(isCable && !solo ? coPartName(r) : coPinName(r));
+        if (!c || (isPointish(c) && !coPinName(r))) continue;
+        L.part.push(chkCompName(c));
+        if (p) { L.conn.push(boxConn(c, p.conn)?.name || ''); L.pin.push(p.label || ''); L.func.push(p.func || ''); }
+        else if (!isPointish(c) && !isShieldPin(r)) L.pin.push(tpPartPin(c, r.p));
       }
-      const w = getWire(o.id);
-      if (!w) return '';
-      return [...new Set(coFarRefs(w, from).map(coPinName).filter(Boolean))].join(', ');
+      for (const k of Object.keys(L)) info[k] = [...new Set(L[k].filter(Boolean))].join(', ');
     });
-  } catch { text = ''; }
-  text = text ? `To ${text}` : '';
-  coNames.set(key, text);
-  return text;
+  } catch { /* nothing to name */ }
+  coNames.set(key, info);
+  return info;
 }
-const calloutText = (o, pt, isCable) => (pt.lab?.hid ? '' : pt.lab?.text?.trim() || calloutAuto(o, pt.ref, isCable));
+// A reference's text as typed, with its chips: by default "To {far}" (REV-327).
+const CO_DEFAULT = 'To {far}';
+const coRaw = (pt) => pt.lab?.text ?? CO_DEFAULT;
+// The chips a reference can hold: the far end and its parts, as label chips are (labelText).
+for (const [name, title, k] of [['far', 'Far end', 'far'], ['conn', 'Connector', 'conn'], ['pin', 'Pin', 'pin'], ['func', 'Function', 'func']]) LABEL_VARS[name] = { title, ref: (x) => coFarInfo(x.o, x.pt.ref, x.isCable)[k] };
+LABEL_VARS.part.ref = (x) => coFarInfo(x.o, x.pt.ref, x.isCable).part;
+// the default reference, with no far end to name, says nothing
+const calloutText = (o, pt, isCable) => {
+  if (pt.lab?.hid) return '';
+  if (pt.lab?.text == null && !coFarInfo(o, pt.ref, isCable).far) return '';
+  return labelText(coRaw(pt), 'ref', { o, pt, isCable });
+};
 
 // ---------- drawing ----------
 const CO_SIDES = ['N', 'E', 'S', 'W'];
@@ -392,14 +410,16 @@ function calloutSecHtml(o, isCable) {
   const ends = calloutPts(o, isCable);
   if (!ends.length) return '';
   const rows = ends.map(({ pt, o: x, isCable: cab }, k) => {
-    const auto = calloutAuto(x, pt.ref, cab), lab = pt.lab || {}, pos = CO_SIDES.includes(lab.pos) ? lab.pos : null;
+    const lab = pt.lab || {}, pos = CO_SIDES.includes(lab.pos) ? lab.pos : null;
     const sideName = pos ? SIDE_NAMES[pos] : 'straight on';
     const eye = `<button class="icon lpos${lab.hid ? ' on' : ''}" data-act="co-hide" data-co="${k}" title="${lab.hid ? 'Reference hidden (click to show it)' : 'Hide the reference'}" aria-pressed="${!!lab.hid}">${EYE_ICON(!!lab.hid)}</button>`;
     const posBtn = `<button class="icon lpos${pos ? ' on' : ''}" data-act="co-pos" data-co="${k}" title="Reference ${sideName} (click to move it round: straight on, above, right, below, left)" aria-label="Reference position: ${sideName}"><svg viewBox="0 0 16 16" width="16" height="16" style="transform:rotate(${pos ? SIDE_TURN[pos] : 90}deg)"><rect x="4.5" y="8.5" width="7" height="5" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M8 7V1.8M5.6 4.2 8 1.8l2.4 2.4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`;
     const title = pt.ref === 'a' ? 'The reference on the piece from end A' : 'The reference on the piece from end B';
-    return `<div class="field"><span class="field-title" title="${title}">${pt.ref === 'a' ? 'Piece A' : 'Piece B'}</span><div class="field-row"><input type="text" data-co-text="${k}" value="${esc(lab.text || '')}" placeholder="${esc(auto || 'Reference')}" title="Blank: the far end's name" autocomplete="off" spellcheck="false"></div><div class="field-row label-btns">${eye}${posBtn}</div></div>`;
+    const bind = `coref:${k}`, obj = { o: x, pt, isCable: cab };
+    return `<div class="field"><span class="field-title" title="${title}">${pt.ref === 'a' ? 'Piece A' : 'Piece B'}<button class="inline-btn" data-act="autolabel" data-for="${bind}" title="Auto reference: add ${esc(CO_DEFAULT)}" aria-label="Auto reference">${AUTO_ICON}</button></span><div class="field-row"><div class="tok-field" contenteditable="true" spellcheck="false" role="textbox" aria-label="${pt.ref === 'a' ? 'Piece A' : 'Piece B'} reference" data-bind="${bind}" data-placeholder="No reference">${tokHtml(coRaw(pt), 'ref', obj)}</div></div><div class="field-row label-btns">${eye}${posBtn}</div></div>`;
   }).join('');
-  return sec(`${secHead('References', infoTip('Where the wire is split on the drawing: each piece ends in a squiggle and a reference to where it carries on. It stays connected. Leave the text blank for the far end\'s name.'))}${rows}`);
+  const chips = ['far', 'part', 'conn', 'pin', 'func'].map((n) => varTitle(n)).join(' ');
+  return sec(`${secHead('References', infoTip('Where the wire is split on the drawing: each piece ends in a squiggle and a reference to where it carries on. It stays connected. A reference is typed like a label: its chips read the far end, and stay up to date. Drag one in from the names below, or type {far}, {part}, {conn}, {pin} or {func}.'))}<div class="field co-chips"><span>${chips}</span></div>${rows}`);
 }
 // The inspector's actions on splits; `o` the wire (or cable) shown.
 function calloutAct(act, o, isCable, k) {
@@ -416,10 +436,18 @@ function calloutAct(act, o, isCable, k) {
   if (act === 'co-hide') change(() => { e.pt.lab = { ...e.pt.lab, hid: !e.pt.lab?.hid }; });
   if (act === 'co-pos') change(() => { const cur = CO_SIDES.indexOf(e.pt.lab?.pos), nx = cur + 1; e.pt.lab = { ...e.pt.lab, pos: nx < CO_SIDES.length ? CO_SIDES[nx] : undefined }; if (!e.pt.lab.pos) delete e.pt.lab.pos; });
 }
-function calloutTextSet(o, isCable, k, text) {
-  const e = calloutPts(o, isCable)[k];
-  if (!e) return;
-  e.pt.lab = { ...e.pt.lab, text };
-  if (!text) delete e.pt.lab.text;
-  touch();
+// A reference's chip field (`coref:K`, the K-th split end shown): its text, and what it labels.
+function corefOf(bind, items) {
+  const k = Number(bind.slice(6)), cb = selectedCable(items);
+  const whole = cb && isCableSel(cb) && items.length === cableMembers(cb).length && items.length > 1;
+  const w = !whole && getWire(items[0]?.id);
+  const e = whole ? calloutPts(cb, true)[k] : w ? calloutPts(w, false)[k] : null;
+  return e ? { kind: 'ref', obj: { o: e.o, pt: e.pt, isCable: e.isCable } } : {};
+}
+function corefBound(bind, items) {
+  const { obj } = corefOf(bind, items);
+  if (!obj) return null;
+  const pt = obj.pt;
+  // the default goes back to no text of its own, so it follows the default
+  return { get: () => coRaw(pt), set: (v) => { pt.lab = { ...pt.lab, text: v }; if (v === CO_DEFAULT) delete pt.lab.text; } };
 }

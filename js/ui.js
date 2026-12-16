@@ -475,6 +475,7 @@ function labelOwner(bind) {
   if (bind === 'wlabel') return { kind: 'wire', obj: getWire(it.id) };
   if (bind === 'cblabel') return { kind: 'cable', obj: cablesOf(items)[0] };
   if (bind === 'mlabel') { const o = labelItems(items)[0]; return o ? { kind: o.a != null ? 'wire' : 'comp', obj: o } : {}; }
+  if (bind.startsWith('coref:')) return corefOf(bind, items); // a split's reference (REV-327)
   return {};
 }
 const AUTO_ICON = '<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 13.5 10 6M9 3.2V1.6M12.8 7h1.6M11.7 4.3l1.1-1.1M6.3 4.3 5.2 3.2M11.7 9.7l1.1 1.1"/></svg>';
@@ -1845,6 +1846,7 @@ function bound(input) {
   if (b === 'matecount') { const c = getComp(it.id); return c?.mate && { get: () => String(c.mate.order.length), set: () => {} }; }
   if (b === 'docrev') return { get: () => masterDoc().rev || '', set: (v) => { masterDoc().rev = v; } };
   if (b === 'ctext') { const c = getComp(it.id); return c && { get: () => c.text ?? '', set: (v) => { c.text = v; } }; }
+  if (b.startsWith('coref:')) return corefBound(b, items); // a split's reference (REV-327)
   // an LRU's reference designator, part number, mod level, configuration and job notes (LRU-4):
   // this job's, never the template's
   const JOB_KEYS = { refdes: 'refdes', unitpn: 'unitPn', modlevel: 'modLevel', maker: 'maker', model: 'model' };
@@ -2520,7 +2522,7 @@ function bindInspector() {
     document.execCommand('insertText', false, e.target.closest('.tok-field').dataset.multi ? t : t.replace(/\n+/g, ' '));
   });
   // typing in a field is one undo step, from focus to blur
-  const named = (t) => t.dataset.bind || t.dataset.gname || t.dataset.cname || t.dataset.sname || t.dataset.tm || t.dataset.coText; // (a split's reference, REV-326)
+  const named = (t) => t.dataset.bind || t.dataset.gname || t.dataset.cname || t.dataset.sname || t.dataset.tm;
   el.addEventListener('focusin', (e) => { if (named(e.target)) inspSnap = snapshot(); });
   el.addEventListener('focusout', (e) => {
     // a chip typed against a word gets its spaces when the field is left (REV-125)
@@ -2533,14 +2535,6 @@ function bindInspector() {
     inspSnap = null;
   });
   el.addEventListener('input', (e) => {
-    if (e.target.dataset.coText != null) {
-      // a split's reference text (REV-326)
-      const items = inspItems(), cb = selectedCable(items), whole = cb && isCableSel(cb) && items.length === cableMembers(cb).length && items.length > 1;
-      const w = getWire(items[0]?.id);
-      if (whole) calloutTextSet(cb, true, Number(e.target.dataset.coText), e.target.value.trim());
-      else if (w) calloutTextSet(w, false, Number(e.target.dataset.coText), e.target.value.trim());
-      return;
-    }
     if (e.target.dataset.tm) {
       // the template form: the template being edited is in the drawing; the draft isn't
       const m = templateFormMeta();

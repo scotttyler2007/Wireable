@@ -787,6 +787,7 @@ const cableText = (cb) => labelText(cb.label, 'cable', cb);
 const compText = (c) => labelText(c.label, 'comp', c);
 // What the auto label button puts in, for each kind of thing.
 function autoLabel(kind, obj) {
+  if (kind === 'ref') return 'To {far}'; // a split's reference (REV-327)
   if (kind === 'cable') return '{gauge} {conductors} {shield}';
   if (kind === 'wire') return varValue('shield', 'wire', obj) ? '{gauge} {color} {shield}' : '{gauge} {color}';
   return partParams(obj).some((p) => p.key === 'rating') ? '{rating}' : '{part}';
