@@ -147,6 +147,13 @@ function compLabels(comp) {
   const text = comp.labelHidden ? '' : compText(comp); // hidden with the inspector's eye (REV-214)
   const pos = labelSide(comp);
   const b = worldBounds(comp);
+  // a plug and jack pair's label centres over the halves it shows, not the room both would take
+  // (REV-329)
+  if (comp.mate && sym.box?.outlines.length) {
+    const xs = [], ys = [];
+    for (const o of sym.box.outlines) for (const [x, y] of [[o.x0, o.top], [o.x1, o.bottom]]) { const p = xf(comp, sym, x, y); xs.push(p.x); ys.push(p.y); }
+    b.x0 = Math.min(...xs); b.x1 = Math.max(...xs); b.y0 = Math.min(...ys); b.y1 = Math.max(...ys);
+  }
   // a black box's label grows with the box (never smaller than the usual label, never wider than the box)
   // a plug and receptacle pair's label is a size up from its halves' names, so the two never read
   // as one (REV-234)
@@ -175,7 +182,7 @@ function compLabels(comp) {
   else if (pos === 'S') { x = ((b.x0 + b.x1) / 2) * G; y = bottom * G + 9 * scale; align = 'center'; }
   else {
     let cx = (b.x0 + b.x1) / 2;
-    if (sym.labelAt) { const a = xf(comp, sym, sym.labelAt.x, sym.labelAt.y); cx = a.x; top = Math.min(top, a.y); }
+    if (sym.labelAt) { const a = xf(comp, sym, sym.labelAt.x, sym.labelAt.y); if (!comp.mate) cx = a.x; top = Math.min(top, a.y); }
     x = cx * G; y = top * G - 8 * scale; align = 'center';
   }
   out.push({ type: 'comp', text, font, align, x, y, w, rect: rectFor(x, y, w, labelH(font), align) });
