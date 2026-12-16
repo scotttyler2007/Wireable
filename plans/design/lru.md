@@ -1345,6 +1345,7 @@ outlines follow its halves, so the plug's rounded corners faced the jack. A pair
 | REV-327 | **Reference chips:** a split's reference is typed like a label, with chips that read its far end and follow changes there: far end, part, connector, pin and function. The default is "To {far}"; any text can go round the chips. | Must |
 | REV-328 | **Split ends on the grid:** a split's ends always land on grid points, a conductor's lead into its cable end included (it slants, so its break went off the grid). Joining a split nobody has edited puts the route back exactly, bends and all. | Must |
 | REV-329 | **Inline connector label centred:** a plug and jack pair's label centres over the halves it shows (plug, jack or both), on every side and turned or mirrored, not over the room both halves would take. | Must |
+| REV-330 | **Temperature probes:** the H family is renamed Indicators & probes (its icon unchanged) and gains two temperature probes: resistive (HP, an RTD or thermistor element in a sheath) and thermocouple (HPT, + and − leads meeting at a junction). | Must |
 panel: cable label (with its hide, turn and move buttons), cable gauge, cable color and shield, set on every one (mixed where they differ), plus Clear
 bends and Delete cables. **Select conductors**, on one cable's panel or several, turns the selection into just their conductors, to edit as wires. |
 Must |

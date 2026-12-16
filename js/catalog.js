@@ -92,6 +92,11 @@ def('H2', 'lamp', { n: 2 }, 'Lamp, dual filament', 'Dual filament');
 def('HT', 'pttlamp', {}, 'Push to test lamp', 'Push to test');
 def('HB', 'buzzer', {}, 'Buzzer', 'Buzzer');
 def('HS', 'horn', {}, 'Horn / speaker', 'Horn');
+// HP = temperature probes (REV-330): a resistive one (an RTD or thermistor sensing element), or a
+// thermocouple (T), whose two leads are its + and − alloys
+def('HP', 'probe', {}, 'Temperature probe, resistive', 'Temp probe');
+def('HPR', 'probe', {}, 'Temperature probe, resistive', 'Resistive', false);
+def('HPT', 'probe', { tc: true }, 'Temperature probe, thermocouple', 'Thermocouple');
 // J = connectors (J for jack, the usual reference designator). J on its own is a plug and
 // receptacle pair (REV-226, js/mates.js): an LRU-like box of pins, its type from a list of common
 // pairs. JA = audio jacks, the digit is the conductor count.
@@ -150,7 +155,7 @@ function nextOptions(seq) {
 const FAMILY_GROUPS = [
   [{ key: 'P', name: 'Power', title: 'Power sources' }, { key: 'C', name: 'Protection', title: 'Circuit protection' }, { key: 'G', name: 'Ground', title: 'Ground' }],
   [{ key: 'S', name: 'Switch', title: 'Switches' }, { key: 'K', name: 'Relay', title: 'Relays' }],
-  [{ key: 'H', name: 'Lamp', title: 'Lamps & signals' }, { key: 'M', name: 'Motor', title: 'Motors & generators' }],
+  [{ key: 'H', name: 'Indicator', title: 'Indicators & probes' }, { key: 'M', name: 'Motor', title: 'Motors & generators' }],
   [{ key: 'R', name: 'Resistor', title: 'Resistors' }, { key: 'F', name: 'Capacitor', title: 'Capacitors' }, { key: 'L', name: 'Inductor', title: 'Inductor / solenoid' }, { key: 'D', name: 'Diode', title: 'Diodes' }],
   // where wiring ends or joins (REV-250): LRUs, connectors and terminals together
   [{ key: 'B', name: 'LRU', title: 'LRU: a plain black box (B B: search the templates)' }, { key: 'J', name: 'Connector', title: 'Connector: plug and jack (J A: audio jacks)' }, { key: 'T', name: 'Terminal', title: 'Terminal (digit: terminal strip)' }],

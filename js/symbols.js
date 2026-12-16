@@ -370,6 +370,22 @@ const BUILDERS = {
     L(c, 1.35, -0.1, 1.85, -0.45, 1.85, 1.45, 1.35, 1.1);
   }), { center: { x: 1, y: 0 } }),
 
+  // Temperature probe (REV-330): both leads enter a sheath from the left; its far end is the tip.
+  // Resistive: a sensing element across the leads, with the slash of a temperature-dependent
+  // resistor. Thermocouple (tc): the + and − leads meet at a junction near the tip.
+  probe: (p) => sym([pin('1', 0, 0, p.tc ? '+' : '', 0.5, -0.45), pin('2', 0, 1, p.tc ? '−' : '', 0.5, 0.55)], { x0: 0, y0: -0.5, x1: 3.6, y1: 1.5 }, (c) => {
+    fillWith(c, COLORS.boxFill, (c) => rrect(c, 1, -0.4, 2.5, 1.8, 0.45));
+    S(c, (c) => rrect(c, 1, -0.4, 2.5, 1.8, 0.45));
+    if (p.tc) {
+      S(c, (c) => { L(c, 0, 0, 1.6, 0, 2.8, 0.5); L(c, 0, 1, 1.6, 1, 2.8, 0.5); });
+      F(c, (c) => O(c, 2.8, 0.5, 0.11));
+    } else S(c, (c) => {
+      L(c, 0, 0, 2.05, 0, 2.05, 0.22); L(c, 0, 1, 2.05, 1, 2.05, 0.78);
+      c.rect(1.88, 0.22, 0.34, 0.56);
+      L(c, 1.55, 0.78, 1.7, 0.78, 2.55, 0.22); // the slash, with its foot
+    });
+  }, { center: { x: 1, y: 0 } }),
+
   // Alternator drawn as seen from the rear: case, pulley, and terminal studs placed around it.
   // The case sits under the wires; the studs sit on top so wires end at them.
   altrear: (p) => {
