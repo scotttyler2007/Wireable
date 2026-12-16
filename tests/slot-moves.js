@@ -95,9 +95,14 @@ async function runSlotTests() {
     const ok = A.arrow([obs[obs.length - 1], free[0]], D);
     return ok && obs.every((id, i) => A.row(id) === r0[i] + 1) || { ok, r0, r1: obs.map(A.row) };
   });
-  t('part of one sub-group on its own reorders', () => {
+  t('one pin of a sub-group moves the whole sub-group (REV-321)', () => {
+    A.reset(); const obs = A.subPins('VOR/LOC indicator', 'OBS', 'R'), o0 = orderKey(A.c.pins), r0 = obs.map(A.row);
+    const ok = A.arrow([obs[0]], D);
+    return ok && orderKey(A.c.pins) === o0 && obs.every((id, i) => A.row(id) === r0[i] + 1) || { ok, r0, r1: obs.map(A.row) };
+  });
+  t('Shift still reorders inside a sub-group', () => {
     A.reset(); const obs = A.subPins('VOR/LOC indicator', 'OBS', 'R'), o0 = orderKey(A.c.pins);
-    return A.arrow([obs[0]], D) && orderKey(A.c.pins) !== o0 || 'did not reorder';
+    return A.arrow([obs[0]], D, { shift: true }) && orderKey(A.c.pins) !== o0 || 'did not reorder';
   });
   t('Shift swaps pins across a blank row and keeps it whole', () => {
     A.reset(); const ann = A.gp('Annunciators');
@@ -153,11 +158,7 @@ async function runSlotTests() {
         ids.splice(0, ids.length, ...ids.filter((id) => H.c.pins.find((p) => p.id === id).side === side0));
         const o0 = orderKey(H.c.pins);
         H.arrow([...new Set(ids)], rnd(2) ? D : U);
-        if (orderKey(H.c.pins) !== o0) {
-          // a pick of part of one sub-group reorders by design; start again from there
-          const subOnly = ids.every((id) => { const p = H.c.pins.find((q) => q.id === id); return p.sub && p.sub === H.c.pins.find((q) => q.id === ids[0]).sub; });
-          if (!subOnly) return `reordered at step ${i}`;
-        }
+        if (orderKey(H.c.pins) !== o0) return `reordered at step ${i}`;
         for (const side of ['L', 'R']) {
           const sl = slotsOf(H.c, side);
           for (let j = 1; j < sl.length - 1; j++) {

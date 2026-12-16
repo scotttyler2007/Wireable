@@ -743,15 +743,20 @@ function routeWires(placed) {
       const ps = ms.map((w) => pinWorld(w[end])).filter(Boolean);
       return ps.length ? { x: ps.reduce((s, p) => s + p.x, 0) / ps.length, y: ps.reduce((s, p) => s + p.y, 0) / ps.length } : null;
     };
-    const A = avg('a'), B = avg('b');
-    // a level band across the middle (level with its ends when they're level, REV-223), moved down
+    const A = avg('a'), B = avg('b'), fa = fanEnd(ms, 'a'), fb = fanEnd(ms, 'b');
+    // ends where every conductor leaves one side of a box fan out of it (REV-323); the band runs
+    // straight between them, slanted if it must
+    if (fa && fb && !eqP(fa, fb)) cb.pts = [fa, fb];
+    // else a level band across the middle (level with its ends when they're level, REV-223), moved down
     // only as far as it takes to clear the bands already laid
-    if (A && B) {
+    else if (A && B) {
       const x0 = Math.min(A.x, B.x), x1 = Math.max(A.x, B.x);
       let y = Math.round((A.y + B.y) / 2);
       while (bands.some((o) => Math.abs(o.y - y) < 2 && o.x0 < x1 && x0 < o.x1)) y += 2;
       bands.push({ y, x0, x1 });
       cb.pts = twoRoutePts({ x: A.x, y }, { x: B.x, y });
+      if (fa && !eqP(fa, cb.pts[1])) cb.pts[0] = fa;
+      if (fb && !eqP(fb, cb.pts[0])) cb.pts[1] = fb;
     }
     cb.labelSeg = 0; cb.labelT = 0.5; delete cb.labelCopies;
   }
