@@ -1035,7 +1035,8 @@ function collectMovable(solo = false, noNodes = false) {
     if (c && !picked.includes(c)) picked.push(c);
   }
   for (const c of solo ? picked : attachedCluster(picked)) { comps.push({ c, x: c.x, y: c.y }); compIds.add(c.id); }
-  const add = (key, arr, i) => pts.set(key, { arr, i, x: arr[i].x, y: arr[i].y });
+  // (`ax`: the point moves one way only, to keep its wire square, REV-322; a full move wins)
+  const add = (key, arr, i, ax) => { if (ax && pts.has(key)) return; pts.set(key, { arr, i, x: arr[i].x, y: arr[i].y, ...(ax ? { ax } : {}) }); };
   const endsMove = (w) => compIds.has(w.a.c) && compIds.has(w.b.c);
   for (const wire of state.doc.wires) {
     if (isWireSel(wire) || endsMove(wire)) wire.pts.forEach((_, i) => add(`p${wire.id}:${i}`, wire.pts, i));
@@ -1050,6 +1051,9 @@ function collectMovable(solo = false, noNodes = false) {
     if (it.t === 'cp') { const wire = getWire(it.id); if (wire && wire.pts[it.i]) add(`p${wire.id}:${it.i}`, wire.pts, it.i); }
     if (it.t === 'tp') { const cb = getCable(it.id); if (cb && cb.pts[it.i]) add(`q${cb.id}:${it.i}`, cb.pts, it.i); }
   }
+  // the wires the move reshapes, with the bends that already did nothing (REV-322: tidyMoved)
+  const before = new Map();
+  for (const w of state.doc.wires) if (w.pts.length && (compIds.has(w.a.c) || compIds.has(w.b.c))) before.set(w, idleBends(w));
   if (!solo && !noNodes) nearestNodes(compIds, endsMove, add);
   for (const o of [...comps]) {
     const w = o.c.host && getWire(o.c.host), i = w ? w.pts.findIndex((p) => p.splice === o.c.id) : -1;
@@ -1067,7 +1071,13 @@ function collectMovable(solo = false, noNodes = false) {
     if (!again) break;
     for (const wire of state.doc.wires) if (endsMove(wire)) wire.pts.forEach((_, i) => { if (!pts.has(`p${wire.id}:${i}`)) add(`p${wire.id}:${i}`, wire.pts, i); });
   }
-  return { comps, pts: [...pts.values()] };
+  return { comps, pts: [...pts.values()], before };
+}
+// After a move (REV-322): the bends it left doing nothing on the wires it reshaped go. True if any did.
+function tidyMoved(m) {
+  let any = false;
+  for (const [w, was] of m?.before || []) if (state.doc.wires.includes(w) && tidyBends(w, was)) any = true;
+  return any;
 }
 // REV-6: moving a part (an LRU, or any other part) takes along, for each wire with one end on it, the
 // end (it's on the pin) and the wire's node nearest the part, so a wire squared up to the pin stays
@@ -1086,8 +1096,10 @@ function nearestNodes(compIds, endsMove, add) {
       if (moves(wire.b)) for (let i = Math.max(mid, 0); i <= last; i++) add(`p${wire.id}:${i}`, wire.pts, i);
       continue;
     }
-    if (moves(wire.a)) add(`p${wire.id}:0`, wire.pts, 0);
-    if (moves(wire.b)) add(`p${wire.id}:${last}`, wire.pts, last);
+    // the nearest node moves with the part, and the move carries on as far as keeps the wire square
+    // (REV-322)
+    if (moves(wire.a)) { add(`p${wire.id}:0`, wire.pts, 0); for (const [j, ax] of squareFollow(wire.pts, 0, 1)) { if (moves(wire.b) && j >= last) break; add(`p${wire.id}:${j}`, wire.pts, j, ax); } }
+    if (moves(wire.b)) { add(`p${wire.id}:${last}`, wire.pts, last); for (const [j, ax] of squareFollow(wire.pts, last, -1)) { if (moves(wire.a) && j <= 0) break; add(`p${wire.id}:${j}`, wire.pts, j, ax); } }
   }
   for (const cb of state.doc.cables) {
     const ms = cableMembers(cb);
@@ -1244,6 +1256,7 @@ function nudge(dx, dy, mode = null) {
   if (!m.comps.length && !m.pts.length) { revertTo(snap); return; }
   applyMove(m, dx, dy);
   if (!viewJoinsOk(j0)) { revertTo(snap); viewRefuse(); return; }
+  tidyMoved(m);
   cleanupNodes();
   pushUndo(snap);
   touch();
@@ -2529,7 +2542,7 @@ function onPointerUp(e) {
     else if (d.modSel && d.kind.startsWith('pending')) modClick(d.modSel.m, d.modSel.mode); // a Ctrl or Shift click (REV-172)
     else if (d.kind === 'wend') { finishEndDrag(d, w); if (collapseNodes()) touch(); }
     else if (d.kind === 'gang') { finishGangDrag(d, w); if (collapseNodes()) touch(); }
-    else if (d.kind === 'move' && d.moved) { if (collapseNodes()) touch(); } // nodes dropped on each other become one
+    else if (d.kind === 'move' && d.moved) { if (tidyMoved(d.m) | collapseNodes()) touch(); } // nodes dropped on each other become one
     else if (d.kind === 'reorder') dropMove(d);
     else if (['freeblock', 'matefree', 'stepeach', 'pinfree'].includes(d.kind)) pushUndoIfChanged(d.pre.snap);
     // a click on a group's name picks the group's pins on that side of the box (REV-256), in every

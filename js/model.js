@@ -373,17 +373,37 @@ function carryPinNodes() {
     if (m.a.side !== m.b.side) { if (m.b.odd) dy = -dy; else dx = -dx; }
     return { ...pt, x: m.b.x + dx, y: m.b.y + dy };
   };
+  const touched = new Map(); // wire -> its idle bends before (REV-322)
   for (const w of doc.wires) {
     if (!w.pts?.length) continue;
     const L = condLayout(w), mid = L ? legSplit(w) : null, last = w.pts.length - 1;
     const ma = moved(w.a), mb = moved(w.b);
+    if (!ma && !mb) continue;
+    const P0 = wirePath(w);
+    if (ma && P0.length) P0[0] = { x: ma.a.x, y: ma.a.y };
+    if (mb && P0.length) P0[P0.length - 1] = { x: mb.a.x, y: mb.a.y };
+    touched.set(w, idleBends(w, P0));
     if (L) { // a conductor: its whole lead on each end that moved (REV-254)
       if (ma) for (let i = 0; i < mid; i++) w.pts[i] = carry(w.pts[i], ma);
       if (mb) for (let i = Math.max(mid, 0); i <= last; i++) w.pts[i] = carry(w.pts[i], mb);
       continue;
     }
+    const orig = w.pts.map((p) => ({ ...p }));
+    // the rest of the move goes on along the wire as far as keeps it square (REV-322); not when the
+    // pin changed sides (its nodes mirror)
+    const follow = (i0, step, m, stop) => {
+      const dx = w.pts[i0].x - orig[i0].x, dy = w.pts[i0].y - orig[i0].y;
+      if (m.a.side !== m.b.side || (!dx && !dy)) return;
+      for (const [j, ax] of squareFollow(orig, i0, step)) {
+        if (stop(j)) break;
+        w.pts[j] = { ...w.pts[j], x: orig[j].x + (ax === 'x' ? dx : 0), y: orig[j].y + (ax === 'y' ? dy : 0) };
+      }
+    };
+    const both = ma && mb && last === 0;
     if (ma) w.pts[0] = carry(w.pts[0], ma);
-    if (mb && !(ma && last === 0)) w.pts[last] = carry(w.pts[last], mb);
+    if (mb && !both) w.pts[last] = carry(w.pts[last], mb);
+    if (ma) follow(0, 1, ma, (j) => mb && j >= last);
+    if (mb && !both) follow(last, -1, mb, (j) => ma && j <= 0);
   }
   for (const cb of doc.cables || []) {
     if (!cb.pts?.length) continue;
@@ -408,7 +428,78 @@ function carryPinNodes() {
       }
     }
   }
+  for (const [w, was] of touched) tidyBends(w, was);
   straightRuns(now, endsBefore, moved);
+}
+
+// REV-322: a move keeps wires square. When a wire's node nearest a moving pin or part moves with
+// it, the move carries on along the wire as far as it takes to keep each straight stretch level or
+// upright: past an upright stretch it goes on sideways only, past a level one up and down only, and
+// it stops at the first stretch that turns the other way (it takes up the move by getting longer or
+// shorter), at a slanted stretch or at a splice. A wire with no bend just slants. Returns, for the
+// nodes after pts[i0] going `step` (+1 or -1): [index, 'x' | 'y'], the one way each moves.
+function squareFollow(pts, i0, step) {
+  const out = [];
+  let ax = null;
+  for (let i = i0; i + step >= 0 && i + step < pts.length; i += step) {
+    const p = pts[i], q = pts[i + step];
+    if (q.splice) break;
+    const seg = p.x === q.x && p.y !== q.y ? 'x' : p.y === q.y && p.x !== q.x ? 'y' : null; // upright passes sideways moves on
+    if (!seg || (ax && ax !== seg)) break;
+    ax = seg;
+    out.push([i + step, ax]);
+  }
+  return out;
+}
+// A wire's bends that do nothing (REV-322): on top of the point before or after them along the wire,
+// or in line with both, the wire going straight through. `P` is the path to judge them on (by
+// default the wire's path now). A bend holding a splice always does something.
+function idleBends(w, P = wirePath(w)) {
+  const out = new Set();
+  w.pts.forEach((p, i) => {
+    if (p.splice) return;
+    const k = ptPathIndex(w, i), a = P[k - 1], b = P[k + 1], q = P[k];
+    if (!a || !b || !q) return;
+    const cross = (q.x - a.x) * (b.y - q.y) - (q.y - a.y) * (b.x - q.x);
+    const dot = (q.x - a.x) * (b.x - q.x) + (q.y - a.y) * (b.y - q.y);
+    if (eqP(q, a) || eqP(q, b) || (cross === 0 && dot > 0)) out.add(i);
+  });
+  return out;
+}
+// Take out bend pts[i], keeping every label of the wire where it is along the wire.
+function dropBend(w, i) {
+  const P = wirePath(w), k = ptPathIndex(w, i);
+  const A = Math.hypot(P[k].x - P[k - 1].x, P[k].y - P[k - 1].y), B = Math.hypot(P[k + 1].x - P[k].x, P[k + 1].y - P[k].y), T = A + B || 1;
+  for (const at of labelSpots(w)) {
+    const s = at.labelSeg || 0, t = at.labelT ?? 0.5;
+    if (s === k - 1) at.labelT = (t * A) / T;
+    else if (s === k) { at.labelSeg = k - 1; at.labelT = (A + t * B) / T; }
+    else if (s > k) at.labelSeg = s - 1;
+  }
+  if (condLayout(w) && i < legSplit(w)) w.mid = legSplit(w) - 1;
+  w.pts.splice(i, 1);
+}
+// After an automatic change to wire w (REV-322): the bends it left doing nothing go (`was`: the bends
+// that already did nothing before, by index, which stay: a bend put in by hand, say to hold a
+// label, is the user's). A bend between two stretches that each hold a label stays, so every label
+// keeps its own stretch. Returns true if any went.
+function tidyBends(w, was) {
+  const keep = w.pts.map((_, i) => was.has(i));
+  let any = false;
+  for (let again = true; again;) {
+    again = false;
+    const idle = idleBends(w), text = wireText(w);
+    const held = text ? new Set(labelSpots(w).map((at) => at.labelSeg || 0)) : new Set();
+    for (const i of [...idle].sort((a, b) => b - a)) {
+      if (keep[i]) continue;
+      const k = ptPathIndex(w, i);
+      if (held.has(k - 1) && held.has(k)) continue;
+      dropBend(w, i); keep.splice(i, 1);
+      any = again = true;
+      break;
+    }
+  }
+  return any;
 }
 
 // REV-255: a wire leaves an LRU's (or a plug and jack pair's) pin in a straight run. When a wire
@@ -417,17 +508,40 @@ function carryPinNodes() {
 // its lead. A pin with more than one wire is left alone (its wires are routed by hand), and so is
 // a pin whose part moved as a whole (its wires' nearest nodes move with it, REV-6).
 const STRAIGHT_RUN = 3;
+// A box pin's (an LRU's or an inline connector's) place and outward step, one grid unit, in world
+// terms: { c, P, D }, or null for any other pin.
+function pinOutward(r) {
+  const c = getComp(r.c), sym = c && symbolFor(c), sp = sym?.pinMap.get(r.p), p = Array.isArray(c?.pins) ? c.pins.find((q) => q.id === r.p) : null;
+  if (!sp || !p || !sym.box) return null;
+  const a = xf(c, sym, sp.x, sp.y), b = xf(c, sym, sp.x + (p.side === 'L' ? -1 : 1), sp.y);
+  return { c, P: a, D: { x: Math.round(b.x - a.x), y: Math.round(b.y - a.y) } };
+}
+// REV-323: a cable the app lays out fans out of a box the way it's drawn by hand: each conductor runs
+// FAN_BEND squares straight out from its pin and bends into the cable's end, FAN_END squares out,
+// level with the middle of its conductors (the upper of the two middle ones).
+const FAN_BEND = STRAIGHT_RUN, FAN_END = 5;
+// The cable end for conductors `ws` at their end `end`: a grid point, or null unless they all leave
+// the same side of one box.
+function fanEnd(ws, end) {
+  const os = ws.filter((w) => !isShieldPin(w[end])).map((w) => pinOutward(w[end]));
+  if (!os.length || os.some((o) => !o || o.c !== os[0].c || o.D.x !== os[0].D.x || o.D.y !== os[0].D.y)) return null;
+  const D = os[0].D, k = D.x ? 'x' : 'y', j = D.x ? 'y' : 'x', s = D.x || D.y;
+  const tip = s > 0 ? Math.max(...os.map((o) => o.P[k])) : Math.min(...os.map((o) => o.P[k]));
+  const cs = os.map((o) => o.P[j]).sort((a, b) => a - b), mid = cs[Math.floor((cs.length - 1) / 2)];
+  return { [k]: Math.round(tip + s * FAN_END), [j]: Math.round(mid) };
+}
+// A conductor's lead bend for a fan into cable end `to` (REV-323): FAN_BEND squares straight out from
+// its pin at `end`; null when the lead runs straight into the end anyway, or isn't on a box.
+function fanBend(w, end, to) {
+  const o = !isShieldPin(w[end]) && pinOutward(w[end]);
+  if (!o || (to.x - o.P.x) * o.D.y - (to.y - o.P.y) * o.D.x === 0) return null;
+  return { x: o.P.x + o.D.x * FAN_BEND, y: o.P.y + o.D.y * FAN_BEND };
+}
 function straightRuns(now, endsBefore, moved, only = null) {
   if (!endsBefore) return;
   const doc = state.doc, count = new Map();
   for (const w of doc.wires) for (const r of [w.a, w.b]) { const k = `${r.c}:${r.p}`; count.set(k, (count.get(k) || 0) + 1); }
-  // a box pin's outward step, one grid unit, in world terms
-  const outward = (r) => {
-    const c = getComp(r.c), sym = c && symbolFor(c), sp = sym?.pinMap.get(r.p), p = c?.pins?.find((q) => q.id === r.p);
-    if (!sp || !p) return null;
-    const a = xf(c, sym, sp.x, sp.y), b = xf(c, sym, sp.x + (p.side === 'L' ? -1 : 1), sp.y);
-    return { P: a, D: { x: Math.round(b.x - a.x), y: Math.round(b.y - a.y) } };
-  };
+  const outward = pinOutward;
   for (const w of doc.wires) {
     if (only && !only.has(w.id)) continue; // a view's new wires only (REV-285)
     for (const end of ['a', 'b']) {
@@ -1029,11 +1143,18 @@ function wiresToCable(ws) {
   const dx = cbp.x - ca.x, dy = cbp.y - ca.y;
   const across = (w) => { const a = P(w.a), b = P(w.b); return dx * ((a.y + b.y) / 2 - ca.y) - dy * ((a.x + b.x) / 2 - ca.x); };
   const order = [...ws].sort((p, q) => across(p) - across(q));
+  // an end where every conductor leaves one side of a box fans out of it (REV-323)
+  const fa = fanEnd(ws, 'a'), fb = fanEnd(ws, 'b');
+  if (fa && fb && !eqP(fa, fb)) pts = [fa, fb];
+  else if (fa && !eqP(fa, pts[pts.length - 1])) pts[0] = fa;
+  else if (fb && !eqP(fb, pts[0])) pts[pts.length - 1] = fb;
   const cb = newCable(pts);
   order.forEach((w, i) => {
     const last = w.pts.length; // the old path's last segment: a label there stays on the B lead
-    const seg = w.labelSeg || 0;
-    Object.assign(w, { cable: cb.id, ci: i, pts: [], mid: 0, labelSeg: seg >= last && last > 0 ? 2 : 0 });
+    const onB = (w.labelSeg || 0) >= last && last > 0;
+    const ba = fa && fanBend(w, 'a', fa), bb = fb && fanBend(w, 'b', fb);
+    Object.assign(w, { cable: cb.id, ci: i, pts: [...(ba ? [ba] : []), ...(bb ? [bb] : [])], mid: ba ? 1 : 0, labelSeg: 0 });
+    if (onB) w.labelSeg = wirePath(w).length - 2;
     delete w.labelCopies;
   });
   return cb;

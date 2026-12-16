@@ -408,7 +408,7 @@ function slotUnits(c, ids) {
   if (!slotBox(c) || !ids.length) return null;
   const { units } = moveUnits(c, ids, boxLayout(c).rows);
   if (!units.length) return null;
-  if (units.every((u) => unitKind(u) === 'pin' && u.ctx.sub && u.ctx.sub === units[0].ctx.sub)) return null;
+  // a pin of a sub-group brings its whole sub-group, picked alone too (REV-321): Shift reorders inside it
   const out = [], seen = new Set();
   for (const u of units) {
     const node = unitKind(u) === 'pin' && u.ctx.sub ? u.ctx.sub : u.node;
@@ -440,8 +440,7 @@ function slotSpan(sl, heights, u) {
 // (the user's rule: a pin pushes what's in its way, which pushes what's in its way, until a blank
 // row takes up the push). Going down there's always room (the side grows); going up, with no blank
 // row above, the move is refused. The part furthest along goes first. All or nothing. Returns
-// true if it moved, false if it couldn't, null if the pick doesn't move this way (part of one
-// sub-group: it reorders).
+// true if it moved, false if it couldn't, null if the pick doesn't move this way (no slot box).
 function slotMove(c, ids, dir, steps = 1) {
   const units = slotUnits(c, ids);
   if (!units) return null;
