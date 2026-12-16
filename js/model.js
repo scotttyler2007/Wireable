@@ -10,7 +10,8 @@ const eqP = (a, b) => a && b && a.x === b.x && a.y === b.y;
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const snapP = (w) => ({ x: Math.round(w.x), y: Math.round(w.y) });
 // A polyline without consecutive repeated points.
-const uniquePts = (pts) => pts.filter((p, i) => i === 0 || !eqP(p, pts[i - 1]));
+// (a split's two ends always stay, even on top of each other: REV-326)
+const uniquePts = (pts) => pts.filter((p, i) => i === 0 || isRefPt(p) || !eqP(p, pts[i - 1]));
 
 // Bring older documents up to date and drop anything this version can't draw.
 function normalizeDoc(doc) {
@@ -383,9 +384,9 @@ function carryPinNodes() {
     if (ma && P0.length) P0[0] = { x: ma.a.x, y: ma.a.y };
     if (mb && P0.length) P0[P0.length - 1] = { x: mb.a.x, y: mb.a.y };
     touched.set(w, idleBends(w, P0));
-    if (L) { // a conductor: its whole lead on each end that moved (REV-254)
-      if (ma) for (let i = 0; i < mid; i++) w.pts[i] = carry(w.pts[i], ma);
-      if (mb) for (let i = Math.max(mid, 0); i <= last; i++) w.pts[i] = carry(w.pts[i], mb);
+    if (L) { // a conductor: its whole lead on each end that moved (REV-254), up to a split (REV-326)
+      if (ma) for (let i = 0; i < mid; i++) { const r = isRefPt(w.pts[i]); w.pts[i] = carry(w.pts[i], ma); if (r) break; }
+      if (mb) for (let i = last; i >= Math.max(mid, 0); i--) { const r = isRefPt(w.pts[i]); w.pts[i] = carry(w.pts[i], mb); if (r) break; }
       continue;
     }
     const orig = w.pts.map((p) => ({ ...p }));
@@ -443,11 +444,12 @@ function squareFollow(pts, i0, step) {
   let ax = null;
   for (let i = i0; i + step >= 0 && i + step < pts.length; i += step) {
     const p = pts[i], q = pts[i + step];
-    if (q.splice) break;
+    if (q.splice || (isRefPt(p) && isRefPt(q))) break; // nor across a split (REV-326)
     const seg = p.x === q.x && p.y !== q.y ? 'x' : p.y === q.y && p.x !== q.x ? 'y' : null; // upright passes sideways moves on
     if (!seg || (ax && ax !== seg)) break;
     ax = seg;
     out.push([i + step, ax]);
+    if (isRefPt(q)) break; // a stub's end goes with it, and stops there
   }
   return out;
 }
@@ -457,7 +459,7 @@ function squareFollow(pts, i0, step) {
 function idleBends(w, P = wirePath(w)) {
   const out = new Set();
   w.pts.forEach((p, i) => {
-    if (p.splice) return;
+    if (p.splice || isRefPt(p)) return; // a split's ends always do something (REV-326)
     const k = ptPathIndex(w, i), a = P[k - 1], b = P[k + 1], q = P[k];
     if (!a || !b || !q) return;
     const cross = (q.x - a.x) * (b.y - q.y) - (q.y - a.y) * (b.x - q.x);
@@ -942,6 +944,7 @@ function insertRoutePt(cb, seg, P) {
 }
 function removeRoutePt(cb, i) {
   if (cb.pts.length <= MIN_ROUTE_PTS) return; // a cable always keeps two route points
+  if (isRefPt(cb.pts[i])) return; // a split's end goes only with Join (REV-326)
   routeShift(cb, i, -1);
   cb.pts.splice(i, 1);
   for (const at of labelSpots(cb)) if (at.labelSeg >= i && at.labelSeg > 0) at.labelSeg--;
@@ -1902,6 +1905,7 @@ function addWire(a, b, pts = [], extra = {}) {
 }
 function removeCp(wire, i) {
   if (wire.pts[i]?.splice && getComp(wire.pts[i].splice)) return; // it holds a splice
+  if (isRefPt(wire.pts[i])) return; // a split's end goes only with Join (REV-326)
   const j = ptPathIndex(wire, i);
   if (condLayout(wire) && i < legSplit(wire)) wire.mid = legSplit(wire) - 1;
   wire.pts.splice(i, 1);
@@ -1922,8 +1926,9 @@ function collapseNodes() {
         const j = ptPathIndex(w, i), p = path[j];
         const near = [path[j - 1], path[j + 1]].filter(Boolean);
         if (!near.some((q) => eqP(q, p))) continue;
-        // a splice's point stays: drop a plain neighbouring bend instead (the loop comes back to it)
-        if (p.splice && getComp(p.splice)) continue;
+        // a splice's point stays: drop a plain neighbouring bend instead (the loop comes back to it);
+        // so does a split's end (REV-326)
+        if ((p.splice && getComp(p.splice)) || isRefPt(p)) continue;
         removeCp(w, i);
         any = again = true;
         break;
@@ -1932,7 +1937,10 @@ function collapseNodes() {
   }
   for (const cb of state.doc.cables) {
     for (let i = cb.pts.length - 1; i > 0 && cb.pts.length > MIN_ROUTE_PTS; i--) {
-      if (eqP(cb.pts[i], cb.pts[i - 1])) { removeRoutePt(cb, i); any = true; }
+      if (!eqP(cb.pts[i], cb.pts[i - 1])) continue;
+      // a split's end stays: its plain neighbour goes instead (REV-326)
+      const j = isRefPt(cb.pts[i]) ? (isRefPt(cb.pts[i - 1]) || i - 1 === 0 ? -1 : i - 1) : i;
+      if (j > 0) { removeRoutePt(cb, j); any = true; }
     }
   }
   if (any) for (const [k, it] of state.sel) if (it.t === 'cp' || it.t === 'tp') state.sel.delete(k);
