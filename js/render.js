@@ -1092,7 +1092,7 @@ function drawOverlays(ctx) {
   else if (hov && hov.t === 'grun') for (const p of hov.comp.pins) if (hov.sub ? p.sub === hov.sub : p.group === hov.run.group) leadGlow(hov.comp, p.id);
   if (!gd && hov && hov.t === 'chead') {
     // a connector's header acts on all its pins, on both sides: every block of it glows
-    for (const side of ['L', 'R']) outlineGlow(hov.comp, hov.conn, side);
+    for (const side of hov.area ? [hov.side] : ['L', 'R']) outlineGlow(hov.comp, hov.conn, side); // a connector's area: its side only (REV-342)
   }
   if (!rd && !gd && hov) {
     // a pin's minus beside the hovered pin (a connector has no remove button on the drawing)
