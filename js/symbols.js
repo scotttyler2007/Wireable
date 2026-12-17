@@ -652,7 +652,8 @@ function buildBox(comp) {
   let fl = onSide('L').reduce((m, p) => Math.max(m, funcW(p)), 0), fr = onSide('R').reduce((m, p) => Math.max(m, funcW(p)), 0);
   // A count of the pins hidden for any reason (hide unused, a hidden group, sub-group or connector)
   // stays on the box, small and subdued, in a row of its own at the bottom (LRU-76).
-  const hiddenN = lay.hiddenCount;
+  // an inline connector counts a hidden row once, not once for each half (REV-345)
+  const hiddenN = comp.mate ? (comp.mate.hid || []).length : lay.hiddenCount;
   const noteW = hiddenN ? measure(`+${hiddenN} hidden`, FONTS.sub) + 12 : 0;
   // Group and sub-group headers (REV-10, REV-104): a group's name sits in the free row above its
   // run, by the box's edge, clear of the sub-group bars. A sub-group's name sits in line with its
@@ -753,7 +754,11 @@ function buildBox(comp) {
     connLabels,
     labelAt: { x: inner / 2, y: 0 },
     box: { LL, RL, inner, H, maxRow, lay, outlines, runs, bars, links,
-      hiddenNote: hiddenN ? { text: `+${hiddenN} hidden`, x: inner / 2, y: H - 0.5 } : null },
+      // an inline connector's count is centred under its drawn halves, as its name is over them,
+      // and sits just under their outline (REV-345)
+      hiddenNote: !hiddenN ? null : mate && outlines.length
+        ? { text: `+${hiddenN} hidden`, x: (Math.min(...outlines.map((o) => o.x0)) + Math.max(...outlines.map((o) => o.x1))) / 2, y: Math.max(...outlines.map((o) => o.bottom)) + 10 / G }
+        : { text: `+${hiddenN} hidden`, x: inner / 2, y: H - 0.5 } },
     draw: (c) => {
       // the box and its connector outlines have slightly rounded corners; the leaders meet the
       // straight part of each edge, well clear of the corners
