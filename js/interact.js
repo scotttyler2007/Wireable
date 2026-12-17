@@ -1585,7 +1585,10 @@ function pickPin(c, pinId, mode = null) {
 // Pick a set of pins (a connector's or a group's): plain replaces the pick, 'add' adds them, and
 // 'toggle' takes them out if they're all picked already, else adds them.
 // quiet: don't redraw yet (an inspector list sets its hold first, then redraws once: REV-335)
-function pickPins(c, ids, mode = null, quiet = false) {
+// part: the connector, group or sub-group whose own name, area or link made the pick ({key, id}).
+// Only such a pick opens that part's panel; pins picked one by one open as pins, even when they
+// are all the part draws (REV-347).
+function pickPins(c, ids, mode = null, quiet = false, part = null) {
   if (typeof listHold !== 'undefined') listHold = null; // a pick ends an inspector list's hold (REV-258)
   if (c.mate) ids = [...new Set(ids.flatMap((id) => mateRow(c, id)))]; // both halves of each row (REV-235)
   if (!ids.length) return;
@@ -1595,7 +1598,7 @@ function pickPins(c, ids, mode = null, quiet = false) {
   else if (mode) pins = [...pins, ...ids.filter((id) => !pins.includes(id))];
   else pins = [...ids];
   const rows = boxLayout(c).rows;
-  state.pick = pins.length ? { comp: c.id, pins, anchor: ids.find((id) => rows.has(id)) ?? ids[0] } : null;
+  state.pick = pins.length ? { comp: c.id, pins, anchor: ids.find((id) => rows.has(id)) ?? ids[0], part } : null;
   if (!quiet) { emit(); invalidate(); }
 }
 // The box pins the arrow keys move: the picked pins, or a pin selected on its own.
@@ -2610,17 +2613,17 @@ function onPointerUp(e) {
     // a click on a group's name picks the group's pins on that side of the box (REV-256), in every
     // connector there, hidden pins included;
     // a click on a connector's header picks all its pins, on both sides, hidden ones included
-    else if (d.kind === 'pendingReorder' && d.run) pickPins(d.comp, d.sub ? memberPins(d.comp, 'sub', d.sub, d.side) : memberPins(d.comp, 'group', d.group, d.side), d.mode);
+    else if (d.kind === 'pendingReorder' && d.run) pickPins(d.comp, d.sub ? memberPins(d.comp, 'sub', d.sub, d.side) : memberPins(d.comp, 'group', d.group, d.side), d.mode, false, d.sub ? { key: 'sub', id: d.sub } : { key: 'group', id: d.group });
     else if (d.kind === 'pendingArea') {
       // REV-340: the LRU not selected is selected (alone, nothing picked); on the selected LRU a
       // connector's area picks all its pins, and the space between connectors picks none
       if (!editingBox(d.comp)) { if (d.mode) clickSel({ t: 'comp', id: d.comp.id }, d.mode); else { selectOnly({ t: 'comp', id: d.comp.id }); state.pick = null; } }
       // only that side's part of the connector, as a group's name picks its own side (REV-342)
-      else if (d.conn) { pickPins(d.comp, memberPins(d.comp, 'conn', d.conn, d.side), d.mode); if (state.pick) state.pick.side = d.side; }
+      else if (d.conn) { pickPins(d.comp, memberPins(d.comp, 'conn', d.conn, d.side), d.mode, false, { key: 'conn', id: d.conn }); if (state.pick) state.pick.side = d.side; }
       else if (!d.mode) state.pick = null;
     }
     else if (d.kind === 'pendingConn') {
-      pickPins(d.comp, memberPins(d.comp, 'conn', d.cid), d.mode);
+      pickPins(d.comp, memberPins(d.comp, 'conn', d.cid), d.mode, false, { key: 'conn', id: d.cid });
       if (state.pick) state.pick.side = d.side; // the half clicked: the one the arrows move (REV-179)
     }
     else if (d.kind === 'pendingReorder') pickPin(d.comp, d.pin, d.mode);

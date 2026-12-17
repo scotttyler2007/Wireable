@@ -925,7 +925,7 @@ function faceAction(act) {
   }
   vw.faceSel = null;
   selectOnly({ t: 'comp', id: c.id });
-  if (act === 'face-pins') pickPins(c, memberPins(c, 'conn', fs.g));
+  if (act === 'face-pins') pickPins(c, memberPins(c, 'conn', fs.g), null, false, { key: 'conn', id: fs.g });
   emit(); invalidate();
 }
 // Put a face block at the front face's top left (grid units), in this view only.

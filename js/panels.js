@@ -729,7 +729,11 @@ function tpClickSec(key, e) {
   const s = tpSecPins(key), c = s && getComp(s.c.id);
   if (!c || !s.ids.length) return;
   if (!editingBox(c)) selectOnly({ t: 'comp', id: c.id });
-  pickPins(c, s.ids, e.ctrlKey || e.metaKey ? 'toggle' : e.shiftKey ? 'add' : null);
+  // a header row is that connector's, group's or sub-group's own: its panel opens (REV-347)
+  const part = [['conn', c.conns], ['group', c.groups], ['sub', (c.groups || []).flatMap((g) => g.subs || [])]]
+    .flatMap(([key, list]) => (list || []).map((o) => ({ key, id: o.id })))
+    .find((p) => { const m = memberPins(c, p.key, p.id); return m.length === s.ids.length && s.ids.every((id) => m.includes(id)); }) || null;
+  pickPins(c, s.ids, e.ctrlKey || e.metaKey ? 'toggle' : e.shiftKey ? 'add' : null, false, part);
   tpReveal(s.ids.map((id) => pinWorld({ c: c.id, p: id })).filter(Boolean));
   emit(); invalidate();
 }

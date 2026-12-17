@@ -396,7 +396,7 @@ function selectionSig() {
   const sole = soleSel(), box = sole?.t === 'comp' ? getComp(sole.id) : null;
   // (text fields stay out: typing in one mustn't rebuild the panel; syncInspectorValues keeps them
   // in step)
-  const grp = box?.pins ? JSON.stringify([boxPicks()?.pins, box.hiddenPins,
+  const grp = box?.pins ? JSON.stringify([boxPicks()?.pins, state.pick?.part || null, box.hiddenPins,
     (box.conns || []).map((g) => [g.id, g.type, g.gender, g.contacts, g.rot, g.hidden]),
     (box.groups || []).map((g) => [g.id, g.hidden, g.color, (g.subs || []).map((s) => [s.id, s.hidden])]),
     box.pins.map((p) => [p.id, p.dir || '', p.conn || '', p.group || '', p.sub || '', p.sig || '', p.state || '', !!p.req, p.opts || '', !!p.cfg]),
@@ -1039,9 +1039,13 @@ function updatePinTip(hide = false) {
 function boxPickHtml(c, picked) {
   const pins = ['L', 'R'].flatMap((s) => sidePins(c, s)).filter((p) => picked.includes(p.id));
   const locked = lruLocked(c);
-  const conn = (c.conns || []).find((g) => pickIsExactly(c, picked, 'conn', g.id));
-  const group = (c.groups || []).find((g) => pickIsExactly(c, picked, 'group', g.id));
-  const subHit = !group && (c.groups || []).flatMap((g) => (g.subs || []).map((s) => ({ s, g }))).find(({ s }) => pickIsExactly(c, picked, 'sub', s.id));
+  // a part's panel opens only when the pick came from that part's own name, area or link, and
+  // still holds just its pins (REV-347)
+  const part = state.pick?.comp === c.id ? state.pick.part : null;
+  const is = (key, id) => part?.key === key && part.id === id && pickIsExactly(c, picked, key, id);
+  const conn = (c.conns || []).find((g) => is('conn', g.id));
+  const group = (c.groups || []).find((g) => is('group', g.id));
+  const subHit = !group && (c.groups || []).flatMap((g) => (g.subs || []).map((s) => ({ s, g }))).find(({ s }) => is('sub', s.id));
   const name = c.label || c.template?.name || (c.mate ? 'Connector' : 'Black box');
   // the title's path ends with the LRU's name, a link back to it (REV-77, REV-83)
   const back = `<button class="link" data-act="pick-none" title="Back to the LRU (Esc)">${esc(name)}</button>`;
@@ -2466,7 +2470,7 @@ function inspectorValueButton({ items, it }, b) {
     return;
   }
   if (d.sremove) { if (c) change(() => removeSub(c, d.sremove)); state.canvas.focus(); return; }
-  if (d.spick) { if (c) pickPins(c, memberPins(c, 'sub', d.spick)); state.canvas.focus(); return; }
+  if (d.spick) { if (c) pickPins(c, memberPins(c, 'sub', d.spick), null, false, { key: 'sub', id: d.spick }); state.canvas.focus(); return; }
   if (d.cremove || d.gremove) {
     // a connector (only on an LRU built from scratch) or a group goes; its pins stay
     if (c) change(() => { if (d.cremove) removeConn(c, d.cremove); else removeGroup(c, d.gremove); });
@@ -2475,7 +2479,7 @@ function inspectorValueButton({ items, it }, b) {
   }
   if (d.cpick || d.gpick) {
     // pick the whole connector's (or group's) pins, hidden ones included
-    if (c) pickPins(c, memberPins(c, d.cpick ? 'conn' : 'group', d.cpick || d.gpick));
+    if (c) pickPins(c, memberPins(c, d.cpick ? 'conn' : 'group', d.cpick || d.gpick), null, false, { key: d.cpick ? 'conn' : 'group', id: d.cpick || d.gpick });
     state.canvas.focus();
     return;
   }
