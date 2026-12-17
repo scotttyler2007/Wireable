@@ -1458,10 +1458,13 @@ function clearBends(items = selItems()) {
   return true;
 }
 function deleteSelection() {
-  // in a view only bend points and route points go (REV-286)
-  if (viewOn() && (boxPicks()?.pins?.length || selItems().some((it) => it.t === 'comp' || it.t === 'wire'))) {
-    viewRefuse('Parts, wires and pins are deleted on the Master tab. Remove from view takes them out of this view.');
-    return;
+  // in a view nothing is deleted from the master (REV-286): Delete takes the selection out of the
+  // view instead (REV-346). Picked pins are hidden in the view, with their wires, as Hide does;
+  // parts and wires are removed from the view, as Remove from view does. Bend points still go.
+  if (viewOn()) {
+    const pk = boxPicks();
+    if (pk?.pins?.length) { pinsHideShow({ t: 'comp', id: pk.comp.id }, 'sel'); return; }
+    if (selItems().some((it) => it.t === 'comp' || it.t === 'wire')) { removeFromView(); return; }
   }
   if (deletePickedPins()) return; // picked pins go before the box they're on
   if (deleteSelNote()) return; // and a picked note before its notes block
