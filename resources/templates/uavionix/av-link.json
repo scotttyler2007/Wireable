@@ -1,0 +1,360 @@
+{
+ "wireable": "template",
+ "format": 3,
+ "id": "uavionix-av-link",
+ "name": "AV-Link",
+ "maker": "uAvionix",
+ "model": "AV-Link Wi-Fi bridge (certified)",
+ "partNumber": "UAV-1004414-001",
+ "version": "1.0",
+ "keywords": [
+  "wifi",
+  "wi-fi",
+  "av-link",
+  "avlink",
+  "traffic",
+  "ads-b",
+  "carbon monoxide",
+  "software update",
+  "bridge",
+  "av-30",
+  "av-hsi",
+  "uavionix"
+ ],
+ "label": "AV-LINK",
+ "notes": "Source: uAvionix AV-30-C Installation Guide, UAV-1003947-001 Rev P (3/26/2025), 10.1 AV-Link: Table 8 AV-Link Specifications, Figure 18 Mechanical Drawing, 10.1.7 Mounting, 10.1.9 to 10.1.12, Figures 19 to 22; 10.1.17 (AV-Link on an AV-HSI); 18 Field Update Capability; Appendix A (UAV-1007647-003, -009).\n\nPart number UAV-1004414-001. An integrated Wi-Fi bridge (FCC ID 2AC7Z-ESPWROOM02U) between the AV-30-C and Wi-Fi ADS-B receivers (traffic on the MFD page; carbon monoxide alerts with a Sentry), and a web page for software updates and settings (192.168.5.1, SSID AV_XXXX; set a Wi-Fi password per SAIL A-1502). Appendix A uses it instead of the field update harness. On the AV-30-C set SERIAL 3 to AV-LINK. On an AV-HSI (software 3.0.1 or later) one AV-Link serves every connected AV-30-C: set AVHSI CFG SERIAL 4 to AV-LINK, or AVL+AV30 if an AV-30-C is also on AV-HSI pins 8 and 15.\n\nMounting: in series between the AV-30-C's (or AV-HSI's) DB-15 and its harness backshell connector (10.1.7). Plug it fully into the unit, then tighten its two captive jack screws to 5 in-lb max with a 3/16 in nut driver; reattach the backshell connector, its screws also 5 in-lb max. Leave the bonding strap on the backshell connector.\n\nPower: 9 to 30.3 VDC, taken from the host's connector. At 14 V: 0.02 A idle, 0.025 A typical, 0.05 A max. At 28 V: 0.01 A idle, 0.0125 A typical, 0.025 A max. Not powered by the AV-30-C's battery. Size 52.06 x 25.91 x 52.63 mm, 1.1 oz (32.2 g); -45 to +70 C; 35,000 ft max.\n\nPinout: the manual gives none. Because it mounts in series and the harness connects as before, each contact is shown passing straight through from the UNIT side (sockets, onto the host's male DB-15) to the same contact on the HARNESS side (pins, into the existing backshell connector). Pin functions are the AV-30-C's (Table 7); each pin's notes give the AV-HSI's (Table 19). Which contacts the AV-Link itself uses (power, ground and the serial port: SERIAL 3 on the AV-30-C, SERIAL 4 on the AV-HSI) isn't stated, so all pins are passive.",
+ "source": {
+  "title": "AV-30-C Installation Guide",
+  "document": "UAV-1003947-001",
+  "revision": "P",
+  "ref": "10.1.3, Table 8, Figure 18; 10.1.7"
+ },
+ "connectors": [
+  {
+   "name": "UNIT",
+   "type": "DA-15",
+   "gender": "sockets",
+   "contacts": 15,
+   "notes": "15-contact female D-sub that plugs onto the AV-30-C's (or AV-HSI's) male DB-15, held by two captive jack screws (5 in-lb max). Gender inferred: it mates with the unit's male connector. AV-30-C IM UAV-1003947-001 Rev P, 10.1.10."
+  },
+  {
+   "name": "HARNESS",
+   "type": "DA-15",
+   "gender": "pins",
+   "contacts": 15,
+   "notes": "15-contact male D-sub that takes the existing harness backshell connector (screws 5 in-lb max). Gender inferred: it replaces the unit's male connector. AV-30-C IM UAV-1003947-001 Rev P, 10.1.10."
+  }
+ ],
+ "groups": [
+  {
+   "name": "To unit",
+   "color": "teal"
+  },
+  {
+   "name": "To harness",
+   "color": "teal"
+  }
+ ],
+ "pins": [
+  {
+   "side": "L",
+   "connector": "UNIT",
+   "group": "To unit",
+   "label": "1",
+   "func": "POWER",
+   "dir": "passive",
+   "sig": "power",
+   "notes": "Passes through to HARNESS pin 1 (inferred). On an AV-HSI: POWER."
+  },
+  {
+   "side": "L",
+   "connector": "UNIT",
+   "group": "To unit",
+   "label": "2",
+   "func": "NAVIGATION IN",
+   "dir": "passive",
+   "sig": "rs232",
+   "notes": "Passes through to HARNESS pin 2 (inferred). On an AV-HSI: RS-232 PORT 1 IN."
+  },
+  {
+   "side": "L",
+   "connector": "UNIT",
+   "group": "To unit",
+   "label": "3",
+   "func": "NAVIGATION OUT",
+   "dir": "passive",
+   "sig": "rs232",
+   "notes": "Passes through to HARNESS pin 3 (inferred). On an AV-HSI: RS-232 PORT 1 OUT."
+  },
+  {
+   "side": "L",
+   "connector": "UNIT",
+   "group": "To unit",
+   "label": "4",
+   "func": "SERIAL 2 IN",
+   "dir": "passive",
+   "sig": "rs232",
+   "notes": "Passes through to HARNESS pin 4 (inferred). On an AV-HSI: RS-232 PORT 2 IN."
+  },
+  {
+   "side": "L",
+   "connector": "UNIT",
+   "group": "To unit",
+   "label": "5",
+   "func": "SERIAL 2 OUT",
+   "dir": "passive",
+   "sig": "rs232",
+   "notes": "Passes through to HARNESS pin 5 (inferred). On an AV-HSI: RS-232 PORT 2 OUT."
+  },
+  {
+   "side": "L",
+   "connector": "UNIT",
+   "group": "To unit",
+   "label": "6",
+   "func": "SERIAL 4 IN",
+   "dir": "passive",
+   "sig": "rs232",
+   "notes": "Passes through to HARNESS pin 6 (inferred). On an AV-HSI: RS-232 PORT 3 IN."
+  },
+  {
+   "side": "L",
+   "connector": "UNIT",
+   "group": "To unit",
+   "label": "7",
+   "func": "OAT SUPPLY",
+   "dir": "passive",
+   "sig": "analog",
+   "notes": "Passes through to HARNESS pin 7 (inferred). On an AV-HSI: RS-232 PORT 3 OUT."
+  },
+  {
+   "side": "L",
+   "connector": "UNIT",
+   "group": "To unit",
+   "label": "8",
+   "func": "MFG SERIAL IN",
+   "dir": "passive",
+   "sig": "rs232",
+   "notes": "Passes through to HARNESS pin 8 (inferred). On an AV-HSI: RS-232 PORT 4 IN."
+  },
+  {
+   "side": "L",
+   "connector": "UNIT",
+   "group": "To unit",
+   "label": "9",
+   "func": "GROUND",
+   "dir": "passive",
+   "sig": "ground",
+   "notes": "Passes through to HARNESS pin 9 (inferred). On an AV-HSI: GROUND."
+  },
+  {
+   "side": "L",
+   "connector": "UNIT",
+   "group": "To unit",
+   "label": "10",
+   "func": "AUX POWER RET",
+   "dir": "passive",
+   "sig": "ground",
+   "notes": "Passes through to HARNESS pin 10 (inferred). On an AV-HSI: NO CONNECT."
+  },
+  {
+   "side": "L",
+   "connector": "UNIT",
+   "group": "To unit",
+   "label": "11",
+   "func": "AUDIO H",
+   "dir": "passive",
+   "sig": "audio",
+   "notes": "Passes through to HARNESS pin 11 (inferred). On an AV-HSI: NO CONNECT."
+  },
+  {
+   "side": "L",
+   "connector": "UNIT",
+   "group": "To unit",
+   "label": "12",
+   "func": "AUDIO L",
+   "dir": "passive",
+   "sig": "audio",
+   "notes": "Passes through to HARNESS pin 12 (inferred). On an AV-HSI: NO CONNECT."
+  },
+  {
+   "side": "L",
+   "connector": "UNIT",
+   "group": "To unit",
+   "label": "13",
+   "func": "AUX POWER OUT",
+   "dir": "passive",
+   "sig": "power",
+   "notes": "Passes through to HARNESS pin 13 (inferred). On an AV-HSI: NO CONNECT."
+  },
+  {
+   "side": "L",
+   "connector": "UNIT",
+   "group": "To unit",
+   "label": "14",
+   "func": "OAT RETURN",
+   "dir": "passive",
+   "sig": "analog",
+   "notes": "Passes through to HARNESS pin 14 (inferred). On an AV-HSI: NO CONNECT."
+  },
+  {
+   "side": "L",
+   "connector": "UNIT",
+   "group": "To unit",
+   "label": "15",
+   "func": "MFG SERIAL OUT",
+   "dir": "passive",
+   "sig": "rs232",
+   "notes": "Passes through to HARNESS pin 15 (inferred). On an AV-HSI: RS-232 PORT 4 OUT."
+  },
+  {
+   "side": "R",
+   "connector": "HARNESS",
+   "group": "To harness",
+   "label": "1",
+   "func": "POWER",
+   "dir": "passive",
+   "sig": "power",
+   "notes": "Passes through to UNIT pin 1 (inferred). On an AV-HSI: POWER."
+  },
+  {
+   "side": "R",
+   "connector": "HARNESS",
+   "group": "To harness",
+   "label": "2",
+   "func": "NAVIGATION IN",
+   "dir": "passive",
+   "sig": "rs232",
+   "notes": "Passes through to UNIT pin 2 (inferred). On an AV-HSI: RS-232 PORT 1 IN."
+  },
+  {
+   "side": "R",
+   "connector": "HARNESS",
+   "group": "To harness",
+   "label": "3",
+   "func": "NAVIGATION OUT",
+   "dir": "passive",
+   "sig": "rs232",
+   "notes": "Passes through to UNIT pin 3 (inferred). On an AV-HSI: RS-232 PORT 1 OUT."
+  },
+  {
+   "side": "R",
+   "connector": "HARNESS",
+   "group": "To harness",
+   "label": "4",
+   "func": "SERIAL 2 IN",
+   "dir": "passive",
+   "sig": "rs232",
+   "notes": "Passes through to UNIT pin 4 (inferred). On an AV-HSI: RS-232 PORT 2 IN."
+  },
+  {
+   "side": "R",
+   "connector": "HARNESS",
+   "group": "To harness",
+   "label": "5",
+   "func": "SERIAL 2 OUT",
+   "dir": "passive",
+   "sig": "rs232",
+   "notes": "Passes through to UNIT pin 5 (inferred). On an AV-HSI: RS-232 PORT 2 OUT."
+  },
+  {
+   "side": "R",
+   "connector": "HARNESS",
+   "group": "To harness",
+   "label": "6",
+   "func": "SERIAL 4 IN",
+   "dir": "passive",
+   "sig": "rs232",
+   "notes": "Passes through to UNIT pin 6 (inferred). On an AV-HSI: RS-232 PORT 3 IN."
+  },
+  {
+   "side": "R",
+   "connector": "HARNESS",
+   "group": "To harness",
+   "label": "7",
+   "func": "OAT SUPPLY",
+   "dir": "passive",
+   "sig": "analog",
+   "notes": "Passes through to UNIT pin 7 (inferred). On an AV-HSI: RS-232 PORT 3 OUT."
+  },
+  {
+   "side": "R",
+   "connector": "HARNESS",
+   "group": "To harness",
+   "label": "8",
+   "func": "MFG SERIAL IN",
+   "dir": "passive",
+   "sig": "rs232",
+   "notes": "Passes through to UNIT pin 8 (inferred). On an AV-HSI: RS-232 PORT 4 IN."
+  },
+  {
+   "side": "R",
+   "connector": "HARNESS",
+   "group": "To harness",
+   "label": "9",
+   "func": "GROUND",
+   "dir": "passive",
+   "sig": "ground",
+   "notes": "Passes through to UNIT pin 9 (inferred). On an AV-HSI: GROUND."
+  },
+  {
+   "side": "R",
+   "connector": "HARNESS",
+   "group": "To harness",
+   "label": "10",
+   "func": "AUX POWER RET",
+   "dir": "passive",
+   "sig": "ground",
+   "notes": "Passes through to UNIT pin 10 (inferred). On an AV-HSI: NO CONNECT."
+  },
+  {
+   "side": "R",
+   "connector": "HARNESS",
+   "group": "To harness",
+   "label": "11",
+   "func": "AUDIO H",
+   "dir": "passive",
+   "sig": "audio",
+   "notes": "Passes through to UNIT pin 11 (inferred). On an AV-HSI: NO CONNECT."
+  },
+  {
+   "side": "R",
+   "connector": "HARNESS",
+   "group": "To harness",
+   "label": "12",
+   "func": "AUDIO L",
+   "dir": "passive",
+   "sig": "audio",
+   "notes": "Passes through to UNIT pin 12 (inferred). On an AV-HSI: NO CONNECT."
+  },
+  {
+   "side": "R",
+   "connector": "HARNESS",
+   "group": "To harness",
+   "label": "13",
+   "func": "AUX POWER OUT",
+   "dir": "passive",
+   "sig": "power",
+   "notes": "Passes through to UNIT pin 13 (inferred). On an AV-HSI: NO CONNECT."
+  },
+  {
+   "side": "R",
+   "connector": "HARNESS",
+   "group": "To harness",
+   "label": "14",
+   "func": "OAT RETURN",
+   "dir": "passive",
+   "sig": "analog",
+   "notes": "Passes through to UNIT pin 14 (inferred). On an AV-HSI: NO CONNECT."
+  },
+  {
+   "side": "R",
+   "connector": "HARNESS",
+   "group": "To harness",
+   "label": "15",
+   "func": "MFG SERIAL OUT",
+   "dir": "passive",
+   "sig": "rs232",
+   "notes": "Passes through to UNIT pin 15 (inferred). On an AV-HSI: RS-232 PORT 4 OUT."
+  }
+ ]
+}

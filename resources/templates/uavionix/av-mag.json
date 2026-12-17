@@ -1,0 +1,143 @@
+{
+ "wireable": "template",
+ "format": 3,
+ "id": "uavionix-av-mag",
+ "name": "AV-Mag",
+ "maker": "uAvionix",
+ "model": "AV-Mag external magnetometer (certified)",
+ "partNumber": "UAV-1006518-001",
+ "version": "1.0",
+ "keywords": [
+  "magnetometer",
+  "mag",
+  "av-mag",
+  "avmag",
+  "heading",
+  "compass",
+  "remote magnetometer",
+  "av-30",
+  "uavionix"
+ ],
+ "label": "AV-MAG",
+ "notes": "Source: uAvionix AV-30-C Installation Guide, UAV-1003947-001 Rev P (3/26/2025), 10.3 AV-Mag External Magnetometer: Table 9 AV-Mag Specifications, Table 10 AV-Mag Wiring Guide and Figure 24 Mechanical Drawing; wiring from 9.7 Figures 12 and 13 and Appendix A (example wiring UAV-1007647-002, -003, -005, -009).\n\nPart number UAV-1006518-001. A 3-axis remote magnetometer that aids the AV-30-C's gyro heading. It is not a replacement for the required compass. Needs AV-30-C software 2.3.9 or later. On the AV-30-C set SERIAL 4 to AVMAG (AID MODE then follows it), then use AVMAG INSTL and AVMAG CAL. The manual requires it with the AV-APA and the AV-HSI.\n\nPower: +7 VDC typical from the AV-30-C auxiliary power output (pin 13), 12 mA typical. It runs on the AV-30-C's internal battery when aircraft power is lost.\n\nLeads: about 12 in (305 +/- 10 mm) of wire leave the unit (Figure 24, Figure 12 note 3). Extend them with M27500-24TG3T14, M27500-22TG3T14 or equivalent shielded cable. Connect the cable shield to the AV-30-C backshell and to the AV-Mag (Figure 12 note 6); Appendix A grounds it at both ends. Table 10 lists no shield lead, so the template has no shield pin.\n\nTwo AV-30-C in parallel: connect brown, black and the shield to the second AV-30-C's pins 6 and 10. Never connect red to the second AV-30-C's pin 13 (Figure 12 note 2, Figure 13 note 8).\n\nGreen, blue and white are reserved serial leads, NC in Table 10: leave them unconnected.\n\nMounting: tail or either wing, never the cockpit, with brass (non-magnetic) fasteners in its two 3.70 mm #6 holes. The interference monitor (AVMAG INSTL) must read under 10 %. Set the orientation per Table 11, then calibrate on 12 headings (10.3.11). Size 1.49 x 0.67 x 2.38 in, 1.4 oz (40 g); -40 to +70 C; 35,000 ft max.",
+ "source": {
+  "title": "AV-30-C Installation Guide",
+  "document": "UAV-1003947-001",
+  "revision": "P",
+  "ref": "10.3.3, Table 9, Table 10 and Figure 24"
+ },
+ "connectors": [
+  {
+   "name": "Leads",
+   "type": "flying",
+   "gender": "none",
+   "contacts": 6,
+   "contactNames": [
+    "RED",
+    "BLK",
+    "BRN",
+    "GRN",
+    "BLU",
+    "WHT"
+   ],
+   "notes": "Six-wire pigtail, about 12 in (305 +/- 10 mm), no connector of its own (Figure 24, Table 10). Splice to M27500-24TG3T14 or -22TG3T14 shielded cable to the AV-30-C. AV-30-C IM UAV-1003947-001 Rev P, 10.3.3."
+  }
+ ],
+ "groups": [
+  {
+   "name": "Power",
+   "color": "red"
+  },
+  {
+   "name": "RS-232",
+   "color": "violet",
+   "subs": [
+    {
+     "name": "Data out"
+    }
+   ]
+  },
+  {
+   "name": "Unused",
+   "color": "gray",
+   "hidden": true
+  }
+ ],
+ "pins": [
+  {
+   "side": "L",
+   "connector": "Leads",
+   "group": "Power",
+   "label": "RED",
+   "func": "+7 VDC POWER",
+   "dir": "pwrin",
+   "sig": "power",
+   "req": true,
+   "volt": "7 V",
+   "amp": "12 mA",
+   "lead": "RED",
+   "notes": "To AV-30-C pin 13 (AUX POWER OUT). 7 VDC typical, 12 mA typical (Table 9). Never to a second AV-30-C."
+  },
+  {
+   "side": "L",
+   "connector": "Leads",
+   "group": "Power",
+   "label": "BLK",
+   "func": "GROUND",
+   "dir": "gnd",
+   "sig": "ground",
+   "req": true,
+   "lead": "BLK",
+   "notes": "To AV-30-C pin 10 (AUX POWER RET). In parallel installs also to the second AV-30-C's pin 10."
+  },
+  {
+   "side": "R",
+   "connector": "Leads",
+   "group": "RS-232",
+   "sub": "Data out",
+   "label": "BRN",
+   "func": "TX DATA",
+   "dir": "out",
+   "sig": "rs232",
+   "req": true,
+   "lead": "BRN",
+   "notes": "Tx data, AV-Mag to AV-30-C pin 6 (SERIAL 4 IN, MAG INPUT). May be paralleled to a second AV-30-C's pin 6."
+  },
+  {
+   "side": "R",
+   "connector": "Leads",
+   "group": "Unused",
+   "label": "GRN",
+   "func": "RESERVED SERIAL INPUT",
+   "dir": "in",
+   "sig": "rs232",
+   "lead": "GRN",
+   "state": "reserved",
+   "notes": "NC in Table 10."
+  },
+  {
+   "side": "R",
+   "connector": "Leads",
+   "group": "Unused",
+   "label": "BLU",
+   "func": "RESERVED SERIAL OUTPUT",
+   "dir": "out",
+   "sig": "rs232",
+   "lead": "BLU",
+   "state": "reserved",
+   "notes": "NC in Table 10."
+  },
+  {
+   "side": "R",
+   "connector": "Leads",
+   "group": "Unused",
+   "label": "WHT",
+   "func": "RESERVED SERIAL INPUT",
+   "dir": "in",
+   "sig": "rs232",
+   "lead": "WHT",
+   "state": "reserved",
+   "notes": "NC in Table 10."
+  }
+ ]
+}

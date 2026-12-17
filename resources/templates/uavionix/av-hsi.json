@@ -1,0 +1,399 @@
+{
+ "wireable": "template",
+ "format": 3,
+ "id": "uavionix-av-hsi",
+ "name": "AV-HSI",
+ "maker": "uAvionix",
+ "model": "AV-HSI horizontal situation indicator interface (certified)",
+ "partNumber": "UAV-1007846-001",
+ "version": "1.1",
+ "keywords": [
+  "hsi",
+  "av-hsi",
+  "arinc 429",
+  "a429",
+  "navigation",
+  "gps",
+  "vor",
+  "ils",
+  "glideslope",
+  "hub",
+  "serial hub",
+  "autopilot",
+  "av-30",
+  "uavionix"
+ ],
+ "label": "AV-HSI",
+ "notes": "Source: uAvionix AV-30-C Installation Guide, UAV-1003947-001 Rev P (3/26/2025), 10.5 HSI Horizontal Situation Indicator: Table 18 AV-HSI Specifications, Table 19 AV-HSI DB15 Pinout, Table 20 AV-HSI DB9 Pinout, Figures 37 to 42; 10.4.2 Figures 35 and 36 (ARINC 429 autopilots); 10.1.17 (AV-Link on the AV-HSI); Appendix A (UAV-1007647-009).\n\nPart number UAV-1007846-001. A remote interface with three ARINC 429 channels (2 receive, 1 transmit) and four RS-232 ports that act as a hub for up to four AV-30-C. It gives the AV-30-Cs IFR course and glideslope guidance from one GPS navigator (A429 RX 1) and one VHF nav receiver (A429 RX 2 or a serial NAVCOM on an RS-232 port), per GAMA Publication No. 11, ARINC 429 General Aviation Subset v6.0 (labels in section 17). Compatible units: Tables 16 and 17. Serial VOR/ILS receivers use the Apollo SL30 protocol; portable NMEA GPS give VFR-only guidance. The manual requires the AV-Mag with the AV-HSI.\n\nConfiguration: on each AV-30-C set SERIAL 1 to AV-HSI and GPS NAV SRC to SERIAL 1; set the AV-HSI up under AVHSI CFG (Table 21: SERIAL 2/3/4 device, A429 RX/TX speed and SDI, DIGITAL AP type).\n\nPower: +10 to +32 VDC; 0.02 A typical at 14 V, 0.01 A typical at 28 V. Not powered by an AV-30-C's battery, so navigation guidance is lost with aircraft power.\n\nWire: signals in 22 or 24 AWG MIL-C-27500 two-conductor shielded cable; power and ground in 22 or 24 AWG MIL-W-22759/16. Shields ground to the DB15 and DB9 connector retaining screws with the supplied ring terminals (Figure 38 note 4, Figure 40 note 6); Appendix A terminates shields at both ends. Neither connector has a shield pin, so there are no shield links.\n\nARINC 429 out (DB9 6, 7) sends selected course, heading and altitude, air data and magnetic heading (Table 39). Splice it to both the GPS navigator's ARINC 429 input and an ARINC 429 autopilot: Trio Pro Pilot 32 (B/Y) and 13 (Y), Bendix/King AeroCruze 14 (Y) and 15 (P) (Figure 35). Without the Advanced Autopilot Unlock a DPDT switch selects GPS or AV-30 control of the autopilot (Figure 36).\n\nSerial 4 (DB15 8, 15) is the update port: fit a DB9 female update harness, or an easy disconnect if Serial 4 also serves an AV-30-C (10.5.6, Figures 41, 42). An AV-Link can plug straight into the AV-HSI's DB15 (software 3.0.1 or later); then set AVHSI CFG SERIAL 4 to AV-LINK, or AVL+AV30 if an AV-30-C is also on pins 8 and 15 (10.1.17).\n\nMounting: rigid, dry location clear of the flight controls, #8 fasteners (not supplied). Size 2.3 x 0.74 x 2.3 in, 1.8 oz (50 g); -40 to +70 C.",
+ "source": {
+  "title": "AV-30-C Installation Guide",
+  "document": "UAV-1003947-001",
+  "revision": "P",
+  "ref": "10.5.2, Tables 18, 19 and 20; Figures 38 to 42"
+ },
+ "connectors": [
+  {
+   "name": "DB15",
+   "type": "DA-15",
+   "gender": "pins",
+   "contacts": 15,
+   "crimp": "M39029/63-368",
+   "notes": "15-pin male D-sub on the unit (manual: DB15; Figure 37). The kit's 15-pin D-sub socket connector and shell mate with it (part numbers not given), with M39029/63-368 socket contacts; crimp with a Daniels AFM8 and K13-1 positioner or M22520/2-01. Shields to the retaining screw with the supplied ring terminal. Gender from the kit's socket connector. AV-30-C IM UAV-1003947-001 Rev P, 10.5.4."
+  },
+  {
+   "name": "DB9",
+   "type": "DE-9",
+   "gender": "pins",
+   "contacts": 9,
+   "crimp": "M39029/63-368",
+   "notes": "9-pin male D-sub on the unit (manual: DB9). The kit's 9-pin D-sub socket and shell mate with it, with M39029/63-368 socket contacts. Shields to the retaining screw with the supplied ring terminal. Gender from the kit's socket connector. AV-30-C IM UAV-1003947-001 Rev P, 10.5.4."
+  }
+ ],
+ "groups": [
+  {
+   "name": "Power",
+   "color": "red"
+  },
+  {
+   "name": "RS-232",
+   "color": "violet",
+   "subs": [
+    {
+     "name": "Port 1"
+    },
+    {
+     "name": "Port 2"
+    },
+    {
+     "name": "Port 3"
+    },
+    {
+     "name": "Port 4"
+    }
+   ]
+  },
+  {
+   "name": "Unused",
+   "color": "gray",
+   "hidden": true
+  },
+  {
+   "name": "ARINC 429",
+   "color": "blue",
+   "subs": [
+    {
+     "name": "GPS"
+    },
+    {
+     "name": "VOR"
+    },
+    {
+     "name": "Out"
+    }
+   ]
+  },
+  {
+   "name": "Unused (DB9)",
+   "color": "gray",
+   "hidden": true
+  }
+ ],
+ "pins": [
+  {
+   "side": "L",
+   "connector": "DB15",
+   "group": "Power",
+   "label": "1",
+   "func": "POWER",
+   "dir": "pwrin",
+   "sig": "power",
+   "req": true,
+   "volt": "14/28 V",
+   "amp": "0.02 A at 14 V, 0.01 A at 28 V (typical)",
+   "notes": "+10 to +32 VDC. Figure 38 feeds it from AV-30-C #1's 2 A breaker."
+  },
+  {
+   "side": "L",
+   "connector": "DB15",
+   "group": "Power",
+   "label": "9",
+   "func": "GROUND",
+   "dir": "gnd",
+   "sig": "ground",
+   "req": true,
+   "notes": "Aircraft ground. Also the update harness ground (Figure 41) and the serial NAVCOM ground (Figure 39)."
+  },
+  {
+   "side": "L",
+   "connector": "DB15",
+   "group": "RS-232",
+   "sub": "Port 1",
+   "label": "2",
+   "func": "RS-232 PORT 1 IN",
+   "dir": "in",
+   "sig": "rs232",
+   "req": true,
+   "notes": "RS-232 1 RX. From AV-30-C #1 pin 3 (NAVIGATION OUT, TXD). Port 1 must go to an AV-30-C (Figure 38 note 2)."
+  },
+  {
+   "side": "R",
+   "connector": "DB15",
+   "group": "RS-232",
+   "sub": "Port 1",
+   "label": "3",
+   "func": "RS-232 PORT 1 OUT",
+   "dir": "out",
+   "sig": "rs232",
+   "req": true,
+   "notes": "RS-232 1 TX. To AV-30-C #1 pin 2 (NAVIGATION IN, RXD)."
+  },
+  {
+   "side": "L",
+   "connector": "DB15",
+   "group": "RS-232",
+   "sub": "Port 2",
+   "label": "4",
+   "func": "RS-232 PORT 2 IN",
+   "dir": "in",
+   "sig": "rs232",
+   "notes": "RS-232 2 RX. From AV-30-C #2 pin 3, a portable NMEA GPS, or a serial NAVCOM's TX (AVHSI CFG SERIAL 2)."
+  },
+  {
+   "side": "R",
+   "connector": "DB15",
+   "group": "RS-232",
+   "sub": "Port 2",
+   "label": "5",
+   "func": "RS-232 PORT 2 OUT",
+   "dir": "out",
+   "sig": "rs232",
+   "notes": "RS-232 2 TX. To AV-30-C #2 pin 2, or a serial NAVCOM's RX."
+  },
+  {
+   "side": "L",
+   "connector": "DB15",
+   "group": "RS-232",
+   "sub": "Port 3",
+   "label": "6",
+   "func": "RS-232 PORT 3 IN",
+   "dir": "in",
+   "sig": "rs232",
+   "notes": "RS-232 3 RX. From AV-30-C #3 pin 3, a portable NMEA GPS, or Serial VOR/ILS NAVCOM TX (Figure 39, port 3 shown, port 2 also allowed): Garmin GNC 215 P1-5, GNC 255 J2002-1, SL30 pin 5, Trig TX56 pin 11, MGL N16 pin 4, VAL NAV 2000 P1-5. Only one serial NAVCOM per AV-HSI."
+  },
+  {
+   "side": "R",
+   "connector": "DB15",
+   "group": "RS-232",
+   "sub": "Port 3",
+   "label": "7",
+   "func": "RS-232 PORT 3 OUT",
+   "dir": "out",
+   "sig": "rs232",
+   "notes": "RS-232 3 TX. To AV-30-C #3 pin 2, or Serial VOR/ILS NAVCOM RX (Figure 39): GNC 215 P1-46, GNC 255 J2002-16, SL30 pin 4, TX56 pin 12, N16 pin 3, NAV 2000 P1-4. Ground to the NAVCOM: GNC 215 P1-26, GNC 255 J2002-31, SL30 pin 3, TX56 pin 9, N16 pin 2, NAV 2000 P1-3."
+  },
+  {
+   "side": "L",
+   "connector": "DB15",
+   "group": "RS-232",
+   "sub": "Port 4",
+   "label": "8",
+   "func": "RS-232 PORT 4 IN",
+   "dir": "in",
+   "sig": "rs232",
+   "notes": "RS-232 4 RX (SER4 IN), the update port. From AV-30-C #4 pin 3, the update harness DB9 pin 3 (TXD), or an AV-Link (Figures 38, 41, 42)."
+  },
+  {
+   "side": "R",
+   "connector": "DB15",
+   "group": "RS-232",
+   "sub": "Port 4",
+   "label": "15",
+   "func": "RS-232 PORT 4 OUT",
+   "dir": "out",
+   "sig": "rs232",
+   "notes": "RS-232 4 TX (SER4 OUT), the update port. To AV-30-C #4 pin 2 or the update harness DB9 pin 2 (RXD)."
+  },
+  {
+   "side": "R",
+   "connector": "DB15",
+   "group": "Unused",
+   "label": "10",
+   "func": "NO CONNECT",
+   "state": "nc"
+  },
+  {
+   "side": "R",
+   "connector": "DB15",
+   "group": "Unused",
+   "label": "11",
+   "func": "NO CONNECT",
+   "state": "nc"
+  },
+  {
+   "side": "R",
+   "connector": "DB15",
+   "group": "Unused",
+   "label": "12",
+   "func": "NO CONNECT",
+   "state": "nc"
+  },
+  {
+   "side": "R",
+   "connector": "DB15",
+   "group": "Unused",
+   "label": "13",
+   "func": "NO CONNECT",
+   "state": "nc"
+  },
+  {
+   "side": "R",
+   "connector": "DB15",
+   "group": "Unused",
+   "label": "14",
+   "func": "NO CONNECT",
+   "state": "nc"
+  },
+  {
+   "side": "L",
+   "connector": "DB9",
+   "group": "ARINC 429",
+   "sub": "GPS",
+   "label": "5",
+   "func": "A429 RX CHANNEL 1 A",
+   "dir": "in",
+   "sig": "arinc429-a",
+   "notes": "From the GPS navigator's ARINC 429 out A (Figure 40): Avidyne IFD / Garmin GNS 4XX/5XX Px001-46, GPS 175/GNC 355 Jxx51-5, GNX 375 J3752-1, GPS 155XL/GNC 300XL J101-16, GTN 6XX/7XX P1001-10, GNS 480 P5-4."
+  },
+  {
+   "side": "L",
+   "connector": "DB9",
+   "group": "ARINC 429",
+   "sub": "GPS",
+   "label": "8",
+   "func": "A429 RX CHANNEL 1 B",
+   "dir": "in",
+   "sig": "arinc429-b",
+   "notes": "Navigator ARINC 429 out B: Px001-47, Jxx51-6, J3752-2, J101-15, P1001-29, P5-24."
+  },
+  {
+   "side": "L",
+   "connector": "DB9",
+   "group": "ARINC 429",
+   "sub": "VOR",
+   "label": "3",
+   "func": "A429 RX CHANNEL 2 A",
+   "dir": "in",
+   "sig": "arinc429-a",
+   "notes": "From the VHF nav (VOR/ILS) ARINC 429 out A (Figure 40): IFD / GNS 4XX/5XX Px006-24, GTN P1004-24, GNS 480 P5-5. Not used with navigators without VOR/ILS."
+  },
+  {
+   "side": "L",
+   "connector": "DB9",
+   "group": "ARINC 429",
+   "sub": "VOR",
+   "label": "4",
+   "func": "A429 RX CHANNEL 2 B",
+   "dir": "in",
+   "sig": "arinc429-b",
+   "notes": "VOR/ILS ARINC 429 out B: Px006-23, GTN P1004-23, GNS 480 P5-25."
+  },
+  {
+   "side": "R",
+   "connector": "DB9",
+   "group": "ARINC 429",
+   "sub": "Out",
+   "label": "6",
+   "func": "A429 TX A",
+   "dir": "out",
+   "sig": "arinc429-a",
+   "notes": "To the navigator's ARINC 429 in A (Figure 40): Px001-48, Jxx51-27, GNX 375 J3551-27, J101-32, P1001-48, P5-8. Spliced to an ARINC 429 autopilot too (Figure 35)."
+  },
+  {
+   "side": "R",
+   "connector": "DB9",
+   "group": "ARINC 429",
+   "sub": "Out",
+   "label": "7",
+   "func": "A429 TX B",
+   "dir": "out",
+   "sig": "arinc429-b",
+   "notes": "Navigator ARINC 429 in B: Px001-49, Jxx51-28, J3551-28, J101-33, P1001-67, P5-28."
+  },
+  {
+   "side": "L",
+   "connector": "DB9",
+   "group": "Unused (DB9)",
+   "label": "1",
+   "func": "NO CONNECT",
+   "state": "nc"
+  },
+  {
+   "side": "L",
+   "connector": "DB9",
+   "group": "Unused (DB9)",
+   "label": "2",
+   "func": "NO CONNECT",
+   "state": "nc"
+  },
+  {
+   "side": "R",
+   "connector": "DB9",
+   "group": "Unused (DB9)",
+   "label": "9",
+   "func": "NO CONNECT",
+   "state": "nc",
+   "notes": "No Connect in Table 20, but Figure 35 draws pin 9 as GND with the autopilot cable's shield on it. Figure 40 grounds shields to the DB9 retaining screw instead."
+  }
+ ],
+ "links": [
+  {
+   "kind": "txrx",
+   "pins": [
+    ["DB15", "3"],
+    ["DB15", "2"]
+   ]
+  },
+  {
+   "kind": "txrx",
+   "pins": [
+    ["DB15", "5"],
+    ["DB15", "4"]
+   ]
+  },
+  {
+   "kind": "txrx",
+   "pins": [
+    ["DB15", "7"],
+    ["DB15", "6"]
+   ]
+  },
+  {
+   "kind": "txrx",
+   "pins": [
+    ["DB15", "15"],
+    ["DB15", "8"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["DB9", "5"],
+    ["DB9", "8"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["DB9", "3"],
+    ["DB9", "4"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["DB9", "6"],
+    ["DB9", "7"]
+   ]
+  }
+ ]
+}

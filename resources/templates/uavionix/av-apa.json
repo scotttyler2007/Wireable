@@ -1,0 +1,308 @@
+{
+ "wireable": "template",
+ "format": 3,
+ "id": "uavionix-av-apa",
+ "name": "AV-APA",
+ "maker": "uAvionix",
+ "model": "AV-APA analog port adapter (certified)",
+ "partNumber": "UAV-1007840-001",
+ "version": "1.0",
+ "keywords": [
+  "autopilot",
+  "adapter",
+  "analog port adapter",
+  "apa",
+  "av-apa",
+  "heading",
+  "hdg datum",
+  "crs datum",
+  "s-tec",
+  "kcs 55a",
+  "ki-525a",
+  "av-30",
+  "uavionix"
+ ],
+ "label": "AV-APA",
+ "notes": "Source: uAvionix AV-30-C Installation Guide, UAV-1003947-001 Rev P (3/26/2025), 10.4.1 AV-APA Analog Port Adapter: Table 14 AV-APA Specifications, Figure 32 AV-APA Connectors, Table 15 AV-APA Pinout, Figure 33 AV-APA - AV-30-C Interconnect, Figure 34 AV-APA - S-TEC Interconnect; Appendix A (UAV-1007647-003, -005).\n\nPart number UAV-1007840-001. Emulates the heading (and course) datum outputs of a Bendix/King KI-525A HSI in a KCS 55A system, for legacy analog autopilots: S-TEC System 20, 30, 40, 50, 55/55X and 60-1/60-2/65 (Table 13). The autopilot control head (or GPSS module) must be set up for the KCS 55A; other KI-525A-compatible autopilots may also work. Needs AV-30-C software 3.0.1 or later. On the AV-30-C set SERIAL 2 to AV-APA, AV-APA CFG to the autopilot and AV-APA THRU to the device on the pass-through port. The manual requires the AV-Mag with the AV-APA. GPS steering needs the Advanced Autopilot Unlock (10.4.3).\n\nPower: +10 to +32 VDC; 0.024 A typical at 14 V, 0.012 A typical at 28 V. May share a 2 A breaker with an AV-30-C (Figure 33 note 1). Not powered by the AV-30-C's battery.\n\nWire: signals in 22 or 24 AWG two-conductor shielded cable, M27500-22TG2T14 or M27500-24TG2T14; power and ground in 22 or 24 AWG MIL-W-22759/16. Shields terminate at the AV-APA's D-sub mounting screws / backshells with the kit's ring terminals (Figures 15, 16, Figure 33 note 3), and at the S-TEC end on its SHIELD GROUND pin: System 20/30 J1-35, 40/50 J1-46, GPSS J3-23, 55/55X P1-44, 60-1/60-2/65 pin 37 (Figure 34). Appendix A terminates shields at both ends. Neither connector has a shield pin, so there are no shield links.\n\nWiring it backwards (J2 and J8 swapped) can damage the AV-APA, the AV-30-C and the autopilot.\n\nOn the S-TEC side, jumper the autopilot's 'no DG' pins: System 20/30 J1-20 to J1-21, 40/50 J1-23 to J1-39, 55/55X P1-9 to P1-10, 60-1/60-2/65 18 to 34 (Figure 34). Connect to the GPSS converter if one is fitted, otherwise to the autopilot computer, never both (Figure 34 note 2).\n\nMounting: rigid, dry location clear of the flight controls, #8 fasteners (not supplied). Size 2.2 x 0.8 x 2.6 in, 1.7 oz (48 g); -40 to +70 C.\n\nThe manual gives no I/O direction for J8 pins 1, 2, 3 and 7 (see their notes).",
+ "source": {
+  "title": "AV-30-C Installation Guide",
+  "document": "UAV-1003947-001",
+  "revision": "P",
+  "ref": "10.4.1.2, Table 14, Figure 32, Table 15, Figures 33 and 34"
+ },
+ "connectors": [
+  {
+   "name": "J2",
+   "type": "DE-9",
+   "gender": "pins",
+   "contacts": 9,
+   "crimp": "M39029/63-368",
+   "notes": "AV-30 connector, 9-pin male D-sub on the unit (Figure 32). The kit's 9-pin D-sub socket connector and shell mate with it (part numbers not given), with M39029/63-368 socket contacts; crimp with a Daniels AFM8 and K13-1 positioner or M22520/2-01. Shields go to the D-sub mounting screw with the kit's ring terminals. AV-30-C IM UAV-1003947-001 Rev P, 10.4.1.4."
+  },
+  {
+   "name": "J8",
+   "type": "DE-9",
+   "gender": "sockets",
+   "contacts": 9,
+   "crimp": "M39029/64-369",
+   "notes": "Autopilot connector, 9-pin female D-sub on the unit (Figure 32). The kit's 9-pin D-sub pin connector and shell mate with it (part numbers not given), with M39029/64-369 pin contacts. AV-30-C IM UAV-1003947-001 Rev P, 10.4.1.4."
+  }
+ ],
+ "groups": [
+  {
+   "name": "Power",
+   "color": "red"
+  },
+  {
+   "name": "RS-232",
+   "color": "violet",
+   "subs": [
+    {
+     "name": "Port 1 (AV-30-C)"
+    },
+    {
+     "name": "Port 2 (pass-through)"
+    }
+   ]
+  },
+  {
+   "name": "Unused",
+   "color": "gray",
+   "hidden": true
+  },
+  {
+   "name": "Autopilot",
+   "color": "orange",
+   "subs": [
+    {
+     "name": "Heading datum"
+    },
+    {
+     "name": "Course datum"
+    },
+    {
+     "name": "Heading excitation"
+    },
+    {
+     "name": "Heading offset"
+    }
+   ]
+  },
+  {
+   "name": "Unused (J8)",
+   "color": "gray",
+   "hidden": true
+  }
+ ],
+ "pins": [
+  {
+   "side": "L",
+   "connector": "J2",
+   "group": "Power",
+   "label": "1",
+   "func": "POWER",
+   "dir": "pwrin",
+   "sig": "power",
+   "req": true,
+   "volt": "14/28 V",
+   "amp": "0.024 A at 14 V, 0.012 A at 28 V (typical)",
+   "notes": "+10 to +32 VDC. May share the AV-30-C's 2 A breaker (Figure 33)."
+  },
+  {
+   "side": "L",
+   "connector": "J2",
+   "group": "Power",
+   "label": "9",
+   "func": "GROUND",
+   "dir": "gnd",
+   "sig": "ground",
+   "req": true,
+   "notes": "Aircraft ground."
+  },
+  {
+   "side": "L",
+   "connector": "J2",
+   "group": "RS-232",
+   "sub": "Port 1 (AV-30-C)",
+   "label": "3",
+   "func": "RS-232 PORT 1 IN",
+   "dir": "in",
+   "sig": "rs232",
+   "req": true,
+   "notes": "RS-232 1 RX. From AV-30-C pin 5 (SERIAL 2 OUT, TXD)."
+  },
+  {
+   "side": "L",
+   "connector": "J2",
+   "group": "RS-232",
+   "sub": "Port 1 (AV-30-C)",
+   "label": "4",
+   "func": "RS-232 PORT 1 OUT",
+   "dir": "out",
+   "sig": "rs232",
+   "req": true,
+   "notes": "RS-232 1 TX. To AV-30-C pin 4 (SERIAL 2 IN, RXD)."
+  },
+  {
+   "side": "L",
+   "connector": "J2",
+   "group": "RS-232",
+   "sub": "Port 2 (pass-through)",
+   "label": "6",
+   "func": "RS-232 PORT 2 IN",
+   "dir": "in",
+   "sig": "rs232",
+   "notes": "RS-232 2 RX, pass-through port. From the tailBeaconX gray lead (its transmit data). Set AV-APA THRU to the device."
+  },
+  {
+   "side": "L",
+   "connector": "J2",
+   "group": "RS-232",
+   "sub": "Port 2 (pass-through)",
+   "label": "5",
+   "func": "RS-232 PORT 2 OUT",
+   "dir": "out",
+   "sig": "rs232",
+   "notes": "RS-232 2 TX, pass-through port. To the tailBeaconX orange lead (its receive data)."
+  },
+  {
+   "side": "L",
+   "connector": "J2",
+   "group": "Unused",
+   "label": "2",
+   "func": "NO CONNECT",
+   "state": "nc"
+  },
+  {
+   "side": "L",
+   "connector": "J2",
+   "group": "Unused",
+   "label": "7",
+   "func": "NO CONNECT",
+   "state": "nc"
+  },
+  {
+   "side": "L",
+   "connector": "J2",
+   "group": "Unused",
+   "label": "8",
+   "func": "NO CONNECT",
+   "state": "nc"
+  },
+  {
+   "side": "R",
+   "connector": "J8",
+   "group": "Autopilot",
+   "sub": "Heading datum",
+   "label": "9",
+   "func": "HEADING DATUM OUTPUT",
+   "dir": "out",
+   "sig": "analog",
+   "req": true,
+   "notes": "HDG DATUM. S-TEC HDG DATUM HI: System 20/30 J1-8, 40/50 J1-31, 20/30/40/50 GPSS J3-2, 55/55X P1-28, 60-1/60-2/65 pin 19."
+  },
+  {
+   "side": "R",
+   "connector": "J8",
+   "group": "Autopilot",
+   "sub": "Heading datum",
+   "label": "6",
+   "func": "GROUND",
+   "dir": "gnd",
+   "sig": "ground",
+   "req": true,
+   "notes": "HDG COM and CRS COM (Figure 34). To S-TEC HDG DATUM LO: System 20/30 J1-7, 40/50 J1-29, GPSS J3-3, 55/55X P1-29, 60-1/60-2/65 pin 13; and to CRS DATUM LO: 55/55X P1-12, 60-1/60-2/65 pin 13."
+  },
+  {
+   "side": "R",
+   "connector": "J8",
+   "group": "Autopilot",
+   "sub": "Course datum",
+   "label": "8",
+   "func": "COURSE DATUM OUTPUT",
+   "dir": "out",
+   "sig": "analog",
+   "notes": "CRS DATUM, only available when installed with an AV-HSI (Figure 34 note 5). To S-TEC CRS DATUM HI: 55/55X P1-11, 60-1/60-2/65 pin 20. Return on pin 6."
+  },
+  {
+   "side": "R",
+   "connector": "J8",
+   "group": "Autopilot",
+   "sub": "Heading excitation",
+   "label": "2",
+   "func": "HEADING EXCITATION SIGNAL 2",
+   "sig": "analog",
+   "notes": "HDG EXC 2. Jumpered to pin 7 (+15V REF) at J8 in Figure 34. Direction not stated."
+  },
+  {
+   "side": "R",
+   "connector": "J8",
+   "group": "Autopilot",
+   "sub": "Heading excitation",
+   "label": "7",
+   "func": "+15V REFERENCE",
+   "sig": "analog",
+   "volt": "15 V",
+   "notes": "+15V Ref. Jumpered to pin 2 at J8 (Figure 34). Direction not stated."
+  },
+  {
+   "side": "R",
+   "connector": "J8",
+   "group": "Autopilot",
+   "sub": "Heading excitation",
+   "label": "3",
+   "func": "HEADING EXCITATION SIGNAL 1",
+   "sig": "analog",
+   "notes": "Not wired in Figure 34. Direction not stated."
+  },
+  {
+   "side": "R",
+   "connector": "J8",
+   "group": "Autopilot",
+   "sub": "Heading offset",
+   "label": "1",
+   "func": "HEADING OFFSET SIGNAL",
+   "sig": "analog",
+   "notes": "Not wired in Figure 34. Direction not stated."
+  },
+  {
+   "side": "R",
+   "connector": "J8",
+   "group": "Unused (J8)",
+   "label": "4",
+   "func": "NO CONNECT",
+   "state": "nc"
+  },
+  {
+   "side": "R",
+   "connector": "J8",
+   "group": "Unused (J8)",
+   "label": "5",
+   "func": "NO CONNECT",
+   "state": "nc"
+  }
+ ],
+ "links": [
+  {
+   "kind": "txrx",
+   "pins": [
+    ["J2", "4"],
+    ["J2", "3"]
+   ]
+  },
+  {
+   "kind": "txrx",
+   "pins": [
+    ["J2", "5"],
+    ["J2", "6"]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    ["J8", "9"],
+    ["J8", "6"]
+   ]
+  }
+ ]
+}

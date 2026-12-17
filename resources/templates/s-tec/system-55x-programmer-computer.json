@@ -6,7 +6,7 @@
  "maker": "S-TEC",
  "model": "System 55X (and 55) programmer/computer",
  "partNumber": "01192-( )",
- "version": "1.4",
+ "version": "1.45",
  "keywords": [
   "s-tec",
   "stec",
@@ -26,16 +26,16 @@
   "sys 55x"
  ],
  "label": "System 55X programmer/computer",
- "notes": "Source: S-TEC (Meggitt Avionics) Flight Line Service Manual for Rate Based Autopilots, P/N 87102 (1st Ed. 11 May 2001, 1st Rev. 15 May 2003), Section 7, drawing 1093 Rev G 'Schematic, Wiring Interconnect, System 55/55X' (rev G, 9-14-00).\n\nPartial: only the pins drawn on the interconnect drawing are included (two 50-pin connectors, Fig. 1-2). Wire colors are the S-TEC cable's (P1 39123, P2 39122). (OPT n), (TRIM CONN n), (SERVO n), (XDCR n), (T/C x) and (D.G. x) give the pin the wire lands on at the other end. The drawing gives no I/O directions.\n\nPin notes:\n- The jumper between P1-9 and P1-10 is for S-TEC D.G. 6401 or 6406-( ). Remove it when an HSI is installed and wire the heading system per dwg 1094 (note 9). The ALTERNATE HEADING SYSTEM pins are for reference only.\n- If the trim option is not installed, P2-50 must be connected to aircraft A+ through a circuit breaker (5 A max) other than the autopilot breaker (note 8).\n- Jumper OPT 1 to OPT 2 (P2-42 to P2-23) when an altitude/vertical speed selector/alerter is installed (note 5).\n- Nav converters with no NAV FLAG output: jumper P1-13 (NAV FLAG +) to P1-33 (REG 10 V) and P1-14 (NAV FLAG -) to P1-27 (SIGNAL REFERENCE) (note 10).\n- P2-27 (AUDIO OUTPUT) goes to a non-muted input of the audio amplifier; audio inputs may be joined with 300 ohm 1/4 W resistors (note 11).\n- The A/P master switch is P/N 3536 (2-pole 3-position) with a flight director, else 3520 (SPDT) (note 7).\n- GPSS (55X only): the GPS receiver's ARINC 429 output must carry labels 121 and 312 (note 12). Remove the jumper between P2-38 and P2-43 if GPSS is NOT used (note 13). P2-43 is also the audio shield: connect it to airframe ground near the audio amplifier (note 11).\n- Rev G draws no shield pin on the trim interrupt cable; rev F (System 55) used P2-46 there and P2-43 for the audio shield.",
+ "notes": "Source: S-TEC (Meggitt Avionics) Flight Line Service Manual for Rate Based Autopilots, P/N 87102 (1st Ed. 11 May 2001, 1st Rev. 15 May 2003), Section 7, drawing 1093 Rev G 'Schematic, Wiring Interconnect, System 55/55X' (rev G, 9-14-00).\n\nPartial: only the pins drawn on the interconnect drawing are included (two 50-pin connectors, Fig. 1-2). Wire colors are the S-TEC cable's (P1, P2). (OPT n), (TRIM CONN n), (SERVO n), (XDCR n), (T/C x) and (D.G. x) give the pin the wire lands on at the other end. The drawing gives no I/O directions.\n\nPin notes:\n- The jumper between P1-9 and P1-10 is for S-TEC D.G. 6401 or 6406-( ). Remove it when an HSI is installed and wire the heading system per dwg 1094 (note 9). The ALTERNATE HEADING SYSTEM pins are for reference only.\n- If the trim option is not installed, P2-50 must be connected to aircraft A+ through a circuit breaker (5 A max) other than the autopilot breaker (note 8).\n- Jumper OPT 1 to OPT 2 (P2-42 to P2-23) when an altitude/vertical speed selector/alerter is installed (note 5).\n- Nav converters with no NAV FLAG output: jumper P1-13 (NAV FLAG +) to P1-33 (REG 10 V) and P1-14 (NAV FLAG -) to P1-27 (SIGNAL REFERENCE) (note 10).\n- P2-27 (AUDIO OUTPUT) goes to a non-muted input of the audio amplifier; audio inputs may be joined with 300 ohm 1/4 W resistors (note 11).\n- The A/P master switch is P/N 3536 (2-pole 3-position) with a flight director, else 3520 (SPDT) (note 7).\n- GPSS (55X only): the GPS receiver's ARINC 429 output must carry labels 121 and 312 (note 12). Remove the jumper between P2-38 and P2-43 if GPSS is NOT used (note 13). P2-43 is also the audio shield: connect it to airframe ground near the audio amplifier (note 11).\n- Rev G draws no shield pin on the trim interrupt cable; rev F (System 55) used P2-46 there and P2-43 for the audio shield.",
  "connectors": [
   {
-   "name": "P2 (39122)",
+   "name": "P2",
    "type": "DD-50",
    "gender": "pins",
    "contacts": 50
   },
   {
-   "name": "P1 (39123)",
+   "name": "P1",
    "type": "DD-50",
    "gender": "pins",
    "contacts": 50
@@ -122,14 +122,14 @@
  "pins": [
   {
    "side": "L",
-   "connector": "P1 (39123)",
+   "connector": "P1",
    "group": "Power",
    "label": "34",
    "func": "A/P A+"
   },
   {
    "side": "L",
-   "connector": "P1 (39123)",
+   "connector": "P1",
    "group": "Power",
    "label": "35",
    "func": "AIRFRAME GROUND (20 GA MIN)",
@@ -137,14 +137,14 @@
   },
   {
    "side": "L",
-   "connector": "P1 (39123)",
+   "connector": "P1",
    "group": "Panel",
    "label": "17",
    "func": "A/P DISCONNECT"
   },
   {
    "side": "L",
-   "connector": "P1 (39123)",
+   "connector": "P1",
    "group": "Lighting",
    "label": "15",
    "func": "LIGHTS",
@@ -152,7 +152,7 @@
   },
   {
    "side": "L",
-   "connector": "P1 (39123)",
+   "connector": "P1",
    "group": "Jumpers",
    "label": "9",
    "func": "GROUND FOR D.G. (JUMPER TO 10)",
@@ -160,7 +160,7 @@
   },
   {
    "side": "L",
-   "connector": "P1 (39123)",
+   "connector": "P1",
    "group": "Jumpers",
    "label": "10",
    "func": "GROUND (JUMPER TO 9)",
@@ -168,7 +168,7 @@
   },
   {
    "side": "L",
-   "connector": "P1 (39123)",
+   "connector": "P1",
    "group": "Nav receiver",
    "label": "13",
    "func": "NAV FLAG +",
@@ -176,7 +176,7 @@
   },
   {
    "side": "L",
-   "connector": "P1 (39123)",
+   "connector": "P1",
    "group": "Nav receiver",
    "label": "14",
    "func": "NAV FLAG -",
@@ -184,7 +184,7 @@
   },
   {
    "side": "L",
-   "connector": "P1 (39123)",
+   "connector": "P1",
    "group": "Nav receiver",
    "label": "30",
    "func": "L-R +RT",
@@ -192,7 +192,7 @@
   },
   {
    "side": "L",
-   "connector": "P1 (39123)",
+   "connector": "P1",
    "group": "Nav receiver",
    "label": "31",
    "func": "L-R +LT",
@@ -200,7 +200,7 @@
   },
   {
    "side": "L",
-   "connector": "P1 (39123)",
+   "connector": "P1",
    "group": "Nav receiver",
    "label": "32",
    "func": "LOC. SWITCH",
@@ -208,7 +208,7 @@
   },
   {
    "side": "L",
-   "connector": "P1 (39123)",
+   "connector": "P1",
    "group": "Nav receiver",
    "label": "45",
    "func": "SHIELD GROUND",
@@ -216,21 +216,21 @@
   },
   {
    "side": "L",
-   "connector": "P1 (39123)",
+   "connector": "P1",
    "group": "Heading system",
    "label": "25",
    "func": "EXCITATION"
   },
   {
    "side": "L",
-   "connector": "P1 (39123)",
+   "connector": "P1",
    "group": "Heading system",
    "label": "38",
    "func": "EXC. +10VDC"
   },
   {
    "side": "L",
-   "connector": "P1 (39123)",
+   "connector": "P1",
    "group": "Heading system",
    "label": "43",
    "func": "EXC. GROUND",
@@ -238,35 +238,35 @@
   },
   {
    "side": "L",
-   "connector": "P1 (39123)",
+   "connector": "P1",
    "group": "Heading system",
    "label": "29",
    "func": "DC HEADING LO"
   },
   {
    "side": "L",
-   "connector": "P1 (39123)",
+   "connector": "P1",
    "group": "Heading system",
    "label": "28",
    "func": "DC HEADING HI"
   },
   {
    "side": "L",
-   "connector": "P1 (39123)",
+   "connector": "P1",
    "group": "Heading system",
    "label": "12",
    "func": "DC COURSE LO"
   },
   {
    "side": "L",
-   "connector": "P1 (39123)",
+   "connector": "P1",
    "group": "Heading system",
    "label": "11",
    "func": "DC COURSE HI"
   },
   {
    "side": "L",
-   "connector": "P1 (39123)",
+   "connector": "P1",
    "group": "Heading system",
    "label": "44",
    "func": "SHIELD GROUND",
@@ -274,7 +274,7 @@
   },
   {
    "side": "L",
-   "connector": "P1 (39123)",
+   "connector": "P1",
    "group": "Directional gyro",
    "label": "7",
    "func": "AC HEADING (D.G. A)",
@@ -282,7 +282,7 @@
   },
   {
    "side": "L",
-   "connector": "P1 (39123)",
+   "connector": "P1",
    "group": "Directional gyro",
    "label": "8",
    "func": "AC COURSE (D.G. A)",
@@ -290,7 +290,7 @@
   },
   {
    "side": "L",
-   "connector": "P1 (39123)",
+   "connector": "P1",
    "group": "Directional gyro",
    "label": "26",
    "func": "EXCITATION REF. (D.G. B)",
@@ -298,7 +298,7 @@
   },
   {
    "side": "L",
-   "connector": "P1 (39123)",
+   "connector": "P1",
    "group": "Directional gyro",
    "label": "27",
    "func": "SIGNAL REFERENCE (D.G. E, D)",
@@ -306,7 +306,7 @@
   },
   {
    "side": "L",
-   "connector": "P1 (39123)",
+   "connector": "P1",
    "group": "Directional gyro",
    "label": "42",
    "func": "SHIELD GROUND",
@@ -314,7 +314,7 @@
   },
   {
    "side": "L",
-   "connector": "P1 (39123)",
+   "connector": "P1",
    "group": "Rate gyro",
    "label": "24",
    "func": "RATE GYRO SIG. (T/C C)",
@@ -322,7 +322,7 @@
   },
   {
    "side": "L",
-   "connector": "P1 (39123)",
+   "connector": "P1",
    "group": "Rate gyro",
    "label": "6",
    "func": "RATE GYRO REF. (T/C D)",
@@ -330,7 +330,7 @@
   },
   {
    "side": "L",
-   "connector": "P1 (39123)",
+   "connector": "P1",
    "group": "Rate gyro",
    "label": "5",
    "func": "RATE GYRO TACH (T/C E)",
@@ -338,7 +338,7 @@
   },
   {
    "side": "L",
-   "connector": "P1 (39123)",
+   "connector": "P1",
    "group": "Rate gyro",
    "label": "41",
    "func": "SHIELD GROUND",
@@ -346,7 +346,7 @@
   },
   {
    "side": "L",
-   "connector": "P1 (39123)",
+   "connector": "P1",
    "group": "Altitude transducer",
    "label": "50",
    "func": "TRANSDUCER SIGNAL (XDCR 1)",
@@ -354,7 +354,7 @@
   },
   {
    "side": "L",
-   "connector": "P1 (39123)",
+   "connector": "P1",
    "group": "Altitude transducer",
    "label": "16",
    "func": "TRANSDUCER GROUND (XDCR 2)",
@@ -363,7 +363,7 @@
   },
   {
    "side": "L",
-   "connector": "P1 (39123)",
+   "connector": "P1",
    "group": "Altitude transducer",
    "label": "33",
    "func": "10 VDC (XDCR 3)",
@@ -371,7 +371,7 @@
   },
   {
    "side": "L",
-   "connector": "P1 (39123)",
+   "connector": "P1",
    "group": "Altitude transducer",
    "label": "46",
    "func": "SHIELD GROUND",
@@ -379,7 +379,7 @@
   },
   {
    "side": "R",
-   "connector": "P1 (39123)",
+   "connector": "P1",
    "group": "Roll servo",
    "label": "18",
    "func": "ROLL SOLENOID (SERVO 1)",
@@ -387,7 +387,7 @@
   },
   {
    "side": "R",
-   "connector": "P1 (39123)",
+   "connector": "P1",
    "group": "Roll servo",
    "label": "36",
    "func": "ROLL SOL. GND (SERVO 2)",
@@ -396,7 +396,7 @@
   },
   {
    "side": "R",
-   "connector": "P1 (39123)",
+   "connector": "P1",
    "group": "Roll servo",
    "label": "19",
    "func": "ROLL MOTOR (SERVO 3)",
@@ -404,7 +404,7 @@
   },
   {
    "side": "R",
-   "connector": "P1 (39123)",
+   "connector": "P1",
    "group": "Roll servo",
    "label": "1",
    "func": "ROLL MOTOR (SERVO 4)",
@@ -412,7 +412,7 @@
   },
   {
    "side": "R",
-   "connector": "P1 (39123)",
+   "connector": "P1",
    "group": "Roll servo",
    "label": "39",
    "func": "SHIELD GROUND (SERVO 9)",
@@ -420,7 +420,7 @@
   },
   {
    "side": "R",
-   "connector": "P1 (39123)",
+   "connector": "P1",
    "group": "Pitch servo",
    "label": "20",
    "func": "PITCH SOLENOID (SERVO 1)",
@@ -428,7 +428,7 @@
   },
   {
    "side": "R",
-   "connector": "P1 (39123)",
+   "connector": "P1",
    "group": "Pitch servo",
    "label": "2",
    "func": "PITCH SOL. GND (SERVO 2)",
@@ -437,7 +437,7 @@
   },
   {
    "side": "R",
-   "connector": "P1 (39123)",
+   "connector": "P1",
    "group": "Pitch servo",
    "label": "3",
    "func": "PITCH MOTOR (SERVO 3)",
@@ -445,7 +445,7 @@
   },
   {
    "side": "R",
-   "connector": "P1 (39123)",
+   "connector": "P1",
    "group": "Pitch servo",
    "label": "21",
    "func": "PITCH MOTOR (SERVO 4)",
@@ -453,7 +453,7 @@
   },
   {
    "side": "R",
-   "connector": "P1 (39123)",
+   "connector": "P1",
    "group": "Pitch servo",
    "label": "22",
    "func": "TRIM SWITCH UP (SERVO 6)",
@@ -461,7 +461,7 @@
   },
   {
    "side": "R",
-   "connector": "P1 (39123)",
+   "connector": "P1",
    "group": "Pitch servo",
    "label": "23",
    "func": "TRIM SWITCH COM. (SERVO 7)",
@@ -469,7 +469,7 @@
   },
   {
    "side": "R",
-   "connector": "P1 (39123)",
+   "connector": "P1",
    "group": "Pitch servo",
    "label": "4",
    "func": "TRIM SWITCH DN (SERVO 8)",
@@ -477,7 +477,7 @@
   },
   {
    "side": "R",
-   "connector": "P1 (39123)",
+   "connector": "P1",
    "group": "Pitch servo",
    "label": "40",
    "func": "SHIELD GROUND (SERVO 9)",
@@ -485,7 +485,7 @@
   },
   {
    "side": "R",
-   "connector": "P2 (39122)",
+   "connector": "P2",
    "group": "Annunciator",
    "label": "4",
    "func": "FD LOGIC",
@@ -493,7 +493,7 @@
   },
   {
    "side": "R",
-   "connector": "P2 (39122)",
+   "connector": "P2",
    "group": "Annunciator",
    "label": "7",
    "func": "SIGNAL REF.",
@@ -501,7 +501,7 @@
   },
   {
    "side": "R",
-   "connector": "P2 (39122)",
+   "connector": "P2",
    "group": "Annunciator",
    "label": "12",
    "func": "ROLL STR. SIG.",
@@ -509,7 +509,7 @@
   },
   {
    "side": "R",
-   "connector": "P2 (39122)",
+   "connector": "P2",
    "group": "Annunciator",
    "label": "13",
    "func": "PITCH STR. SIG.",
@@ -517,7 +517,7 @@
   },
   {
    "side": "R",
-   "connector": "P2 (39122)",
+   "connector": "P2",
    "group": "Annunciator",
    "label": "41",
    "func": "SHIELD GROUND",
@@ -525,7 +525,7 @@
   },
   {
    "side": "R",
-   "connector": "P2 (39122)",
+   "connector": "P2",
    "group": "Annunciator",
    "label": "24",
    "func": "ANNUNCIATOR LOAD",
@@ -533,7 +533,7 @@
   },
   {
    "side": "R",
-   "connector": "P2 (39122)",
+   "connector": "P2",
    "group": "Annunciator",
    "label": "25",
    "func": "ANNUNCIATOR CLOCK",
@@ -541,7 +541,7 @@
   },
   {
    "side": "R",
-   "connector": "P2 (39122)",
+   "connector": "P2",
    "group": "Annunciator",
    "label": "26",
    "func": "ANNUNCIATOR DATA",
@@ -549,7 +549,7 @@
   },
   {
    "side": "R",
-   "connector": "P2 (39122)",
+   "connector": "P2",
    "group": "Annunciator",
    "label": "40",
    "func": "SHIELD GROUND",
@@ -557,7 +557,7 @@
   },
   {
    "side": "L",
-   "connector": "P2 (39122)",
+   "connector": "P2",
    "group": "Glideslope",
    "label": "1",
    "func": "G/S FLAG +",
@@ -566,7 +566,7 @@
   },
   {
    "side": "L",
-   "connector": "P2 (39122)",
+   "connector": "P2",
    "group": "Glideslope",
    "label": "2",
    "func": "G/S FLAG -",
@@ -575,7 +575,7 @@
   },
   {
    "side": "L",
-   "connector": "P2 (39122)",
+   "connector": "P2",
    "group": "Glideslope",
    "label": "18",
    "func": "G/S + UP",
@@ -583,7 +583,7 @@
   },
   {
    "side": "L",
-   "connector": "P2 (39122)",
+   "connector": "P2",
    "group": "Glideslope",
    "label": "19",
    "func": "G/S + DOWN",
@@ -591,7 +591,7 @@
   },
   {
    "side": "L",
-   "connector": "P2 (39122)",
+   "connector": "P2",
    "group": "Glideslope",
    "label": "39",
    "func": "SHIELD GROUND",
@@ -599,7 +599,7 @@
   },
   {
    "side": "L",
-   "connector": "P2 (39122)",
+   "connector": "P2",
    "group": "Trim",
    "label": "50",
    "func": "14/28 VDC TRIM (TRIM CONN 1)",
@@ -607,7 +607,7 @@
   },
   {
    "side": "L",
-   "connector": "P2 (39122)",
+   "connector": "P2",
    "group": "Trim",
    "label": "14",
    "func": "TRIM INTERRUPT (TRIM CONN 2)",
@@ -615,7 +615,7 @@
   },
   {
    "side": "L",
-   "connector": "P2 (39122)",
+   "connector": "P2",
    "group": "Trim",
    "label": "16",
    "func": "MANUAL UP SW (TRIM CONN 3)",
@@ -623,7 +623,7 @@
   },
   {
    "side": "L",
-   "connector": "P2 (39122)",
+   "connector": "P2",
    "group": "Trim",
    "label": "15",
    "func": "MANUAL DOWN SW (TRIM CONN 4)",
@@ -631,7 +631,7 @@
   },
   {
    "side": "R",
-   "connector": "P2 (39122)",
+   "connector": "P2",
    "group": "Trim servo",
    "label": "33",
    "func": "TRIM SOLENOID (SERVO 1)",
@@ -639,7 +639,7 @@
   },
   {
    "side": "R",
-   "connector": "P2 (39122)",
+   "connector": "P2",
    "group": "Trim servo",
    "label": "48",
    "func": "GROUND SOLENOID (SERVO 2)",
@@ -648,7 +648,7 @@
   },
   {
    "side": "R",
-   "connector": "P2 (39122)",
+   "connector": "P2",
    "group": "Trim servo",
    "label": "32",
    "func": "TRIM MOTOR +UP (SERVO 3)",
@@ -656,7 +656,7 @@
   },
   {
    "side": "R",
-   "connector": "P2 (39122)",
+   "connector": "P2",
    "group": "Trim servo",
    "label": "17",
    "func": "TRIM MOTOR +DN (SERVO 4)",
@@ -664,7 +664,7 @@
   },
   {
    "side": "R",
-   "connector": "P2 (39122)",
+   "connector": "P2",
    "group": "Trim servo",
    "label": "47",
    "func": "SHIELD GROUND (SERVO 9)",
@@ -672,7 +672,7 @@
   },
   {
    "side": "R",
-   "connector": "P2 (39122)",
+   "connector": "P2",
    "group": "FD/altitude selector option",
    "label": "10",
    "func": "10 VDC PARALLAX POT. (OPT 1)",
@@ -680,7 +680,7 @@
   },
   {
    "side": "R",
-   "connector": "P2 (39122)",
+   "connector": "P2",
    "group": "FD/altitude selector option",
    "label": "29",
    "func": "SIG. REF (OPT 2)",
@@ -688,7 +688,7 @@
   },
   {
    "side": "R",
-   "connector": "P2 (39122)",
+   "connector": "P2",
    "group": "FD/altitude selector option",
    "label": "44",
    "func": "FD POT GROUND (OPT 3)",
@@ -697,7 +697,7 @@
   },
   {
    "side": "R",
-   "connector": "P2 (39122)",
+   "connector": "P2",
    "group": "FD/altitude selector option",
    "label": "11",
    "func": "PITCH STR. CENTERING (OPT 4)",
@@ -705,7 +705,7 @@
   },
   {
    "side": "R",
-   "connector": "P2 (39122)",
+   "connector": "P2",
    "group": "FD/altitude selector option",
    "label": "22",
    "func": "VS SIGNAL (OPT 5)",
@@ -713,7 +713,7 @@
   },
   {
    "side": "R",
-   "connector": "P2 (39122)",
+   "connector": "P2",
    "group": "FD/altitude selector option",
    "label": "21",
    "func": "ALT. SEL. CONTROL (OPT 6)",
@@ -721,7 +721,7 @@
   },
   {
    "side": "R",
-   "connector": "P2 (39122)",
+   "connector": "P2",
    "group": "FD/altitude selector option",
    "label": "20",
    "func": "ALT. ENGAGE SIG. (OPT 7)",
@@ -729,7 +729,7 @@
   },
   {
    "side": "R",
-   "connector": "P2 (39122)",
+   "connector": "P2",
    "group": "FD/altitude selector option",
    "label": "9",
    "func": "F.D. FLAG (OPT 8)",
@@ -737,7 +737,7 @@
   },
   {
    "side": "R",
-   "connector": "P2 (39122)",
+   "connector": "P2",
    "group": "FD/altitude selector option",
    "label": "8",
    "func": "F.D. ENABLE (OPT 9)",
@@ -745,7 +745,7 @@
   },
   {
    "side": "R",
-   "connector": "P2 (39122)",
+   "connector": "P2",
    "group": "FD/altitude selector option",
    "label": "49",
    "func": "SHIELD GROUND",
@@ -753,7 +753,7 @@
   },
   {
    "side": "R",
-   "connector": "P2 (39122)",
+   "connector": "P2",
    "group": "Flap comp/CWS option",
    "label": "42",
    "func": "GROUND (OPT 1)",
@@ -762,7 +762,7 @@
   },
   {
    "side": "R",
-   "connector": "P2 (39122)",
+   "connector": "P2",
    "group": "Flap comp/CWS option",
    "label": "23",
    "func": "ALT. SEL. JUMPER (OPT 2)",
@@ -770,7 +770,7 @@
   },
   {
    "side": "R",
-   "connector": "P2 (39122)",
+   "connector": "P2",
    "group": "Flap comp/CWS option",
    "label": "3",
    "func": "ROLL SOL. LOGIC (YD) (OPT 5)",
@@ -778,7 +778,7 @@
   },
   {
    "side": "R",
-   "connector": "P2 (39122)",
+   "connector": "P2",
    "group": "Flap comp/CWS option",
    "label": "5",
    "func": "CWS (OPT 6)",
@@ -786,7 +786,7 @@
   },
   {
    "side": "R",
-   "connector": "P2 (39122)",
+   "connector": "P2",
    "group": "Flap comp/CWS option",
    "label": "6",
    "func": "CWS GND (OPT 7)",
@@ -795,7 +795,7 @@
   },
   {
    "side": "R",
-   "connector": "P2 (39122)",
+   "connector": "P2",
    "group": "Flap comp/CWS option",
    "label": "28",
    "func": "PITCH FLAP POT. (OPT 8)",
@@ -803,7 +803,7 @@
   },
   {
    "side": "R",
-   "connector": "P2 (39122)",
+   "connector": "P2",
    "group": "Flap comp/CWS option",
    "label": "31",
    "func": "TRIM FLAP POT. (OPT 9)",
@@ -811,7 +811,7 @@
   },
   {
    "side": "R",
-   "connector": "P2 (39122)",
+   "connector": "P2",
    "group": "Flap comp/CWS option",
    "label": "30",
    "func": "SIGNAL REFERENCE (OPT 10)",
@@ -819,7 +819,7 @@
   },
   {
    "side": "R",
-   "connector": "P2 (39122)",
+   "connector": "P2",
    "group": "Flap comp/CWS option",
    "label": "45",
    "func": "SHIELD GROUND",
@@ -827,7 +827,7 @@
   },
   {
    "side": "L",
-   "connector": "P2 (39122)",
+   "connector": "P2",
    "group": "Audio",
    "label": "27",
    "func": "AUDIO OUTPUT",
@@ -836,7 +836,7 @@
   },
   {
    "side": "L",
-   "connector": "P2 (39122)",
+   "connector": "P2",
    "group": "GPSS",
    "label": "36",
    "func": "GPSS ARINC 429 A",
@@ -845,7 +845,7 @@
   },
   {
    "side": "L",
-   "connector": "P2 (39122)",
+   "connector": "P2",
    "group": "GPSS",
    "label": "37",
    "func": "GPSS ARINC 429 B",
@@ -854,7 +854,7 @@
   },
   {
    "side": "L",
-   "connector": "P2 (39122)",
+   "connector": "P2",
    "group": "GPSS",
    "label": "46",
    "func": "SHIELD (GPSS)",
@@ -862,14 +862,14 @@
   },
   {
    "side": "L",
-   "connector": "P2 (39122)",
+   "connector": "P2",
    "group": "GPSS",
    "label": "38",
    "func": "GPSS STEERING JUMPER (TO 43)"
   },
   {
    "side": "L",
-   "connector": "P2 (39122)",
+   "connector": "P2",
    "group": "GPSS",
    "label": "43",
    "func": "SHIELD GND (GPSS JUMPER)",
@@ -880,29 +880,29 @@
   {
    "kind": "pair",
    "pins": [
-    ["P2 (39122)", "36"],
-    ["P2 (39122)", "37"]
+    ["P2", "36"],
+    ["P2", "37"]
    ]
   },
   {
    "kind": "pair",
    "pins": [
-    ["P1 (39123)", "13"],
-    ["P1 (39123)", "14"]
+    ["P1", "13"],
+    ["P1", "14"]
    ]
   },
   {
    "kind": "pair",
    "pins": [
-    ["P2 (39122)", "1"],
-    ["P2 (39122)", "2"]
+    ["P2", "1"],
+    ["P2", "2"]
    ]
   },
   {
    "kind": "pair",
    "pins": [
-    ["P2 (39122)", "32"],
-    ["P2 (39122)", "17"]
+    ["P2", "32"],
+    ["P2", "17"]
    ]
   }
  ]

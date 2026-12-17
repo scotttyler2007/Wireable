@@ -5,8 +5,8 @@
  "name": "GTN 750",
  "maker": "Garmin",
  "model": "GTN 750 (GTN 6XX/7XX series)",
- "partNumber": "",
- "version": "1.0",
+ "partNumber": "011-02282-00",
+ "version": "2.0",
  "keywords": [
   "gps",
   "nav",
@@ -19,29 +19,105 @@
   "gtn 6xx",
   "vloc",
   "gpss",
-  "autopilot"
+  "autopilot",
+  "vor",
+  "ils",
+  "glideslope",
+  "taws",
+  "dme",
+  "weather radar",
+  "011-02282-00",
+  "011-02282-50"
  ],
  "label": "GTN 750",
- "notes": "Source: Garmin GTN 6XX/7XX AML STC Installation Manual, 190-01007-A3 Rev. 4, Appendix E: Figure E-35 'GTN 6XX/7XX - S-TEC Interconnect' (sheets 1 to 3, pages E-80 to E-82) and Figure E-36 'GTN 7XX - Heading Synchro Interconnect' (page E-83).\n\nPartial: only the pins those drawings use are included (P1001 main CDI/VDI outputs, annunciator discretes and ARINC 429 OUT 1; P1005 heading synchro inputs, GTN 7XX only). The rest of the pinout (power, lighting, COM, NAV, audio, other serial ports, the other connectors) is not in the pages this was made from: add it from the manual's connector pinout section before using those pins. Directions follow the drawings' arrows.\n\nP1001's type and contact count are taken from its pin numbering (pins up to 70 on one connector); check them, and P1005's, against the manual's connector data. No mating connector parts are given here.\n\nPin notes:\n- Pins marked * (GPS ANNUNCIATE, VLOC ANNUNCIATE, ILS/GPS APPROACH) are active low.\n- ARINC 429 OUT 1 to an autopilot for GPSS: any GAMA format configuration carries the data GPSS needs; the 'ARINC 429' format can't be used (E-35 note 11, IM 5.5.1.1).\n- GPS ANNUNCIATE / VLOC ANNUNCIATE used only by the autopilot may be wired direct; if other systems need them, use a relay (E-35 sheet 2, notes 4, 6, 14).\n- Synchro valid: connect either the ACTIVE LOW or the ACTIVE HI input, not both (E-36 note 6). Configure the synchro heading input as 'Connected' (IM 5.5.1.9).\n\nShields: at the GTN, connect shield grounds to the connector backshell with leads under 3.0 in (E-35 note 3, E-36 note 3). The connectors have no shield pins, so the template has no shield links.",
+ "notes": "Source: Garmin GTN 6XX/7XX AML STC Installation Manual, 190-01007-A3 Rev. 4 (December 2012), Section 4.1 Connector Pinout Information: 4.1.1 P1001, 4.1.2 P1002, 4.1.3 P1003 (COM), 4.1.4 P1004 (NAV), 4.1.5 P1005 (GTN 7XX only). Connector parts from 3.6.2, Table 3-7 and Table 3-8; power, breakers, wire gauges and harness colors from Figure E-4 and Table 1-5; pin notes from the Appendix E interconnects named on each pin.\n\nFull: every contact of all five connectors is listed, with pin names and I/O as in the pin tables ('*' = active low). Reserved and spare pins are in the hidden Unused groups. Exceptions to the tables' I/O: the VOR OBI pins (P1004-25 to 27) are set as outputs from Figure E-24 (the table says In); pins the tables mark '--' are ground (gnd) when named GND, otherwise left blank.\n\nCovers the GTN 750, unit P/N 011-02282-00 (black bezel) and 011-02282-50 (gray), catalog 010-00820-00 / 010-00890-00, 14/28 VDC (Table 2-1). The GTN 725 is the same less P1003 and P1004. Not for the GTN 750Xi, which has its own manual and pinout.\n\nNewer revisions of this manual exist (Rev 13, May 2019, or later); they weren't available. Check reserved pins against the current revision before using them.\n\nConnector kit: Table 2-8 lists 011-02326-02 for the GTN 750; 3.6.3 and Table 3-8 say 011-02326-01. Fan harness 320-00600-00 and the fan (on the backplate 011-02246-02) come with the kit. Shield blocks, strain reliefs and covers are in the backshell kits named on each connector.\n\nWiring: all wires 24ga or larger unless stated (Appendix E note 1). All power and ground leads are required (E-4 note 3). Main (P1001 and P1004 power) on one NAV/GPS breaker, labeled NAV/GPS (5 A at 28 V, 7.5 A at 14 V); COM (P1003) on its own breaker labeled COM (5 A at 28 V, 10 A at 14 V). The gauge on each power and ground pin is the 14 V one (the larger); 28 V installations may use the smaller gauge in the pin's notes.\n\nShields: at the GTN, shield grounds connect to the connector backshell shield block with leads under 3.0 in (Appendix E notes; 3.6.3). The connectors have no shield or drain pins, so the template has no shield links.\n\nLinks: twisted pairs for the indicator, audio, lighting, ARINC 429, ARINC 453/708, RS-422 and Ethernet A/B pairs; TX/RX for each RS-232 port. Ethernet: aircraft-grade Category 5 cable (E-37).",
  "source": {
   "title": "GTN 6XX/7XX AML STC Installation Manual",
   "document": "190-01007-A3",
   "revision": "4",
-  "ref": "Figures E-35 (sheets 1-3) and E-36"
+  "ref": "Section 4.1 (P1001 to P1005); Tables 1-5, 2-1, 3-7, 3-8; Figure E-4",
+  "url": "http://www.aeroelectric.com/Installation_Data/Garmin/GTN6XX-7XX_IM.pdf"
  },
  "connectors": [
   {
    "name": "P1001",
    "type": "DD-78HD",
+   "gender": "pins",
    "contacts": 78,
-   "notes": "Main connector. Type and contact count inferred from the pin numbers on Figure E-35 (up to 70): check against the IM's connector data. Shield grounds terminate at the backshell (E-35 note 3)."
+   "plug": "330-00185-78",
+   "crimp": "336-00021-00",
+   "backshell": "125-00085-00",
+   "notes": "Main connector. Unit connector J1001: 78-pin high-density D-sub, male (IM 3.6.2). Backshell kit 011-00950-04 (shield block 117-00147-01, strain relief 115-00499-03, cover 115-00500-04); ground adapter kit 011-01169-01. Socket contact 336-00021-00 (M39029/58-360), 22-28ga (Table 3-7). The configuration module mounts in this backshell (Figures 3-6, 3-7). Shield grounds terminate at the backshell shield block (ground adapter kit), leads under 3.0 in (IM 3.6.3, Figures 3-4/3-5; interconnect notes); no shield pin. IM 190-01007-A3 Rev 4, Tables 3-7, 3-8; 4.1.1."
+  },
+  {
+   "name": "P1002",
+   "type": "DA-26HD",
+   "gender": "pins",
+   "contacts": 26,
+   "plug": "330-00185-26",
+   "crimp": "336-00021-00",
+   "backshell": "125-00082-00",
+   "notes": "Main connector 2 (HSDB, RS-422). Unit connector J1002: 26-pin high-density D-sub, male. Backshell kit 011-00950-01 (shield block 117-00147-00, strain relief 115-00499-01, cover 115-00500-01); ground adapter kit 011-01169-00. Shield grounds terminate at the backshell shield block (ground adapter kit), leads under 3.0 in (IM 3.6.3, Figures 3-4/3-5; interconnect notes); no shield pin. IM Rev 4, Tables 3-7, 3-8; 4.1.2."
+  },
+  {
+   "name": "P1003",
+   "type": "DB-44HD",
+   "gender": "pins",
+   "contacts": 44,
+   "plug": "330-00185-44",
+   "crimp": "336-00021-00",
+   "backshell": "125-00083-00",
+   "notes": "COM connector (GTN 635/650/750 only). Unit connector J1003: 44-pin high-density D-sub, male. Backshell kit 011-00950-02 (shield block 117-00147-00, strain relief 115-00499-02, cover 115-00500-02); ground adapter kit 011-01169-00. Shield grounds terminate at the backshell shield block (ground adapter kit), leads under 3.0 in (IM 3.6.3, Figures 3-4/3-5; interconnect notes); no shield pin. IM Rev 4, Tables 3-7, 3-8; 4.1.3."
+  },
+  {
+   "name": "P1004",
+   "type": "DC-62HD",
+   "gender": "pins",
+   "contacts": 62,
+   "rot": 180,
+   "plug": "330-00185-62",
+   "crimp": "336-00021-00",
+   "backshell": "125-00084-00",
+   "notes": "NAV connector (GTN 650/750 only). Unit connector J1004: 62-pin high-density D-sub, male. Garmin draws this face with its wide side down. Backshell kit 011-00950-03 (shared with P1005: shield block 117-00147-01, strain relief 115-00499-03, cover 115-00500-03); ground adapter kit 011-01169-01. Shield grounds terminate at the backshell shield block (ground adapter kit), leads under 3.0 in (IM 3.6.3, Figures 3-4/3-5; interconnect notes); no shield pin. IM Rev 4, Tables 3-7, 3-8; 4.1.4."
   },
   {
    "name": "P1005",
-   "notes": "GTN 7XX only. Type and contact count not in the pages used (Figure E-36 shows pins up to 56). Shield grounds terminate at the backshell (E-36 note 3)."
+   "type": "DC-62HD",
+   "gender": "pins",
+   "contacts": 62,
+   "rot": 180,
+   "plug": "330-00185-62",
+   "crimp": "336-00021-00",
+   "backshell": "125-00084-00",
+   "notes": "I/O connector (GTN 7XX only). Unit connector J1005: 62-pin high-density D-sub, male. Garmin draws this face with its wide side down. Backshell kit 011-00950-03, ground adapter kit 011-01169-01 (as P1004). Shield grounds terminate at the backshell shield block (ground adapter kit), leads under 3.0 in (IM 3.6.3, Figures 3-4/3-5; interconnect notes); no shield pin. IM Rev 4, Tables 3-7, 3-8; 4.1.5."
   }
  ],
  "groups": [
+  {
+   "name": "Power",
+   "color": "red",
+   "subs": [
+    {
+     "name": "Fan"
+    }
+   ]
+  },
+  {
+   "name": "Lighting",
+   "color": "yellow",
+   "subs": [
+    {
+     "name": "Bus 1 (display)"
+    },
+    {
+     "name": "Bus 2 (keypad)"
+    }
+   ]
+  },
+  {
+   "name": "Config module",
+   "color": "teal"
+  },
   {
    "name": "Main CDI/VDI",
    "color": "pink",
@@ -57,19 +133,209 @@
     },
     {
      "name": "Vertical deviation"
+    },
+    {
+     "name": "TO/FROM"
+    },
+    {
+     "name": "Superflags"
+    },
+    {
+     "name": "OBS"
     }
    ]
   },
   {
    "name": "Annunciators",
-   "color": "orange"
+   "color": "orange",
+   "subs": [
+    {
+     "name": "TAWS"
+    }
+   ]
+  },
+  {
+   "name": "Discretes",
+   "color": "navy",
+   "subs": [
+    {
+     "name": "Inputs"
+    },
+    {
+     "name": "Outputs"
+    }
+   ]
+  },
+  {
+   "name": "Audio",
+   "color": "green"
   },
   {
    "name": "ARINC 429",
    "color": "blue",
    "subs": [
     {
-     "name": "OUT 1"
+     "name": "Out 1"
+    },
+    {
+     "name": "Out 2"
+    },
+    {
+     "name": "In 1"
+    },
+    {
+     "name": "In 2"
+    }
+   ]
+  },
+  {
+   "name": "RS-232",
+   "color": "violet",
+   "subs": [
+    {
+     "name": "Port 1"
+    },
+    {
+     "name": "Port 2"
+    },
+    {
+     "name": "Port 3"
+    },
+    {
+     "name": "Port 4"
+    }
+   ]
+  },
+  {
+   "name": "Time mark",
+   "color": "sky"
+  },
+  {
+   "name": "Ethernet",
+   "color": "teal",
+   "subs": [
+    {
+     "name": "Port 1"
+    },
+    {
+     "name": "Port 2"
+    },
+    {
+     "name": "Port 3"
+    },
+    {
+     "name": "Port 4"
+    }
+   ]
+  },
+  {
+   "name": "RS-422",
+   "color": "violet",
+   "subs": [
+    {
+     "name": "Out"
+    },
+    {
+     "name": "In"
+    }
+   ]
+  },
+  {
+   "name": "Discretes (P1002)",
+   "color": "navy",
+   "subs": [
+    {
+     "name": "GSR 56"
+    }
+   ]
+  },
+  {
+   "name": "Power (P1003)",
+   "color": "red"
+  },
+  {
+   "name": "COM",
+   "color": "green",
+   "subs": [
+    {
+     "name": "Mic"
+    },
+    {
+     "name": "Audio"
+    },
+    {
+     "name": "Remote"
+    }
+   ]
+  },
+  {
+   "name": "Power (P1004)",
+   "color": "red"
+  },
+  {
+   "name": "VOR/LOC indicator",
+   "color": "pink",
+   "subs": [
+    {
+     "name": "Deviation"
+    },
+    {
+     "name": "TO/FROM"
+    },
+    {
+     "name": "Flags"
+    },
+    {
+     "name": "OBS"
+    }
+   ]
+  },
+  {
+   "name": "Glideslope indicator",
+   "color": "orange",
+   "subs": [
+    {
+     "name": "Deviation"
+    },
+    {
+     "name": "Flags"
+    }
+   ]
+  },
+  {
+   "name": "Audio (P1004)",
+   "color": "green"
+  },
+  {
+   "name": "ARINC 429 (P1004)",
+   "color": "blue",
+   "subs": [
+    {
+     "name": "VOR/ILS Out"
+    },
+    {
+     "name": "VOR/ILS In"
+    }
+   ]
+  },
+  {
+   "name": "OBI",
+   "color": "teal",
+   "subs": [
+    {
+     "name": "VOR"
+    }
+   ]
+  },
+  {
+   "name": "DME",
+   "color": "yellow",
+   "subs": [
+    {
+     "name": "Parallel"
+    },
+    {
+     "name": "Serial"
     }
    ]
   },
@@ -86,40 +352,3310 @@
    ]
   },
   {
-   "name": "Unused",
+   "name": "ARINC 429 (P1005)",
+   "color": "blue",
+   "subs": [
+    {
+     "name": "Out 3"
+    },
+    {
+     "name": "In 3"
+    },
+    {
+     "name": "In 4"
+    }
+   ]
+  },
+  {
+   "name": "RS-232 (P1005)",
+   "color": "violet",
+   "subs": [
+    {
+     "name": "Port 5"
+    },
+    {
+     "name": "Port 6"
+    }
+   ]
+  },
+  {
+   "name": "Weather radar",
+   "color": "sky",
+   "subs": [
+    {
+     "name": "ARINC 453/708 In 1"
+    },
+    {
+     "name": "ARINC 453/708 In 2"
+    }
+   ]
+  },
+  {
+   "name": "Unused (P1002)",
+   "color": "gray",
+   "hidden": true
+  },
+  {
+   "name": "Unused (P1003)",
+   "color": "gray",
+   "hidden": true
+  },
+  {
+   "name": "Unused (P1004)",
+   "color": "gray",
+   "hidden": true
+  },
+  {
+   "name": "Unused (P1005)",
    "color": "gray",
    "hidden": true
   }
  ],
  "pins": [
-  { "side": "L", "connector": "P1001", "group": "Main CDI/VDI", "sub": "Lateral flag", "label": "50", "func": "MAIN LATERAL +FLAG OUT", "dir": "out", "sig": "analog" },
-  { "side": "L", "connector": "P1001", "group": "Main CDI/VDI", "sub": "Lateral flag", "label": "69", "func": "MAIN LATERAL -FLAG OUT", "dir": "out", "sig": "analog" },
-  { "side": "L", "connector": "P1001", "group": "Main CDI/VDI", "sub": "Lateral deviation", "label": "49", "func": "MAIN LATERAL +LEFT OUT", "dir": "out", "sig": "analog" },
-  { "side": "L", "connector": "P1001", "group": "Main CDI/VDI", "sub": "Lateral deviation", "label": "68", "func": "MAIN LATERAL +RIGHT OUT", "dir": "out", "sig": "analog" },
-  { "side": "L", "connector": "P1001", "group": "Main CDI/VDI", "sub": "Vertical flag", "label": "51", "func": "MAIN VERTICAL +FLAG OUT", "dir": "out", "sig": "analog" },
-  { "side": "L", "connector": "P1001", "group": "Main CDI/VDI", "sub": "Vertical flag", "label": "70", "func": "MAIN VERTICAL -FLAG OUT", "dir": "out", "sig": "analog" },
-  { "side": "L", "connector": "P1001", "group": "Main CDI/VDI", "sub": "Vertical deviation", "label": "12", "func": "MAIN VERTICAL +UP OUT", "dir": "out", "sig": "analog" },
-  { "side": "L", "connector": "P1001", "group": "Main CDI/VDI", "sub": "Vertical deviation", "label": "31", "func": "MAIN VERTICAL +DOWN OUT", "dir": "out", "sig": "analog" },
-  { "side": "L", "connector": "P1001", "group": "Annunciators", "label": "15", "func": "GPS ANNUNCIATE*", "dir": "out", "sig": "discrete-out", "notes": "Active low. To the autopilot's GPSS STEERING and GPS TRACK GAIN inputs (E-35)." },
-  { "side": "L", "connector": "P1001", "group": "Annunciators", "label": "52", "func": "VLOC ANNUNCIATE*", "dir": "out", "sig": "discrete-out", "notes": "Active low. To an S-TEC ST-901 GPSS converter's GPS OVERRIDE (E-35 sheet 2)." },
-  { "side": "L", "connector": "P1001", "group": "Annunciators", "label": "56", "func": "ILS/GPS APPROACH*", "dir": "out", "sig": "discrete-out", "notes": "Active low. To the autopilot's LOC SWITCH input (E-35)." },
-  { "side": "L", "connector": "P1001", "group": "ARINC 429", "sub": "OUT 1", "label": "10", "func": "ARINC 429 OUT 1A", "dir": "out", "sig": "arinc429-a" },
-  { "side": "L", "connector": "P1001", "group": "ARINC 429", "sub": "OUT 1", "label": "29", "func": "ARINC 429 OUT 1B", "dir": "out", "sig": "arinc429-b" },
-  { "side": "R", "connector": "P1005", "group": "Heading synchro (GTN 7XX)", "sub": "Synchro", "label": "35", "func": "SYNCHRO X", "dir": "in", "sig": "synchro" },
-  { "side": "R", "connector": "P1005", "group": "Heading synchro (GTN 7XX)", "sub": "Synchro", "label": "14", "func": "SYNCHRO Y", "dir": "in", "sig": "synchro" },
-  { "side": "R", "connector": "P1005", "group": "Heading synchro (GTN 7XX)", "sub": "Synchro", "label": "56", "func": "SYNCHRO Z", "dir": "in", "sig": "synchro" },
-  { "side": "R", "connector": "P1005", "group": "Heading synchro (GTN 7XX)", "label": "33", "func": "SYNCHRO VALID INPUT (ACTIVE LOW)", "dir": "in", "sig": "discrete-in" },
-  { "side": "R", "connector": "P1005", "group": "Heading synchro (GTN 7XX)", "label": "54", "func": "SYNCHRO VALID INPUT (ACTIVE HI)", "dir": "in", "sig": "discrete-in" },
-  { "side": "R", "connector": "P1005", "group": "Heading synchro (GTN 7XX)", "sub": "Reference", "label": "36", "func": "SYNCHRO REF HI", "dir": "in", "sig": "synchro" },
-  { "side": "R", "connector": "P1005", "group": "Heading synchro (GTN 7XX)", "sub": "Reference", "label": "15", "func": "SYNCHRO REF LO", "dir": "in", "sig": "synchro" }
+  {
+   "side": "L",
+   "connector": "P1001",
+   "group": "Power",
+   "label": "19",
+   "func": "AIRCRAFT POWER",
+   "dir": "pwrin",
+   "sig": "power",
+   "req": true,
+   "volt": "14/28 V",
+   "amp": "3.4 A max at 14 V, 1.8 A at 28 V",
+   "gauge": "20",
+   "notes": "Figure E-4: 20ga on a 7.5 A breaker at 14 V; 22ga on a 5 A breaker at 28 V. 19 and 20 are joined and share the NAV/GPS breaker with P1004-51/52. All power and ground leads are required (E-4 note 3). Current is the whole main connector's (Table 1-5, GTN 725/750 main): typical 2.4 A at 14 V, 1.2 A at 28 V. Add up to 320 mA for each superflag connected."
+  },
+  {
+   "side": "L",
+   "connector": "P1001",
+   "group": "Power",
+   "label": "20",
+   "func": "AIRCRAFT POWER",
+   "dir": "pwrin",
+   "sig": "power",
+   "req": true,
+   "volt": "14/28 V",
+   "amp": "3.4 A max at 14 V, 1.8 A at 28 V",
+   "gauge": "20",
+   "notes": "Figure E-4: 20ga on a 7.5 A breaker at 14 V; 22ga on a 5 A breaker at 28 V. 19 and 20 are joined and share the NAV/GPS breaker with P1004-51/52. All power and ground leads are required (E-4 note 3). Current is the whole main connector's (Table 1-5, GTN 725/750 main): typical 2.4 A at 14 V, 1.2 A at 28 V. Add up to 320 mA for each superflag connected."
+  },
+  {
+   "side": "L",
+   "connector": "P1001",
+   "group": "Power",
+   "label": "77",
+   "func": "AIRCRAFT GND",
+   "dir": "gnd",
+   "sig": "ground",
+   "req": true,
+   "gauge": "20",
+   "notes": "Figure E-4: 20ga at 14 V, 22ga at 28 V, to airframe ground. All power and ground leads are required (E-4 note 3)."
+  },
+  {
+   "side": "L",
+   "connector": "P1001",
+   "group": "Power",
+   "label": "78",
+   "func": "AIRCRAFT GND",
+   "dir": "gnd",
+   "sig": "ground",
+   "req": true,
+   "gauge": "20",
+   "notes": "Figure E-4: 20ga at 14 V, 22ga at 28 V, to airframe ground. All power and ground leads are required (E-4 note 3)."
+  },
+  {
+   "side": "L",
+   "connector": "P1001",
+   "group": "Power",
+   "sub": "Fan",
+   "label": "59",
+   "func": "FAN POWER OUT (12 VDC)",
+   "dir": "pwrout",
+   "sig": "power",
+   "req": true,
+   "volt": "12 V",
+   "lead": "RED",
+   "notes": "Fan harness 320-00600-00 (in the connector kit); the fan comes with the backplate. If the harness is modified, keep it no longer than 8 in (E-4 notes 9, 10)."
+  },
+  {
+   "side": "L",
+   "connector": "P1001",
+   "group": "Power",
+   "sub": "Fan",
+   "label": "43",
+   "func": "FAN GROUND",
+   "dir": "gnd",
+   "sig": "ground",
+   "req": true,
+   "lead": "BLK",
+   "notes": "Fan harness 320-00600-00 (in the connector kit); the fan comes with the backplate. If the harness is modified, keep it no longer than 8 in (E-4 notes 9, 10)."
+  },
+  {
+   "side": "L",
+   "connector": "P1001",
+   "group": "Power",
+   "sub": "Fan",
+   "label": "58",
+   "func": "FAN TACH IN",
+   "dir": "in",
+   "sig": "other",
+   "req": true,
+   "lead": "YEL",
+   "notes": "Fan harness 320-00600-00 (in the connector kit); the fan comes with the backplate. If the harness is modified, keep it no longer than 8 in (E-4 notes 9, 10)."
+  },
+  {
+   "side": "L",
+   "connector": "P1001",
+   "group": "Lighting",
+   "sub": "Bus 1 (display)",
+   "label": "18",
+   "func": "LIGHTING BUS 1 HI",
+   "dir": "in",
+   "sig": "lighting",
+   "notes": "Optional: the display can dim from its photocell, one lighting bus or two. With a single bus, wire only bus 1 (E-4 note 6; configure in IM 5.5.1.6)."
+  },
+  {
+   "side": "L",
+   "connector": "P1001",
+   "group": "Lighting",
+   "sub": "Bus 1 (display)",
+   "label": "17",
+   "func": "LIGHTING BUS 1 LO",
+   "dir": "in",
+   "sig": "lighting"
+  },
+  {
+   "side": "L",
+   "connector": "P1001",
+   "group": "Lighting",
+   "sub": "Bus 2 (keypad)",
+   "label": "61",
+   "func": "LIGHTING BUS 2 HI",
+   "dir": "in",
+   "sig": "lighting",
+   "notes": "Optional: the display can dim from its photocell, one lighting bus or two. With a single bus, wire only bus 1 (E-4 note 6; configure in IM 5.5.1.6)."
+  },
+  {
+   "side": "L",
+   "connector": "P1001",
+   "group": "Lighting",
+   "sub": "Bus 2 (keypad)",
+   "label": "42",
+   "func": "LIGHTING BUS 2 LO",
+   "dir": "in",
+   "sig": "lighting"
+  },
+  {
+   "side": "L",
+   "connector": "P1001",
+   "group": "Config module",
+   "label": "65",
+   "func": "CONFIG MODULE POWER",
+   "dir": "pwrout",
+   "sig": "power",
+   "req": true,
+   "gauge": "28",
+   "lead": "RED",
+   "notes": "Configuration module kit 011-00979-03, mounted in the P1001 backshell. Its harness is 28ga: use the contacts supplied with the module (E-4 notes 4, 5). Module pin in brackets. Module pin 4."
+  },
+  {
+   "side": "L",
+   "connector": "P1001",
+   "group": "Config module",
+   "label": "64",
+   "func": "CONFIG MODULE GND",
+   "dir": "gnd",
+   "sig": "ground",
+   "req": true,
+   "gauge": "28",
+   "lead": "BLK",
+   "notes": "Pin table lists it as Out. Module pin 1. Configuration module kit 011-00979-03, mounted in the P1001 backshell. Its harness is 28ga: use the contacts supplied with the module (E-4 notes 4, 5). Module pin in brackets."
+  },
+  {
+   "side": "L",
+   "connector": "P1001",
+   "group": "Config module",
+   "label": "62",
+   "func": "CONFIG MODULE DATA",
+   "dir": "bidir",
+   "sig": "other",
+   "req": true,
+   "gauge": "28",
+   "lead": "YEL",
+   "notes": "Module pin 3."
+  },
+  {
+   "side": "L",
+   "connector": "P1001",
+   "group": "Config module",
+   "label": "63",
+   "func": "CONFIG MODULE CLOCK",
+   "dir": "out",
+   "sig": "other",
+   "req": true,
+   "gauge": "28",
+   "lead": "WHT",
+   "notes": "Module pin 2."
+  },
+  {
+   "side": "L",
+   "connector": "P1001",
+   "group": "Main CDI/VDI",
+   "sub": "Lateral flag",
+   "label": "50",
+   "func": "MAIN LATERAL +FLAG OUT",
+   "dir": "out",
+   "sig": "analog"
+  },
+  {
+   "side": "L",
+   "connector": "P1001",
+   "group": "Main CDI/VDI",
+   "sub": "Lateral flag",
+   "label": "69",
+   "func": "MAIN LATERAL -FLAG OUT",
+   "dir": "out",
+   "sig": "analog"
+  },
+  {
+   "side": "L",
+   "connector": "P1001",
+   "group": "Main CDI/VDI",
+   "sub": "Lateral deviation",
+   "label": "49",
+   "func": "MAIN LATERAL +LEFT OUT",
+   "dir": "out",
+   "sig": "analog"
+  },
+  {
+   "side": "L",
+   "connector": "P1001",
+   "group": "Main CDI/VDI",
+   "sub": "Lateral deviation",
+   "label": "68",
+   "func": "MAIN LATERAL +RIGHT OUT",
+   "dir": "out",
+   "sig": "analog"
+  },
+  {
+   "side": "L",
+   "connector": "P1001",
+   "group": "Main CDI/VDI",
+   "sub": "Vertical flag",
+   "label": "51",
+   "func": "MAIN VERTICAL +FLAG OUT",
+   "dir": "out",
+   "sig": "analog"
+  },
+  {
+   "side": "L",
+   "connector": "P1001",
+   "group": "Main CDI/VDI",
+   "sub": "Vertical flag",
+   "label": "70",
+   "func": "MAIN VERTICAL -FLAG OUT",
+   "dir": "out",
+   "sig": "analog"
+  },
+  {
+   "side": "L",
+   "connector": "P1001",
+   "group": "Main CDI/VDI",
+   "sub": "Vertical deviation",
+   "label": "12",
+   "func": "MAIN VERTICAL +UP OUT",
+   "dir": "out",
+   "sig": "analog"
+  },
+  {
+   "side": "L",
+   "connector": "P1001",
+   "group": "Main CDI/VDI",
+   "sub": "Vertical deviation",
+   "label": "31",
+   "func": "MAIN VERTICAL +DOWN OUT",
+   "dir": "out",
+   "sig": "analog"
+  },
+  {
+   "side": "L",
+   "connector": "P1001",
+   "group": "Main CDI/VDI",
+   "sub": "TO/FROM",
+   "label": "11",
+   "func": "MAIN +TO OUT",
+   "dir": "out",
+   "sig": "analog"
+  },
+  {
+   "side": "L",
+   "connector": "P1001",
+   "group": "Main CDI/VDI",
+   "sub": "TO/FROM",
+   "label": "30",
+   "func": "MAIN +FROM OUT",
+   "dir": "out",
+   "sig": "analog"
+  },
+  {
+   "side": "L",
+   "connector": "P1001",
+   "group": "Main CDI/VDI",
+   "sub": "Superflags",
+   "label": "13",
+   "func": "MAIN LATERAL SUPERFLAG OUT",
+   "dir": "out",
+   "sig": "analog",
+   "amp": "320 mA",
+   "notes": "Superflag: supplies up to 320 mA, whatever the input voltage; add it to the unit's current draw (Table 1-5 notes)."
+  },
+  {
+   "side": "L",
+   "connector": "P1001",
+   "group": "Main CDI/VDI",
+   "sub": "Superflags",
+   "label": "32",
+   "func": "MAIN VERTICAL SUPERFLAG OUT",
+   "dir": "out",
+   "sig": "analog",
+   "amp": "320 mA",
+   "notes": "Superflag: supplies up to 320 mA, whatever the input voltage; add it to the unit's current draw (Table 1-5 notes)."
+  },
+  {
+   "side": "L",
+   "connector": "P1001",
+   "group": "Main CDI/VDI",
+   "sub": "OBS",
+   "label": "2",
+   "func": "MAIN OBS ROTOR C",
+   "dir": "out",
+   "sig": "synchro"
+  },
+  {
+   "side": "L",
+   "connector": "P1001",
+   "group": "Main CDI/VDI",
+   "sub": "OBS",
+   "label": "1",
+   "func": "MAIN OBS ROTOR H (GND)",
+   "dir": "gnd",
+   "sig": "synchro"
+  },
+  {
+   "side": "L",
+   "connector": "P1001",
+   "group": "Main CDI/VDI",
+   "sub": "OBS",
+   "label": "21",
+   "func": "MAIN OBS STATOR D",
+   "dir": "in",
+   "sig": "synchro"
+  },
+  {
+   "side": "L",
+   "connector": "P1001",
+   "group": "Main CDI/VDI",
+   "sub": "OBS",
+   "label": "40",
+   "func": "MAIN OBS STATOR E (GND)",
+   "dir": "gnd",
+   "sig": "synchro"
+  },
+  {
+   "side": "L",
+   "connector": "P1001",
+   "group": "Main CDI/VDI",
+   "sub": "OBS",
+   "label": "41",
+   "func": "MAIN OBS STATOR F",
+   "dir": "in",
+   "sig": "synchro"
+  },
+  {
+   "side": "L",
+   "connector": "P1001",
+   "group": "Main CDI/VDI",
+   "sub": "OBS",
+   "label": "60",
+   "func": "MAIN OBS STATOR G (GND)",
+   "dir": "gnd",
+   "sig": "synchro"
+  },
+  {
+   "side": "L",
+   "connector": "P1001",
+   "group": "Annunciators",
+   "sub": "TAWS",
+   "label": "71",
+   "func": "TAWS WARNING ANNUNCIATE*",
+   "dir": "out",
+   "sig": "discrete-out",
+   "notes": "TAWS-equipped units (TAWS-B enablement card 010-00878-01). Active low. TAWS annunciator panels: Figure E-19."
+  },
+  {
+   "side": "L",
+   "connector": "P1001",
+   "group": "Annunciators",
+   "sub": "TAWS",
+   "label": "73",
+   "func": "TAWS CAUTION ANNUNCIATE*",
+   "dir": "out",
+   "sig": "discrete-out",
+   "notes": "TAWS-equipped units (TAWS-B enablement card 010-00878-01). Active low. TAWS annunciator panels: Figure E-19."
+  },
+  {
+   "side": "L",
+   "connector": "P1001",
+   "group": "Annunciators",
+   "sub": "TAWS",
+   "label": "72",
+   "func": "TAWS NOT AVAILABLE ANNUNCIATE*",
+   "dir": "out",
+   "sig": "discrete-out",
+   "notes": "TAWS-equipped units (TAWS-B enablement card 010-00878-01). Active low. TAWS annunciator panels: Figure E-19."
+  },
+  {
+   "side": "L",
+   "connector": "P1001",
+   "group": "Annunciators",
+   "sub": "TAWS",
+   "label": "57",
+   "func": "TAWS INHIBIT ANNUNCIATE*",
+   "dir": "out",
+   "sig": "discrete-out",
+   "notes": "TAWS-equipped units (TAWS-B enablement card 010-00878-01). Active low. TAWS annunciator panels: Figure E-19."
+  },
+  {
+   "side": "L",
+   "connector": "P1001",
+   "group": "Annunciators",
+   "sub": "TAWS",
+   "label": "35",
+   "func": "TAWS AUDIO ACTIVE OUT*",
+   "dir": "out",
+   "sig": "discrete-out",
+   "notes": "Active low. Asserted while the GTN is sounding a TAWS aural alert."
+  },
+  {
+   "side": "L",
+   "connector": "P1001",
+   "group": "Annunciators",
+   "label": "15",
+   "func": "GPS ANNUNCIATE*",
+   "dir": "out",
+   "sig": "discrete-out",
+   "notes": "Active low. To the autopilot's GPSS STEERING and GPS TRACK GAIN inputs (E-35)."
+  },
+  {
+   "side": "L",
+   "connector": "P1001",
+   "group": "Annunciators",
+   "label": "52",
+   "func": "VLOC ANNUNCIATE*",
+   "dir": "out",
+   "sig": "discrete-out",
+   "notes": "Active low. To an S-TEC ST-901 GPSS converter's GPS OVERRIDE (E-35 sheet 2)."
+  },
+  {
+   "side": "L",
+   "connector": "P1001",
+   "group": "Annunciators",
+   "label": "56",
+   "func": "ILS/GPS APPROACH*",
+   "dir": "out",
+   "sig": "discrete-out",
+   "notes": "Active low. To the autopilot's LOC SWITCH input (E-35)."
+  },
+  {
+   "side": "L",
+   "connector": "P1001",
+   "group": "Annunciators",
+   "label": "14",
+   "func": "OBS ANNUNCIATE*",
+   "dir": "out",
+   "sig": "discrete-out"
+  },
+  {
+   "side": "L",
+   "connector": "P1001",
+   "group": "Annunciators",
+   "label": "33",
+   "func": "WAYPOINT ANNUNCIATE*",
+   "dir": "out",
+   "sig": "discrete-out"
+  },
+  {
+   "side": "L",
+   "connector": "P1001",
+   "group": "Annunciators",
+   "label": "34",
+   "func": "TERMINAL ANNUNCIATE*",
+   "dir": "out",
+   "sig": "discrete-out"
+  },
+  {
+   "side": "L",
+   "connector": "P1001",
+   "group": "Annunciators",
+   "label": "53",
+   "func": "LOI ANNUNCIATE*",
+   "dir": "out",
+   "sig": "discrete-out"
+  },
+  {
+   "side": "L",
+   "connector": "P1001",
+   "group": "Annunciators",
+   "label": "54",
+   "func": "MESSAGE ANNUNCIATE*",
+   "dir": "out",
+   "sig": "discrete-out"
+  },
+  {
+   "side": "L",
+   "connector": "P1001",
+   "group": "Annunciators",
+   "label": "55",
+   "func": "APPROACH ANNUNCIATE*",
+   "dir": "out",
+   "sig": "discrete-out"
+  },
+  {
+   "side": "L",
+   "connector": "P1001",
+   "group": "Discretes",
+   "sub": "Inputs",
+   "label": "39",
+   "func": "CDI SOURCE SELECT*",
+   "dir": "in",
+   "sig": "discrete-in"
+  },
+  {
+   "side": "L",
+   "connector": "P1001",
+   "group": "Discretes",
+   "sub": "Inputs",
+   "label": "16",
+   "func": "OBS/SUSP MODE SELECT*",
+   "dir": "in",
+   "sig": "discrete-in"
+  },
+  {
+   "side": "L",
+   "connector": "P1001",
+   "group": "Discretes",
+   "sub": "Inputs",
+   "label": "38",
+   "func": "AIR/GROUND*",
+   "dir": "in",
+   "sig": "discrete-in",
+   "notes": "Active low. Which state means airborne is set on the Main System Config page (IM 5.5.1, Table 5-11)."
+  },
+  {
+   "side": "L",
+   "connector": "P1001",
+   "group": "Discretes",
+   "sub": "Inputs",
+   "label": "36",
+   "func": "AUDIO INHIBIT IN*",
+   "dir": "in",
+   "sig": "discrete-in"
+  },
+  {
+   "side": "L",
+   "connector": "P1001",
+   "group": "Discretes",
+   "sub": "Inputs",
+   "label": "37",
+   "func": "TAWS INHIBIT IN*",
+   "dir": "in",
+   "sig": "discrete-in"
+  },
+  {
+   "side": "L",
+   "connector": "P1001",
+   "group": "Discretes",
+   "sub": "Outputs",
+   "label": "74",
+   "func": "GPS SELECT*",
+   "dir": "out",
+   "sig": "discrete-out",
+   "notes": "Configured Auto or Prompt on the Main System Config page (IM 5.5.1, Table 5-14). In a dual installation both GTNs must be set the same."
+  },
+  {
+   "side": "L",
+   "connector": "P1001",
+   "group": "Discretes",
+   "sub": "Outputs",
+   "label": "75",
+   "func": "TRAFFIC TEST*",
+   "dir": "out",
+   "sig": "discrete-out"
+  },
+  {
+   "side": "L",
+   "connector": "P1001",
+   "group": "Discretes",
+   "sub": "Outputs",
+   "label": "76",
+   "func": "TRAFFIC STANDBY*",
+   "dir": "out",
+   "sig": "discrete-out"
+  },
+  {
+   "side": "L",
+   "connector": "P1001",
+   "group": "Audio",
+   "label": "4",
+   "func": "AUDIO OUT HI",
+   "dir": "out",
+   "sig": "audio"
+  },
+  {
+   "side": "L",
+   "connector": "P1001",
+   "group": "Audio",
+   "label": "23",
+   "func": "AUDIO OUT LO",
+   "dir": "out",
+   "sig": "audio"
+  },
+  {
+   "side": "L",
+   "connector": "P1001",
+   "group": "ARINC 429",
+   "sub": "Out 1",
+   "label": "10",
+   "func": "ARINC 429 OUT 1A",
+   "dir": "out",
+   "sig": "arinc429-a",
+   "notes": "To an autopilot for GPSS: any GAMA format configuration carries the data GPSS needs; the 'ARINC 429' format can't be used (E-35 note 11, IM 5.5.1.1)."
+  },
+  {
+   "side": "L",
+   "connector": "P1001",
+   "group": "ARINC 429",
+   "sub": "Out 1",
+   "label": "29",
+   "func": "ARINC 429 OUT 1B",
+   "dir": "out",
+   "sig": "arinc429-b"
+  },
+  {
+   "side": "L",
+   "connector": "P1001",
+   "group": "ARINC 429",
+   "sub": "Out 2",
+   "label": "9",
+   "func": "ARINC 429 OUT 2A",
+   "dir": "out",
+   "sig": "arinc429-a"
+  },
+  {
+   "side": "L",
+   "connector": "P1001",
+   "group": "ARINC 429",
+   "sub": "Out 2",
+   "label": "28",
+   "func": "ARINC 429 OUT 2B",
+   "dir": "out",
+   "sig": "arinc429-b"
+  },
+  {
+   "side": "L",
+   "connector": "P1001",
+   "group": "ARINC 429",
+   "sub": "In 1",
+   "label": "48",
+   "func": "ARINC 429 IN 1A",
+   "dir": "in",
+   "sig": "arinc429-a"
+  },
+  {
+   "side": "L",
+   "connector": "P1001",
+   "group": "ARINC 429",
+   "sub": "In 1",
+   "label": "67",
+   "func": "ARINC 429 IN 1B",
+   "dir": "in",
+   "sig": "arinc429-b"
+  },
+  {
+   "side": "L",
+   "connector": "P1001",
+   "group": "ARINC 429",
+   "sub": "In 2",
+   "label": "47",
+   "func": "ARINC 429 IN 2A",
+   "dir": "in",
+   "sig": "arinc429-a"
+  },
+  {
+   "side": "L",
+   "connector": "P1001",
+   "group": "ARINC 429",
+   "sub": "In 2",
+   "label": "66",
+   "func": "ARINC 429 IN 2B",
+   "dir": "in",
+   "sig": "arinc429-b"
+  },
+  {
+   "side": "L",
+   "connector": "P1001",
+   "group": "RS-232",
+   "sub": "Port 1",
+   "label": "8",
+   "func": "RS-232 OUT 1",
+   "dir": "out",
+   "sig": "rs232"
+  },
+  {
+   "side": "L",
+   "connector": "P1001",
+   "group": "RS-232",
+   "sub": "Port 1",
+   "label": "27",
+   "func": "RS-232 IN 1",
+   "dir": "in",
+   "sig": "rs232"
+  },
+  {
+   "side": "L",
+   "connector": "P1001",
+   "group": "RS-232",
+   "sub": "Port 1",
+   "label": "46",
+   "func": "RS-232 GND 1",
+   "dir": "gnd",
+   "sig": "rs232"
+  },
+  {
+   "side": "L",
+   "connector": "P1001",
+   "group": "RS-232",
+   "sub": "Port 2",
+   "label": "7",
+   "func": "RS-232 OUT 2",
+   "dir": "out",
+   "sig": "rs232"
+  },
+  {
+   "side": "L",
+   "connector": "P1001",
+   "group": "RS-232",
+   "sub": "Port 2",
+   "label": "26",
+   "func": "RS-232 IN 2",
+   "dir": "in",
+   "sig": "rs232"
+  },
+  {
+   "side": "L",
+   "connector": "P1001",
+   "group": "RS-232",
+   "sub": "Port 2",
+   "label": "45",
+   "func": "RS-232 GND 2",
+   "dir": "gnd",
+   "sig": "rs232"
+  },
+  {
+   "side": "L",
+   "connector": "P1001",
+   "group": "RS-232",
+   "sub": "Port 3",
+   "label": "6",
+   "func": "RS-232 OUT 3",
+   "dir": "out",
+   "sig": "rs232"
+  },
+  {
+   "side": "L",
+   "connector": "P1001",
+   "group": "RS-232",
+   "sub": "Port 3",
+   "label": "25",
+   "func": "RS-232 IN 3",
+   "dir": "in",
+   "sig": "rs232"
+  },
+  {
+   "side": "L",
+   "connector": "P1001",
+   "group": "RS-232",
+   "sub": "Port 4",
+   "label": "5",
+   "func": "RS-232 OUT 4",
+   "dir": "out",
+   "sig": "rs232"
+  },
+  {
+   "side": "L",
+   "connector": "P1001",
+   "group": "RS-232",
+   "sub": "Port 4",
+   "label": "24",
+   "func": "RS-232 IN 4",
+   "dir": "in",
+   "sig": "rs232"
+  },
+  {
+   "side": "L",
+   "connector": "P1001",
+   "group": "RS-232",
+   "label": "44",
+   "func": "RS-232 GND 3/4",
+   "dir": "gnd",
+   "sig": "rs232",
+   "notes": "Shared by ports 3 and 4."
+  },
+  {
+   "side": "L",
+   "connector": "P1001",
+   "group": "Time mark",
+   "label": "3",
+   "func": "TIME MARK OUT A",
+   "dir": "out"
+  },
+  {
+   "side": "L",
+   "connector": "P1001",
+   "group": "Time mark",
+   "label": "22",
+   "func": "TIME MARK OUT B",
+   "dir": "out"
+  },
+  {
+   "side": "R",
+   "connector": "P1002",
+   "group": "Ethernet",
+   "sub": "Port 1",
+   "label": "8",
+   "func": "ETHERNET OUT 1A",
+   "dir": "out",
+   "sig": "ethernet",
+   "notes": "HSDB. Use aircraft-grade Category 5 Ethernet cable, e.g. PIC 10424 or Carlisle IT 392404, both 24ga (E-37 note 5); 'A' and 'B' of each direction are a twisted pair. Port 1 is the GTN-GTN crossfill in a dual installation (E-37)."
+  },
+  {
+   "side": "R",
+   "connector": "P1002",
+   "group": "Ethernet",
+   "sub": "Port 1",
+   "label": "9",
+   "func": "ETHERNET OUT 1B",
+   "dir": "out",
+   "sig": "ethernet"
+  },
+  {
+   "side": "R",
+   "connector": "P1002",
+   "group": "Ethernet",
+   "sub": "Port 1",
+   "label": "6",
+   "func": "ETHERNET IN 1A",
+   "dir": "in",
+   "sig": "ethernet"
+  },
+  {
+   "side": "R",
+   "connector": "P1002",
+   "group": "Ethernet",
+   "sub": "Port 1",
+   "label": "7",
+   "func": "ETHERNET IN 1B",
+   "dir": "in",
+   "sig": "ethernet"
+  },
+  {
+   "side": "R",
+   "connector": "P1002",
+   "group": "Ethernet",
+   "sub": "Port 2",
+   "label": "17",
+   "func": "ETHERNET OUT 2A",
+   "dir": "out",
+   "sig": "ethernet"
+  },
+  {
+   "side": "R",
+   "connector": "P1002",
+   "group": "Ethernet",
+   "sub": "Port 2",
+   "label": "18",
+   "func": "ETHERNET OUT 2B",
+   "dir": "out",
+   "sig": "ethernet"
+  },
+  {
+   "side": "R",
+   "connector": "P1002",
+   "group": "Ethernet",
+   "sub": "Port 2",
+   "label": "15",
+   "func": "ETHERNET IN 2A",
+   "dir": "in",
+   "sig": "ethernet"
+  },
+  {
+   "side": "R",
+   "connector": "P1002",
+   "group": "Ethernet",
+   "sub": "Port 2",
+   "label": "16",
+   "func": "ETHERNET IN 2B",
+   "dir": "in",
+   "sig": "ethernet"
+  },
+  {
+   "side": "R",
+   "connector": "P1002",
+   "group": "Ethernet",
+   "sub": "Port 3",
+   "label": "25",
+   "func": "ETHERNET OUT 3A",
+   "dir": "out",
+   "sig": "ethernet"
+  },
+  {
+   "side": "R",
+   "connector": "P1002",
+   "group": "Ethernet",
+   "sub": "Port 3",
+   "label": "26",
+   "func": "ETHERNET OUT 3B",
+   "dir": "out",
+   "sig": "ethernet"
+  },
+  {
+   "side": "R",
+   "connector": "P1002",
+   "group": "Ethernet",
+   "sub": "Port 3",
+   "label": "23",
+   "func": "ETHERNET IN 3A",
+   "dir": "in",
+   "sig": "ethernet"
+  },
+  {
+   "side": "R",
+   "connector": "P1002",
+   "group": "Ethernet",
+   "sub": "Port 3",
+   "label": "24",
+   "func": "ETHERNET IN 3B",
+   "dir": "in",
+   "sig": "ethernet"
+  },
+  {
+   "side": "R",
+   "connector": "P1002",
+   "group": "Ethernet",
+   "sub": "Port 4",
+   "label": "4",
+   "func": "ETHERNET OUT 4A",
+   "dir": "out",
+   "sig": "ethernet"
+  },
+  {
+   "side": "R",
+   "connector": "P1002",
+   "group": "Ethernet",
+   "sub": "Port 4",
+   "label": "5",
+   "func": "ETHERNET OUT 4B",
+   "dir": "out",
+   "sig": "ethernet"
+  },
+  {
+   "side": "R",
+   "connector": "P1002",
+   "group": "Ethernet",
+   "sub": "Port 4",
+   "label": "13",
+   "func": "ETHERNET IN 4A",
+   "dir": "in",
+   "sig": "ethernet"
+  },
+  {
+   "side": "R",
+   "connector": "P1002",
+   "group": "Ethernet",
+   "sub": "Port 4",
+   "label": "14",
+   "func": "ETHERNET IN 4B",
+   "dir": "in",
+   "sig": "ethernet"
+  },
+  {
+   "side": "R",
+   "connector": "P1002",
+   "group": "RS-422",
+   "sub": "Out",
+   "label": "21",
+   "func": "RS-422 OUT A",
+   "dir": "out",
+   "sig": "rs422"
+  },
+  {
+   "side": "R",
+   "connector": "P1002",
+   "group": "RS-422",
+   "sub": "Out",
+   "label": "22",
+   "func": "RS-422 OUT B",
+   "dir": "out",
+   "sig": "rs422"
+  },
+  {
+   "side": "R",
+   "connector": "P1002",
+   "group": "RS-422",
+   "sub": "In",
+   "label": "19",
+   "func": "RS-422 IN A",
+   "dir": "in",
+   "sig": "rs422"
+  },
+  {
+   "side": "R",
+   "connector": "P1002",
+   "group": "RS-422",
+   "sub": "In",
+   "label": "20",
+   "func": "RS-422 IN B",
+   "dir": "in",
+   "sig": "rs422"
+  },
+  {
+   "side": "R",
+   "connector": "P1002",
+   "group": "Discretes (P1002)",
+   "label": "10",
+   "func": "SYSTEM ID PROGRAM*",
+   "dir": "in",
+   "sig": "discrete-in",
+   "notes": "Grounded to the connector backshell on the second GTN of a dual installation, so it identifies itself as GTN #2 (E-37 note 4). Open on GTN #1."
+  },
+  {
+   "side": "R",
+   "connector": "P1002",
+   "group": "Discretes (P1002)",
+   "label": "1",
+   "func": "DEMO MODE SELECT*",
+   "dir": "in",
+   "sig": "discrete-in"
+  },
+  {
+   "side": "R",
+   "connector": "P1002",
+   "group": "Discretes (P1002)",
+   "label": "3",
+   "func": "SUSPEND ANNUNCIATE*",
+   "dir": "out",
+   "sig": "discrete-out"
+  },
+  {
+   "side": "R",
+   "connector": "P1002",
+   "group": "Discretes (P1002)",
+   "sub": "GSR 56",
+   "label": "11",
+   "func": "GSR STATUS IN*",
+   "dir": "in",
+   "sig": "discrete-in",
+   "notes": "Garmin GSR 56 Iridium transceiver (Figure E-38)."
+  },
+  {
+   "side": "R",
+   "connector": "P1002",
+   "group": "Discretes (P1002)",
+   "sub": "GSR 56",
+   "label": "12",
+   "func": "GSR REMOTE POWER OUT*",
+   "dir": "out",
+   "sig": "discrete-out"
+  },
+  {
+   "side": "R",
+   "connector": "P1002",
+   "group": "Unused (P1002)",
+   "label": "2",
+   "func": "RESERVED",
+   "dir": "in",
+   "state": "reserved"
+  },
+  {
+   "side": "L",
+   "connector": "P1003",
+   "group": "Power (P1003)",
+   "label": "30",
+   "func": "AIRCRAFT POWER",
+   "dir": "pwrin",
+   "sig": "power",
+   "req": true,
+   "volt": "14/28 V",
+   "amp": "4.02 A max at 14 V, 2.33 A at 28 V",
+   "gauge": "18",
+   "notes": "Figure E-4: 18ga on a 10 A breaker at 14 V; 20ga on a 5 A breaker at 28 V; a breaker of its own labeled COM (E-4 note 7, IM 2.4.7). All power and ground leads are required (E-4 note 3). Current is the COM connector's (Table 1-5): typical 0.45 A at 14 V, 0.21 A at 28 V; 2.33 A max with the 16 W COM, 1.76 A with the 10 W COM, at 28 V. The 16 W COM is for 28 V aircraft only."
+  },
+  {
+   "side": "L",
+   "connector": "P1003",
+   "group": "Power (P1003)",
+   "label": "43",
+   "func": "AIRCRAFT POWER",
+   "dir": "pwrin",
+   "sig": "power",
+   "req": true,
+   "volt": "14/28 V",
+   "amp": "4.02 A max at 14 V, 2.33 A at 28 V",
+   "gauge": "18",
+   "notes": "Figure E-4: 18ga on a 10 A breaker at 14 V; 20ga on a 5 A breaker at 28 V; a breaker of its own labeled COM (E-4 note 7, IM 2.4.7). All power and ground leads are required (E-4 note 3). Current is the COM connector's (Table 1-5): typical 0.45 A at 14 V, 0.21 A at 28 V; 2.33 A max with the 16 W COM, 1.76 A with the 10 W COM, at 28 V. The 16 W COM is for 28 V aircraft only."
+  },
+  {
+   "side": "L",
+   "connector": "P1003",
+   "group": "Power (P1003)",
+   "label": "44",
+   "func": "AIRCRAFT POWER",
+   "dir": "pwrin",
+   "sig": "power",
+   "req": true,
+   "volt": "14/28 V",
+   "amp": "4.02 A max at 14 V, 2.33 A at 28 V",
+   "gauge": "18",
+   "notes": "Figure E-4: 18ga on a 10 A breaker at 14 V; 20ga on a 5 A breaker at 28 V; a breaker of its own labeled COM (E-4 note 7, IM 2.4.7). All power and ground leads are required (E-4 note 3). Current is the COM connector's (Table 1-5): typical 0.45 A at 14 V, 0.21 A at 28 V; 2.33 A max with the 16 W COM, 1.76 A with the 10 W COM, at 28 V. The 16 W COM is for 28 V aircraft only."
+  },
+  {
+   "side": "L",
+   "connector": "P1003",
+   "group": "Power (P1003)",
+   "label": "37",
+   "func": "AIRCRAFT GND",
+   "dir": "gnd",
+   "sig": "ground",
+   "req": true,
+   "gauge": "18",
+   "notes": "Figure E-4: 18ga at 14 V, 20ga at 28 V. All power and ground leads are required (E-4 note 3)."
+  },
+  {
+   "side": "L",
+   "connector": "P1003",
+   "group": "Power (P1003)",
+   "label": "38",
+   "func": "AIRCRAFT GND",
+   "dir": "gnd",
+   "sig": "ground",
+   "req": true,
+   "gauge": "18",
+   "notes": "Figure E-4: 18ga at 14 V, 20ga at 28 V. All power and ground leads are required (E-4 note 3)."
+  },
+  {
+   "side": "L",
+   "connector": "P1003",
+   "group": "Power (P1003)",
+   "label": "40",
+   "func": "AIRCRAFT GND",
+   "dir": "gnd",
+   "sig": "ground",
+   "req": true,
+   "gauge": "18",
+   "notes": "Figure E-4: 18ga at 14 V, 20ga at 28 V. All power and ground leads are required (E-4 note 3)."
+  },
+  {
+   "side": "L",
+   "connector": "P1003",
+   "group": "COM",
+   "sub": "Mic",
+   "label": "5",
+   "func": "COM MIC 1 AUDIO IN HI",
+   "dir": "in",
+   "sig": "audio"
+  },
+  {
+   "side": "L",
+   "connector": "P1003",
+   "group": "COM",
+   "sub": "Mic",
+   "label": "20",
+   "func": "MIC AUDIO IN LO",
+   "dir": "in",
+   "sig": "audio"
+  },
+  {
+   "side": "L",
+   "connector": "P1003",
+   "group": "COM",
+   "sub": "Mic",
+   "label": "11",
+   "func": "COM MIC 1 KEY*",
+   "dir": "in",
+   "sig": "discrete-in"
+  },
+  {
+   "side": "L",
+   "connector": "P1003",
+   "group": "COM",
+   "sub": "Audio",
+   "label": "7",
+   "func": "500 Ω COM AUDIO HI",
+   "dir": "out",
+   "sig": "audio"
+  },
+  {
+   "side": "L",
+   "connector": "P1003",
+   "group": "COM",
+   "sub": "Audio",
+   "label": "18",
+   "func": "500 Ω COM AUDIO LO",
+   "sig": "audio",
+   "notes": "Pin table gives no direction (--)."
+  },
+  {
+   "side": "L",
+   "connector": "P1003",
+   "group": "COM",
+   "sub": "Remote",
+   "label": "27",
+   "func": "COM REMOTE TRANSFER*",
+   "dir": "in",
+   "sig": "discrete-in"
+  },
+  {
+   "side": "L",
+   "connector": "P1003",
+   "group": "COM",
+   "sub": "Remote",
+   "label": "28",
+   "func": "COM REMOTE TUNE UP*",
+   "dir": "in",
+   "sig": "discrete-in"
+  },
+  {
+   "side": "L",
+   "connector": "P1003",
+   "group": "COM",
+   "sub": "Remote",
+   "label": "29",
+   "func": "COM REMOTE TUNE DOWN*",
+   "dir": "in",
+   "sig": "discrete-in"
+  },
+  {
+   "side": "L",
+   "connector": "P1003",
+   "group": "Unused (P1003)",
+   "label": "1",
+   "func": "RESERVED",
+   "dir": "out",
+   "state": "reserved"
+  },
+  {
+   "side": "L",
+   "connector": "P1003",
+   "group": "Unused (P1003)",
+   "label": "2",
+   "func": "RESERVED",
+   "dir": "in",
+   "state": "reserved"
+  },
+  {
+   "side": "L",
+   "connector": "P1003",
+   "group": "Unused (P1003)",
+   "label": "3",
+   "func": "RESERVED",
+   "state": "reserved"
+  },
+  {
+   "side": "L",
+   "connector": "P1003",
+   "group": "Unused (P1003)",
+   "label": "4",
+   "func": "RESERVED",
+   "state": "reserved"
+  },
+  {
+   "side": "L",
+   "connector": "P1003",
+   "group": "Unused (P1003)",
+   "label": "6",
+   "func": "RESERVED",
+   "state": "reserved"
+  },
+  {
+   "side": "L",
+   "connector": "P1003",
+   "group": "Unused (P1003)",
+   "label": "8",
+   "func": "RESERVED",
+   "dir": "in",
+   "state": "reserved"
+  },
+  {
+   "side": "L",
+   "connector": "P1003",
+   "group": "Unused (P1003)",
+   "label": "9",
+   "func": "RESERVED",
+   "dir": "in",
+   "state": "reserved"
+  },
+  {
+   "side": "L",
+   "connector": "P1003",
+   "group": "Unused (P1003)",
+   "label": "10",
+   "func": "RESERVED",
+   "dir": "in",
+   "state": "reserved"
+  },
+  {
+   "side": "L",
+   "connector": "P1003",
+   "group": "Unused (P1003)",
+   "label": "12",
+   "func": "RESERVED",
+   "state": "reserved"
+  },
+  {
+   "side": "L",
+   "connector": "P1003",
+   "group": "Unused (P1003)",
+   "label": "13",
+   "func": "RESERVED",
+   "state": "reserved"
+  },
+  {
+   "side": "L",
+   "connector": "P1003",
+   "group": "Unused (P1003)",
+   "label": "14",
+   "func": "RESERVED",
+   "dir": "in",
+   "state": "reserved"
+  },
+  {
+   "side": "L",
+   "connector": "P1003",
+   "group": "Unused (P1003)",
+   "label": "15",
+   "func": "RESERVED",
+   "dir": "out",
+   "state": "reserved"
+  },
+  {
+   "side": "L",
+   "connector": "P1003",
+   "group": "Unused (P1003)",
+   "label": "16",
+   "func": "RESERVED",
+   "dir": "in",
+   "state": "reserved"
+  },
+  {
+   "side": "L",
+   "connector": "P1003",
+   "group": "Unused (P1003)",
+   "label": "17",
+   "func": "RESERVED",
+   "dir": "in",
+   "state": "reserved"
+  },
+  {
+   "side": "L",
+   "connector": "P1003",
+   "group": "Unused (P1003)",
+   "label": "19",
+   "func": "RESERVED",
+   "state": "reserved"
+  },
+  {
+   "side": "L",
+   "connector": "P1003",
+   "group": "Unused (P1003)",
+   "label": "21",
+   "func": "RESERVED",
+   "state": "reserved"
+  },
+  {
+   "side": "L",
+   "connector": "P1003",
+   "group": "Unused (P1003)",
+   "label": "22",
+   "func": "RESERVED",
+   "dir": "in",
+   "state": "reserved"
+  },
+  {
+   "side": "L",
+   "connector": "P1003",
+   "group": "Unused (P1003)",
+   "label": "23",
+   "func": "RESERVED",
+   "dir": "out",
+   "state": "reserved"
+  },
+  {
+   "side": "L",
+   "connector": "P1003",
+   "group": "Unused (P1003)",
+   "label": "24",
+   "func": "RESERVED",
+   "dir": "out",
+   "state": "reserved"
+  },
+  {
+   "side": "L",
+   "connector": "P1003",
+   "group": "Unused (P1003)",
+   "label": "25",
+   "func": "RESERVED",
+   "dir": "out",
+   "state": "reserved"
+  },
+  {
+   "side": "L",
+   "connector": "P1003",
+   "group": "Unused (P1003)",
+   "label": "26",
+   "func": "RESERVED",
+   "state": "reserved"
+  },
+  {
+   "side": "L",
+   "connector": "P1003",
+   "group": "Unused (P1003)",
+   "label": "31",
+   "func": "RESERVED",
+   "state": "reserved"
+  },
+  {
+   "side": "L",
+   "connector": "P1003",
+   "group": "Unused (P1003)",
+   "label": "32",
+   "func": "RESERVED",
+   "state": "reserved"
+  },
+  {
+   "side": "L",
+   "connector": "P1003",
+   "group": "Unused (P1003)",
+   "label": "33",
+   "func": "RESERVED",
+   "state": "reserved"
+  },
+  {
+   "side": "L",
+   "connector": "P1003",
+   "group": "Unused (P1003)",
+   "label": "34",
+   "func": "RESERVED",
+   "state": "reserved"
+  },
+  {
+   "side": "L",
+   "connector": "P1003",
+   "group": "Unused (P1003)",
+   "label": "35",
+   "func": "RESERVED",
+   "state": "reserved"
+  },
+  {
+   "side": "L",
+   "connector": "P1003",
+   "group": "Unused (P1003)",
+   "label": "36",
+   "func": "RESERVED",
+   "state": "reserved"
+  },
+  {
+   "side": "L",
+   "connector": "P1003",
+   "group": "Unused (P1003)",
+   "label": "39",
+   "func": "RESERVED",
+   "state": "reserved"
+  },
+  {
+   "side": "L",
+   "connector": "P1003",
+   "group": "Unused (P1003)",
+   "label": "41",
+   "func": "RESERVED",
+   "dir": "in",
+   "state": "reserved"
+  },
+  {
+   "side": "L",
+   "connector": "P1003",
+   "group": "Unused (P1003)",
+   "label": "42",
+   "func": "RESERVED",
+   "dir": "in",
+   "state": "reserved"
+  },
+  {
+   "side": "R",
+   "connector": "P1004",
+   "group": "Power (P1004)",
+   "label": "51",
+   "func": "AIRCRAFT POWER",
+   "dir": "pwrin",
+   "sig": "power",
+   "req": true,
+   "volt": "14/28 V",
+   "amp": "1.16 A max at 14 V, 0.58 A at 28 V",
+   "notes": "Figure E-4: jumpered from P1001-19/20, on the same NAV/GPS breaker. Current is the NAV connector's (Table 1-5): typical 0.60 A at 14 V, 0.30 A at 28 V, plus up to 320 mA per superflag connected."
+  },
+  {
+   "side": "R",
+   "connector": "P1004",
+   "group": "Power (P1004)",
+   "label": "52",
+   "func": "AIRCRAFT POWER",
+   "dir": "pwrin",
+   "sig": "power",
+   "req": true,
+   "volt": "14/28 V",
+   "amp": "1.16 A max at 14 V, 0.58 A at 28 V",
+   "notes": "Figure E-4: jumpered from P1001-19/20, on the same NAV/GPS breaker. Current is the NAV connector's (Table 1-5): typical 0.60 A at 14 V, 0.30 A at 28 V, plus up to 320 mA per superflag connected."
+  },
+  {
+   "side": "R",
+   "connector": "P1004",
+   "group": "Power (P1004)",
+   "label": "61",
+   "func": "AIRCRAFT GND",
+   "dir": "gnd",
+   "sig": "ground",
+   "req": true,
+   "gauge": "20",
+   "notes": "Figure E-4: 20ga to airframe ground."
+  },
+  {
+   "side": "R",
+   "connector": "P1004",
+   "group": "Power (P1004)",
+   "label": "62",
+   "func": "AIRCRAFT GND",
+   "dir": "gnd",
+   "sig": "ground",
+   "req": true,
+   "gauge": "20",
+   "notes": "Figure E-4: 20ga to airframe ground."
+  },
+  {
+   "side": "R",
+   "connector": "P1004",
+   "group": "Power (P1004)",
+   "label": "22",
+   "func": "AIRCRAFT GND",
+   "dir": "gnd",
+   "sig": "ground",
+   "notes": "Not drawn on Figure E-4 (only 61 and 62 are)."
+  },
+  {
+   "side": "R",
+   "connector": "P1004",
+   "group": "Power (P1004)",
+   "label": "49",
+   "func": "AIRCRAFT GND",
+   "dir": "gnd",
+   "sig": "ground",
+   "notes": "Not drawn on Figure E-4 (only 61 and 62 are)."
+  },
+  {
+   "side": "R",
+   "connector": "P1004",
+   "group": "Power (P1004)",
+   "label": "60",
+   "func": "AIRCRAFT GND",
+   "dir": "gnd",
+   "sig": "ground",
+   "notes": "Not drawn on Figure E-4 (only 61 and 62 are)."
+  },
+  {
+   "side": "R",
+   "connector": "P1004",
+   "group": "VOR/LOC indicator",
+   "sub": "Deviation",
+   "label": "5",
+   "func": "VOR/LOC +LEFT",
+   "dir": "out",
+   "sig": "analog"
+  },
+  {
+   "side": "R",
+   "connector": "P1004",
+   "group": "VOR/LOC indicator",
+   "sub": "Deviation",
+   "label": "6",
+   "func": "VOR/LOC +RIGHT",
+   "dir": "out",
+   "sig": "analog"
+  },
+  {
+   "side": "R",
+   "connector": "P1004",
+   "group": "VOR/LOC indicator",
+   "sub": "TO/FROM",
+   "label": "1",
+   "func": "VOR/LOC +TO",
+   "dir": "out",
+   "sig": "analog"
+  },
+  {
+   "side": "R",
+   "connector": "P1004",
+   "group": "VOR/LOC indicator",
+   "sub": "TO/FROM",
+   "label": "2",
+   "func": "VOR/LOC +FROM",
+   "dir": "out",
+   "sig": "analog"
+  },
+  {
+   "side": "R",
+   "connector": "P1004",
+   "group": "VOR/LOC indicator",
+   "sub": "Flags",
+   "label": "3",
+   "func": "VOR/LOC +FLAG",
+   "dir": "out",
+   "sig": "analog"
+  },
+  {
+   "side": "R",
+   "connector": "P1004",
+   "group": "VOR/LOC indicator",
+   "sub": "Flags",
+   "label": "4",
+   "func": "VOR/LOC -FLAG",
+   "dir": "out",
+   "sig": "analog"
+  },
+  {
+   "side": "R",
+   "connector": "P1004",
+   "group": "VOR/LOC indicator",
+   "sub": "OBS",
+   "label": "9",
+   "func": "VOR OBS ROTOR C",
+   "dir": "out",
+   "sig": "synchro"
+  },
+  {
+   "side": "R",
+   "connector": "P1004",
+   "group": "VOR/LOC indicator",
+   "sub": "OBS",
+   "label": "10",
+   "func": "VOR OBS ROTOR H (GND)",
+   "dir": "gnd",
+   "sig": "synchro"
+  },
+  {
+   "side": "R",
+   "connector": "P1004",
+   "group": "VOR/LOC indicator",
+   "sub": "OBS",
+   "label": "13",
+   "func": "VOR OBS STATOR D",
+   "dir": "in",
+   "sig": "synchro"
+  },
+  {
+   "side": "R",
+   "connector": "P1004",
+   "group": "VOR/LOC indicator",
+   "sub": "OBS",
+   "label": "11",
+   "func": "VOR OBS STATOR E (GND)",
+   "dir": "gnd",
+   "sig": "synchro"
+  },
+  {
+   "side": "R",
+   "connector": "P1004",
+   "group": "VOR/LOC indicator",
+   "sub": "OBS",
+   "label": "12",
+   "func": "VOR OBS STATOR F",
+   "dir": "in",
+   "sig": "synchro"
+  },
+  {
+   "side": "R",
+   "connector": "P1004",
+   "group": "VOR/LOC indicator",
+   "sub": "OBS",
+   "label": "14",
+   "func": "VOR OBS STATOR G (GND)",
+   "dir": "gnd",
+   "sig": "synchro"
+  },
+  {
+   "side": "R",
+   "connector": "P1004",
+   "group": "VOR/LOC indicator",
+   "label": "15",
+   "func": "VOR/LOC SUPERFLAG",
+   "dir": "out",
+   "sig": "analog",
+   "amp": "320 mA",
+   "notes": "Superflag: supplies up to 320 mA, whatever the input voltage; add it to the unit's current draw (Table 1-5 notes)."
+  },
+  {
+   "side": "R",
+   "connector": "P1004",
+   "group": "VOR/LOC indicator",
+   "label": "8",
+   "func": "VOR/LOC COMPOSITE OUT",
+   "dir": "out",
+   "sig": "analog"
+  },
+  {
+   "side": "R",
+   "connector": "P1004",
+   "group": "VOR/LOC indicator",
+   "label": "28",
+   "func": "VLOC REMOTE TRANSFER",
+   "dir": "in",
+   "sig": "discrete-in"
+  },
+  {
+   "side": "R",
+   "connector": "P1004",
+   "group": "VOR/LOC indicator",
+   "label": "29",
+   "func": "ILS ENERGIZE",
+   "dir": "out",
+   "sig": "discrete-out"
+  },
+  {
+   "side": "R",
+   "connector": "P1004",
+   "group": "Glideslope indicator",
+   "sub": "Deviation",
+   "label": "34",
+   "func": "GLIDESLOPE +UP",
+   "dir": "out",
+   "sig": "analog"
+  },
+  {
+   "side": "R",
+   "connector": "P1004",
+   "group": "Glideslope indicator",
+   "sub": "Deviation",
+   "label": "55",
+   "func": "GLIDESLOPE +DOWN",
+   "dir": "out",
+   "sig": "analog"
+  },
+  {
+   "side": "R",
+   "connector": "P1004",
+   "group": "Glideslope indicator",
+   "sub": "Flags",
+   "label": "32",
+   "func": "GLIDESLOPE +FLAG",
+   "dir": "out",
+   "sig": "analog"
+  },
+  {
+   "side": "R",
+   "connector": "P1004",
+   "group": "Glideslope indicator",
+   "sub": "Flags",
+   "label": "53",
+   "func": "GLIDESLOPE -FLAG",
+   "dir": "out",
+   "sig": "analog"
+  },
+  {
+   "side": "R",
+   "connector": "P1004",
+   "group": "Glideslope indicator",
+   "label": "38",
+   "func": "GLIDESLOPE SUPERFLAG",
+   "dir": "out",
+   "sig": "analog",
+   "amp": "320 mA",
+   "notes": "Superflag: supplies up to 320 mA, whatever the input voltage; add it to the unit's current draw (Table 1-5 notes)."
+  },
+  {
+   "side": "R",
+   "connector": "P1004",
+   "group": "Glideslope indicator",
+   "label": "58",
+   "func": "GLIDESLOPE COMPOSITE OUT",
+   "dir": "out",
+   "sig": "analog"
+  },
+  {
+   "side": "R",
+   "connector": "P1004",
+   "group": "Audio (P1004)",
+   "label": "16",
+   "func": "500 Ω VOR/LOC AUDIO OUT HI",
+   "dir": "out",
+   "sig": "audio"
+  },
+  {
+   "side": "R",
+   "connector": "P1004",
+   "group": "Audio (P1004)",
+   "label": "17",
+   "func": "500 Ω VOR/LOC AUDIO OUT LO",
+   "dir": "out",
+   "sig": "audio"
+  },
+  {
+   "side": "R",
+   "connector": "P1004",
+   "group": "Audio (P1004)",
+   "label": "59",
+   "func": "VOR/LOC DIGITAL AUDIO OUT",
+   "dir": "out",
+   "sig": "audio"
+  },
+  {
+   "side": "R",
+   "connector": "P1004",
+   "group": "ARINC 429 (P1004)",
+   "sub": "VOR/ILS Out",
+   "label": "24",
+   "func": "VOR/ILS ARINC 429 OUT A",
+   "dir": "out",
+   "sig": "arinc429-a"
+  },
+  {
+   "side": "R",
+   "connector": "P1004",
+   "group": "ARINC 429 (P1004)",
+   "sub": "VOR/ILS Out",
+   "label": "23",
+   "func": "VOR/ILS ARINC 429 OUT B",
+   "dir": "out",
+   "sig": "arinc429-b"
+  },
+  {
+   "side": "R",
+   "connector": "P1004",
+   "group": "ARINC 429 (P1004)",
+   "sub": "VOR/ILS In",
+   "label": "36",
+   "func": "VOR/ILS ARINC 429 IN A",
+   "dir": "in",
+   "sig": "arinc429-a"
+  },
+  {
+   "side": "R",
+   "connector": "P1004",
+   "group": "ARINC 429 (P1004)",
+   "sub": "VOR/ILS In",
+   "label": "35",
+   "func": "VOR/ILS ARINC 429 IN B",
+   "dir": "in",
+   "sig": "arinc429-b"
+  },
+  {
+   "side": "R",
+   "connector": "P1004",
+   "group": "OBI",
+   "sub": "VOR",
+   "label": "25",
+   "func": "VOR OBI CLOCK",
+   "dir": "out",
+   "notes": "The pin table lists In; Figure E-24 (RMI interconnect) draws it as an output to the RMI (KI 229, KDA 692, KNI 582), so it's set as out here."
+  },
+  {
+   "side": "R",
+   "connector": "P1004",
+   "group": "OBI",
+   "sub": "VOR",
+   "label": "26",
+   "func": "VOR OBI SYNC",
+   "dir": "out",
+   "notes": "The pin table lists In; Figure E-24 (RMI interconnect) draws it as an output to the RMI (KI 229, KDA 692, KNI 582), so it's set as out here."
+  },
+  {
+   "side": "R",
+   "connector": "P1004",
+   "group": "OBI",
+   "sub": "VOR",
+   "label": "27",
+   "func": "VOR OBI DATA",
+   "dir": "out",
+   "notes": "The pin table lists In; Figure E-24 (RMI interconnect) draws it as an output to the RMI (KI 229, KDA 692, KNI 582), so it's set as out here."
+  },
+  {
+   "side": "R",
+   "connector": "P1004",
+   "group": "DME",
+   "sub": "Parallel",
+   "label": "33",
+   "func": "PAR DME 1MHZ-D/SERIAL DME ON",
+   "dir": "out",
+   "notes": "Parallel DME 1 MHz D, or SERIAL DME ON for King serial DME."
+  },
+  {
+   "side": "R",
+   "connector": "P1004",
+   "group": "DME",
+   "sub": "Parallel",
+   "label": "37",
+   "func": "PAR DME 100KHZ-A/SERIAL DME HOLD",
+   "dir": "out",
+   "notes": "Parallel DME 100 kHz A, or SERIAL DME HOLD for King serial DME."
+  },
+  {
+   "side": "R",
+   "connector": "P1004",
+   "group": "DME",
+   "sub": "Parallel",
+   "label": "45",
+   "func": "PAR DME 1MHZ-A",
+   "dir": "out"
+  },
+  {
+   "side": "R",
+   "connector": "P1004",
+   "group": "DME",
+   "sub": "Parallel",
+   "label": "46",
+   "func": "PAR DME 1MHZ-B",
+   "dir": "out"
+  },
+  {
+   "side": "R",
+   "connector": "P1004",
+   "group": "DME",
+   "sub": "Parallel",
+   "label": "47",
+   "func": "PAR DME 1MHZ-C",
+   "dir": "out"
+  },
+  {
+   "side": "R",
+   "connector": "P1004",
+   "group": "DME",
+   "sub": "Parallel",
+   "label": "56",
+   "func": "PAR DME 1MHZ-E",
+   "dir": "out"
+  },
+  {
+   "side": "R",
+   "connector": "P1004",
+   "group": "DME",
+   "sub": "Parallel",
+   "label": "39",
+   "func": "PAR DME 100KHZ-B",
+   "dir": "out"
+  },
+  {
+   "side": "R",
+   "connector": "P1004",
+   "group": "DME",
+   "sub": "Parallel",
+   "label": "40",
+   "func": "PAR DME 100KHZ-C",
+   "dir": "out"
+  },
+  {
+   "side": "R",
+   "connector": "P1004",
+   "group": "DME",
+   "sub": "Parallel",
+   "label": "42",
+   "func": "PAR DME 100KHZ-D",
+   "dir": "out"
+  },
+  {
+   "side": "R",
+   "connector": "P1004",
+   "group": "DME",
+   "sub": "Parallel",
+   "label": "54",
+   "func": "PAR DME 100KHZ-E",
+   "dir": "out"
+  },
+  {
+   "side": "R",
+   "connector": "P1004",
+   "group": "DME",
+   "sub": "Parallel",
+   "label": "43",
+   "func": "PAR DME 50KHZ",
+   "dir": "out"
+  },
+  {
+   "side": "R",
+   "connector": "P1004",
+   "group": "DME",
+   "sub": "Serial",
+   "label": "18",
+   "func": "SERIAL DME - CLOCK",
+   "dir": "bidir"
+  },
+  {
+   "side": "R",
+   "connector": "P1004",
+   "group": "DME",
+   "sub": "Serial",
+   "label": "19",
+   "func": "SERIAL DME - DATA",
+   "dir": "bidir"
+  },
+  {
+   "side": "R",
+   "connector": "P1004",
+   "group": "DME",
+   "sub": "Serial",
+   "label": "20",
+   "func": "SERIAL DME - RNAV/CH REQ",
+   "dir": "in"
+  },
+  {
+   "side": "R",
+   "connector": "P1004",
+   "group": "DME",
+   "sub": "Serial",
+   "label": "21",
+   "func": "SERIAL DME - RNAV MODE",
+   "dir": "in"
+  },
+  {
+   "side": "R",
+   "connector": "P1004",
+   "group": "DME",
+   "sub": "Serial",
+   "label": "44",
+   "func": "SERIAL DME - DME REQUEST",
+   "dir": "bidir"
+  },
+  {
+   "side": "R",
+   "connector": "P1004",
+   "group": "DME",
+   "label": "41",
+   "func": "DME COMMON",
+   "dir": "in"
+  },
+  {
+   "side": "R",
+   "connector": "P1004",
+   "group": "Unused (P1004)",
+   "label": "7",
+   "func": "RESERVED",
+   "state": "reserved"
+  },
+  {
+   "side": "R",
+   "connector": "P1004",
+   "group": "Unused (P1004)",
+   "label": "30",
+   "func": "RESERVED",
+   "state": "reserved"
+  },
+  {
+   "side": "R",
+   "connector": "P1004",
+   "group": "Unused (P1004)",
+   "label": "31",
+   "func": "RESERVED",
+   "state": "reserved"
+  },
+  {
+   "side": "R",
+   "connector": "P1004",
+   "group": "Unused (P1004)",
+   "label": "48",
+   "func": "RESERVED",
+   "state": "reserved"
+  },
+  {
+   "side": "R",
+   "connector": "P1004",
+   "group": "Unused (P1004)",
+   "label": "50",
+   "func": "RESERVED",
+   "state": "reserved"
+  },
+  {
+   "side": "R",
+   "connector": "P1004",
+   "group": "Unused (P1004)",
+   "label": "57",
+   "func": "RESERVED",
+   "state": "reserved"
+  },
+  {
+   "side": "R",
+   "connector": "P1005",
+   "group": "Heading synchro (GTN 7XX)",
+   "sub": "Synchro",
+   "label": "35",
+   "func": "SYNCHRO X",
+   "dir": "in",
+   "sig": "synchro"
+  },
+  {
+   "side": "R",
+   "connector": "P1005",
+   "group": "Heading synchro (GTN 7XX)",
+   "sub": "Synchro",
+   "label": "14",
+   "func": "SYNCHRO Y",
+   "dir": "in",
+   "sig": "synchro"
+  },
+  {
+   "side": "R",
+   "connector": "P1005",
+   "group": "Heading synchro (GTN 7XX)",
+   "sub": "Synchro",
+   "label": "56",
+   "func": "SYNCHRO Z",
+   "dir": "in",
+   "sig": "synchro"
+  },
+  {
+   "side": "R",
+   "connector": "P1005",
+   "group": "Heading synchro (GTN 7XX)",
+   "sub": "Reference",
+   "label": "36",
+   "func": "SYNCHRO REF HIGH",
+   "dir": "in",
+   "sig": "synchro"
+  },
+  {
+   "side": "R",
+   "connector": "P1005",
+   "group": "Heading synchro (GTN 7XX)",
+   "sub": "Reference",
+   "label": "15",
+   "func": "SYNCHRO REF LO",
+   "dir": "in",
+   "sig": "synchro"
+  },
+  {
+   "side": "R",
+   "connector": "P1005",
+   "group": "Heading synchro (GTN 7XX)",
+   "label": "33",
+   "func": "SYNCHRO VALID INPUT (ACTIVE LO)",
+   "dir": "in",
+   "sig": "discrete-in",
+   "notes": "Connect either the ACTIVE LO or the ACTIVE HI valid input, not both (E-36 note 6). Configure the synchro heading input as 'Connected' (IM 5.5.1.9)."
+  },
+  {
+   "side": "R",
+   "connector": "P1005",
+   "group": "Heading synchro (GTN 7XX)",
+   "label": "54",
+   "func": "SYNCHRO VALID INPUT (ACTIVE HI)",
+   "dir": "in",
+   "sig": "discrete-in",
+   "notes": "Connect either the ACTIVE LO or the ACTIVE HI valid input, not both (E-36 note 6). Configure the synchro heading input as 'Connected' (IM 5.5.1.9)."
+  },
+  {
+   "side": "R",
+   "connector": "P1005",
+   "group": "ARINC 429 (P1005)",
+   "sub": "Out 3",
+   "label": "28",
+   "func": "ARINC 429 OUT 3A",
+   "dir": "out",
+   "sig": "arinc429-a",
+   "notes": "Weather radar control on Figure E-16 (ARINC 708 radars)."
+  },
+  {
+   "side": "R",
+   "connector": "P1005",
+   "group": "ARINC 429 (P1005)",
+   "sub": "Out 3",
+   "label": "7",
+   "func": "ARINC 429 OUT 3B",
+   "dir": "out",
+   "sig": "arinc429-b"
+  },
+  {
+   "side": "R",
+   "connector": "P1005",
+   "group": "ARINC 429 (P1005)",
+   "sub": "In 3",
+   "label": "37",
+   "func": "ARINC 429 IN 3A",
+   "dir": "in",
+   "sig": "arinc429-a"
+  },
+  {
+   "side": "R",
+   "connector": "P1005",
+   "group": "ARINC 429 (P1005)",
+   "sub": "In 3",
+   "label": "16",
+   "func": "ARINC 429 IN 3B",
+   "dir": "in",
+   "sig": "arinc429-b"
+  },
+  {
+   "side": "R",
+   "connector": "P1005",
+   "group": "ARINC 429 (P1005)",
+   "sub": "In 4",
+   "label": "38",
+   "func": "ARINC 429 IN 4A",
+   "dir": "in",
+   "sig": "arinc429-a"
+  },
+  {
+   "side": "R",
+   "connector": "P1005",
+   "group": "ARINC 429 (P1005)",
+   "sub": "In 4",
+   "label": "17",
+   "func": "ARINC 429 IN 4B",
+   "dir": "in",
+   "sig": "arinc429-b"
+  },
+  {
+   "side": "R",
+   "connector": "P1005",
+   "group": "RS-232 (P1005)",
+   "sub": "Port 5",
+   "label": "8",
+   "func": "RS-232 OUT 5",
+   "dir": "out",
+   "sig": "rs232"
+  },
+  {
+   "side": "R",
+   "connector": "P1005",
+   "group": "RS-232 (P1005)",
+   "sub": "Port 5",
+   "label": "29",
+   "func": "RS-232 IN 5",
+   "dir": "in",
+   "sig": "rs232"
+  },
+  {
+   "side": "R",
+   "connector": "P1005",
+   "group": "RS-232 (P1005)",
+   "sub": "Port 5",
+   "label": "49",
+   "func": "RS-232 GND 5",
+   "dir": "gnd",
+   "sig": "rs232"
+  },
+  {
+   "side": "R",
+   "connector": "P1005",
+   "group": "RS-232 (P1005)",
+   "sub": "Port 6",
+   "label": "9",
+   "func": "RS-232 OUT 6",
+   "dir": "out",
+   "sig": "rs232"
+  },
+  {
+   "side": "R",
+   "connector": "P1005",
+   "group": "RS-232 (P1005)",
+   "sub": "Port 6",
+   "label": "30",
+   "func": "RS-232 IN 6",
+   "dir": "in",
+   "sig": "rs232"
+  },
+  {
+   "side": "R",
+   "connector": "P1005",
+   "group": "RS-232 (P1005)",
+   "sub": "Port 6",
+   "label": "50",
+   "func": "RS-232 GND 6",
+   "dir": "gnd",
+   "sig": "rs232"
+  },
+  {
+   "side": "R",
+   "connector": "P1005",
+   "group": "Weather radar",
+   "sub": "ARINC 453/708 In 1",
+   "label": "18",
+   "func": "ARINC 453/708 IN 1A",
+   "dir": "in",
+   "sig": "other",
+   "notes": "The ARINC 453/708 input is unterminated. If the GTN is the only unit on the radar's 453/708 bus, or its internal terminating resistor is wanted, fit the termination jumper Figure E-16 shows, no longer than 3 in. With several units on the bus, terminate only at the last one."
+  },
+  {
+   "side": "R",
+   "connector": "P1005",
+   "group": "Weather radar",
+   "sub": "ARINC 453/708 In 1",
+   "label": "60",
+   "func": "ARINC 453/708 IN 1B",
+   "dir": "in",
+   "sig": "other"
+  },
+  {
+   "side": "R",
+   "connector": "P1005",
+   "group": "Weather radar",
+   "sub": "ARINC 453/708 In 1",
+   "label": "40",
+   "func": "ARINC 453/708 TERM 1A",
+   "sig": "other",
+   "notes": "Pin table gives no direction (--). Termination jumper: see the IN pins."
+  },
+  {
+   "side": "R",
+   "connector": "P1005",
+   "group": "Weather radar",
+   "sub": "ARINC 453/708 In 1",
+   "label": "19",
+   "func": "ARINC 453/708 TERM 1B",
+   "sig": "other",
+   "notes": "Pin table gives no direction (--)."
+  },
+  {
+   "side": "R",
+   "connector": "P1005",
+   "group": "Weather radar",
+   "sub": "ARINC 453/708 In 2",
+   "label": "20",
+   "func": "ARINC 453/708 IN 2A",
+   "dir": "in",
+   "sig": "other"
+  },
+  {
+   "side": "R",
+   "connector": "P1005",
+   "group": "Weather radar",
+   "sub": "ARINC 453/708 In 2",
+   "label": "61",
+   "func": "ARINC 453/708 IN 2B",
+   "dir": "in",
+   "sig": "other"
+  },
+  {
+   "side": "R",
+   "connector": "P1005",
+   "group": "Weather radar",
+   "sub": "ARINC 453/708 In 2",
+   "label": "41",
+   "func": "ARINC 453/708 TERM 2A",
+   "sig": "other",
+   "notes": "Pin table gives no direction (--). Termination jumper: see the IN pins."
+  },
+  {
+   "side": "R",
+   "connector": "P1005",
+   "group": "Weather radar",
+   "sub": "ARINC 453/708 In 2",
+   "label": "21",
+   "func": "ARINC 453/708 TERM 2B",
+   "sig": "other",
+   "notes": "Pin table gives no direction (--)."
+  },
+  {
+   "side": "R",
+   "connector": "P1005",
+   "group": "Weather radar",
+   "label": "13",
+   "func": "RADAR ON*",
+   "dir": "out",
+   "sig": "discrete-out",
+   "notes": "Active low. To the radar R/T's RT ON/OFF input (Figure E-16, WX RADAR ON*)."
+  },
+  {
+   "side": "R",
+   "connector": "P1005",
+   "group": "Unused (P1005)",
+   "label": "34",
+   "func": "SPARE OUTPUT C",
+   "dir": "out",
+   "sig": "discrete-out",
+   "state": "unused"
+  },
+  {
+   "side": "R",
+   "connector": "P1005",
+   "group": "Unused (P1005)",
+   "label": "53",
+   "func": "SPARE INPUT 1",
+   "state": "unused"
+  },
+  {
+   "side": "R",
+   "connector": "P1005",
+   "group": "Unused (P1005)",
+   "label": "1",
+   "func": "RESERVED",
+   "state": "reserved"
+  },
+  {
+   "side": "R",
+   "connector": "P1005",
+   "group": "Unused (P1005)",
+   "label": "2",
+   "func": "RESERVED",
+   "state": "reserved"
+  },
+  {
+   "side": "R",
+   "connector": "P1005",
+   "group": "Unused (P1005)",
+   "label": "3",
+   "func": "RESERVED",
+   "state": "reserved"
+  },
+  {
+   "side": "R",
+   "connector": "P1005",
+   "group": "Unused (P1005)",
+   "label": "4",
+   "func": "RESERVED",
+   "state": "reserved"
+  },
+  {
+   "side": "R",
+   "connector": "P1005",
+   "group": "Unused (P1005)",
+   "label": "5",
+   "func": "RESERVED",
+   "state": "reserved"
+  },
+  {
+   "side": "R",
+   "connector": "P1005",
+   "group": "Unused (P1005)",
+   "label": "6",
+   "func": "RESERVED",
+   "state": "reserved"
+  },
+  {
+   "side": "R",
+   "connector": "P1005",
+   "group": "Unused (P1005)",
+   "label": "10",
+   "func": "RESERVED",
+   "state": "reserved"
+  },
+  {
+   "side": "R",
+   "connector": "P1005",
+   "group": "Unused (P1005)",
+   "label": "11",
+   "func": "RESERVED",
+   "state": "reserved"
+  },
+  {
+   "side": "R",
+   "connector": "P1005",
+   "group": "Unused (P1005)",
+   "label": "12",
+   "func": "RESERVED",
+   "state": "reserved"
+  },
+  {
+   "side": "R",
+   "connector": "P1005",
+   "group": "Unused (P1005)",
+   "label": "22",
+   "func": "RESERVED",
+   "state": "reserved"
+  },
+  {
+   "side": "R",
+   "connector": "P1005",
+   "group": "Unused (P1005)",
+   "label": "23",
+   "func": "RESERVED",
+   "state": "reserved"
+  },
+  {
+   "side": "R",
+   "connector": "P1005",
+   "group": "Unused (P1005)",
+   "label": "24",
+   "func": "RESERVED",
+   "state": "reserved"
+  },
+  {
+   "side": "R",
+   "connector": "P1005",
+   "group": "Unused (P1005)",
+   "label": "25",
+   "func": "RESERVED",
+   "state": "reserved"
+  },
+  {
+   "side": "R",
+   "connector": "P1005",
+   "group": "Unused (P1005)",
+   "label": "26",
+   "func": "RESERVED",
+   "state": "reserved"
+  },
+  {
+   "side": "R",
+   "connector": "P1005",
+   "group": "Unused (P1005)",
+   "label": "27",
+   "func": "RESERVED",
+   "state": "reserved"
+  },
+  {
+   "side": "R",
+   "connector": "P1005",
+   "group": "Unused (P1005)",
+   "label": "31",
+   "func": "RESERVED",
+   "state": "reserved"
+  },
+  {
+   "side": "R",
+   "connector": "P1005",
+   "group": "Unused (P1005)",
+   "label": "32",
+   "func": "RESERVED",
+   "state": "reserved"
+  },
+  {
+   "side": "R",
+   "connector": "P1005",
+   "group": "Unused (P1005)",
+   "label": "39",
+   "func": "RESERVED",
+   "state": "reserved"
+  },
+  {
+   "side": "R",
+   "connector": "P1005",
+   "group": "Unused (P1005)",
+   "label": "42",
+   "func": "RESERVED",
+   "state": "reserved"
+  },
+  {
+   "side": "R",
+   "connector": "P1005",
+   "group": "Unused (P1005)",
+   "label": "43",
+   "func": "RESERVED",
+   "state": "reserved"
+  },
+  {
+   "side": "R",
+   "connector": "P1005",
+   "group": "Unused (P1005)",
+   "label": "44",
+   "func": "RESERVED",
+   "state": "reserved"
+  },
+  {
+   "side": "R",
+   "connector": "P1005",
+   "group": "Unused (P1005)",
+   "label": "45",
+   "func": "RESERVED",
+   "state": "reserved"
+  },
+  {
+   "side": "R",
+   "connector": "P1005",
+   "group": "Unused (P1005)",
+   "label": "46",
+   "func": "RESERVED",
+   "state": "reserved"
+  },
+  {
+   "side": "R",
+   "connector": "P1005",
+   "group": "Unused (P1005)",
+   "label": "47",
+   "func": "RESERVED",
+   "state": "reserved"
+  },
+  {
+   "side": "R",
+   "connector": "P1005",
+   "group": "Unused (P1005)",
+   "label": "48",
+   "func": "RESERVED",
+   "state": "reserved"
+  },
+  {
+   "side": "R",
+   "connector": "P1005",
+   "group": "Unused (P1005)",
+   "label": "51",
+   "func": "RESERVED",
+   "state": "reserved"
+  },
+  {
+   "side": "R",
+   "connector": "P1005",
+   "group": "Unused (P1005)",
+   "label": "52",
+   "func": "RESERVED",
+   "state": "reserved"
+  },
+  {
+   "side": "R",
+   "connector": "P1005",
+   "group": "Unused (P1005)",
+   "label": "55",
+   "func": "RESERVED",
+   "state": "reserved"
+  },
+  {
+   "side": "R",
+   "connector": "P1005",
+   "group": "Unused (P1005)",
+   "label": "57",
+   "func": "RESERVED",
+   "state": "reserved"
+  },
+  {
+   "side": "R",
+   "connector": "P1005",
+   "group": "Unused (P1005)",
+   "label": "58",
+   "func": "RESERVED",
+   "state": "reserved"
+  },
+  {
+   "side": "R",
+   "connector": "P1005",
+   "group": "Unused (P1005)",
+   "label": "59",
+   "func": "RESERVED",
+   "state": "reserved"
+  },
+  {
+   "side": "R",
+   "connector": "P1005",
+   "group": "Unused (P1005)",
+   "label": "62",
+   "func": "RESERVED",
+   "state": "reserved"
+  }
  ],
  "links": [
-  { "kind": "pair", "pins": [["P1001", "50"], ["P1001", "69"]] },
-  { "kind": "pair", "pins": [["P1001", "49"], ["P1001", "68"]] },
-  { "kind": "pair", "pins": [["P1001", "51"], ["P1001", "70"]] },
-  { "kind": "pair", "pins": [["P1001", "12"], ["P1001", "31"]] },
-  { "kind": "pair", "pins": [["P1001", "10"], ["P1001", "29"]] },
-  { "kind": "triple", "pins": [["P1005", "35"], ["P1005", "14"], ["P1005", "56"]] },
-  { "kind": "pair", "pins": [["P1005", "36"], ["P1005", "15"]] }
+  {
+   "kind": "pair",
+   "pins": [
+    [
+     "P1001",
+     "50"
+    ],
+    [
+     "P1001",
+     "69"
+    ]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    [
+     "P1001",
+     "49"
+    ],
+    [
+     "P1001",
+     "68"
+    ]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    [
+     "P1001",
+     "51"
+    ],
+    [
+     "P1001",
+     "70"
+    ]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    [
+     "P1001",
+     "12"
+    ],
+    [
+     "P1001",
+     "31"
+    ]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    [
+     "P1001",
+     "11"
+    ],
+    [
+     "P1001",
+     "30"
+    ]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    [
+     "P1001",
+     "18"
+    ],
+    [
+     "P1001",
+     "17"
+    ]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    [
+     "P1001",
+     "61"
+    ],
+    [
+     "P1001",
+     "42"
+    ]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    [
+     "P1001",
+     "4"
+    ],
+    [
+     "P1001",
+     "23"
+    ]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    [
+     "P1001",
+     "10"
+    ],
+    [
+     "P1001",
+     "29"
+    ]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    [
+     "P1001",
+     "9"
+    ],
+    [
+     "P1001",
+     "28"
+    ]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    [
+     "P1001",
+     "48"
+    ],
+    [
+     "P1001",
+     "67"
+    ]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    [
+     "P1001",
+     "47"
+    ],
+    [
+     "P1001",
+     "66"
+    ]
+   ]
+  },
+  {
+   "kind": "txrx",
+   "pins": [
+    [
+     "P1001",
+     "8"
+    ],
+    [
+     "P1001",
+     "27"
+    ]
+   ]
+  },
+  {
+   "kind": "txrx",
+   "pins": [
+    [
+     "P1001",
+     "7"
+    ],
+    [
+     "P1001",
+     "26"
+    ]
+   ]
+  },
+  {
+   "kind": "txrx",
+   "pins": [
+    [
+     "P1001",
+     "6"
+    ],
+    [
+     "P1001",
+     "25"
+    ]
+   ]
+  },
+  {
+   "kind": "txrx",
+   "pins": [
+    [
+     "P1001",
+     "5"
+    ],
+    [
+     "P1001",
+     "24"
+    ]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    [
+     "P1001",
+     "3"
+    ],
+    [
+     "P1001",
+     "22"
+    ]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    [
+     "P1002",
+     "8"
+    ],
+    [
+     "P1002",
+     "9"
+    ]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    [
+     "P1002",
+     "6"
+    ],
+    [
+     "P1002",
+     "7"
+    ]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    [
+     "P1002",
+     "17"
+    ],
+    [
+     "P1002",
+     "18"
+    ]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    [
+     "P1002",
+     "15"
+    ],
+    [
+     "P1002",
+     "16"
+    ]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    [
+     "P1002",
+     "25"
+    ],
+    [
+     "P1002",
+     "26"
+    ]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    [
+     "P1002",
+     "23"
+    ],
+    [
+     "P1002",
+     "24"
+    ]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    [
+     "P1002",
+     "4"
+    ],
+    [
+     "P1002",
+     "5"
+    ]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    [
+     "P1002",
+     "13"
+    ],
+    [
+     "P1002",
+     "14"
+    ]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    [
+     "P1002",
+     "21"
+    ],
+    [
+     "P1002",
+     "22"
+    ]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    [
+     "P1002",
+     "19"
+    ],
+    [
+     "P1002",
+     "20"
+    ]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    [
+     "P1003",
+     "5"
+    ],
+    [
+     "P1003",
+     "20"
+    ]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    [
+     "P1003",
+     "7"
+    ],
+    [
+     "P1003",
+     "18"
+    ]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    [
+     "P1004",
+     "5"
+    ],
+    [
+     "P1004",
+     "6"
+    ]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    [
+     "P1004",
+     "1"
+    ],
+    [
+     "P1004",
+     "2"
+    ]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    [
+     "P1004",
+     "3"
+    ],
+    [
+     "P1004",
+     "4"
+    ]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    [
+     "P1004",
+     "34"
+    ],
+    [
+     "P1004",
+     "55"
+    ]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    [
+     "P1004",
+     "32"
+    ],
+    [
+     "P1004",
+     "53"
+    ]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    [
+     "P1004",
+     "16"
+    ],
+    [
+     "P1004",
+     "17"
+    ]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    [
+     "P1004",
+     "24"
+    ],
+    [
+     "P1004",
+     "23"
+    ]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    [
+     "P1004",
+     "36"
+    ],
+    [
+     "P1004",
+     "35"
+    ]
+   ]
+  },
+  {
+   "kind": "triple",
+   "pins": [
+    [
+     "P1005",
+     "35"
+    ],
+    [
+     "P1005",
+     "14"
+    ],
+    [
+     "P1005",
+     "56"
+    ]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    [
+     "P1005",
+     "36"
+    ],
+    [
+     "P1005",
+     "15"
+    ]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    [
+     "P1005",
+     "28"
+    ],
+    [
+     "P1005",
+     "7"
+    ]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    [
+     "P1005",
+     "37"
+    ],
+    [
+     "P1005",
+     "16"
+    ]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    [
+     "P1005",
+     "38"
+    ],
+    [
+     "P1005",
+     "17"
+    ]
+   ]
+  },
+  {
+   "kind": "txrx",
+   "pins": [
+    [
+     "P1005",
+     "8"
+    ],
+    [
+     "P1005",
+     "29"
+    ]
+   ]
+  },
+  {
+   "kind": "txrx",
+   "pins": [
+    [
+     "P1005",
+     "9"
+    ],
+    [
+     "P1005",
+     "30"
+    ]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    [
+     "P1005",
+     "18"
+    ],
+    [
+     "P1005",
+     "60"
+    ]
+   ]
+  },
+  {
+   "kind": "pair",
+   "pins": [
+    [
+     "P1005",
+     "20"
+    ],
+    [
+     "P1005",
+     "61"
+    ]
+   ]
+  }
  ]
 }
