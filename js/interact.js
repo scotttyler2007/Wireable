@@ -758,7 +758,7 @@ function startWire(spec, back = null) {
   // style or the wire tool's color); one ending on such a pin takes the end pin's, see commitWire.
   const pin = spec.ref && pinWireStyle(spec.ref);
   const style = { ...(state.tool === 'wire' ? toolWireStyle() : { color: state.wireColor, tracer: state.wireTracer, ...selectedWireStyle() }), ...pin };
-  state.wire = { start: spec, pts: [], style, fromPin: !!pin, extend: ext && { wire: ext.wire.id, end: ext.end }, back };
+  state.wire = { start: spec, pts: [], style, fromPin: Object.keys(pin || {}), extend: ext && { wire: ext.wire.id, end: ext.end }, back };
   invalidate(); emit();
 }
 // A click (or the end of a drag) while drawing: a connection finishes the wire, empty canvas adds
@@ -829,7 +829,9 @@ function commitWire(endSpec) {
     const b = materialize(endSpec);
     const pts = dedupePts(ws.pts.slice(), pinWorld(a), pinWorld(b));
     if (a.c === b.c && a.p === b.p && !pts.length) { revert(); return; }
-    const style = { ...ws.style, ...(!ws.fromPin && pinWireStyle(b)) };
+    // the end pin's properties fill in what the start pin didn't define (REV-333)
+    const endPin = Object.fromEntries(Object.entries(pinWireStyle(b) || {}).filter(([k]) => !(ws.fromPin || []).includes(k)));
+    const style = { ...ws.style, ...endPin };
     wire = addWire(a, b, pts, styledWire(style));
     if (style.shield) wireToCable(wire); // a copied shield: a shielded wire
   }
@@ -999,7 +1001,7 @@ function commitConductor(l1, l2) {
   // the first standard conductor color the cable doesn't use yet
   const free = CABLE_COLORS.find(([c, t]) => !ms.some((w) => w.color === c && (w.tracer || null) === t)) || CABLE_COLORS[ci % CABLE_COLORS.length];
   // a pin's harness color wins over the cable's next standard color
-  const pin = pinWireStyle(a) || pinWireStyle(b);
+  const pin = pinsWireStyle(a, b);
   const wire = addWire(a, b, [...legA, ...legB], { cable: cb.id, ci, mid: legA.length, color: free[0], tracer: free[1], ...pin });
   cleanupNodes();
   pushUndo(snap);

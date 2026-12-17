@@ -588,7 +588,7 @@ function pinFieldsHtml(pins, locked = false) {
     <div class="field-pair">${selField('State', `data-pfsel="state"${locked ? ' disabled title="From the template: locked"' : ''}`, PIN_STATES.filter((s) => s[0] !== 'used'), sharedVal(pins, 'state'), 'Used')}
       <label class="check field-check" title="The unit needs this pin to work"><input type="checkbox" data-pfreq ${req === true ? 'checked' : ''} ${req === MIXED ? 'data-mixed="1"' : ''}${L}> Required</label></div>
     <div class="field-trio">${textField('Voltage', 'pf:volt', sharedVal(pins, 'volt'), 'e.g. 28 V', RO)}${textField('Current', 'pf:amp', sharedVal(pins, 'amp'), 'e.g. 3 A', RO)}${textField('Gauge', 'pf:gauge', sharedVal(pins, 'gauge'), 'e.g. 22', RO)}</div>
-    ${textField('Lead color', 'pf:lead', sharedVal(pins, 'lead'), 'flying lead, e.g. WHT/BLU', locked ? ROLOCK : 'title="The color of the unit\'s flying lead on this pin. A wire drawn from the pin takes it."')}
+    ${textField('Lead color', 'pf:lead', sharedVal(pins, 'lead'), 'flying lead, e.g. WHT/BLU', locked ? ROLOCK : 'title="The color of the unit\'s flying lead on this pin. A wire drawn to or from the pin takes it, and its gauge."')}
     ${notesField('Notes', 'pf:notes', sharedVal(pins, 'notes'), 'e.g. active low')}`;
 }
 // Read-only rows for what is filled in, from [title, value] pairs; '' when none are.
@@ -662,7 +662,7 @@ const titleSec = (inner, crumbs = '') => sec(`<div class="insp-title">${inner}</
 // link. Each part keeps its separator and stays whole, so a long path wraps one part at a time.
 const crumbLine = (lead, path) => `<div class="insp-crumbs"><span class="crumb">${lead} in</span> ${path.filter(Boolean).map((x, i) => `<span class="crumb">${i ? '<span class="sep">‹</span> ' : ''}${x}</span>`).join(' ')}</div>`;
 const labelSec = (body) => sec(body, 'label-sec');
-const SEC_RANK = [['title-sec', 0], ['label-sec', 1], ['view-sec', 3], ['order-sec', 4], ['acts-sec', 5]];
+const SEC_RANK = [['tpl-edit-bar', -1], ['title-sec', 0], ['label-sec', 1], ['view-sec', 3], ['order-sec', 4], ['acts-sec', 5]];
 const secRank = (s) => SEC_RANK.find(([c]) => s.classList.contains(c))?.[1] ?? 2;
 function orderSections(el) {
   const all = [...el.querySelectorAll(':scope > .insp-section')];
@@ -712,7 +712,7 @@ const actRow = (btns, cls = '') => (btns ? `<div class="insp-actions${cls ? ` ${
 // Name, Pins and Hidden (how many of its pins are hidden).
 const listCmp = (a, b) => (typeof a === 'number' && typeof b === 'number' ? a - b : String(a).localeCompare(String(b), undefined, { numeric: true, sensitivity: 'base' }));
 const LIST_ARROW = (up) => `<svg viewBox="0 0 10 6" width="8" height="5"><path d="${up ? 'M1.5 5 5 1.5 8.5 5' : 'M1.5 1 5 4.5 8.5 1'}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-function childListSec(key, title, items, c) {
+function childListSec(key, title, items, c, open = true) {
   if (!items.length) return '';
   const drawn = c ? boxLayout(c).rows : null, pk = c ? boxPicks() : null;
   const picked = pk && pk.comp === c ? new Set(pk.pins) : new Set();
@@ -736,14 +736,22 @@ function childListSec(key, title, items, c) {
   // icon buttons, as the label's (REV-261): a ticked box, an emptied one
   const box = (inner) => `<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="2.5" width="11" height="11" rx="2.5"/>${inner}</svg>`;
   const btns = c ? `<span class="list-btns"><button class="icon" data-lall="1" title="Select all: add every row's pins to the pick" aria-label="Select all">${box('<path d="M5.2 8.2 7.1 10.1 10.8 6"/>')}</button><button class="icon" data-lnone="1" title="Deselect all: take every row's pins out of the pick" aria-label="Deselect all">${box('<path d="M5.5 8h5"/>')}</button></span>` : '';
-  return foldSec(`${secHead(`${esc(title)} <span class="muted">${items.length}</span>${btns}`)}<table class="insp-list"><thead><tr>${th}</tr></thead><tbody>${rows.map(row).join('')}</tbody></table>`, `list-${key}`, true, 'list-sec');
+  return foldSec(`${secHead(`${esc(title)} <span class="muted">${items.length}</span>${btns}`)}<table class="insp-list"><thead><tr>${th}</tr></thead><tbody>${rows.map(row).join('')}</tbody></table>`, `list-${key}`, open, 'list-sec');
 }
-// A group's or sub-group's pins, listed in drawn order (REV-257): each pin's number, its function
-// beside it; a click picks that pin.
-function pinListSec(c, key, id) {
-  const lay = boxLayout(c);
-  const ps = ['L', 'R'].flatMap((sd) => sidePins(c, sd)).filter((p) => p[key] === id);
-  return childListSec(`pins-${key}`, 'Pins', ps.map((p) => ({ ids: [p.id], name: p.label || '(no number)', nav: 'Open this pin in the inspector', func: p.func || '' })), c);
+// The pins of an LRU, connector, group or sub-group, listed in drawn order (REV-257), under its
+// other lists (REV-334): each pin's number, its function beside it; a click picks that pin. It
+// starts folded on reaching a panel, unless `open` (a sub-group's, or a panel with no other list);
+// folding or opening it holds while the panel stays the same one. key 'lru' lists every pin.
+let pinListAt = null, pinListShown = null;
+function pinListSec(c, key, id, open = false) {
+  // a pick that is a connector and its one group (or a group and its one sub-group) shows both
+  // panels: only the first has the list
+  if (pinListShown) return '';
+  if (pinListShown === false) pinListShown = true;
+  const at = `${c.id}|${key}|${id}`;
+  if (pinListAt !== at) { delete secOpen[`list-pins-${key}`]; pinListAt = at; }
+  const ps = ['L', 'R'].flatMap((sd) => sidePins(c, sd)).filter((p) => key === 'lru' || p[key] === id);
+  return childListSec(`pins-${key}`, 'Pins', ps.map((p) => ({ ids: [p.id], name: p.label || '(no number)', nav: 'Open this pin in the inspector', func: p.func || '' })), c, open);
 }
 // An inline connector's rows (REV-300): each row is a pin and its mate, picked together, by its number
 function matePinListSec(c) {
@@ -762,8 +770,11 @@ function unitPinsHelp(c) {
   return `<b>Pins:</b> inside an LRU only pins are picked. Click a pin's leader, number or function to pick it; <kbd>Ctrl</kbd>-click adds or removes one, <kbd>Shift</kbd>-click picks the run from the last picked pin. Click a connector's name, or a group's or sub-group's name on the box, to pick all its pins (hidden ones too), or drag a selection box over the leaders.<br><br>What you pick decides what this panel shows: exactly a connector's pins show the connector, exactly a group's or sub-group's pins that group, and anything else the pins themselves.<br><br>${linked ? 'On a linked LRU the template\'s connectors, pins and groups are locked: you can move pins, hide unused ones, override a pin\'s function and notes, and hide a pin with its red <b>−</b> (<b>Show hidden</b> brings it back).' : 'Hover either side of the box and click <b>+</b> (or press <kbd>+</kbd>) to add one pin; the red <b>−</b> beside a pin removes it.'}`;
 }
 const groupItems = (c, gs) => gs.map((g) => ({ ids: memberPins(c, 'group', g.id), name: g.name, color: g.color ? groupColorHex(g.color) : '' }));
-const lruChildLists = (c) => childListSec('conns', 'Connectors', (c.conns || []).map((k) => ({ ids: memberPins(c, 'conn', k.id), name: k.name })), c)
-  + childListSec('groups', (c.conns || []).length ? 'Groups in no connector' : 'Groups', groupItems(c, (c.groups || []).filter((g) => !groupConn(c, g.id))), c);
+const lruChildLists = (c) => {
+  const kids = childListSec('conns', 'Connectors', (c.conns || []).map((k) => ({ ids: memberPins(c, 'conn', k.id), name: k.name })), c)
+    + childListSec('groups', (c.conns || []).length ? 'Groups in no connector' : 'Groups', groupItems(c, (c.groups || []).filter((g) => !groupConn(c, g.id))), c);
+  return kids + pinListSec(c, 'lru', c.id, !kids);
+};
 // Hide unused and Show unused (REV-151), for these pins (the whole LRU's, or the picked ones): each
 // with how many pins it would change, greyed out when none. Nothing else hides a pin.
 // In a view, "unused" means no wire in the master, and the list is the view's own (REV-155).
@@ -854,7 +865,10 @@ function connPanelHtml(c, conn, pins, back) {
   return { html, btns: `${resetLayoutBtn(c, pins.map((p) => p.id))}${locked ? '' : `<button class="danger" data-cremove="${conn.id}" title="Delete the connector; its pins stay on the box">Delete connector</button>`}` };
 }
 // The groups with pins in a connector (REV-188).
-const connGroupsList = (c, conn) => childListSec('groups', 'Groups', groupItems(c, (c.groups || []).filter((g) => c.pins.some((p) => p.conn === conn.id && p.group === g.id))), c);
+const connGroupsList = (c, conn) => {
+  const kids = childListSec('groups', 'Groups', groupItems(c, (c.groups || []).filter((g) => c.pins.some((p) => p.conn === conn.id && p.group === g.id))), c);
+  return kids + pinListSec(c, 'conn', conn.id, !kids);
+};
 // Color swatches for a group: none, then the group colors (shown, not buttons, when locked).
 function groupColorsHtml(g, locked = false) {
   const sw = (v, name, hex) => `<button class="sw${(g.color || '') === v ? ' on' : ''}" data-gcolor="${esc(v)}" data-gid="${g.id}" title="${esc(name)}" style="background:${hex || '#fff'}"${locked ? ' disabled' : ''}>${v ? '' : '<span class="none"></span>'}</button>`;
@@ -879,7 +893,7 @@ function groupPanelHtml(c, group, n, sub, back) {
     ${locked ? groupChipHtml(group) : groupColorsHtml(group)}
     <div class="field inline"><span>Pins</span><span class="val">${n}${hid ? `, ${hid} hidden` : ''}</span></div>
 `, sub ? '' : 'group-props') + childListSec('subs', 'Sub-groups', (group.subs || []).map((s) => ({ ids: memberPins(c, 'sub', s.id), name: s.name })), c)
-    + pinListSec(c, 'group', group.id);
+    + pinListSec(c, 'group', group.id, !(group.subs || []).length);
   return { html, btns: `${resetLayoutBtn(c, memberPins(c, 'group', group.id))}${locked ? '' : `<button data-gremove="${group.id}" title="Remove the group; its pins stay, ungrouped">Ungroup</button>`}` };
 }
 // A sub-group's own panel: name, its group, pin count, hidden.
@@ -895,7 +909,7 @@ function subPanelHtml(c, s, g, n, sub, back) {
     ${sub ? name : ''}
     <div class="field inline"><span>Pins</span><span class="val">${n}</span></div>
 `, sub ? '' : 'sub-props')
-    + pinListSec(c, 'sub', s.id)
+    + pinListSec(c, 'sub', s.id, true)
     // how this job sets up the port the sub-group is (REV-240): this drawing's, never the template's
     + (sub ? '' : sec(`${secHead('Configuration', infoTip('How this port is set up on this job, as the installer enters it in the unit\'s configuration, for example <i>RS-232 1: MapMX</i>. It belongs to this drawing, not the template.'))}<label class="field"><textarea data-subcfg="${esc(s.id)}" rows="2" aria-label="Configuration" placeholder="e.g. MapMX, 9600 baud">${esc(c.subCfg?.[s.id] || '')}</textarea></label>`));
   return { html, btns: `${resetLayoutBtn(c, memberPins(c, 'sub', s.id))}${locked ? '' : `<button data-sremove="${s.id}" title="Remove the sub-group; its pins stay in the group">Ungroup</button>`}` };
@@ -1022,10 +1036,13 @@ function boxPickHtml(c, picked) {
   // the connector, group and sub-group the pick is exactly: each its own sections, their buttons
   // with the pick's at the end
   const add = (o) => { html += o.html; partBtns += o.btns; };
+  pinListShown = false;
+  try {
   if (conn) add(connPanelHtml(c, conn, pins, back));
   // (counts are the part's, hidden pins too: a hand pick holds only the drawn ones)
   if (group) add(groupPanelHtml(c, group, memberPins(c, 'group', group.id).length, !!conn, back));
   if (subHit) add(subPanelHtml(c, subHit.s, subHit.g, memberPins(c, 'sub', subHit.s.id).length, !!conn, back));
+  } finally { pinListShown = null; }
   const exact = !!(conn || group || subHit);
   const actions = () => {
     const side = '<button data-act="p-side" title="Move the picked pins to the other side of the box. Pins in a connector stay in it, splitting it across the box. A sub-group moves whole.">Other side <kbd>←</kbd><kbd>→</kbd></button>';
@@ -1468,7 +1485,7 @@ const metaGet = (m, path) => { const [a, b] = path.split('.'); return String((b 
 function metaSet(m, path, v) { const [a, b] = path.split('.'); if (b) m[a] = { ...(m[a] || {}), [b]: v }; else m[a] = v; }
 // The bar over a box whose template is being edited in place (TPL-3).
 function editBarHtml(c) {
-  return sec(`<div><span class="kicker">Editing template</span> <b>${esc(c.edit.meta.name || c.template.name)}</b></div>
+  return sec(`<div class="teb-name"><span class="kicker">Editing template</span> <b>${esc(c.edit.meta.name || c.template.name)}</b></div>
     <div class="insp-actions"><button class="primary" data-act="tpl-edit-save" title="Write a new version of the template to My templates, and relink this LRU to it">Save template</button><button data-act="tpl-edit-cancel" title="Throw away the changes to the template">Cancel</button></div>`, 'tpl-edit-bar');
 }
 // The LRU's own panel, with no pins picked (LRU-150): reference designator, label and its position,
@@ -1731,7 +1748,7 @@ function refreshInspector() {
       // Ctrl- or Shift-clicked (REV-258); the panel the pick itself would show comes back once the
       // pick changes some other way
       const held = r.kind === 'box' && listHold?.comp === c.id ? listHeld(c, pk && pk.comp === c ? pk.pins : []) : undefined;
-      if (r.kind === 'box' && ((pk && pk.comp === c && held !== null) || Array.isArray(held))) html = (c.edit ? editBarHtml(c) : '') + boxPickHtml(c, held || pk.pins); // (the bar goes under the title and label: orderSections)
+      if (r.kind === 'box' && ((pk && pk.comp === c && held !== null) || Array.isArray(held))) html = (c.edit ? editBarHtml(c) : '') + boxPickHtml(c, held || pk.pins); // (the bar goes first, pinned: orderSections, REV-332)
       else if (c.mate) html = matePanelHtml(c, title, rot); // a plug and receptacle pair (REV-226)
       else if (r.kind === 'box') html = lruPanelHtml(c, tp ? title : title.replace(TIP_SLOT, tip), rot); // with its open warnings (LRU-150)
       else if (r.kind === 'node') {
