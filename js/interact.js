@@ -2600,7 +2600,8 @@ function onPointerUp(e) {
       // REV-340: the LRU not selected is selected (alone, nothing picked); on the selected LRU a
       // connector's area picks all its pins, and the space between connectors picks none
       if (!editingBox(d.comp)) { if (d.mode) clickSel({ t: 'comp', id: d.comp.id }, d.mode); else { selectOnly({ t: 'comp', id: d.comp.id }); state.pick = null; } }
-      else if (d.conn) { pickPins(d.comp, memberPins(d.comp, 'conn', d.conn), d.mode); if (state.pick) state.pick.side = d.side; }
+      // only that side's part of the connector, as a group's name picks its own side (REV-342)
+      else if (d.conn) { pickPins(d.comp, memberPins(d.comp, 'conn', d.conn, d.side), d.mode); if (state.pick) state.pick.side = d.side; }
       else if (!d.mode) state.pick = null;
     }
     else if (d.kind === 'pendingConn') {
@@ -2829,7 +2830,8 @@ function hoverAt(w) {
   // an LRU not selected is one thing (REV-340): its pins, numbers, functions and connectors
   // all show the LRU's halo, as a click on any of them selects it
   if (h?.comp && kindOf(h.comp) === 'box' && !h.comp.mate && !editingBox(h.comp) && (h.t === 'pin' || h.t === 'barea')) return { t: 'barea', comp: h.comp };
-  // on the selected LRU a connector's area picks its pins: it glows like its name, without a grab
+  // on the selected LRU a connector's area picks its pins on that side: that side's block glows,
+  // without a grab (REV-342)
   if (h?.t === 'barea' && h.conn) return { t: 'chead', comp: h.comp, conn: h.conn, side: h.side, area: true };
   return h;
 }
