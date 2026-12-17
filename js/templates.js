@@ -961,8 +961,26 @@ function connByName(c, b, name) {
 // Take one change (from diffTemplates(refTemplate(c), normTemplate(b))) onto the box: into its
 // reference, and into what's drawn wherever the job hasn't overridden that field. When nothing is
 // left to take, the box is linked to `b`'s version.
+// A template as the comparison reads it (normTemplate: the Unused group and its pins, a group's part
+// on a second connector), made once per template object (REV-339).
+const normCache = new WeakMap();
+const normOnce = (b) => { let n = normCache.get(b); if (!n) { n = normTemplate(b); normCache.set(b, n); } return n; };
+// A group's part on a second connector (id "group~connector") is named "Name (Connector)": after a
+// connector is renamed the name is worked out again, on the box and its reference (REV-339). A
+// rename taken earlier, before this, left "Unused (P2 (39122))" behind.
+function syncSplitGroupNames(box) {
+  for (const g of box.groups || []) {
+    const i = g.id.lastIndexOf('~');
+    if (i < 0) continue;
+    const base = (box.groups || []).find((x) => x.id === g.id.slice(0, i)), k = g.id.slice(i + 1);
+    if (!base) continue;
+    const name = `${base.name || 'Group'} (${(box.conns || []).find((x) => x.id === k)?.name || 'no connector'})`;
+    if (g.name !== name) g.name = name;
+  }
+}
 function takeTemplateChange(c, b, ch) {
   const tp = c.template;
+  syncSplitGroupNames(c); syncSplitGroupNames(c.ref);
   if (ch.kind === 'conn-rename') {
     const [o, n] = JSON.parse(ch.key);
     for (const g of [...c.ref.conns, ...(c.conns || [])]) if (g.name === o) g.name = n;
@@ -990,7 +1008,7 @@ function takeTemplateChange(c, b, ch) {
   } else if (ch.kind === 'group') {
     // the change was worked out on the normalized template (which makes the Unused group, and
     // names a group's part on a second connector "Name (Connector)"): look it up the same way (REV-337)
-    const src = normTemplate(b).groups.find((x) => x.name === ch.key) || b.groups.find((x) => x.name === ch.key);
+    const src = normOnce(b).groups.find((x) => x.name === ch.key) || b.groups.find((x) => x.name === ch.key);
     let r = c.ref.groups.find((x) => x.name === ch.key), onConn = null;
     if (!r) {
       const m = /^(.*) \((.+)\)$/.exec(ch.key), k = m && c.ref.conns.find((x) => x.name === m[2]);
@@ -1009,6 +1027,9 @@ function takeTemplateChange(c, b, ch) {
       if (hs.size) c.ref.hiddenPins = [...hs]; else delete c.ref.hiddenPins;
     }
   } else if (ch.kind === 'pin') {
+    // the normalized template, as the change was worked out on: it has the unused pins and the
+    // Unused group, which the file itself leaves out (REV-339)
+    b = normOnce(b);
     const src = b.pins.find((p) => pinKeyOf(p) === ch.key);
     if (!src) return;
     let hit = boxPinByKey(c, ch.key);
