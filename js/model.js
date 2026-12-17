@@ -1045,7 +1045,7 @@ function addCable(starts, ends, pts, extra = {}) {
   const cb = newCable(pts, extra);
   starts.forEach((a, i) => {
     const [color, tracer] = CABLE_COLORS[i % CABLE_COLORS.length];
-    const pin = pinWireStyle(a) || pinWireStyle(ends[i]);
+    const pin = pinsWireStyle(a, ends[i]);
     addWire(a, ends[i], [], { cable: cb.id, ci: i, color, tracer, ...pin });
   });
   return cb;
@@ -1065,11 +1065,20 @@ function parseWireColor(s) {
   const color = colorCode(base);
   return color ? { color, tracer: colorCode(tracer) } : null;
 }
+// The wire properties a box pin defines (REV-333): its lead color (color and tracer) and its gauge,
+// only those it has, or null when it has none. A wire drawn to or from the pin takes them over
+// everything else; where both ends define one, the end the wire started at wins (pinsWireStyle).
 function pinWireStyle(ref) {
   const c = ref && getComp(ref.c);
   const pin = c?.pins?.find((p) => p.id === ref.p);
-  return pin?.lead ? parseWireColor(pin.lead) : null;
+  if (!pin) return null;
+  const o = { ...(pin.lead ? parseWireColor(pin.lead) : null) };
+  const g = String(pin.gauge || '').trim().toUpperCase().replace(/\s*(GA|AWG)\.?$/, '').trim();
+  if (GAUGES.includes(g)) o.gauge = g;
+  return Object.keys(o).length ? o : null;
 }
+// Both ends' properties, the start's winning each one both define.
+const pinsWireStyle = (a, b) => { const s = { ...pinWireStyle(b), ...pinWireStyle(a) }; return Object.keys(s).length ? s : null; };
 
 // Shield a plain wire: it becomes a one-conductor cable whose route is the wire's bends,
 // or (with fewer than two bends) grid points a quarter of the way in from each end.
