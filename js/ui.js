@@ -1815,6 +1815,8 @@ function refreshInspector() {
   // views.js: New view, Add to view, Remove from view (LRU-62 to 64)
   // the sections take their places by role (REV-77 to REV-79): Views, Arrange and the actions last
   const views = typeof viewInspectorHtml === 'function' ? viewInspectorHtml(items) : '';
+  // the same panel rebuilt (same title) keeps where it was scrolled to (REV-335)
+  const was = { top: el.scrollTop, title: el.querySelector('.title-sec')?.textContent ?? null };
   el.innerHTML = html + views;
   // the view buttons outside a view (REV-97) go into the panel's actions, before Delete
   const acts = el.querySelectorAll(':scope > .acts-sec');
@@ -1830,6 +1832,7 @@ function refreshInspector() {
   ensureBaseSections(el, items);
   orderSections(el);
   fitInspector();
+  if (was.top && el.querySelector('.title-sec')?.textContent === was.title) el.scrollTop = was.top;
   // each field's own placeholder, for when it stops (or starts) being "mixed" (syncInspectorValues)
   el.querySelectorAll('[data-bind]').forEach((f) => { f.dataset.ph = f.dataset.placeholder ?? f.placeholder ?? ''; });
   syncMixed();
@@ -2762,7 +2765,10 @@ function listRowClick(row, e) {
   }
   listLast = { key, i, comp: c.id };
   if (!ids.length) return;
-  pickPins(c, ids, mode); // (any pick drops the list's hold: set it again after)
+  // (any pick drops the list's hold: set it again after). Quiet, so the inspector is rebuilt
+  // once, as the held panel, and never passes through the new pick's own panel, which lost the
+  // panel's scroll and could fold its Pins list (REV-335)
+  pickPins(c, ids, mode, true);
   const pk = boxPicks();
   listSetPick(c, pk && pk.comp === c ? [...pk.pins] : [], owner);
   state.canvas.focus();

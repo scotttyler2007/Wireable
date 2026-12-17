@@ -1561,7 +1561,8 @@ function pickPin(c, pinId, mode = null) {
 }
 // Pick a set of pins (a connector's or a group's): plain replaces the pick, 'add' adds them, and
 // 'toggle' takes them out if they're all picked already, else adds them.
-function pickPins(c, ids, mode = null) {
+// quiet: don't redraw yet (an inspector list sets its hold first, then redraws once: REV-335)
+function pickPins(c, ids, mode = null, quiet = false) {
   if (typeof listHold !== 'undefined') listHold = null; // a pick ends an inspector list's hold (REV-258)
   if (c.mate) ids = [...new Set(ids.flatMap((id) => mateRow(c, id)))]; // both halves of each row (REV-235)
   if (!ids.length) return;
@@ -1572,7 +1573,7 @@ function pickPins(c, ids, mode = null) {
   else pins = [...ids];
   const rows = boxLayout(c).rows;
   state.pick = pins.length ? { comp: c.id, pins, anchor: ids.find((id) => rows.has(id)) ?? ids[0] } : null;
-  emit(); invalidate();
+  if (!quiet) { emit(); invalidate(); }
 }
 // The box pins the arrow keys move: the picked pins, or a pin selected on its own.
 function selectedBoxPins() {
