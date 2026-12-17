@@ -875,11 +875,14 @@ function connRenames(a, b) {
 function diffTemplates(a0, b) {
   const out = [];
   const ren = connRenames(a0, b), rn = (n) => (n != null && ren.has(n) ? ren.get(n) : n);
+  // a group named for a renamed connector ("Unused (P2 (39122))") compares under the new name too
+  const rg = (s) => { if (!s) return s; for (const [o, n] of ren) if (s.endsWith(` (${o})`)) return `${s.slice(0, -o.length - 3)} (${n})`; return s; };
   for (const [o, n] of ren) out.push({ kind: 'conn-rename', key: JSON.stringify([o, n]), what: `Connector ${o} renamed`, from: o, to: n });
   const a = !ren.size ? a0 : {
     ...a0,
     connectors: a0.connectors.map((x) => ({ ...x, name: rn(x.name) })),
-    pins: a0.pins.map((p) => ({ ...p, connector: rn(p.connector) })),
+    groups: a0.groups.map((g) => ({ ...g, name: rg(g.name), ...(g.subs ? { subs: g.subs.map((s) => ({ ...s, name: rg(s.name) })) } : {}) })),
+    pins: a0.pins.map((p) => ({ ...p, connector: rn(p.connector), group: rg(p.group), ...(p.sub ? { sub: rg(p.sub) } : {}) })),
     links: (a0.links || []).map((l) => ({ ...l, pins: l.pins.map((r) => (Array.isArray(r) ? [rn(r[0]), r[1]] : r)), ...(Array.isArray(l.shield) ? { shield: [rn(l.shield[0]), l.shield[1]] } : {}) })),
   };
   const fieldsText = (o, n, list) => list.map(([k, name]) => `${name}: ${valText(o[k])}`).join(', ');
@@ -963,6 +966,13 @@ function takeTemplateChange(c, b, ch) {
   if (ch.kind === 'conn-rename') {
     const [o, n] = JSON.parse(ch.key);
     for (const g of [...c.ref.conns, ...(c.conns || [])]) if (g.name === o) g.name = n;
+    // a group named for its connector ("Unused (P2 (39122))", a group's part on a second
+    // connector) takes the new name too, or its pins never match the newer template's (REV-338)
+    const sfx = ` (${o})`;
+    for (const g of [...c.ref.groups, ...(c.groups || [])]) {
+      if (g.name.endsWith(sfx)) g.name = `${g.name.slice(0, -sfx.length)} (${n})`;
+      for (const s of g.subs || []) if (s.name.endsWith(sfx)) s.name = `${s.name.slice(0, -sfx.length)} (${n})`;
+    }
   } else if (ch.kind === 'field') {
     if (ch.key === 'source') { if (b.source) tp.ref = clone(b.source); else delete tp.ref; }
     else if (ch.key === 'label') { if ((c.label || '') === (c.ref.label || '')) c.label = b.label; c.ref.label = b.label; }
