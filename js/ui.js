@@ -1585,16 +1585,25 @@ function renderCompare() {
         const all = b.dataset.take === '*';
         const want = all ? null : JSON.parse(b.dataset.take);
         const snap = snapshot();
-        // one change, or every change in turn (each worked out again after the last)
+        // one change, or every change in turn (each worked out again after the last). A change
+        // taking it doesn't clear (one this LRU can't show the way the template has it) is tried
+        // once and passed over, never again: Take all used to retry it 5000 times, rebuilding the
+        // whole comparison each time, and the page froze (REV-337).
+        const newer = normTemplate(cmpUI.newer), tried = new Set(), sig = (x) => `${x.kind}\u0002${x.key}\u0002${x.from}\u0002${x.to}`;
+        let took = 0;
         for (let n = 0; n < 5000; n++) {
-          const list = diffTemplates(refTemplate(cc), normTemplate(cmpUI.newer));
-          const ch = all ? list[0] : list.find((x) => x.kind === want[0] && x.key === want[1]);
+          const list = diffTemplates(refTemplate(cc), newer);
+          const ch = all ? list.find((x) => !tried.has(sig(x))) : n ? null : list.find((x) => x.kind === want[0] && x.key === want[1]);
           if (!ch) {
-            // nothing (left) to take: the LRU matches the newer version, so link it to that version
-            if (all && !n) { cc.template.version = cmpUI.newer.version; if (findMine(cmpUI.newer.id) === cmpUI.newer) cc.template.source = 'mine'; }
+            // nothing (left) that can be taken: link the LRU to the newer version
+            if (all && !took && !list.length) { cc.template.version = cmpUI.newer.version; if (findMine(cmpUI.newer.id) === cmpUI.newer) cc.template.source = 'mine'; }
             break;
           }
+          tried.add(sig(ch));
+          // a pin's change is keyed by its connector's new name: renames go first (REV-337)
+          if (!all) for (const r of list.filter((x) => x.kind === 'conn-rename')) takeTemplateChange(cc, cmpUI.newer, r);
           takeTemplateChange(cc, cmpUI.newer, ch);
+          took++;
           if (!all) break;
         }
         if (snapshot() !== snap) { pushUndo(snap); touch(); }
