@@ -1,0 +1,80 @@
+{
+ "wireable": "template",
+ "format": 3,
+ "id": "davtron-c307ps",
+ "name": "C307PS",
+ "maker": "Davtron",
+ "model": "C307PS OAT probe",
+ "partNumber": "C307PS",
+ "version": "1.0",
+ "keywords": [
+  "oat",
+  "outside air temperature",
+  "temperature",
+  "probe",
+  "temp probe",
+  "davtron",
+  "c307ps",
+  "av-30",
+  "uavionix"
+ ],
+ "label": "OAT PROBE",
+ "notes": "Source: uAvionix AV-30-C Installation Guide, UAV-1003947-001 Rev P (3/26/2025), 8.2.3 Outside Air Temp Input, 9.3 Table 6 Non-Supplied Components, 9.9 Table 7 Connector Pinout, 9.7 Figures 12 and 13, Appendix A. Only the two probe wires the AV-30-C manual names are included; no Davtron document was used.\n\nThe OAT probe the AV-30-C manual calls for (not supplied with the AV-30-C). A differential two-wire current source built on the Analog Devices AD590KH: it passes a current that follows the ambient temperature. The AV-30-C detects it automatically; trim the reading at installation (12.2.4).\n\nOne probe per display: if two displays share a probe the current splits and both read wrong (8.2.3, Figure 12 note 3). OAT, DALT and TAS also need pitot and static connected.\n\nWire: shielded cable, 22 or 24 AWG MIL-C-27500; Figure 12 terminates the shield at the AV-30-C backshell, Appendix A at both ends. The probe's own shield or drain lead is not described, so the template has none. Revision O of the manual fixed reversed OAT probe wiring in Appendix A: white goes to pin 7, white/blue to pin 14.",
+ "source": {
+  "title": "AV-30-C Installation Guide",
+  "document": "UAV-1003947-001",
+  "revision": "P",
+  "ref": "8.2.3; 9.9 Table 7; 9.7 Figure 12"
+ },
+ "connectors": [
+  {
+   "name": "Leads",
+   "type": "flying",
+   "gender": "none",
+   "contacts": 2,
+   "contactNames": ["WHT", "WHT/BLU"],
+   "notes": "Two probe wires, white and white/blue (AV-30-C IM UAV-1003947-001 Rev P, Table 7 and Figure 12). Lead length and any connector are not given."
+  }
+ ],
+ "groups": [
+  {
+   "name": "OAT probe",
+   "color": "pink"
+  }
+ ],
+ "pins": [
+  {
+   "side": "L",
+   "connector": "Leads",
+   "group": "OAT probe",
+   "label": "WHT",
+   "func": "OAT HI (SUPPLY)",
+   "dir": "in",
+   "sig": "analog",
+   "req": true,
+   "lead": "WHT",
+   "notes": "To AV-30-C pin 7 (OAT SUPPLY, an output)."
+  },
+  {
+   "side": "R",
+   "connector": "Leads",
+   "group": "OAT probe",
+   "label": "WHT/BLU",
+   "func": "OAT LO (RETURN)",
+   "dir": "out",
+   "sig": "analog",
+   "req": true,
+   "lead": "WHT/BLU",
+   "notes": "To AV-30-C pin 14 (OAT RETURN, an input)."
+  }
+ ],
+ "links": [
+  {
+   "kind": "pair",
+   "pins": [
+    ["Leads", "WHT"],
+    ["Leads", "WHT/BLU"]
+   ]
+  }
+ ]
+}

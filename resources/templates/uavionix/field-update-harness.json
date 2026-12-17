@@ -1,0 +1,150 @@
+{
+ "wireable": "template",
+ "format": 3,
+ "id": "uavionix-field-update-harness",
+ "name": "Field Update Harness",
+ "maker": "uAvionix",
+ "model": "Field update harness DB9 female (AV-30-C / AV-HSI serial update port)",
+ "partNumber": "",
+ "version": "1.0",
+ "keywords": [
+  "update",
+  "field update",
+  "software update",
+  "update harness",
+  "serial",
+  "db9",
+  "rs-232",
+  "av-30",
+  "av-hsi",
+  "uavionix"
+ ],
+ "label": "UPDATE",
+ "notes": "Source: uAvionix AV-30-C Installation Guide, UAV-1003947-001 Rev P (3/26/2025), 18 Field Update Capability, Figure 59 Field Update Interface Diagram; 10.5.6 AV-HSI Update Harness, Figures 41 and 42; Appendix A (UAV-1007647-002, -005, -009: AV30_Update, AI_Update, DG_Update, AV-HSI UPDATE HARNESS).\n\nAn installer-built in-line harness (no uAvionix part number) ending in a 9-pin D-sub female, placed where it can be reached. A USB-to-RS-232 serial converter plugs into it and connects to a Windows PC; the unit stays in the panel. On an AV-30-C it takes pins 15 (MFG SERIAL OUT) and 8 (MFG SERIAL IN); on an AV-HSI, Serial 4 (DB15 15 SER4 OUT and 8 SER4 IN). Splice its ground to the unit's existing ground or to aircraft ground (Figure 59 note 1, Figure 41 note 1). Use shielded wire and terminate the shield at the unit (Figure 41 note 3). An AV-Link can replace the harness on an AV-30-C (Appendix A).\n\nIf AV-HSI Serial 4 also serves an AV-30-C, Figure 42 joins the two with a mating 9-pin D-sub male as an easy disconnect: male pin 2 (RXD) to AV-30-C pin 2, pin 3 (TXD) to AV-30-C pin 3, pin 5 to the shield. Shields terminate at the AV-HSI, the AV-30-C and pin 5 of the intermediate D-subs.\n\nPins 1, 4, 6, 7, 8 and 9 are not wired in any figure. No contact or shell part numbers are given.",
+ "source": {
+  "title": "AV-30-C Installation Guide",
+  "document": "UAV-1003947-001",
+  "revision": "P",
+  "ref": "18, Figure 59; 10.5.6, Figures 41 and 42"
+ },
+ "connectors": [
+  {
+   "name": "DB9 F",
+   "type": "DE-9",
+   "gender": "sockets",
+   "contacts": 9,
+   "notes": "9-pin D-sub female (Figure 59, Figure 41). The USB-to-RS-232 converter's male DE-9 plugs in. Part numbers not given. AV-30-C IM UAV-1003947-001 Rev P, 18 and 10.5.6."
+  }
+ ],
+ "groups": [
+  {
+   "name": "RS-232",
+   "color": "violet",
+   "subs": [
+    {
+     "name": "Update port"
+    }
+   ]
+  },
+  {
+   "name": "Unused",
+   "color": "gray",
+   "hidden": true
+  }
+ ],
+ "pins": [
+  {
+   "side": "L",
+   "connector": "DB9 F",
+   "group": "RS-232",
+   "sub": "Update port",
+   "label": "2",
+   "func": "MFG RXD",
+   "dir": "in",
+   "sig": "rs232",
+   "req": true,
+   "notes": "RXD: data from the unit. From AV-30-C pin 15 (MFG SERIAL OUT) or AV-HSI DB15 pin 15 (SER4 OUT)."
+  },
+  {
+   "side": "R",
+   "connector": "DB9 F",
+   "group": "RS-232",
+   "sub": "Update port",
+   "label": "3",
+   "func": "MFG TXD",
+   "dir": "out",
+   "sig": "rs232",
+   "req": true,
+   "notes": "TXD: data to the unit. To AV-30-C pin 8 (MFG SERIAL IN) or AV-HSI DB15 pin 8 (SER4 IN)."
+  },
+  {
+   "side": "L",
+   "connector": "DB9 F",
+   "group": "RS-232",
+   "sub": "Update port",
+   "label": "5",
+   "func": "GND",
+   "dir": "gnd",
+   "sig": "ground",
+   "req": true,
+   "notes": "Spliced to the unit's existing ground wire (pin 9) or aircraft ground."
+  },
+  {
+   "side": "R",
+   "connector": "DB9 F",
+   "group": "Unused",
+   "label": "1",
+   "func": "NOT USED",
+   "state": "unused"
+  },
+  {
+   "side": "R",
+   "connector": "DB9 F",
+   "group": "Unused",
+   "label": "4",
+   "func": "NOT USED",
+   "state": "unused"
+  },
+  {
+   "side": "R",
+   "connector": "DB9 F",
+   "group": "Unused",
+   "label": "6",
+   "func": "NOT USED",
+   "state": "unused"
+  },
+  {
+   "side": "R",
+   "connector": "DB9 F",
+   "group": "Unused",
+   "label": "7",
+   "func": "NOT USED",
+   "state": "unused"
+  },
+  {
+   "side": "R",
+   "connector": "DB9 F",
+   "group": "Unused",
+   "label": "8",
+   "func": "NOT USED",
+   "state": "unused"
+  },
+  {
+   "side": "R",
+   "connector": "DB9 F",
+   "group": "Unused",
+   "label": "9",
+   "func": "NOT USED",
+   "state": "unused"
+  }
+ ],
+ "links": [
+  {
+   "kind": "txrx",
+   "pins": [
+    ["DB9 F", "3"],
+    ["DB9 F", "2"]
+   ]
+  }
+ ]
+}

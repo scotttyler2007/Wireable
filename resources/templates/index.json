@@ -88,6 +88,27 @@
    "path": "bendix-king/kx-165a.json"
   },
   {
+   "id": "davtron-c307ps",
+   "name": "C307PS",
+   "maker": "Davtron",
+   "model": "C307PS OAT probe",
+   "partNumber": "C307PS",
+   "version": "1.0",
+   "keywords": [
+    "oat",
+    "outside air temperature",
+    "temperature",
+    "probe",
+    "temp probe",
+    "davtron",
+    "c307ps",
+    "av-30",
+    "uavionix"
+   ],
+   "pins": 2,
+   "path": "davtron/c307ps.json"
+  },
+  {
    "id": "dynon-skyview-hdx-display",
    "name": "SkyView HDX Display",
    "maker": "Dynon",
@@ -446,8 +467,8 @@
    "name": "GTN 750",
    "maker": "Garmin",
    "model": "GTN 750 (GTN 6XX/7XX series)",
-   "partNumber": "",
-   "version": "1.0",
+   "partNumber": "011-02282-00",
+   "version": "2.0",
    "keywords": [
     "gps",
     "nav",
@@ -460,9 +481,17 @@
     "gtn 6xx",
     "vloc",
     "gpss",
-    "autopilot"
+    "autopilot",
+    "vor",
+    "ils",
+    "glideslope",
+    "taws",
+    "dme",
+    "weather radar",
+    "011-02282-00",
+    "011-02282-50"
    ],
-   "pins": 20,
+   "pins": 272,
    "path": "garmin/gtn-750.json"
   },
   {
@@ -853,7 +882,7 @@
    "maker": "S-TEC",
    "model": "System 55X (and 55) programmer/computer",
    "partNumber": "01192-( )",
-   "version": "1.4",
+   "version": "1.45",
    "keywords": [
     "s-tec",
     "stec",
@@ -1112,7 +1141,7 @@
    "maker": "uAvionix",
    "model": "AV-30-C (certified)",
    "partNumber": "UAV-1003429-001",
-   "version": "1.0",
+   "version": "1.1",
    "keywords": [
     "efis",
     "attitude",
@@ -1120,12 +1149,131 @@
     "dg",
     "directional gyro",
     "av-30",
+    "av-30-c",
     "av30",
     "standby",
     "uavionix"
    ],
    "pins": 15,
    "path": "uavionix/av-30-c.json"
+  },
+  {
+   "id": "uavionix-av-apa",
+   "name": "AV-APA",
+   "maker": "uAvionix",
+   "model": "AV-APA analog port adapter (certified)",
+   "partNumber": "UAV-1007840-001",
+   "version": "1.0",
+   "keywords": [
+    "autopilot",
+    "adapter",
+    "analog port adapter",
+    "apa",
+    "av-apa",
+    "heading",
+    "hdg datum",
+    "crs datum",
+    "s-tec",
+    "kcs 55a",
+    "ki-525a",
+    "av-30",
+    "uavionix"
+   ],
+   "pins": 18,
+   "path": "uavionix/av-apa.json"
+  },
+  {
+   "id": "uavionix-av-hsi",
+   "name": "AV-HSI",
+   "maker": "uAvionix",
+   "model": "AV-HSI horizontal situation indicator interface (certified)",
+   "partNumber": "UAV-1007846-001",
+   "version": "1.0",
+   "keywords": [
+    "hsi",
+    "av-hsi",
+    "arinc 429",
+    "a429",
+    "navigation",
+    "gps",
+    "vor",
+    "ils",
+    "glideslope",
+    "hub",
+    "serial hub",
+    "autopilot",
+    "av-30",
+    "uavionix"
+   ],
+   "pins": 24,
+   "path": "uavionix/av-hsi.json"
+  },
+  {
+   "id": "uavionix-av-link",
+   "name": "AV-Link",
+   "maker": "uAvionix",
+   "model": "AV-Link Wi-Fi bridge (certified)",
+   "partNumber": "UAV-1004414-001",
+   "version": "1.0",
+   "keywords": [
+    "wifi",
+    "wi-fi",
+    "av-link",
+    "avlink",
+    "traffic",
+    "ads-b",
+    "carbon monoxide",
+    "software update",
+    "bridge",
+    "av-30",
+    "av-hsi",
+    "uavionix"
+   ],
+   "pins": 30,
+   "path": "uavionix/av-link.json"
+  },
+  {
+   "id": "uavionix-av-mag",
+   "name": "AV-Mag",
+   "maker": "uAvionix",
+   "model": "AV-Mag external magnetometer (certified)",
+   "partNumber": "UAV-1006518-001",
+   "version": "1.0",
+   "keywords": [
+    "magnetometer",
+    "mag",
+    "av-mag",
+    "avmag",
+    "heading",
+    "compass",
+    "remote magnetometer",
+    "av-30",
+    "uavionix"
+   ],
+   "pins": 6,
+   "path": "uavionix/av-mag.json"
+  },
+  {
+   "id": "uavionix-field-update-harness",
+   "name": "Field Update Harness",
+   "maker": "uAvionix",
+   "model": "Field update harness DB9 female (AV-30-C / AV-HSI serial update port)",
+   "partNumber": "",
+   "version": "1.0",
+   "keywords": [
+    "update",
+    "field update",
+    "software update",
+    "update harness",
+    "serial",
+    "db9",
+    "rs-232",
+    "av-30",
+    "av-hsi",
+    "uavionix"
+   ],
+   "pins": 9,
+   "path": "uavionix/field-update-harness.json"
   }
  ]
 }
