@@ -462,7 +462,7 @@ details.insp-fold:not([open]) > summary { margin-bottom: 0; }
 .insp-fold:not([open]) .list-btns { display: none; }
 /* the lists as tables (REV-294): headings in the tables panel's style, each a sort button */
 table.insp-list { width: 100%; margin: 6px 0 0; border-collapse: collapse; font-size: 12.5px; }
-table.insp-list th { padding: 0 6px 3px; text-align: left; border-bottom: 1px solid var(--border); }
+table.insp-list th { padding: 0 4px 3px; text-align: left; border-bottom: 1px solid var(--border); }
 table.insp-list th.num, table.insp-list td.num { text-align: right; }
 table.insp-list button.list-sort { display: inline-flex; align-items: center; gap: 3px; padding: 0; border: 0; background: none; cursor: pointer; font: inherit; font-size: 10.5px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.3px; }
 table.insp-list button.list-sort:hover, table.insp-list button.list-sort.on { color: var(--ink); }
@@ -470,11 +470,15 @@ table.insp-list button.list-sort:hover, table.insp-list button.list-sort.on { co
    changes a column's width (REV-295) */
 table.insp-list .list-arrow { display: inline-flex; width: 8px; visibility: hidden; }
 table.insp-list button.list-sort.on .list-arrow { visibility: visible; }
-table.insp-list td { padding: 2px 6px; white-space: nowrap; }
+table.insp-list td { padding: 2px 4px; white-space: nowrap; } /* REV-336: 4 px a side, so four columns fit */
 /* REV-299: a light rule between rows */
 table.insp-list tbody tr + tr td { border-top: 1px solid var(--border); }
-table.insp-list td:first-child { padding-left: 8px; }
-table.insp-list td.muted:not(.num) { white-space: normal; }
+table.insp-list td:first-child { padding-left: 6px; }
+table.insp-list td.muted:not(.num):not(.kcell) { white-space: normal; overflow-wrap: anywhere; } /* a long word breaks, so the table fits (REV-336) */
+/* a long name wraps, so the table fits the panel (REV-336) */
+table.insp-list td.ncell { white-space: normal; overflow-wrap: anywhere; }
+/* the Connector column (REV-336): a long name is cut short, in full on hover */
+table.insp-list td.kcell { max-width: 62px; overflow: hidden; text-overflow: ellipsis; }
 table.insp-list .link { display: inline-flex; align-items: center; gap: 6px; text-align: left; }
 table.insp-list tr.list-row { cursor: pointer; }
 table.insp-list tr.list-row:hover td { background: #f2f5fa; }
