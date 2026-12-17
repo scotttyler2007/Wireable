@@ -490,11 +490,12 @@ function onChecksKey(e) {
 }
 
 // ---------- canvas marks ----------
-// A small dot just above each pin with an open warning or alert, in its level's color (red over
+// A dot half a square up and out from each pin with an open warning or alert, in its level's color (red over
 // amber where both meet), at the middle of a wire whose check names no pin, or at the top corner of
 // a part whose check names neither (an overlap). Connection marks stay as they are; this sits beside
 // them. Each dot is a button (REV-312): a click opens Checks and frames what it's about.
 const CHK_MARK = { warning: '#d93a2b', alert: '#e0a100' };
+const CHK_R = 5, CHK_OFF = 0.5; // dot radius (world px) and its offset from what it marks (squares)
 function drawCheckMarks() {
   checks.marks = [];
   if (!checks.open.length) return;
@@ -507,23 +508,29 @@ function drawCheckMarks() {
     if (seen.has(k)) { seen.get(k).ws.push(w); return; }
     const m = { x, y, ws: [w] };
     seen.set(k, m); checks.marks.push(m);
-    ctx.beginPath(); ctx.arc(x, y, 3.4, 0, Math.PI * 2);
+    ctx.beginPath(); ctx.arc(x, y, CHK_R, 0, Math.PI * 2);
     ctx.fillStyle = CHK_MARK[w.severity]; ctx.fill();
-    ctx.lineWidth = 1.5; ctx.strokeStyle = '#fff'; ctx.stroke();
+    ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; ctx.stroke();
   };
   // warnings first, so a spot with both shows red
   for (const lv of ['warning', 'alert']) {
     for (const w of checks.open) {
       if (w.severity !== lv) continue;
       const refs = w.where.refs.filter((r) => !isShieldPin(r));
-      for (const r of refs) { const p = pinWorld(r); if (p) dot(p.x * G, p.y * G - 8, w); }
+      // half a square out past the pin's end and half a square up: off the connection mark, the
+      // wire and the pin's name, in the gap between rows (REV-331)
+      for (const r of refs) {
+        const p = pinWorld(r); if (!p) continue;
+        const o = pinOutward(r), dx = o && o.D.x ? Math.sign(o.D.x) : 1;
+        dot((p.x + dx * CHK_OFF) * G, (p.y - CHK_OFF) * G, w);
+      }
       if (refs.length) continue;
       let any = false;
       for (const id of w.where.wires) {
         const wr = getWire(id), P = wr ? wirePath(wr) : [];
         if (P.length < 2) continue;
         const i = Math.floor((P.length - 1) / 2), a = P[i], b = P[i + 1];
-        dot(((a.x + b.x) / 2) * G, ((a.y + b.y) / 2) * G - 8, w); any = true;
+        dot(((a.x + b.x) / 2) * G, ((a.y + b.y) / 2 - CHK_OFF) * G, w); any = true;
       }
       const c = !any && w.where.comp != null ? getComp(w.where.comp) : null;
       if (c) { const b = worldBounds(c); dot(b.x1 * G, b.y0 * G, w); }
@@ -531,10 +538,11 @@ function drawCheckMarks() {
   }
   ctx.restore();
 }
-// The check dot under a canvas point (canvas pixels), or null. Its hit area is at least 8 px round,
-// however far out the view is.
+// The check dot under a canvas point (canvas pixels), or null. Its hit area is a little larger than
+// the dot, and at least 8 px round when zoomed out, but never reaches the connection mark it sits
+// beside (REV-331).
 function checkMarkAt(sx, sy) {
-  const v = state.view, r = Math.max(8, 4.5 * v.zoom);
+  const v = state.view, r = Math.max((CHK_R + 2) * v.zoom, Math.min(8, 9 * v.zoom));
   for (const m of checks.marks || []) if (Math.hypot(m.x * v.zoom + v.px - sx, m.y * v.zoom + v.py - sy) <= r) return m;
   return null;
 }

@@ -1346,6 +1346,7 @@ outlines follow its halves, so the plug's rounded corners faced the jack. A pair
 | REV-328 | **Split ends on the grid:** a split's ends always land on grid points, a conductor's lead into its cable end included (it slants, so its break went off the grid). Joining a split nobody has edited puts the route back exactly, bends and all. | Must |
 | REV-329 | **Inline connector label centred:** a plug and jack pair's label centres over the halves it shows (plug, jack or both), on every side and turned or mirrored, not over the room both halves would take. | Must |
 | REV-330 | **Temperature probes:** the H family is renamed Indicators & probes (its icon unchanged) and gains two temperature probes: resistive (HP, an RTD or thermistor element in a sheath) and thermocouple (HPT, + and − leads meeting at a junction). | Must |
+| REV-331 | **Check dots too close and too small:** a check dot sat 8 px above its pin and its click area reached the pin's connection mark, so it was easy to hit by accident, yet the dot itself was small. Dots are now larger and sit half a square up and half a square out past the pin's end, in the gap between rows; their click area is a little larger than the dot and never reaches the connection mark. | Should |
 panel: cable label (with its hide, turn and move buttons), cable gauge, cable color and shield, set on every one (mixed where they differ), plus Clear
 bends and Delete cables. **Select conductors**, on one cable's panel or several, turns the selection into just their conductors, to edit as wires. |
 Must |
