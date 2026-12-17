@@ -298,15 +298,22 @@ function hitBoxLead(w) {
   }
   // a pair's plug and receptacle names and edges are only drawing: the pair is one part (REV-235)
   if (c.mate) return null;
+  // only a connector's name moves its connector (REV-340): its outline is area, not a handle
   for (const it of labels) {
     if (it.type === 'cnlabel') { const F = rectFrame(it.rect); if (onLabel(F, w.x, w.y)) return { t: 'chead', comp: c, conn: it.conn, side: it.side, F }; }
   }
-  for (const o of sym.box.outlines) {
-    if (Math.abs(l.y - o.top) > 0.3) continue;
-    const [lo, hi] = o.side === 'L' ? [o.x0, -BOX_DEL_R] : [inner + BOX_DEL_R, o.x1];
-    if (l.x >= lo && l.x <= hi) return { t: 'chead', comp: c, conn: o.conn, side: o.side };
-  }
   return null;
+}
+// An LRU's areas outside its body (REV-340): its connector flanks, and the pin numbers, functions
+// and connector names on them. They never move the LRU: only its body and its name do. With the LRU
+// not selected they are all just the LRU (a click selects it); on the selected LRU a click there
+// picks the connector's pins, and a drag starts a selection box that picks pins.
+function boxAreaAt(c, w) {
+  if (kindOf(c) !== 'box' || c.mate) return null;
+  const sym = symbolFor(c), l = invXf(c, sym, w.x, w.y), { inner, H } = sym.box;
+  if (l.x >= 0 && l.x <= inner && l.y >= 0 && l.y <= H) return null; // the body: the LRU's move handle
+  const o = sym.box.outlines.find((o) => l.x >= o.x0 && l.x <= o.x1 && l.y >= o.top && l.y <= o.bottom);
+  return { t: 'barea', comp: c, conn: o ? o.conn : null, side: o ? o.side : l.x < 0 ? 'L' : 'R' };
 }
 // The "add pin" zones of the box being edited. Around a connector's bottom edge (from just inside
 // it to the next grid row) a pin is added at the end of that connector: the hint shows the outline
@@ -426,11 +433,12 @@ function hitTest(w, mode = 'select') {
       if (!it.text || it.type === 'ver' || it.type === 'hidden' || (c.mate && it.type === 'cnlabel')) continue;
       const F = rectFrame(it.rect);
       if (!onLabel(F, w.x, w.y)) continue;
+      if (it.type !== 'comp' && kindOf(c) === 'box' && !c.mate) return { t: 'barea', comp: c, conn: it.conn ?? null, side: it.side ?? null, pin: it.pin, F }; // REV-340
       if (it.type === 'cnlabel') return { t: 'comp', comp: c, F };
       return { t: it.type === 'comp' ? 'clabel' : it.type === 'pin' ? 'plabel' : 'flabel', comp: c, pin: it.pin, F };
     }
   }
-  if (body) return { t: 'comp', comp: body };
+  if (body) return boxAreaAt(body, w) || { t: 'comp', comp: body };
   // labels of wires and cables: only where nothing else is
   return hitCableLabel(w) || hitWireLabel(w);
 }
@@ -481,7 +489,7 @@ function manySelected() {
 // a wire's body, node, end or label for a selected wire, or a node picked on its own; the same for
 // cables.)
 function hitInSelection(h) {
-  if (!h) return false;
+  if (!h || h.t === 'barea') return false; // an LRU's flank never moves anything (REV-340)
   if (h.comp) return isCompSel(h.comp);
   if (h.cable && (h.t === 'cable' || h.t === 'tp' || h.t === 'cblabel' || h.t === 'spin')) return isCableSel(h.cable) || (h.t === 'tp' && state.sel.has(`q${h.cable.id}:${h.i}`));
   // a wire's end counts when the free point it lies on is selected (a selection box takes those)
@@ -1992,6 +2000,7 @@ function updateCursor() {
   // is just a wire)
   else if (state.tool === 'select' && state.modCtrl && (h?.t === 'cable' || h?.t === 'wire')) cur = 'move'; // a conductor moves its cable (REV-208)
   else if (h && manySelected() && hitInSelection(h) && !state.spaceDown) cur = 'move'; // drags the selection
+  else if (h?.area || h?.t === 'barea') cur = 'pointer'; // an LRU's flank: clicks pick, it never moves (REV-340)
   else if (h) cur = HOVER_CURSORS[h.t] || 'move';
   if (state.tool === 'select' && !state.drag && state.mouse?.inside && typeof checkMarkAt === 'function' && checkMarkAt(state.mouse.sx, state.mouse.sy)) cur = 'pointer';
   state.canvas.style.cursor = cur;
@@ -2140,6 +2149,7 @@ function pressDown(e) {
   // Inside the selected box: a connector's header, a group's name or a pin picks pins on a click
   // (see onPointerUp) and moves them on a drag; the red minus removes its pin.
   if (h.t === 'chead') { state.drag = { kind: 'pendingConn', comp: h.comp, cid: h.conn, side: h.side, mode }; return; }
+  if (h.t === 'barea') { state.drag = { kind: 'pendingArea', comp: h.comp, conn: h.conn, side: h.side, mode }; return; }
   if (h.t === 'boxdel') { removePinsUndoable(h.comp, [h.pin]); return; }
   if (h.t === 'blead') { state.drag = { kind: 'pendingReorder', comp: h.comp, pin: h.pin, mode }; return; }
   if (h.t === 'grun') {
@@ -2252,6 +2262,15 @@ function onPointerMove(e) {
     // how things stood before the drag, so Esc can put them back with no undo step (cancelDrag)
     const pre = dragPre();
     const nd = notesDragStart(d); // a note being reordered, a part resized (REV-148)
+    if (d.kind === 'pendingArea') {
+      // a drag on an LRU's flank never moves it (REV-340): it draws a selection box, picking the
+      // selected LRU's pins, or selecting as on empty canvas
+      const p0 = down.w;
+      if (editedBox() === d.comp) state.drag = { kind: 'marquee', x0: p0.x, y0: p0.y, x1: w.x, y1: w.y, pickBox: d.comp, mode: d.mode, pre };
+      else { if (!d.mode) selectOnly(null); state.drag = { kind: 'marquee', x0: p0.x, y0: p0.y, x1: w.x, y1: w.y, base: new Map(state.sel), pre }; }
+      emit(); invalidate();
+      return;
+    }
     if (nd) state.drag = nd;
     else if (d.kind === 'pendingMove') {
       // Ctrl moves just the selection, off everything it's connected to (detachSelection); Shift
@@ -2577,6 +2596,13 @@ function onPointerUp(e) {
     // connector there, hidden pins included;
     // a click on a connector's header picks all its pins, on both sides, hidden ones included
     else if (d.kind === 'pendingReorder' && d.run) pickPins(d.comp, d.sub ? memberPins(d.comp, 'sub', d.sub, d.side) : memberPins(d.comp, 'group', d.group, d.side), d.mode);
+    else if (d.kind === 'pendingArea') {
+      // REV-340: the LRU not selected is selected (alone, nothing picked); on the selected LRU a
+      // connector's area picks all its pins, and the space between connectors picks none
+      if (!editingBox(d.comp)) { if (d.mode) clickSel({ t: 'comp', id: d.comp.id }, d.mode); else { selectOnly({ t: 'comp', id: d.comp.id }); state.pick = null; } }
+      else if (d.conn) { pickPins(d.comp, memberPins(d.comp, 'conn', d.conn), d.mode); if (state.pick) state.pick.side = d.side; }
+      else if (!d.mode) state.pick = null;
+    }
     else if (d.kind === 'pendingConn') {
       pickPins(d.comp, memberPins(d.comp, 'conn', d.cid), d.mode);
       if (state.pick) state.pick.side = d.side; // the half clicked: the one the arrows move (REV-179)
@@ -2600,7 +2626,8 @@ function onPointerUp(e) {
       const c = d.hit.comp, it = itemFromHit(d.hit);
       if (kindOf(c) === 'box' && editingBox(c)) pickPin(c, d.hit.pin, down?.mode);
       else if (down?.mode) clickSel(it, down.mode);
-      else { selectOnly(it); if (kindOf(c) === 'box') pickPin(c, d.hit.pin); }
+      // an LRU not selected: the first click selects it, nothing picked (REV-340)
+      else { selectOnly(it); if (kindOf(c) === 'box') { if (c.mate) pickPin(c, d.hit.pin); else state.pick = null; } }
     } else if (d.kind === 'pendingMove' && d.mod) {
       modClick(d.mod, down?.mode); // Ctrl-click toggles, Shift-click adds
     } else if (d.kind === 'pendingMove' && (down?.hit?.t === 'flabel' || down?.hit?.t === 'plabel') && kindOf(down.hit.comp) === 'box') {
@@ -2616,7 +2643,9 @@ function onPointerUp(e) {
     } else if (d.kind === 'marquee') {
       const r = marqueeRect(d), dragged = r.x1 - r.x0 > 0.2 || r.y1 - r.y0 > 0.2;
       if (d.pickBox) {
-        if (dragged) marqueePick(d.pickBox, r, marqueeCrossing(d), d.mode);
+        // a box that takes no pin at all acts as if the LRU weren't selected (REV-340): the LRU is
+        // dropped and the box selects whatever it would on empty canvas
+        if (dragged) { if (!marqueePick(d.pickBox, r, marqueeCrossing(d), d.mode)) { state.pick = null; selectOnly(null); marqueeSelect(r, marqueeCrossing(d)); } }
         else if (!d.mode) { state.pick = null; selectOnly(null); }
       } else if (dragged) {
         state.sel = new Map(d.base);
@@ -2658,6 +2687,7 @@ function marqueePick(c, r, crossing, mode) {
   const pins = mode === 'toggle' ? [...cur.filter((id) => !hits.includes(id)), ...hits.filter((id) => !cur.includes(id))]
     : [...cur, ...hits.filter((id) => !cur.includes(id))];
   state.pick = pins.length ? { comp: c.id, pins, anchor: hits[hits.length - 1] ?? state.pick?.anchor } : null;
+  return hits.length;
 }
 // Window selection takes what lies fully inside r; crossing selection takes anything that touches it.
 function marqueeSelect(r, crossing) {
@@ -2794,7 +2824,14 @@ function finishEndDrag(d, w) {
 function hoverAt(w) {
   if (state.tool === 'wire') return hitTest(w, 'wire');
   if (state.tool === 'conductor') return condHit(w) || null;
-  return state.tool === 'select' ? hitTest(w) : null;
+  if (state.tool !== 'select') return null;
+  const h = hitTest(w);
+  // an LRU not selected is one thing (REV-340): its pins, numbers, functions and connectors
+  // all show the LRU's halo, as a click on any of them selects it
+  if (h?.comp && kindOf(h.comp) === 'box' && !h.comp.mate && !editingBox(h.comp) && (h.t === 'pin' || h.t === 'barea')) return { t: 'barea', comp: h.comp };
+  // on the selected LRU a connector's area picks its pins: it glows like its name, without a grab
+  if (h?.t === 'barea' && h.conn) return { t: 'chead', comp: h.comp, conn: h.conn, side: h.side, area: true };
+  return h;
 }
 
 function onDblClick(e) {

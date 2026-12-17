@@ -653,7 +653,7 @@ function drawScene(ctx, opts = {}) {
   for (const w of doc.wires) for (const r of [w.a, w.b]) { const k = `${r.c}:${r.p}`; counts.set(k, (counts.get(k) || 0) + 1); }
 
   // hover underlay for components
-  if (hov && (hov.t === 'comp' || hov.t === 'clabel' || hov.t === 'plabel' || hov.t === 'flabel') && !isSelComp(hov.comp)) {
+  if (hov && (hov.t === 'comp' || hov.t === 'clabel' || hov.t === 'plabel' || hov.t === 'flabel' || hov.t === 'barea') && !isSelComp(hov.comp)) {
     // an LRU's halo is its hit areas (REV-207): its body and the flanks it has, filled as one shape
     // (the rectangles wind the same way, so where they overlap is tinted once); anything else its bounds
     const R = boxHitRects(hov.comp) || [worldBounds(hov.comp)];
