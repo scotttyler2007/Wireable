@@ -718,19 +718,28 @@ function childListSec(key, title, items, c, open = true) {
   const picked = pk && pk.comp === c ? new Set(pk.pins) : new Set();
   // a pin list: Pin, Function, Hidden; an inline connector's rows have no function (REV-300)
   const hasFunc = items.some((x) => x.func != null), pinList = hasFunc || items.some((x) => x.pin);
-  const heads = hasFunc ? ['Pin', 'Function', 'Hidden'] : pinList ? ['Pin', 'Hidden'] : ['Name', 'Pins', 'Hidden'];
+  // pins from more than one connector, whose numbers can repeat: a Connector column first (REV-336)
+  const hasConn = pinList && items.some((x) => x.conn != null);
+  const heads = [...(hasConn ? ['Connector'] : []), ...(hasFunc ? ['Pin', 'Function', 'Hidden'] : pinList ? ['Pin', 'Hidden'] : ['Name', 'Pins', 'Hidden'])];
+  const link = hasConn ? 1 : 0; // the column holding the row's name, a link to open it
   const rows = items.map((x) => {
     const ids = x.ids || [], seen = drawn ? ids.filter((id) => drawn.has(id)) : ids, hid = ids.length - seen.length;
     const on = ids.length && (seen.length ? seen : ids).every((id) => picked.has(id));
-    return { x, ids, hid, on, vals: hasFunc ? [x.name || '', x.func || '', hid ? 1 : 0] : pinList ? [x.name || '', hid ? 1 : 0] : [x.name || '', ids.length, hid] };
+    const vals = hasFunc ? [x.name || '', x.func || '', hid ? 1 : 0] : pinList ? [x.name || '', hid ? 1 : 0] : [x.name || '', ids.length, hid];
+    return { x, ids, hid, on, vals: hasConn ? [x.conn || '', ...vals] : vals };
   });
-  const so = listSort[key] || { col: 0, dir: 1 };
-  rows.sort((a, b) => so.dir * listCmp(a.vals[so.col], b.vals[so.col]) || listCmp(a.vals[0], b.vals[0]));
-  const th = heads.map((h, i) => `<th${i && !(hasFunc && i === 1) ? ' class="num"' : ''}><button class="list-sort${so.col === i ? ' on' : ''}" data-lsort="${esc(key)}" data-col="${i}" title="Sort by ${h.toLowerCase()}${so.col === i ? `, ${so.dir > 0 ? 'the other way' : 'up'}` : ''}">${h}<span class="list-arrow">${LIST_ARROW(so.col !== i || so.dir > 0)}</span></button></th>`).join('');
+  let so = listSort[key] || { col: 0, dir: 1 };
+  if (so.col >= heads.length) so = { col: 0, dir: 1 }; // a sort kept from a list with more columns
+  // ties go by the other columns left to right (by connector, then pin)
+  const tie = (a, b) => { for (let k = 0; k < a.vals.length; k++) { const d = listCmp(a.vals[k], b.vals[k]); if (d) return d; } return 0; };
+  rows.sort((a, b) => so.dir * listCmp(a.vals[so.col], b.vals[so.col]) || tie(a, b));
+  const isNum = (h) => h === 'Pins' || h === 'Hidden';
+  const th = heads.map((h, i) => `<th${isNum(h) ? ' class="num"' : ''}><button class="list-sort${so.col === i ? ' on' : ''}" data-lsort="${esc(key)}" data-col="${i}" title="Sort by ${h.toLowerCase()}${so.col === i ? `, ${so.dir > 0 ? 'the other way' : 'up'}` : ''}">${h}<span class="list-arrow">${LIST_ARROW(so.col !== i || so.dir > 0)}</span></button></th>`).join('');
   const row = (r, i) => {
     const { x, ids, hid, on } = r;
     const cells = hasFunc ? [esc(x.func || ''), hid ? 'yes' : ''] : pinList ? [hid ? 'yes' : ''] : [String(ids.length), hid ? String(hid) : ''];
-    return `<tr class="list-row${on ? ' on' : ''}" data-lpins="${esc(ids.join(' '))}" data-lkey="${esc(key)}" data-li="${i}" data-lcomp="${c ? c.id : ''}"><td><button class="link" data-lnav="1" title="${x.nav || 'Open it in the inspector'} (Ctrl-click adds or takes out its pins, Shift-click adds the rows from the last one)">${x.color ? `<span class="sw-chip" style="background:${x.color}"></span>` : ''}${esc(x.name || '(no name)')}</button></td>${cells.map((v, k) => `<td class="${hasFunc && !k ? 'muted' : 'num muted'}">${v}</td>`).join('')}</tr>`;
+    const kc = hasConn ? `<td class="muted kcell" title="${esc(x.conn || '')}">${esc(x.conn || '')}</td>` : '';
+    return `<tr class="list-row${on ? ' on' : ''}" data-lpins="${esc(ids.join(' '))}" data-lkey="${esc(key)}" data-li="${i}" data-lcomp="${c ? c.id : ''}">${kc}<td class="ncell"><button class="link" data-lnav="1" title="${x.nav || 'Open it in the inspector'} (Ctrl-click adds or takes out its pins, Shift-click adds the rows from the last one)">${x.color ? `<span class="sw-chip" style="background:${x.color}"></span>` : ''}${esc(x.name || '(no name)')}</button></td>${cells.map((v, k) => `<td class="${hasFunc && !k ? 'muted' : 'num muted'}">${v}</td>`).join('')}</tr>`;
   };
   // Select all and Deselect all (REV-259), right of the heading, shown while the list is open
   // icon buttons, as the label's (REV-261): a ticked box, an emptied one
@@ -751,7 +760,11 @@ function pinListSec(c, key, id, open = false) {
   const at = `${c.id}|${key}|${id}`;
   if (pinListAt !== at) { delete secOpen[`list-pins-${key}`]; pinListAt = at; }
   const ps = ['L', 'R'].flatMap((sd) => sidePins(c, sd)).filter((p) => key === 'lru' || p[key] === id);
-  return childListSec(`pins-${key}`, 'Pins', ps.map((p) => ({ ids: [p.id], name: p.label || '(no number)', nav: 'Open this pin in the inspector', func: p.func || '' })), c, open);
+  // pins from more than one connector (or some in none) get a Connector column, since their
+  // numbers can repeat (REV-336)
+  const kname = new Map((c.conns || []).map((k) => [k.id, k.name || 'Connector']));
+  const many = new Set(ps.map((p) => p.conn ?? null)).size > 1;
+  return childListSec(`pins-${key}`, 'Pins', ps.map((p) => ({ ids: [p.id], name: p.label || '(no number)', nav: 'Open this pin in the inspector', func: p.func || '', ...(many ? { conn: kname.get(p.conn) || '' } : {}) })), c, open);
 }
 // An inline connector's rows (REV-300): each row is a pin and its mate, picked together, by its number
 function matePinListSec(c) {
