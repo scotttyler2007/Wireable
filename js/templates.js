@@ -852,9 +852,36 @@ const pinName = (p) => [p.connector, p.label].filter(Boolean).join('-') || p.fun
 const valText = (v) => (v == null || v === '' ? '(none)' : Array.isArray(v) ? v.join('; ') : v === true ? 'yes' : v === false ? 'no' : String(v));
 const sameVal = (a, b) => JSON.stringify(a ?? '') === JSON.stringify(b ?? '');
 const linkKey = (l) => JSON.stringify([l.kind, l.pins, l.shield || null]);
-// What changed from template `a` to template `b`: [{ kind, key, what, from, to }].
-function diffTemplates(a, b) {
+// Connectors renamed from template `a` to `b` (REV-337): one only in `a` and one only in `b` of the
+// same type whose pin numbers mostly match (at least 80% of the larger set). Old name → new name.
+function connRenames(a, b) {
+  const has = (t, n) => t.connectors.some((x) => x.name === n);
+  const labels = (t, n) => new Set(t.pins.filter((p) => (p.connector || '') === n).map((p) => p.label));
+  const ren = new Map(), used = new Set();
+  for (const o of a.connectors) {
+    if (has(b, o.name)) continue;
+    const la = labels(a, o.name);
+    const g = b.connectors.find((x) => !has(a, x.name) && !used.has(x.name) && (x.type || '') === (o.type || '') && (() => {
+      const lb = labels(b, x.name), n = [...la].filter((l) => lb.has(l)).length;
+      return n > 0 && n >= 0.8 * Math.max(la.size, lb.size);
+    })());
+    if (g) { ren.set(o.name, g.name); used.add(g.name); }
+  }
+  return ren;
+}
+// What changed from template `a` to template `b`: [{ kind, key, what, from, to }]. A renamed
+// connector is one change, listed first, and its pins compare under the new name (REV-337): taken
+// as removing and adding every pin, it lost every wire on them.
+function diffTemplates(a0, b) {
   const out = [];
+  const ren = connRenames(a0, b), rn = (n) => (n != null && ren.has(n) ? ren.get(n) : n);
+  for (const [o, n] of ren) out.push({ kind: 'conn-rename', key: JSON.stringify([o, n]), what: `Connector ${o} renamed`, from: o, to: n });
+  const a = !ren.size ? a0 : {
+    ...a0,
+    connectors: a0.connectors.map((x) => ({ ...x, name: rn(x.name) })),
+    pins: a0.pins.map((p) => ({ ...p, connector: rn(p.connector) })),
+    links: (a0.links || []).map((l) => ({ ...l, pins: l.pins.map((r) => (Array.isArray(r) ? [rn(r[0]), r[1]] : r)), ...(Array.isArray(l.shield) ? { shield: [rn(l.shield[0]), l.shield[1]] } : {}) })),
+  };
   const fieldsText = (o, n, list) => list.map(([k, name]) => `${name}: ${valText(o[k])}`).join(', ');
   for (const [k, n] of [['name', 'name'], ['maker', 'maker'], ['model', 'model'], ['partNumber', 'part number'], ['label', 'starting label'], ['notes', 'notes'], ['keywords', 'keywords']]) {
     if (!sameVal(a[k], b[k])) out.push({ kind: 'field', key: k, what: `Template ${n}`, from: valText(a[k]), to: valText(b[k]) });
@@ -933,7 +960,10 @@ function connByName(c, b, name) {
 // left to take, the box is linked to `b`'s version.
 function takeTemplateChange(c, b, ch) {
   const tp = c.template;
-  if (ch.kind === 'field') {
+  if (ch.kind === 'conn-rename') {
+    const [o, n] = JSON.parse(ch.key);
+    for (const g of [...c.ref.conns, ...(c.conns || [])]) if (g.name === o) g.name = n;
+  } else if (ch.kind === 'field') {
     if (ch.key === 'source') { if (b.source) tp.ref = clone(b.source); else delete tp.ref; }
     else if (ch.key === 'label') { if ((c.label || '') === (c.ref.label || '')) c.label = b.label; c.ref.label = b.label; }
     else if (ch.key === 'hideUnused') { if (!!c.hideUnused === !!c.ref.hideUnused) c.hideUnused = !!b.hideUnused; c.ref.hideUnused = !!b.hideUnused; }
@@ -948,11 +978,25 @@ function takeTemplateChange(c, b, ch) {
       copyConnFields({ ...src, hidden }, g);
     }
   } else if (ch.kind === 'group') {
-    const src = b.groups.find((x) => x.name === ch.key), r = c.ref.groups.find((x) => x.name === ch.key), g = r && boxGroup(c, r.id);
+    // the change was worked out on the normalized template (which makes the Unused group, and
+    // names a group's part on a second connector "Name (Connector)"): look it up the same way (REV-337)
+    const src = normTemplate(b).groups.find((x) => x.name === ch.key) || b.groups.find((x) => x.name === ch.key);
+    let r = c.ref.groups.find((x) => x.name === ch.key), onConn = null;
+    if (!r) {
+      const m = /^(.*) \((.+)\)$/.exec(ch.key), k = m && c.ref.conns.find((x) => x.name === m[2]);
+      if (k) { r = c.ref.groups.find((x) => x.name === m[1]); onConn = k.id; }
+    }
+    const g = r && boxGroup(c, r.id);
     if (src && r) {
       if (g) { if (!!g.hidden === !!r.hidden) g.hidden = !!src.hidden; if (src.color) g.color = src.color; else delete g.color; }
       r.hidden = !!src.hidden;
       if (src.color) r.color = src.color; else delete r.color;
+      // the reference's starting hiding is its hidden-pin list (templateFromBox reads that, not the
+      // flag): its pins go on or off it, so the change clears (REV-337)
+      const ids = c.ref.pins.filter((p) => p.group === r.id && (onConn == null || p.conn === onConn)).map((p) => p.id);
+      const hs = new Set(c.ref.hiddenPins || []);
+      for (const id of ids) { if (src.hidden) hs.add(id); else hs.delete(id); }
+      if (hs.size) c.ref.hiddenPins = [...hs]; else delete c.ref.hiddenPins;
     }
   } else if (ch.kind === 'pin') {
     const src = b.pins.find((p) => pinKeyOf(p) === ch.key);
