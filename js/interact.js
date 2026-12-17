@@ -2627,8 +2627,7 @@ function onPointerUp(e) {
       const c = d.hit.comp, it = itemFromHit(d.hit);
       if (kindOf(c) === 'box' && editingBox(c)) pickPin(c, d.hit.pin, down?.mode);
       else if (down?.mode) clickSel(it, down.mode);
-      // an LRU not selected: the first click selects it, nothing picked (REV-340)
-      else { selectOnly(it); if (kindOf(c) === 'box') { if (c.mate) pickPin(c, d.hit.pin); else state.pick = null; } }
+      else { selectOnly(it); if (kindOf(c) === 'box') pickPin(c, d.hit.pin); }
     } else if (d.kind === 'pendingMove' && d.mod) {
       modClick(d.mod, down?.mode); // Ctrl-click toggles, Shift-click adds
     } else if (d.kind === 'pendingMove' && (down?.hit?.t === 'flabel' || down?.hit?.t === 'plabel') && kindOf(down.hit.comp) === 'box') {
@@ -2827,9 +2826,10 @@ function hoverAt(w) {
   if (state.tool === 'conductor') return condHit(w) || null;
   if (state.tool !== 'select') return null;
   const h = hitTest(w);
-  // an LRU not selected is one thing (REV-340): its pins, numbers, functions and connectors
-  // all show the LRU's halo, as a click on any of them selects it
-  if (h?.comp && kindOf(h.comp) === 'box' && !h.comp.mate && !editingBox(h.comp) && (h.t === 'pin' || h.t === 'barea')) return { t: 'barea', comp: h.comp };
+  // an LRU not selected is one thing (REV-340): its numbers, functions and connectors all show the
+  // LRU's halo, as a click on any of them selects it. Its pins' connection points stay live, as
+  // before (REV-343): one lights on hover, a drag from it starts a wire, a click picks it
+  if (h?.comp && kindOf(h.comp) === 'box' && !h.comp.mate && !editingBox(h.comp) && h.t === 'barea') return { t: 'barea', comp: h.comp };
   // on the selected LRU a connector's area picks its pins on that side: that side's block glows,
   // without a grab (REV-342)
   if (h?.t === 'barea' && h.conn) return { t: 'chead', comp: h.comp, conn: h.conn, side: h.side, area: true };
