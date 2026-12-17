@@ -1307,6 +1307,9 @@ function duplicateSel() {
   if (viewRefuse('Parts and wires are added on the Master tab: a view shows the master and arranges it.')) return;
   const doc = state.doc, comps = new Set(selectedComps().filter((c) => !isFreePoint(c) && !c.edit));
   const wireIds = new Set(selectedWires().map((w) => w.id));
+  // wires selected themselves are copied even when what they connect to isn't (REV-344): their
+  // copies' ends that were on a part left behind come loose, on free points of their own
+  const own = new Set(wireIds), loose = (w, r) => own.has(w.id) && !!pinWorld(r);
   const isAuto = (c) => !!c && !!c.auto && kindOf(c) === 'node';
   // a wire's end: a part being copied (true), an automatic point it can bring (the comp), or neither
   const endOk = (r) => (isShieldPin(r) ? true : comps.has(getComp(r.c)) || isAuto(getComp(r.c)));
@@ -1319,12 +1322,12 @@ function duplicateSel() {
     more = false;
     for (const w of doc.wires) {
       if (!wireIds.has(w.id)) continue;
-      if (![w.a, w.b].every(endOk)) { wireIds.delete(w.id); more = true; continue; }
-      for (const r of [w.a, w.b]) { const c = !isShieldPin(r) && getComp(r.c); if (c && !comps.has(c)) { comps.add(c); more = true; } }
+      if (![w.a, w.b].every((r) => endOk(r) || loose(w, r))) { wireIds.delete(w.id); more = true; continue; }
+      for (const r of [w.a, w.b]) { const c = !isShieldPin(r) && getComp(r.c); if (c && !comps.has(c) && isAuto(c)) { comps.add(c); more = true; } }
     }
     // a shield end on something not copied: that wire stays behind
     for (const w of doc.wires) {
-      if (wireIds.has(w.id) && [w.a, w.b].some((r) => isShieldPin(r) && !wireIds.has(r.c) && !doc.cables.some((cb) => cb.id === r.c && cableMembers(cb).every((m) => wireIds.has(m.id))))) { wireIds.delete(w.id); more = true; }
+      if (wireIds.has(w.id) && !own.has(w.id) && [w.a, w.b].some((r) => isShieldPin(r) && !wireIds.has(r.c) && !doc.cables.some((cb) => cb.id === r.c && cableMembers(cb).every((m) => wireIds.has(m.id))))) { wireIds.delete(w.id); more = true; }
     }
     // an automatic point none of the copied wires uses stays behind
     for (const c of [...comps]) if (isAuto(c) && !doc.wires.some((w) => wireIds.has(w.id) && (w.a.c === c.id || w.b.c === c.id))) { comps.delete(c); more = true; }
@@ -1342,7 +1345,15 @@ function duplicateSel() {
     made.comps.push(n);
   }
   for (const cb of cables) doc.cables.push({ ...JSON.parse(JSON.stringify(cb)), id: nid(cb.id), pts: cb.pts.map(shift) });
-  const ref = (r) => ({ ...r, c: nid(r.c) });
+  // an end on something copied goes to its copy; one on a part left behind gets a free point where
+  // the end was, moved with the copies (REV-344), a shield left behind as much as a part
+  const freed = [];
+  const ref = (r) => {
+    if (isShieldPin(r) ? wireIds.has(r.c) || cableIds.has(r.c) : comps.has(getComp(r.c))) return { ...r, c: nid(r.c) };
+    const P = shift(pinWorld(r)), n = { id: uid(), seq: 'N', x: P.x, y: P.y, rot: 0, mir: false, label: '', pinLabels: {}, auto: true };
+    freed.push(n);
+    return { c: n.id, p: '1' };
+  };
   for (const w of doc.wires.filter((o) => wireIds.has(o.id))) {
     const n = JSON.parse(JSON.stringify(w));
     n.id = nid(w.id); n.a = ref(w.a); n.b = ref(w.b);
@@ -1351,6 +1362,7 @@ function duplicateSel() {
     made.wires.push(n);
   }
   notesDup(made.comps);
+  made.comps.push(...freed);
   doc.comps.push(...made.comps); doc.wires.push(...made.wires);
   reindex();
   const preSel = new Map(state.sel);
