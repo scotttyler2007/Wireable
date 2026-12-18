@@ -1284,6 +1284,7 @@ function nudge(dx, dy, mode = null) {
   tidyMoved(m);
   cleanupNodes();
   pushUndo(snap);
+  if (mode === 'nonodes') state.routeFree = true; // a Shift-move: nothing re-routed (REV-352)
   touch();
 }
 
@@ -1442,6 +1443,18 @@ function deletePickedPins() {
 // step; a selected cable (or a shielded wire's) keeps only the two route points at its ends, and its
 // conductors lose their lead bends. Returns false when no wire is selected, null when there was
 // nothing to clear.
+// Tidy route (REV-352): the selected wires, and the cables of selected conductors, laid out square
+// afresh, as new ones are; one undo step. Returns false when no wire is selected.
+function tidyRoutes(items = selItems()) {
+  const ws = items.filter((it) => it.t === 'wire').map((it) => getWire(it.id)).filter(Boolean);
+  if (!ws.length) return false;
+  change(() => {
+    const cbs = new Set();
+    for (const w of ws) { if (w.cable != null) cbs.add(getCable(w.cable)); else if (!w.pts.some((p) => p.splice || isRefPt(p))) rerouteWire(w); }
+    for (const cb of cbs) if (cb && !cb.pts.some(isRefPt)) rerouteCable(cb);
+  });
+  return true;
+}
 function clearBends(items = selItems()) {
   const ws = items.filter((it) => it.t === 'wire').map((it) => getWire(it.id)).filter(Boolean);
   if (!ws.length) return false;
@@ -2306,6 +2319,7 @@ function onPointerMove(e) {
       if (d.mod) modDragSel(d.mod);
       const detach = down.ctrl && !viewOn(), noNodes = down.shift && !down.ctrl; // in a view nothing comes off (REV-286)
       state.drag = { kind: 'move', start: snapP(down.w), m: detach ? null : collectMovable(false, noNodes), moved: false, detach };
+      if (noNodes) state.routeFree = true; // a Shift-drag: nothing re-routed (REV-352)
     } else if (d.kind === 'pendingNode') {
       const h = d.hit, arr = h.t === 'cp' ? h.wire.pts : h.cable.pts, p = arr[h.i];
       const s = p.splice && getComp(p.splice); // a splice on the node goes with it
@@ -2585,6 +2599,7 @@ function cancelDrag() {
 function onPointerUp(e) {
   let d = state.drag;
   state.drag = null;
+  if (typeof scheduleReroute === 'function') scheduleReroute(); // a finished move is checked now (REV-352)
   // Shift-click on a selected wire's end pulls it off (REV-9); on an unselected wire it adds the
   // wire to the selection, as any Shift-click does
   // Shift-click on a connection with wires on it (REV-9): with nothing selected it pulls the top
@@ -2789,6 +2804,7 @@ function pullEndOff(wire, end) {
   emit(); invalidate();
 }
 function finishGangDrag(d, w) {
+  state.routeFree = true; // (REV-352)
   const moving = new Set(d.ends.map((o) => o.wire));
   const { comps, wires } = state.doc;
   state.doc.comps = comps.filter((c) => c !== d.node);
@@ -2827,6 +2843,7 @@ function finishGangDrag(d, w) {
   touch();
 }
 function finishEndDrag(d, w) {
+  state.routeFree = true; // a wire end put somewhere else is the user's route (REV-352)
   const h = endTargetAt(d, w), P = snapP(w);
   let ref = null;
   if (h && (h.t === 'pin' || h.t === 'spin')) ref = specFromHit(h, w).ref;

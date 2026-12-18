@@ -168,6 +168,7 @@ function touch() {
   carryPinNodes();
   syncSplices();
   if (typeof viewsAfterTouch === 'function') viewsAfterTouch(); // views.js: a view's edits go to its layout or the master
+  scheduleReroute(); // a move that broke a route: re-routed as its own undo step (REV-352)
   state.dirty = true;
   clearTimeout(saveTimer);
   saveTimer = setTimeout(autosave, 400);
@@ -629,6 +630,77 @@ function shapeNewCable(cb, clicked) {
     w.pts = [...(ba ? [ba] : []), ...(bb ? [bb] : [])];
     w.mid = ba ? 1 : 0;
   }
+}
+// REV-352 (routing phase 3): a move that breaks a route re-routes it. After each edit (once a drag
+// is over) every plain wire and cable is compared with the last check: one whose ends moved, and
+// that the move left slanted where it was square or put through the body of a box it connects to,
+// is laid out square again, as a new one is (REV-351). That is an undo step of its own, after the
+// move's. A Shift-move or a wire end dragged elsewhere sets state.routeFree, and nothing is re-routed
+// for it; nor is a wire with a splice or a split, nor anything in a view.
+let routeMark = null, routeMarkDoc = null, rerouteTimer = 0;
+// Whether segment a-b passes through the inside of rectangle r (not just along its edge).
+function segHitsRect(a, b, r) {
+  const e = 0.05, x0 = r.x0 + e, y0 = r.y0 + e, x1 = r.x1 - e, y1 = r.y1 - e, dx = b.x - a.x, dy = b.y - a.y;
+  let t0 = 0, t1 = 1;
+  for (const [p, q] of [[-dx, a.x - x0], [dx, x1 - a.x], [-dy, a.y - y0], [dy, y1 - a.y]]) {
+    if (p === 0) { if (q < 0) return false; continue; }
+    const t = q / p;
+    if (p < 0) { if (t > t1) return false; if (t > t0) t0 = t; } else { if (t < t0) return false; if (t < t1) t1 = t; }
+  }
+  return t1 - t0 > 1e-6;
+}
+const routeBodies = (refs) => [...new Set(refs.map((r) => r && !isShieldPin(r) && getComp(r.c)).filter(Boolean))].map(boxBody).filter(Boolean);
+const routeShape = (P, bodies) => ({
+  square: P.every((p, i) => !i || p.x === P[i - 1].x || p.y === P[i - 1].y),
+  crosses: P.some((p, i) => i && bodies.some((b) => segHitsRect(P[i - 1], p, b))),
+});
+const endKey = (r) => { const q = pinWorld(r); return q ? `${q.x},${q.y}` : '?'; };
+function routeInfo() {
+  const m = new Map(), doc = state.doc;
+  for (const w of doc.wires) {
+    if (w.cable != null) continue;
+    const P = wirePath(w);
+    if (P.length < 2) continue;
+    m.set(`w${w.id}`, { w, ends: `${endKey(w.a)}|${endKey(w.b)}`, fixed: w.pts.some((p) => p.splice || isRefPt(p)), ...routeShape(P, routeBodies([w.a, w.b])) });
+  }
+  for (const cb of doc.cables || []) {
+    const ms = doc.wires.filter((w) => w.cable === cb.id);
+    if (!ms.length || cb.pts.length < 2) continue;
+    m.set(`c${cb.id}`, { cb, ends: ms.map((w) => `${endKey(w.a)}|${endKey(w.b)}`).join(';'),
+      fixed: cb.pts.some(isRefPt) || ms.some((w) => w.pts.some((p) => p.splice || isRefPt(p))),
+      ...routeShape(cb.pts, routeBodies(ms.flatMap((w) => [w.a, w.b]))) });
+  }
+  return m;
+}
+// A wire laid out afresh, square; its labels kept on the stretches it still has.
+function rerouteWire(w) {
+  w.pts = [];
+  delete w.labelCopies;
+  shapeNewWire(w);
+  if ((w.labelSeg || 0) > w.pts.length) w.labelSeg = w.pts.length;
+}
+function rerouteCable(cb) {
+  shapeNewCable(cb, false);
+  delete cb.labelCopies;
+  if ((cb.labelSeg || 0) > cb.pts.length - 2) cb.labelSeg = Math.max(0, cb.pts.length - 2);
+  for (const w of state.doc.wires) if (w.cable === cb.id) { delete w.labelCopies; if ((w.labelSeg || 0) > w.pts.length) w.labelSeg = w.pts.length; }
+}
+function scheduleReroute() { clearTimeout(rerouteTimer); rerouteTimer = setTimeout(rerouteBroken, 0); }
+function rerouteBroken() {
+  if (state.drag || state.dup || state.wire || state.cableDraft || state.cond) return; // checked once it's over
+  const now = routeInfo(), was = routeMarkDoc === state.doc ? routeMark : null, free = state.routeFree;
+  state.routeFree = false;
+  routeMark = now; routeMarkDoc = state.doc;
+  if (!was || free || (typeof viewOn === 'function' && viewOn())) return;
+  const bad = [...now].filter(([k, n]) => {
+    const o = was.get(k);
+    return o && o.ends !== n.ends && !n.fixed && ((n.crosses && !o.crosses) || (o.square && !n.square));
+  }).map(([, n]) => n);
+  if (!bad.length) return;
+  const snap = snapshot();
+  for (const n of bad) { if (n.w) rerouteWire(n.w); else rerouteCable(n.cb); }
+  pushUndo(snap);
+  touch();
 }
 // REV-350: each such pin owns a zone, PIN_ZONE_OUT grid squares straight out from it and PIN_ZONE_SIDE
 // above and below. The wire's bends in the zone (nearest the pin first, up to a splice or a split's
