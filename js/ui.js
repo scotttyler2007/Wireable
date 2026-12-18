@@ -479,12 +479,16 @@ function labelOwner(bind) {
   return {};
 }
 const AUTO_ICON = '<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 13.5 10 6M9 3.2V1.6M12.8 7h1.6M11.7 4.3l1.1-1.1M6.3 4.3 5.2 3.2M11.7 9.7l1.1 1.1"/></svg>';
+// A label field with its clear button at the end (REV-349); the button shows only while there's text.
+function tokWrap(field, bind) {
+  return `<div class="tok-wrap">${field}<button type="button" class="tok-clear" data-act="label-clear" data-for="${bind}" title="Clear" aria-label="Clear"><svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true"><path d="M3 3l6 6M9 3l-6 6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button></div>`;
+}
 function labelField(bind, title, raw, kind, obj, placeholder, buttons = '') {
   // the auto label button sits in the title, small, like a key shown inline with text
   // the label's buttons (hide, place, turn over) sit in a row under the field, so the field has the
   // panel's full width (REV-216)
   return `<div class="field"><span class="field-title">${esc(title)}<button class="inline-btn" data-act="autolabel" data-for="${bind}" title="Auto label: add ${esc(autoLabel(kind, obj))}" aria-label="Auto label">${AUTO_ICON}</button></span><div class="field-row">
-      <div class="tok-field" contenteditable="true" spellcheck="false" role="textbox" aria-label="${esc(title)}" data-bind="${bind}" data-placeholder="${esc(placeholder)}">${tokHtml(raw, kind, obj)}</div>
+      ${tokWrap(`<div class="tok-field" contenteditable="true" spellcheck="false" role="textbox" aria-label="${esc(title)}" data-bind="${bind}" data-placeholder="${esc(placeholder)}">${tokHtml(raw, kind, obj)}</div>`, bind)}
     </div>${buttons ? `<div class="field-row label-btns">${buttons}</div>` : ''}</div>`;
 }
 // A number field with up and down arrows (also the arrow keys), e.g. a gauge or a current rating.
@@ -1791,7 +1795,7 @@ function refreshInspector() {
         // a free text label (REV-105): its text, which way it reads, its size; no label of its own
         const ttip = infoTip(`Type the text; ${kbd('Enter')} starts a new line, ${kbd('Esc')} leaves the field. ${kbd('Tab')} (or the turn button) turns it a quarter, through all four directions. Drag it like any part; double-click it to edit its text.`);
         html = `${titleSec(`Text label${ttip}`)}
-        ${labelSec(`<div class="field"><span>Text</span><div class="field-row"><div class="tok-field" contenteditable="true" spellcheck="true" role="textbox" aria-multiline="true" aria-label="Text" data-bind="ctext" data-multi="1" data-placeholder="Text">${tokHtml(c.text ?? '', 'text', c)}</div>${textTurnButton(c)}</div></div>`)}
+        ${labelSec(`<div class="field"><span>Text</span><div class="field-row">${tokWrap(`<div class="tok-field" contenteditable="true" spellcheck="true" role="textbox" aria-multiline="true" aria-label="Text" data-bind="ctext" data-multi="1" data-placeholder="Text">${tokHtml(c.text ?? '', 'text', c)}</div>`, 'ctext')}${textTurnButton(c)}</div></div>`)}
         ${sec(`${textVarsHtml()}${params}`)}
         ${sec(textStyleHtml(c))}
         ${orderRow()}
@@ -2294,6 +2298,15 @@ const INSPECTOR_ACTIONS = {
     change(() => bd.set(cur ? `${cur} ${auto}` : auto));
     f._html = null;
     renderTokField(f, bd.get());
+  },
+  // empty a label field (REV-349); the caret stays in it, ready to type
+  'label-clear'(_, b) {
+    const f = $(`#inspector .tok-field[data-bind="${b.dataset.for}"]`), bd = f && bound(f);
+    if (!bd) return;
+    change(() => bd.set(''));
+    f._html = null;
+    renderTokField(f, '');
+    f.focus();
   },
   // a wire's or cable's label: turn it over, or move it round top (1, the default) -> centre (0) -> bottom (-1)
   'wl-flip'() { const ws = selectedWires(); if (ws.length) change(() => { const v = !ws[0].labelFlip; ws.forEach((w) => { w.labelFlip = v; }); }); },
