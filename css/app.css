@@ -432,6 +432,12 @@ button.primary { background: var(--accent); color: #fff; border-color: var(--acc
 }
 .tok-field:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 .tok-field:empty::before { content: attr(data-placeholder); color: #a7acb3; }
+/* REV-349: a clear button at the end of every label field, shown while it has text */
+.tok-wrap { position: relative; flex: 1 1 auto; min-width: 0; display: flex; }
+.tok-wrap > .tok-field { padding-right: 26px; min-width: 0; }
+.tok-clear { position: absolute; top: 6px; right: 5px; width: 18px; height: 18px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 9px; background: transparent; color: var(--muted, #8a9099); cursor: pointer; }
+.tok-clear:hover { background: var(--accent-soft); color: var(--accent); }
+.tok-field:empty + .tok-clear { display: none; }
 .tok {
   display: inline-block; margin: 0 1px; padding: 0 6px; line-height: 18px; border-radius: 9px; font-size: 12px; font-weight: 600;
   color: var(--accent); background: var(--accent-soft); border: 1px solid #b9cbf5; cursor: grab; user-select: none; white-space: nowrap;
