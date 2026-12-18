@@ -1872,8 +1872,18 @@ function refreshInspector() {
     state.focusGroup = null;
     if (f) { f.focus(); f.select(); }
   }
+  // a part just placed: its label is ready to type (REV-348)
+  if (state.focusLabel != null && soleSel()?.id === state.focusLabel) {
+    const f = el.querySelector('.tok-field[data-bind="label"]');
+    state.focusLabel = null;
+    if (f) {
+      f.focus();
+      const r = document.createRange(); r.selectNodeContents(f);
+      const s = getSelection(); s.removeAllRanges(); s.addRange(r);
+    }
+  }
   placeNotes();
-  const again = keep && el.querySelector(`input[data-bind="${CSS.escape(keep.bind)}"]`);
+  const again = !document.activeElement?.closest?.('#inspector .tok-field') && keep && el.querySelector(`input[data-bind="${CSS.escape(keep.bind)}"]`);
   if (again) {
     const snap = inspSnap; // refocusing must not restart the field's undo step
     again.focus(); again.setSelectionRange(keep.s, keep.e);
@@ -2687,7 +2697,12 @@ function bindInspector() {
     if (e.target.dataset.bind === 'ctext' && e.key === 'Enter' && !(e.ctrlKey || e.metaKey)) { e.preventDefault(); e.stopPropagation(); document.execCommand('insertLineBreak'); return; }
     // a text area (notes, configuration): Enter is a new line; Ctrl Enter or Esc leaves it (REV-242)
     if (e.target.tagName === 'TEXTAREA' && e.key === 'Enter' && !(e.ctrlKey || e.metaKey)) { e.stopPropagation(); return; }
-    if (e.key === 'Enter' || e.key === 'Escape') { e.preventDefault(); e.target.blur(); state.canvas.focus(); }
+    if (e.key === 'Enter' || e.key === 'Escape') {
+      e.preventDefault(); e.target.blur(); state.canvas.focus();
+      // a part just placed: Enter in its label picks up the next one to place (REV-348)
+      const again = state.placeAgain; state.placeAgain = null;
+      if (again && e.key === 'Enter' && e.target.dataset.bind === 'label' && soleSel()?.id === again.id && resolveSeq(again.seq)) { enterPlace(again.seq); Object.assign(state.place, { rot: again.rot, mir: again.mir }); invalidate(); }
+    }
     e.stopPropagation();
   });
   // The mouse wheel over a number field steps it like its arrows: up a size wheeling up. A touchpad's
