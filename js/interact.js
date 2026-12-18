@@ -699,6 +699,7 @@ function placeAt(w) {
   if (tpl) {
     // a templated box: its pins come from the template, so there's nothing to type
     const c = boxFromTemplate(tpl, tpl.from, Math.round(w.x), Math.round(w.y));
+    state.focusLabel = c.id; // its label ready to type (REV-348)
     setTool('select');
     selectOnly({ t: 'comp', id: c.id });
     touch();
@@ -723,7 +724,13 @@ function placeAt(w) {
   state.place.committed = true;
   selectOnly({ t: 'comp', id: c.id });
   touch();
-  if (isBox && !mate) { setTool('select'); selectOnly({ t: 'comp', id: c.id }); openEditor({ kind: 'comp', id: c.id }); }
+  if (isBox && !mate) { setTool('select'); selectOnly({ t: 'comp', id: c.id }); openEditor({ kind: 'comp', id: c.id }); return; }
+  // its label ready to type (REV-348): Enter goes back to placing another, Esc stops there
+  const seq = state.place.seq;
+  state.focusLabel = c.id;
+  state.placeAgain = { seq, id: c.id, rot: state.place.rot, mir: state.place.mir };
+  setTool('select');
+  selectOnly({ t: 'comp', id: c.id });
 }
 
 
@@ -1409,9 +1416,9 @@ function cancelDup() {
 // Put the caret in the selected text label's text field, its text selected, ready to type over.
 // It's done at once (the inspector drawn now if it isn't yet), so a key typed straight after placing
 // a label goes into its text, not to the canvas (REV-130).
-function focusLabelText() {
+function focusLabelText(bind = 'ctext') {
   const go = () => {
-    const f = document.querySelector('#inspector .tok-field[data-bind="ctext"]');
+    const f = document.querySelector(`#inspector .tok-field[data-bind="${bind}"]`);
     if (!f) return false;
     f.focus();
     const r = document.createRange(); r.selectNodeContents(f);
