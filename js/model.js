@@ -539,6 +539,46 @@ function fanBend(w, end, to) {
   if (!o || (to.x - o.P.x) * o.D.y - (to.y - o.P.y) * o.D.x === 0) return null;
   return { x: o.P.x + o.D.x * FAN_BEND, y: o.P.y + o.D.y * FAN_BEND };
 }
+// REV-350: each such pin owns a zone, PIN_ZONE_OUT grid squares straight out from it and PIN_ZONE_SIDE
+// above and below. The wire's bends in the zone (nearest the pin first, up to a splice or a split's
+// end) are the rule's, whoever put them there: when the pin is placed or moves, the last of them is
+// slid across into line with the pin, the rest of the wire following on as far as keeps it square,
+// and the zone's bends before it go. So a bend that already makes a straight run is used as it is
+// (one put in by hand included), and a bend left a square off by a Shift-move is put back in line
+// instead of a second bend being added beside it. Only a wire with no bend in the zone gets a new one.
+const PIN_ZONE_OUT = 5, PIN_ZONE_SIDE = 1;
+// Make wire w's end at `end` leave pin outward `o` straight, by the bends in its zone. Returns false
+// when it has none there (the caller then puts one in).
+function pinZoneRepair(w, end, o) {
+  const L = condLayout(w), mid = L ? legSplit(w) : 0, n = w.pts.length;
+  // the wire's own bends from this end, in order, no further than its lead on a cable conductor
+  const order = end === 'a' ? [...Array(L ? mid : n).keys()] : [...Array(n).keys()].reverse().filter((i) => !L || i >= mid);
+  const rel = (X) => { const dx = X.x - o.P.x, dy = X.y - o.P.y; return { along: dx * o.D.x + dy * o.D.y, perp: dx * o.D.y - dy * o.D.x }; };
+  const zone = [];
+  for (const i of order) {
+    const p = w.pts[i], q = rel(p);
+    if (p.splice || isRefPt(p) || !(q.along > 0 && q.along <= PIN_ZONE_OUT && Math.abs(q.perp) <= PIN_ZONE_SIDE)) break;
+    zone.push(i);
+  }
+  if (!zone.length) return false;
+  const B = zone[zone.length - 1], perp = rel(w.pts[B]).perp;
+  if (!perp && zone.length === 1) return true; // already straight out
+  const idleWas = new Set([...idleBends(w)].map((i) => w.pts[i]));
+  const orig = w.pts.map((p) => ({ ...p }));
+  // across, into line with the pin (perp is measured along (D.y, -D.x))
+  const sx = -perp * o.D.y, sy = perp * o.D.x;
+  if (perp) {
+    w.pts[B] = { ...w.pts[B], x: orig[B].x + sx, y: orig[B].y + sy };
+    for (const [j, ax] of squareFollow(orig, B, end === 'a' ? 1 : -1)) {
+      if (L && (end === 'a' ? j >= mid : j < mid)) break; // a conductor's lead only
+      w.pts[j] = { ...w.pts[j], x: orig[j].x + (ax === 'x' ? sx : 0), y: orig[j].y + (ax === 'y' ? sy : 0) };
+    }
+  }
+  const turn = w.pts[B]; // the zone's bend stays, in line or not: it holds the run's place for next time
+  for (const i of zone.slice(0, -1).sort((a, b) => b - a)) dropBend(w, i);
+  tidyBends(w, new Set(w.pts.flatMap((p, i) => (idleWas.has(p) || p === turn ? [i] : []))));
+  return true;
+}
 function straightRuns(now, endsBefore, moved, only = null) {
   if (!endsBefore) return;
   const doc = state.doc, count = new Map();
@@ -552,6 +592,7 @@ function straightRuns(now, endsBefore, moved, only = null) {
       if (endsBefore.get(`${w.id}:${end}`) === k && !moved(r)) continue; // not new here, and not moved
       const o = outward(r);
       if (!o) continue;
+      if (pinZoneRepair(w, end, o)) continue;
       const path = wirePath(w);
       if (path.length < 2) continue;
       const Q = end === 'a' ? path[1] : path[path.length - 2], dx = Q.x - o.P.x, dy = Q.y - o.P.y;
