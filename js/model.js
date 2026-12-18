@@ -539,6 +539,97 @@ function fanBend(w, end, to) {
   if (!o || (to.x - o.P.x) * o.D.y - (to.y - o.P.y) * o.D.x === 0) return null;
   return { x: o.P.x + o.D.x * FAN_BEND, y: o.P.y + o.D.y * FAN_BEND };
 }
+// REV-351 (routing phase 2): new wires and cables come out square. squareRoute gives the points from
+// A to B, A and B included, in level and upright runs only, preferring level: Da and Db are the
+// directions the route must leave A and arrive back at B along (a box pin's outward step), or null.
+// `bodies` are the boxes' bodies (world rectangles) a run across between two back-to-back pins goes
+// round rather than through.
+function squareRoute(A, Da, B, Db, bodies = []) {
+  if (!Da && Db) return squareRoute(B, Db, A, null, bodies).reverse();
+  if (eqP(A, B)) return [A];
+  const k = Da && !Da.x ? 'y' : 'x', j = k === 'x' ? 'y' : 'x';
+  const at = (kv, jv) => (k === 'x' ? { x: kv, y: jv } : { x: jv, y: kv });
+  const mid = (a, b) => Math.round((a + b) / 2);
+  const sa = Da ? Da[k] : Math.sign(B[k] - A[k]) || 1, toward = sa * (B[k] - A[k]) > 0;
+  if (Db && Db[k]) {
+    const sb = Db[k];
+    if (toward && sb * (A[k] - B[k]) > 0) { // facing each other: a jog halfway
+      if (A[j] === B[j]) return [A, B];
+      const m = mid(A[k], B[k]);
+      return [A, at(m, A[j]), at(m, B[j]), B];
+    }
+    if (sa === sb) { // both the same way: out to the farther one and back
+      const m = sa > 0 ? Math.max(A[k], B[k]) : Math.min(A[k], B[k]);
+      return [A, at(m, A[j]), at(m, B[j]), B];
+    }
+    // back to back: across between them, or round the boxes' bodies (above or below, the nearer way)
+    let jm = Math.abs(A[j] - B[j]) < 2 ? Math.max(A[j], B[j]) + 4 : mid(A[j], B[j]);
+    if (bodies.some((b) => b[j + '0'] - 1 <= jm && jm <= b[j + '1'] + 1)) {
+      const lo = Math.min(...bodies.map((b) => b[j + '0'])) - 2, hi = Math.max(...bodies.map((b) => b[j + '1'])) + 2;
+      const cost = (v) => Math.abs(A[j] - v) + Math.abs(B[j] - v);
+      jm = Math.round(cost(lo) <= cost(hi) ? lo : hi);
+    }
+    return [A, at(A[k], jm), at(B[k], jm), B];
+  }
+  if (A[j] === B[j] && toward) return [A, B];
+  return toward ? [A, at(B[k], A[j]), B] : [A, at(A[k], B[j]), B];
+}
+// Points with repeats dropped and bends that do nothing (straight on) taken out, the ends kept.
+function cleanRoute(ps) {
+  const out = [];
+  for (const p of ps) if (!eqP(p, out[out.length - 1])) out.push({ x: p.x, y: p.y });
+  for (let i = out.length - 2; i > 0; i--) {
+    const a = out[i - 1], b = out[i], c = out[i + 1];
+    const cross = (b.x - a.x) * (c.y - b.y) - (b.y - a.y) * (c.x - b.x), dot = (b.x - a.x) * (c.x - b.x) + (b.y - a.y) * (c.y - b.y);
+    if (cross === 0 && dot > 0) out.splice(i, 1);
+  }
+  return out;
+}
+const boxDir = (r) => (r && !isShieldPin(r) && pinOutward(r)) || null;
+// A wire just drawn with no bends of its own: straight out of each box pin, square between them.
+function shapeNewWire(w) {
+  if (w.cable != null || w.pts.length) return;
+  const A = pinWorld(w.a), B = pinWorld(w.b), oa = boxDir(w.a), ob = boxDir(w.b);
+  if (!A || !B) return;
+  // already in a straight line that leaves each box pin straight out: left as it is
+  const dx = B.x - A.x, dy = B.y - A.y;
+  const out = (o, sx, sy) => !o || (sx * o.D.y - sy * o.D.x === 0 && sx * o.D.x + sy * o.D.y > 0);
+  if ((dx === 0 || dy === 0) && out(oa, dx, dy) && out(ob, -dx, -dy)) return;
+  const ex = (P, o) => (o ? { x: P.x + o.D.x * STRAIGHT_RUN, y: P.y + o.D.y * STRAIGHT_RUN } : P);
+  const bodies = [oa, ob].filter(Boolean).map((o) => boxBody(o.c)).filter(Boolean);
+  w.pts = cleanRoute([A, ...squareRoute(ex(A, oa), oa?.D, ex(B, ob), ob?.D, bodies), B]).slice(1, -1);
+}
+// A cable just drawn: each end where all its conductors leave one side of one box fans out of it
+// (REV-323), and with no route clicked (`clicked` false) its band runs square between its ends. A
+// route the user clicked is kept: only its ends are put on the fans and joined to them square.
+function shapeNewCable(cb, clicked) {
+  const ms = state.doc.wires.filter((w) => w.cable === cb.id);
+  const fa = fanEnd(ms, 'a'), fb = fanEnd(ms, 'b');
+  const dir = (end) => ms.map((w) => boxDir(w[end])).find(Boolean)?.D || null;
+  const Da = fa && dir('a'), Db = fb && dir('b');
+  let pts;
+  const bodies = [...new Set(['a', 'b'].flatMap((e) => ms.map((w) => boxDir(w[e])?.c).filter(Boolean)))].map(boxBody).filter(Boolean);
+  if (!clicked || !cb.pts.length) pts = squareRoute(fa || cb.pts[0], Da, fb || cb.pts[cb.pts.length - 1], Db, bodies);
+  else {
+    // a fan end joins the clicked route: it takes the place of a first point close by, else leads into it
+    const join = (F, D, U) => {
+      if (!F) return [U];
+      if (Math.max(Math.abs(U.x - F.x), Math.abs(U.y - F.y)) <= STRAIGHT_RUN) return [F];
+      return squareRoute(F, D, U, null);
+    };
+    const mid = cb.pts.slice(1, -1), U0 = cb.pts[0], U1 = cb.pts[cb.pts.length - 1];
+    pts = cb.pts.length === 1 ? [...join(fa, Da, U0), ...join(fb, Db, U0).reverse()]
+      : [...join(fa, Da, U0), ...mid, ...join(fb, Db, U1).reverse()];
+  }
+  pts = cleanRoute(pts);
+  if (pts.length < MIN_ROUTE_PTS) pts = twoRoutePts(pts[0], pts[pts.length - 1] || pts[0]);
+  cb.pts = pts;
+  for (const w of ms) {
+    const ba = fa && fanBend(w, 'a', fa), bb = fb && fanBend(w, 'b', fb);
+    w.pts = [...(ba ? [ba] : []), ...(bb ? [bb] : [])];
+    w.mid = ba ? 1 : 0;
+  }
+}
 // REV-350: each such pin owns a zone, PIN_ZONE_OUT grid squares straight out from it and PIN_ZONE_SIDE
 // above and below. The wire's bends in the zone (nearest the pin first, up to a splice or a split's
 // end) are the rule's, whoever put them there: when the pin is placed or moves, the last of them is

@@ -848,6 +848,7 @@ function commitWire(endSpec) {
     const endPin = Object.fromEntries(Object.entries(pinWireStyle(b) || {}).filter(([k]) => !(ws.fromPin || []).includes(k)));
     const style = { ...ws.style, ...endPin };
     wire = addWire(a, b, pts, styledWire(style));
+    shapeNewWire(wire); // no bends of its own: laid out square (REV-351)
     if (style.shield) wireToCable(wire); // a copied shield: a shielded wire
   }
   cleanupNodes();
@@ -878,6 +879,7 @@ function cableClick(w) {
       const a = cd.starts.map(specPos), b = specPos(spec);
       const ax = a.reduce((t, q) => t + q.x, 0) / a.length, ay = a.reduce((t, q) => t + q.y, 0) / a.length;
       cd.pts.push(...twoRoutePts({ x: ax, y: ay }, b));
+      cd.autoRoute = true; // the app's route, squared up once the ends are known (REV-351)
     }
     cd.ends.push(spec);
     if (cd.ends.length === cd.n) { finishCable(); return; }
@@ -899,6 +901,7 @@ function finishCable() {
   const starts = cd.starts.map(materialize);
   const ends = cd.ends.map(materialize);
   const cb = addCable(starts, ends, cd.pts.map((q) => ({ ...q })), { shield: state.cableShield });
+  shapeNewCable(cb, !cd.autoRoute); // fanned out of each box, square (REV-351)
   cleanupNodes();
   pushUndo(snap);
   selectCable(cb); // a new object is selected once placed
