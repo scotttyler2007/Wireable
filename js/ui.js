@@ -523,7 +523,7 @@ function multiCableHtml(cbs) {
       <div class="field"><span>Cable color</span><div class="sw-grid">${swatches(col === MIXED ? '' : col, 'ccolor', false)}</div></div>
       ${shieldField(sh)}`)}
     ${orderRow()}
-    ${actsSec(actRow(`${PICK_CONDS}<button data-act="clear-bends" title="Remove every bend point (Backspace)">Clear bends</button>`), actRow('<button data-act="delete" class="danger">Delete cables</button>'))}`;
+    ${actsSec(actRow(`${PICK_CONDS}<button data-act="tidy-route" title="Lay the route out square again">Tidy route</button><button data-act="clear-bends" title="Remove every bend point (Backspace)">Clear bends</button>`), actRow('<button data-act="delete" class="danger">Delete cables</button>'))}`;
 }
 const cableLabelField = (cb) => labelField('cblabel', 'Cable label', cb.label, 'cable', cb, 'e.g. 22ga 2C SHLD', wireLabelButtons(cb, 'cl', 'cable'));
 // A cable's fields; the cable's own panel shows its label in the label section instead.
@@ -1667,7 +1667,7 @@ function multiWireHtml(ws, title = `${ws.length} wires selected`) {
     <div class="field"><span>Tracer${tracer === MIXED ? mixed : ''}</span><div class="sw-grid">${swatches(tracer, 'itracer')}</div></div>
     ${shieldField(shield, 'wshield-toggle')}`)}
     ${orderRow()}
-    ${actsSec(actRow(`${join ? '<button data-act="join-wires">Join wires</button>' : ''}${bundle ? '<button data-act="make-cable">Make cable</button>' : ''}<button data-act="clear-bends" title="Remove every bend point (Backspace)">Clear bends</button>`), actRow('<button data-act="delete" class="danger">Delete</button>'))}`;
+    ${actsSec(actRow(`${join ? '<button data-act="join-wires">Join wires</button>' : ''}${bundle ? '<button data-act="make-cable">Make cable</button>' : ''}<button data-act="tidy-route" title="Lay the route out square again">Tidy route</button><button data-act="clear-bends" title="Remove every bend point (Backspace)">Clear bends</button>`), actRow('<button data-act="delete" class="danger">Delete</button>'))}`;
 }
 // Several items of different kinds (REV-135): only what they all have. The wires' fields when the
 // rest is only splices on them; the part values (a rating, a light color, a text size) all the
@@ -1712,7 +1712,7 @@ function multiHtml(items) {
   }
   return `${titleSec(`${what} selected${tip}`)}${multiLabelSec(items)}${body}
       ${orderRow()}
-    ${actsSec(ws.length ? actRow('<button data-act="clear-bends" title="Remove every bend point of the selected wires (Backspace)">Clear bends</button>') : '', actRow('<button data-act="delete" class="danger">Delete</button>'))}`;
+    ${actsSec(ws.length ? actRow('<button data-act="tidy-route" title="Lay the route out square again">Tidy route</button><button data-act="clear-bends" title="Remove every bend point of the selected wires (Backspace)">Clear bends</button>') : '', actRow('<button data-act="delete" class="danger">Delete</button>'))}`;
 }
 // A section with nothing showing (its buttons all hidden in a view, say) goes, separator and all.
 function hideEmptySections(el) {
@@ -1751,7 +1751,7 @@ function refreshInspector() {
       ${sec(`${secHead('Properties')}${cableFields(cbSel, false)}`)}
       ${calloutSecHtml(cbSel, true)}
       ${orderRow()}
-    ${actsSec(actRow('<button data-act="add-cond">Add conductor</button><button data-act="clear-bends" title="Remove every bend point (Backspace)">Clear bends</button>'), actRow(`${calloutButtons(cbSel, true)}`), actRow(PICK_CONDS), actRow('<button data-act="delete" class="danger">Delete cable</button>'))}`;
+    ${actsSec(actRow('<button data-act="add-cond">Add conductor</button><button data-act="tidy-route" title="Lay the route out square again">Tidy route</button><button data-act="clear-bends" title="Remove every bend point (Backspace)">Clear bends</button>'), actRow(`${calloutButtons(cbSel, true)}`), actRow(PICK_CONDS), actRow('<button data-act="delete" class="danger">Delete cable</button>'))}`;
   } else if (pickedCables(items).length > 1) {
     html = multiCableHtml(pickedCables(items));
   } else if (items.length > 1 && items.every((it) => it.t === 'wire')) {
@@ -1827,7 +1827,7 @@ function refreshInspector() {
         ${cb && !solo ? sec(`${secHead('Cable', infoTip('The cable this conductor runs in: its label, gauge, color and shield, shared by every conductor.'))}${cableFields(cb)}<button class="link" data-act="select-cable">Select whole cable</button>`) : ''}
         ${calloutSecHtml(w, false)}
         ${orderRow()}
-    ${actsSec(actRow(`${cb && !solo ? '<button data-act="add-cond">Add conductor</button>' : ''}<button data-act="clear-bends" title="Remove every bend point (Backspace)">Clear bends</button>`), actRow(calloutButtons(w, false)), actRow(`<button data-act="delete" class="danger">${cb && !solo ? 'Delete conductor' : 'Delete'}</button>`))}`;
+    ${actsSec(actRow(`${cb && !solo ? '<button data-act="add-cond">Add conductor</button>' : ''}<button data-act="tidy-route" title="Lay the route out square again">Tidy route</button><button data-act="clear-bends" title="Remove every bend point (Backspace)">Clear bends</button>`), actRow(calloutButtons(w, false)), actRow(`<button data-act="delete" class="danger">${cb && !solo ? 'Delete conductor' : 'Delete'}</button>`))}`;
     } else if (it.t === 'tp' || it.t === 'cp') {
       el.hidden = true; inspSig = ''; return; // nodes have no panel: double-click one to remove it
     } else if (it.t === 'bpin') {
@@ -2338,6 +2338,7 @@ const INSPECTOR_ACTIONS = {
   tleader() { const cs = selTexts(), on = !cs.every((c) => c.leader); if (cs.length) change(() => cs.forEach((c) => { if (!on) delete c.leader; else if (!c.leader) c.leader = { dx: -2, dy: 2 }; })); },
 
   'clear-bends'({ items }) { if (clearBends(items) === null) flash(); },
+  'tidy-route'({ items }) { if (tidyRoutes(items) === false) flash(); },
   // reference callouts (REV-326): split and join a wire, a conductor's lead or a cable; a reference's
   // hide and place. On the panel's wire, or the selected cable
   ...Object.fromEntries(['co-split', 'co-join', 'co-split-A', 'co-split-B', 'co-join-A', 'co-join-B', 'co-hide', 'co-pos'].map((act) => [act, ({ items }, b) => {
