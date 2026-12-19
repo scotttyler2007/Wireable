@@ -1876,10 +1876,10 @@ function refreshInspector() {
     state.focusGroup = null;
     if (f) { f.focus(); f.select(); }
   }
-  // a part just placed: its label is ready to type (REV-348)
+  // a part (or a wire, REV-358) just placed: its label is ready to type (REV-348)
   if (state.focusLabel != null && soleSel()?.id === state.focusLabel) {
-    const f = el.querySelector('.tok-field[data-bind="label"]');
-    state.focusLabel = null;
+    const f = el.querySelector(`.tok-field[data-bind="${state.focusLabelBind || 'label'}"]`);
+    state.focusLabel = null; state.focusLabelBind = null;
     if (f) {
       f.focus();
       const r = document.createRange(); r.selectNodeContents(f);
@@ -2716,6 +2716,8 @@ function bindInspector() {
       // a part just placed: Enter in its label picks up the next one to place (REV-348)
       const again = state.placeAgain; state.placeAgain = null;
       if (again && e.key === 'Enter' && e.target.dataset.bind === 'label' && soleSel()?.id === again.id && resolveSeq(again.seq)) { enterPlace(again.seq); Object.assign(state.place, { rot: again.rot, mir: again.mir }); invalidate(); }
+      // a wire just drawn: the wire tool again, in its style but not its label (REV-358)
+      else if (again?.wire && e.key === 'Enter' && e.target.dataset.bind === 'wlabel' && soleSel()?.id === again.id) { setTool('wire'); delete state.wireExtra?.label; emit(); }
     }
     e.stopPropagation();
   });

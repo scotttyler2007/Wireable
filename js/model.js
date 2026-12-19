@@ -86,7 +86,13 @@ const emit = () => subs.forEach((f) => f());
 let raf = 0;
 function invalidate() {
   if (raf) return;
-  raf = requestAnimationFrame(() => { raf = 0; state.renderer && state.renderer(); });
+  raf = requestAnimationFrame(() => {
+    raf = 0;
+    // a re-route waiting on the edit just made goes in before this frame is drawn, so the broken
+    // route is never seen (REV-354)
+    if (rerouteTimer) { clearTimeout(rerouteTimer); rerouteTimer = 0; rerouteBroken(); }
+    state.renderer && state.renderer();
+  });
 }
 
 let compIndex = new Map();
@@ -160,6 +166,7 @@ function boxUpright(c) {
 }
 
 function touch() {
+  liveRestore(); // a drag's live re-routes come off: the drag's own result is worked on (REV-354)
   reindex();
   for (const c of state.doc.comps) boxUpright(c); // before the pins' bends are carried: REV-230
   if (typeof matesSync === 'function') matesSync(); // plug and receptacle halves kept in step (REV-226)
@@ -168,7 +175,9 @@ function touch() {
   carryPinNodes();
   syncSplices();
   if (typeof viewsAfterTouch === 'function') viewsAfterTouch(); // views.js: a view's edits go to its layout or the master
-  scheduleReroute(); // a move that broke a route: re-routed as its own undo step (REV-352)
+  // a move that broke a route: re-routed as its own undo step (REV-352); while a drag is on, shown
+  // re-routed at once, and put back to the drag's own result before the next step (REV-354)
+  if (state.drag) rerouteBroken(); else scheduleReroute();
   state.dirty = true;
   clearTimeout(saveTimer);
   saveTimer = setTimeout(autosave, 400);
@@ -381,6 +390,9 @@ function carryPinNodes() {
     const L = condLayout(w), mid = L ? legSplit(w) : null, last = w.pts.length - 1;
     const ma = moved(w.a), mb = moved(w.b);
     if (!ma && !mb) continue;
+    // a ground on the end of it comes along, wire and all (REV-357)
+    const gm = !L && (ma && !mb ? { m: ma, g: loneGround(w, 'b') } : mb && !ma ? { m: mb, g: loneGround(w, 'a') } : null);
+    if (gm?.g) { carryGround(w, gm.g, (pt) => carry(pt, gm.m)); continue; }
     const P0 = wirePath(w);
     if (ma && P0.length) P0[0] = { x: ma.a.x, y: ma.a.y };
     if (mb && P0.length) P0[P0.length - 1] = { x: mb.a.x, y: mb.a.y };
@@ -419,7 +431,7 @@ function carryPinNodes() {
       // differently, by the move of the conductor nearest it, kept on the grid
       const dx = (m) => m.b.x - m.a.x, dy = (m) => m.b.y - m.a.y, flip = (m) => m.a.side !== m.b.side;
       const alike = mv.every((m) => dx(m) === dx(mv[0]) && dy(m) === dy(mv[0]) && flip(m) === flip(mv[0]));
-      const pt = cb.pts[i];
+      const pt = cb.pts[i], band = cb.pts.map((p) => ({ ...p }));
       if (alike && flip(mv[0])) {
         const mean = (k) => ({ x: mv.reduce((s, m) => s + m[k].x, 0) / mv.length, y: mv.reduce((s, m) => s + m[k].y, 0) / mv.length });
         const q = carry(pt, { a: { ...mean('a'), side: 'L' }, b: { ...mean('b'), side: 'R', odd: mv[0].b.odd } });
@@ -427,6 +439,19 @@ function carryPinNodes() {
       } else {
         const near = alike ? mv[0] : mv.reduce((best, m) => (Math.hypot(m.a.x - pt.x, m.a.y - pt.y) < Math.hypot(best.a.x - pt.x, best.a.y - pt.y) ? m : best));
         cb.pts[i] = { ...pt, x: Math.round(pt.x + dx(near)), y: Math.round(pt.y + dy(near)) };
+      }
+      // the band's bends in line with its end come along on their line (REV-353), and so do the
+      // wires on its shield there (REV-356, REV-357)
+      const sx = cb.pts[i].x - pt.x, sy = cb.pts[i].y - pt.y;
+      if (!sx && !sy) continue;
+      for (const [j, ax] of squareFollow(band, i, i ? -1 : 1)) {
+        if (j === 0 || j === band.length - 1) break; // not the band's other end
+        cb.pts[j] = { ...cb.pts[j], x: band[j].x + (ax === 'x' ? sx : 0), y: band[j].y + (ax === 'y' ? sy : 0) };
+      }
+      for (const { w, s } of shieldWires(cb, i ? 'B' : 'A')) {
+        const g = loneGround(w, s === 'a' ? 'b' : 'a');
+        if (g) { carryGround(w, g, (q) => ({ ...q, x: q.x + sx, y: q.y + sy })); continue; }
+        followEnd(w, s, sx, sy);
       }
     }
   }
@@ -452,6 +477,35 @@ function squareFollow(pts, i0, step) {
     out.push([i + step, ax]);
     if (isRefPt(q)) break; // a stub's end goes with it, and stops there
   }
+  return out;
+}
+// Move wire w's node nearest its end `s` ('a' or 'b') by (dx, dy), and the move on along the wire as
+// far as keeps it square (REV-322, REV-353).
+function followEnd(w, s, dx, dy) {
+  if (!w.pts.length) return;
+  const orig = w.pts.map((p) => ({ ...p })), i0 = s === 'a' ? 0 : orig.length - 1;
+  w.pts[i0] = { ...w.pts[i0], x: orig[i0].x + dx, y: orig[i0].y + dy };
+  for (const [j, ax] of squareFollow(orig, i0, s === 'a' ? 1 : -1)) w.pts[j] = { ...w.pts[j], x: orig[j].x + (ax === 'x' ? dx : 0), y: orig[j].y + (ax === 'y' ? dy : 0) };
+}
+// REV-357: a ground part on the end of wire w (its end `far`) that has no other wire: it moves with
+// the connection at w's other end. Null if there's none.
+function loneGround(w, far) {
+  if (!w || w.cable != null) return null;
+  const g = getComp(w[far].c);
+  if (!g || g.host != null || kindOf(g) !== 'ground') return null;
+  return state.doc.wires.some((x) => x !== w && (x.a.c === g.id || x.b.c === g.id)) ? null : g;
+}
+// Move a ground and its wire w: every node by `to`, and the part so that its pin lands where `to`
+// puts it.
+function carryGround(w, g, to) {
+  w.pts = w.pts.map(to);
+  const r = w.a.c === g.id ? w.a : w.b, G = pinWorld(r), H = G && to({ x: G.x, y: G.y });
+  if (G) { g.x += Math.round(H.x - G.x); g.y += Math.round(H.y - G.y); }
+}
+// The wires on cable cb's shield end `end` ('A' or 'B'): [{ w, s }], s the wire's end that's on it.
+function shieldWires(cb, end) {
+  const p = `shield:${end}`, out = [];
+  for (const w of state.doc.wires) for (const s of ['a', 'b']) if (w[s].c === cb.id && w[s].p === p) out.push({ w, s });
   return out;
 }
 // A wire's bends that do nothing (REV-322): on top of the point before or after them along the wire,
@@ -587,27 +641,38 @@ function cleanRoute(ps) {
   return out;
 }
 const boxDir = (r) => (r && !isShieldPin(r) && pinOutward(r)) || null;
-// A wire just drawn with no bends of its own: straight out of each box pin, square between them.
+// REV-356: a shield wire leaves its cable's end straight up or down, toward the wire's other end.
+const shieldDir = (r, P, Q) => (isShieldPin(r) && Q.y !== P.y ? { x: 0, y: Math.sign(Q.y - P.y) } : null);
+// A wire just drawn with no bends of its own: straight out of each box pin (up or down from a shield
+// end), square between them.
 function shapeNewWire(w) {
   if (w.cable != null || w.pts.length) return;
   const A = pinWorld(w.a), B = pinWorld(w.b), oa = boxDir(w.a), ob = boxDir(w.b);
   if (!A || !B) return;
+  const Da = oa?.D || shieldDir(w.a, A, B), Db = ob?.D || shieldDir(w.b, B, A);
   // already in a straight line that leaves each box pin straight out: left as it is
   const dx = B.x - A.x, dy = B.y - A.y;
   const out = (o, sx, sy) => !o || (sx * o.D.y - sy * o.D.x === 0 && sx * o.D.x + sy * o.D.y > 0);
   if ((dx === 0 || dy === 0) && out(oa, dx, dy) && out(ob, -dx, -dy)) return;
   const ex = (P, o) => (o ? { x: P.x + o.D.x * STRAIGHT_RUN, y: P.y + o.D.y * STRAIGHT_RUN } : P);
   const bodies = [oa, ob].filter(Boolean).map((o) => boxBody(o.c)).filter(Boolean);
-  w.pts = cleanRoute([A, ...squareRoute(ex(A, oa), oa?.D, ex(B, ob), ob?.D, bodies), B]).slice(1, -1);
+  w.pts = cleanRoute([A, ...squareRoute(ex(A, oa), Da, ex(B, ob), Db, bodies), B]).slice(1, -1);
 }
 // A cable just drawn: each end where all its conductors leave one side of one box fans out of it
 // (REV-323), and with no route clicked (`clicked` false) its band runs square between its ends. A
 // route the user clicked is kept: only its ends are put on the fans and joined to them square.
-function shapeNewCable(cb, clicked) {
+// `hold`: for an end not on a box, the way the band must leave it ({ a, b }, re-routing keeps the
+// way it went before, so it doesn't turn back over the end's shield wires); 'face' when that isn't
+// known: straight at the other end's way out, when it faces this end.
+function shapeNewCable(cb, clicked, hold = null) {
   const ms = state.doc.wires.filter((w) => w.cable === cb.id);
   const fa = fanEnd(ms, 'a'), fb = fanEnd(ms, 'b');
   const dir = (end) => ms.map((w) => boxDir(w[end])).find(Boolean)?.D || null;
-  const Da = fa && dir('a'), Db = fb && dir('b');
+  let Da = fa ? dir('a') : hold?.a || null, Db = fb ? dir('b') : hold?.b || null;
+  const A0 = fa || cb.pts[0], B0 = fb || cb.pts[cb.pts.length - 1];
+  const facing = (D, P, Q) => D && D !== 'face' && D.x * (Q.x - P.x) + D.y * (Q.y - P.y) > 0;
+  if (Da === 'face') Da = facing(Db, B0, A0) ? { x: -Db.x, y: -Db.y } : null;
+  if (Db === 'face') Db = facing(Da, A0, B0) ? { x: -Da.x, y: -Da.y } : null;
   let pts;
   const bodies = [...new Set(['a', 'b'].flatMap((e) => ms.map((w) => boxDir(w[e])?.c).filter(Boolean)))].map(boxBody).filter(Boolean);
   if (!clicked || !cb.pts.length) pts = squareRoute(fa || cb.pts[0], Da, fb || cb.pts[cb.pts.length - 1], Db, bodies);
@@ -626,9 +691,10 @@ function shapeNewCable(cb, clicked) {
   if (pts.length < MIN_ROUTE_PTS) pts = twoRoutePts(pts[0], pts[pts.length - 1] || pts[0]);
   cb.pts = pts;
   for (const w of ms) {
-    const ba = fa && fanBend(w, 'a', fa), bb = fb && fanBend(w, 'b', fb);
-    w.pts = [...(ba ? [ba] : []), ...(bb ? [bb] : [])];
-    w.mid = ba ? 1 : 0;
+    // a fanned end gets its fan bend; at an end that isn't fanned the lead keeps its own bends
+    const k = legSplit(w), la = fa ? [fanBend(w, 'a', fa)].filter(Boolean) : w.pts.slice(0, k), lb = fb ? [fanBend(w, 'b', fb)].filter(Boolean) : w.pts.slice(k);
+    w.pts = [...la, ...lb];
+    w.mid = la.length;
   }
 }
 // REV-352 (routing phase 3): a move that breaks a route re-routes it. After each edit (once a drag
@@ -680,22 +746,57 @@ function rerouteWire(w) {
   if ((w.labelSeg || 0) > w.pts.length) w.labelSeg = w.pts.length;
 }
 function rerouteCable(cb) {
-  shapeNewCable(cb, false);
+  const P = cb.pts, n = P.length;
+  const way = (p, q) => (p.x === q.x) === (p.y === q.y) ? null : { x: Math.sign(q.x - p.x), y: Math.sign(q.y - p.y) };
+  shapeNewCable(cb, false, n > 1 ? { a: way(P[0], P[1]) || 'face', b: way(P[n - 1], P[n - 2]) || 'face' } : null);
   delete cb.labelCopies;
   if ((cb.labelSeg || 0) > cb.pts.length - 2) cb.labelSeg = Math.max(0, cb.pts.length - 2);
   for (const w of state.doc.wires) if (w.cable === cb.id) { delete w.labelCopies; if ((w.labelSeg || 0) > w.pts.length) w.labelSeg = w.pts.length; }
 }
-function scheduleReroute() { clearTimeout(rerouteTimer); rerouteTimer = setTimeout(rerouteBroken, 0); }
+function scheduleReroute() {
+  clearTimeout(rerouteTimer);
+  rerouteTimer = setTimeout(() => { rerouteTimer = 0; rerouteBroken(); }, 0);
+  invalidate(); // the frame it's checked before (REV-354)
+}
+// The routes in `now` that the change since `was` broke.
+const brokenRoutes = (was, now) => [...now].filter(([k, n]) => {
+  const o = was.get(k);
+  return o && o.ends !== n.ends && !n.fixed && ((n.crosses && !o.crosses) || (o.square && !n.square));
+}).map(([, n]) => n);
+// REV-354: while a drag is on, the routes it breaks are shown re-routed at once. What each was is
+// kept (its point lists themselves, which the drag goes on moving), and put back at the start of
+// the next edit (touch) and when the drag ends; the re-route that counts is made then, as its own
+// undo step.
+let livePrev = null;
+const LIVE_KEYS = ['pts', 'mid', 'labelSeg', 'labelT', 'labelCopies'];
+const LIVE_DRAGS = new Set(['move', 'pinfree', 'matefree', 'stepeach', 'reorder', 'freeblock']);
+function liveRestore() {
+  if (!livePrev) return;
+  if (livePrev.doc === state.doc) for (const [o, s] of livePrev.saved) for (const k of LIVE_KEYS) { if (s[k] === undefined) delete o[k]; else o[k] = s[k]; }
+  livePrev = null;
+}
+function reroutePreview() {
+  const was = routeMarkDoc === state.doc ? routeMark : null;
+  if (!was || state.routeFree || (typeof viewOn === 'function' && viewOn())) return;
+  const bad = brokenRoutes(was, routeInfo());
+  if (!bad.length) return;
+  const saved = new Map(), keep = (o) => { if (!saved.has(o)) saved.set(o, Object.fromEntries(LIVE_KEYS.map((k) => [k, o[k]]))); };
+  for (const n of bad) {
+    if (n.w) { keep(n.w); rerouteWire(n.w); continue; }
+    keep(n.cb);
+    for (const w of state.doc.wires) if (w.cable === n.cb.id) keep(w);
+    rerouteCable(n.cb);
+  }
+  livePrev = { doc: state.doc, saved };
+}
 function rerouteBroken() {
-  if (state.drag || state.dup || state.wire || state.cableDraft || state.cond) return; // checked once it's over
+  if (state.drag) { if (LIVE_DRAGS.has(state.drag.kind)) reroutePreview(); return; } // made once it's over
+  if (state.dup || state.wire || state.cableDraft || state.cond) return;
   const now = routeInfo(), was = routeMarkDoc === state.doc ? routeMark : null, free = state.routeFree;
   state.routeFree = false;
   routeMark = now; routeMarkDoc = state.doc;
   if (!was || free || (typeof viewOn === 'function' && viewOn())) return;
-  const bad = [...now].filter(([k, n]) => {
-    const o = was.get(k);
-    return o && o.ends !== n.ends && !n.fixed && ((n.crosses && !o.crosses) || (o.square && !n.square));
-  }).map(([, n]) => n);
+  const bad = brokenRoutes(was, now);
   if (!bad.length) return;
   const snap = snapshot();
   for (const n of bad) { if (n.w) rerouteWire(n.w); else rerouteCable(n.cb); }

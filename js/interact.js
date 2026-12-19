@@ -292,7 +292,13 @@ function hitBoxLead(w) {
   for (const p of sym.pins) {
     if (Math.abs(l.y - p.y) > 0.5) continue;
     // a pair's row is one pin across both halves, tip to tip (REV-235)
-    if (c.mate) { if (l.x >= -sym.box.LL + BOX_TIP && l.x <= inner + sym.box.RL - BOX_TIP) return { t: 'blead', comp: c, pin: p.id }; continue; }
+    // with one half left out, only across the half that's drawn (REV-355)
+    if (c.mate) {
+      const os = sym.box.outlines, x0 = Math.min(...os.map((o) => o.x0)), x1 = Math.max(...os.map((o) => o.x1));
+      const lo = x0 + (os.some((o) => o.side === 'L') ? BOX_TIP : 0), hi = x1 - (os.some((o) => o.side === 'R') ? BOX_TIP : 0);
+      if (os.length && l.x >= lo && l.x <= hi) return { t: 'blead', comp: c, pin: p.id };
+      continue;
+    }
     const [lo, hi] = p.side === 'L' ? [p.x + BOX_TIP, -BOX_DEL_R] : [inner + BOX_DEL_R, p.x - BOX_TIP];
     if (l.x >= lo && l.x <= hi) return { t: 'blead', comp: c, pin: p.id };
   }
@@ -699,7 +705,7 @@ function placeAt(w) {
   if (tpl) {
     // a templated box: its pins come from the template, so there's nothing to type
     const c = boxFromTemplate(tpl, tpl.from, Math.round(w.x), Math.round(w.y));
-    state.focusLabel = c.id; // its label ready to type (REV-348)
+    state.focusLabel = c.id; state.focusLabelBind = null; // its label ready to type (REV-348)
     setTool('select');
     selectOnly({ t: 'comp', id: c.id });
     touch();
@@ -727,7 +733,7 @@ function placeAt(w) {
   if (isBox && !mate) { setTool('select'); selectOnly({ t: 'comp', id: c.id }); openEditor({ kind: 'comp', id: c.id }); return; }
   // its label ready to type (REV-348): Enter goes back to placing another, Esc stops there
   const seq = state.place.seq;
-  state.focusLabel = c.id;
+  state.focusLabel = c.id; state.focusLabelBind = null;
   state.placeAgain = { seq, id: c.id, rot: state.place.rot, mir: state.place.mir };
   setTool('select');
   selectOnly({ t: 'comp', id: c.id });
@@ -853,9 +859,12 @@ function commitWire(endSpec) {
   }
   cleanupNodes();
   pushUndo(snap);
-  if (ws.back) setTool(ws.back);
-  // a new object is selected once placed (with the wire tool still up, too: Esc then shows it)
+  // placed like a part (REV-358): selected, its label ready to type; Enter there picks up the wire
+  // tool for the next one, Esc (or a right-click) stops
+  setTool('select');
   selectOnly({ t: 'wire', id: wire.id });
+  state.focusLabel = wire.id; state.focusLabelBind = 'wlabel';
+  state.placeAgain = { wire: true, id: wire.id };
   touch();
 }
 
@@ -1072,14 +1081,22 @@ function collectMovable(solo = false, noNodes = false) {
     const all = ms.length && (isCableSel(cb) || ms.every(endsMove));
     if (all) cb.pts.forEach((_, i) => add(`q${cb.id}:${i}`, cb.pts, i));
   }
-  for (const it of selItems()) {
+  const nodes = selItems().filter((it) => it.t === 'cp' || it.t === 'tp');
+  for (const it of nodes) {
     if (it.t === 'cp') { const wire = getWire(it.id); if (wire && wire.pts[it.i]) add(`p${wire.id}:${it.i}`, wire.pts, it.i); }
     if (it.t === 'tp') { const cb = getCable(it.id); if (cb && cb.pts[it.i]) add(`q${cb.id}:${it.i}`, cb.pts, it.i); }
   }
+  // one node moved on its own (not several): the nodes next to it that line up with it come along
+  // on their line (REV-353); not with Shift
+  if (nodes.length === 1 && !noNodes) {
+    const it = nodes[0], o = it.t === 'cp' ? getWire(it.id) : getCable(it.id);
+    if (o?.pts[it.i]) for (const n of alignedNext(o.pts, it.i, it.t === 'cp' ? o : null)) add(`${it.t === 'cp' ? 'p' : 'q'}${o.id}:${n.i}`, o.pts, n.i, n.ax);
+  }
+  const take = (c) => { if (c && !compIds.has(c.id)) { comps.push({ c, x: c.x, y: c.y }); compIds.add(c.id); } };
   // the wires the move reshapes, with the bends that already did nothing (REV-322: tidyMoved)
   const before = new Map();
   for (const w of state.doc.wires) if (w.pts.length && (compIds.has(w.a.c) || compIds.has(w.b.c))) before.set(w, idleBends(w));
-  if (!solo && !noNodes) nearestNodes(compIds, endsMove, add);
+  if (!solo && !noNodes) nearestNodes(compIds, endsMove, add, take);
   for (const o of [...comps]) {
     const w = o.c.host && getWire(o.c.host), i = w ? w.pts.findIndex((p) => p.splice === o.c.id) : -1;
     if (i >= 0) add(`p${w.id}:${i}`, w.pts, i);
@@ -1109,12 +1126,39 @@ function tidyMoved(m) {
 // square; nodes further out stay put. A cable conductor's nearest node is its lead's first bend, and
 // the cable's end on that side comes too, once every part its conductors meet there moves. Splices
 // and loose ends are wire, not parts: moving one of them doesn't do this.
-function nearestNodes(compIds, endsMove, add) {
+// REV-353: a cable's band bends in line with a moving end come along on their line. REV-356: the
+// wires on a moving cable end's shield take their nearest node along, as a pin's wires do. REV-357:
+// a ground whose only wire is on a moving LRU or inline connector pin, or a moving shield end, comes
+// along, wire and all.
+function nearestNodes(compIds, endsMove, add, take = () => {}) {
   const isPart = (c) => c && !c.auto && c.host == null && kindOf(c) !== 'node';
   const onPart = (r) => !isShieldPin(r) && isPart(getComp(r.c));
   const moves = (r) => onPart(r) && compIds.has(r.c);
+  const allPts = (wire) => wire.pts.forEach((_, i) => add(`p${wire.id}:${i}`, wire.pts, i));
+  // the cables' ends that move, and their shield ends
+  const shields = new Set();
+  for (const cb of state.doc.cables) {
+    const ms = cableMembers(cb), last = cb.pts.length - 1;
+    for (const [end, i] of [['a', 0], ['b', last]]) {
+      const on = ms.filter((w) => onPart(w[end]));
+      if (!on.length || !on.every((w) => moves(w[end]))) continue;
+      add(`q${cb.id}:${i}`, cb.pts, i);
+      for (const [j, ax] of squareFollow(cb.pts, i, i ? -1 : 1)) { if (j === 0 || j === last) break; add(`q${cb.id}:${j}`, cb.pts, j, ax); }
+      shields.add(`${cb.id}:shield:${end === 'a' ? 'A' : 'B'}`);
+    }
+  }
+  const shieldMoves = (r) => isShieldPin(r) && shields.has(`${r.c}:${r.p}`);
   for (const wire of state.doc.wires) {
-    if (isWireSel(wire) || endsMove(wire) || !wire.pts.length) continue;
+    if (isWireSel(wire) || endsMove(wire)) continue;
+    // a ground on the far end of a moving pin's or shield end's wire (REV-357)
+    const ga = (moves(wire.a) && isBoxPin(wire.a)) || shieldMoves(wire.a) ? loneGround(wire, 'b') : null;
+    const gb = !ga && ((moves(wire.b) && isBoxPin(wire.b)) || shieldMoves(wire.b)) ? loneGround(wire, 'a') : null;
+    if (ga || gb) { take(ga || gb); allPts(wire); continue; }
+    if (!wire.pts.length) continue;
+    if (shieldMoves(wire.a) && shieldMoves(wire.b)) { allPts(wire); continue; } // shield to shield, both moving
+    const n = wire.pts.length - 1;
+    if (shieldMoves(wire.a)) { add(`p${wire.id}:0`, wire.pts, 0); for (const [j, ax] of squareFollow(wire.pts, 0, 1)) add(`p${wire.id}:${j}`, wire.pts, j, ax); }
+    if (shieldMoves(wire.b)) { add(`p${wire.id}:${n}`, wire.pts, n); for (const [j, ax] of squareFollow(wire.pts, n, -1)) add(`p${wire.id}:${j}`, wire.pts, j, ax); }
     const L = condLayout(wire), mid = L ? legSplit(wire) : null, last = wire.pts.length - 1;
     if (L) { // a conductor: its whole lead, pin to cable (REV-254)
       if (moves(wire.a)) for (let i = 0; i < mid; i++) add(`p${wire.id}:${i}`, wire.pts, i);
@@ -1126,13 +1170,19 @@ function nearestNodes(compIds, endsMove, add) {
     if (moves(wire.a)) { add(`p${wire.id}:0`, wire.pts, 0); for (const [j, ax] of squareFollow(wire.pts, 0, 1)) { if (moves(wire.b) && j >= last) break; add(`p${wire.id}:${j}`, wire.pts, j, ax); } }
     if (moves(wire.b)) { add(`p${wire.id}:${last}`, wire.pts, last); for (const [j, ax] of squareFollow(wire.pts, last, -1)) { if (moves(wire.a) && j <= 0) break; add(`p${wire.id}:${j}`, wire.pts, j, ax); } }
   }
-  for (const cb of state.doc.cables) {
-    const ms = cableMembers(cb);
-    for (const [end, i] of [['a', 0], ['b', cb.pts.length - 1]]) {
-      const on = ms.filter((w) => onPart(w[end]));
-      if (on.length && on.every((w) => moves(w[end]))) add(`q${cb.id}:${i}`, cb.pts, i);
-    }
+}
+// An LRU's or inline connector's pin (REV-357).
+const isBoxPin = (r) => !isShieldPin(r) && Array.isArray(getComp(r.c)?.pins) && kindOf(getComp(r.c)) === 'box';
+// The nodes next to pts[i] that line up with it, level or upright, each with the one way it moves to
+// keep its line (REV-290, REV-353): [{ i, ax }]. On a conductor (w), only on the same lead.
+function alignedNext(pts, i, w = null) {
+  const p = pts[i], leg = w && w.cable != null ? legSplit(w) : null, out = [];
+  for (const j of [i - 1, i + 1]) {
+    const q = pts[j];
+    if (!q || (leg != null && (j < leg) !== (i < leg)) || (q.x !== p.x && q.y !== p.y)) continue;
+    out.push({ i: j, ax: q.x === p.x && q.y === p.y ? null : q.y === p.y ? 'y' : 'x' });
   }
+  return out;
 }
 // The wire end nearest w (within reach), on any wire: selected wires first. { wire, end } or null.
 function hitAnyWireEnd(w) {
@@ -2329,18 +2379,14 @@ function onPointerMove(e) {
         state.drag = { kind: 'move', start: snapP(down.w), m: null, moved: false, leave: false, detach: true };
       } else {
         const pts = [{ arr, i: h.i, x: p.x, y: p.y }];
-        // Shift-drag (REV-290): the bend points next to it that line up with it, level or upright,
-        // come along on that line (a level one moves up and down with it, an upright one sideways),
-        // so its straight runs stay straight. Which ones is settled now, as the drag starts.
-        if (down.shift && !down.ctrl) {
-          const leg = h.t === 'cp' && h.wire.cable != null ? legSplit(h.wire) : null; // a conductor's two leads are apart
-          const sameLeg = (j) => leg == null || (j < leg) === (h.i < leg);
-          for (const j of [h.i - 1, h.i + 1]) {
-            const q = arr[j];
-            if (!q || !sameLeg(j) || (q.x !== p.x && q.y !== p.y)) continue;
-            const ax = q.x === p.x && q.y === p.y ? null : q.y === p.y ? 'y' : 'x';
-            const qs = q.splice && getComp(q.splice);
-            pts.push({ arr, i: j, x: q.x, y: q.y, ax, splice: qs ? { c: qs, x: qs.x, y: qs.y } : null });
+        // the bend points next to it that line up with it, level or upright, come along on that line
+        // (a level one moves up and down with it, an upright one sideways), so its straight runs stay
+        // straight (REV-290; with no key held since REV-353, Shift moving it alone). Which ones is
+        // settled now, as the drag starts.
+        if (!down.shift && !down.ctrl) {
+          for (const n of alignedNext(arr, h.i, h.t === 'cp' ? h.wire : null)) {
+            const q = arr[n.i], qs = q.splice && getComp(q.splice);
+            pts.push({ arr, i: n.i, x: q.x, y: q.y, ax: n.ax, splice: qs ? { c: qs, x: qs.x, y: qs.y } : null });
           }
         }
         const comps = [...(s ? [{ c: s, x: s.x, y: s.y }] : []), ...pts.slice(1).filter((o) => o.splice).map((o) => ({ ...o.splice, ax: o.ax }))];
@@ -2599,6 +2645,7 @@ function cancelDrag() {
 function onPointerUp(e) {
   let d = state.drag;
   state.drag = null;
+  liveRestore(); // the drag's live re-routes off: its own result is what's kept (REV-354)
   if (typeof scheduleReroute === 'function') scheduleReroute(); // a finished move is checked now (REV-352)
   // Shift-click on a selected wire's end pulls it off (REV-9); on an unselected wire it adds the
   // wire to the selection, as any Shift-click does
