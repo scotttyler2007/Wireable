@@ -385,6 +385,7 @@ function carryPinNodes() {
     return { ...pt, x: m.b.x + dx, y: m.b.y + dy };
   };
   const touched = new Map(); // wire -> its idle bends before (REV-322)
+  const ptsWas = new Map(doc.wires.map((w) => [w, w.pts.map((p) => ({ ...p }))])), groundsMoved = new Set();
   for (const w of doc.wires) {
     if (!w.pts?.length) continue;
     const L = condLayout(w), mid = L ? legSplit(w) : null, last = w.pts.length - 1;
@@ -448,10 +449,21 @@ function carryPinNodes() {
         if (j === 0 || j === band.length - 1) break; // not the band's other end
         cb.pts[j] = { ...cb.pts[j], x: band[j].x + (ax === 'x' ? sx : 0), y: band[j].y + (ax === 'y' ? sy : 0) };
       }
+      const shift = (q) => ({ ...q, x: q.x + sx, y: q.y + sy });
       for (const { w, s } of shieldWires(cb, i ? 'B' : 'A')) {
-        const g = loneGround(w, s === 'a' ? 'b' : 'a');
-        if (g) { carryGround(w, g, (q) => ({ ...q, x: q.x + sx, y: q.y + sy })); continue; }
-        followEnd(w, s, sx, sy);
+        // a ground on it follows the shield end, whatever else is wired to it (REV-357, REV-359)
+        const g = groundOf(w, s === 'a' ? 'b' : 'a');
+        if (!g) { followEnd(w, s, sx, sy); continue; }
+        if (groundsMoved.has(g)) continue;
+        groundsMoved.add(g);
+        carryGround(w, g, shift);
+        // its other wires: moved whole when their other end moved the same way, else bent at the ground
+        for (const o of groundWires(g)) {
+          if (o.w === w || o.w.cable != null) continue;
+          const m = moved(o.w[o.far]);
+          if (m && m.a.side === m.b.side && m.b.x - m.a.x === sx && m.b.y - m.a.y === sy) o.w.pts = ptsWas.get(o.w).map(shift);
+          else followEnd(o.w, o.s, sx, sy);
+        }
       }
     }
   }
@@ -494,6 +506,19 @@ function loneGround(w, far) {
   const g = getComp(w[far].c);
   if (!g || g.host != null || kindOf(g) !== 'ground') return null;
   return state.doc.wires.some((x) => x !== w && (x.a.c === g.id || x.b.c === g.id)) ? null : g;
+}
+// REV-359: the ground part on the end of wire w (its end `far`), however many wires it has; null if
+// that end isn't on one.
+function groundOf(w, far) {
+  if (!w || w.cable != null) return null;
+  const g = getComp(w[far].c);
+  return g && g.host == null && kindOf(g) === 'ground' ? g : null;
+}
+// The wires on ground g: [{ w, s, far }], s the wire's end on the ground, far its other end.
+function groundWires(g) {
+  const out = [];
+  for (const w of state.doc.wires) for (const [s, far] of [['a', 'b'], ['b', 'a']]) if (w[s].c === g.id) out.push({ w, s, far });
+  return out;
 }
 // Move a ground and its wire w: every node by `to`, and the part so that its pin lands where `to`
 // puts it.
