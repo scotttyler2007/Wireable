@@ -2677,6 +2677,9 @@ function onPointerUp(e) {
   // a press on a wire's end that didn't become a drag: the click it would have been (REV-8)
   if (d && (d.kind === 'pendingEnd' || d.kind === 'pendingGang') && d.fallback) d = d.fallback;
   const { w } = eventPos(e);
+  // a click or marquee on the canvas is a pick made there: an inspector list's hold ends, so the
+  // panel follows the canvas even when the pick comes out the same (REV-360)
+  if (d && (d.kind.startsWith('pending') || d.kind === 'marquee') && typeof listHold !== 'undefined') listHold = null;
   if (d) {
     if (notesUp(d)) { /* notes.js: a note moved, a part resized */ } else if (d.kind === 'pinwire' && state.wire) {
       // dragged out of a pin: a connection finishes the wire; empty canvas places a control point
