@@ -1148,12 +1148,29 @@ function nearestNodes(compIds, endsMove, add, take = () => {}) {
     }
   }
   const shieldMoves = (r) => isShieldPin(r) && shields.has(`${r.c}:${r.p}`);
+  // the grounds that come along (REV-357, REV-359): one wired to a moving shield end, whatever else
+  // is wired to it, or one whose only wire is on a moving LRU or inline connector pin. Each of its
+  // wires moves whole when its other end moves too, else bends where it meets the ground.
+  const done = new Set();
+  for (const g of state.doc.comps) {
+    if (kindOf(g) !== 'ground' || g.host != null || compIds.has(g.id)) continue;
+    const gw = groundWires(g).filter((o) => o.w.cable == null);
+    const goes = gw.some((o) => shieldMoves(o.w[o.far])) || (gw.length === 1 && moves(gw[0].w[gw[0].far]) && isBoxPin(gw[0].w[gw[0].far]));
+    if (!goes) continue;
+    take(g);
+    for (const o of gw) {
+      done.add(o.w);
+      if (isWireSel(o.w)) continue;
+      const r = o.w[o.far];
+      if (shieldMoves(r) || compIds.has(r.c)) { allPts(o.w); continue; }
+      if (!o.w.pts.length) continue;
+      const i = o.s === 'a' ? 0 : o.w.pts.length - 1;
+      add(`p${o.w.id}:${i}`, o.w.pts, i);
+      for (const [j, ax] of squareFollow(o.w.pts, i, o.s === 'a' ? 1 : -1)) add(`p${o.w.id}:${j}`, o.w.pts, j, ax);
+    }
+  }
   for (const wire of state.doc.wires) {
-    if (isWireSel(wire) || endsMove(wire)) continue;
-    // a ground on the far end of a moving pin's or shield end's wire (REV-357)
-    const ga = (moves(wire.a) && isBoxPin(wire.a)) || shieldMoves(wire.a) ? loneGround(wire, 'b') : null;
-    const gb = !ga && ((moves(wire.b) && isBoxPin(wire.b)) || shieldMoves(wire.b)) ? loneGround(wire, 'a') : null;
-    if (ga || gb) { take(ga || gb); allPts(wire); continue; }
+    if (isWireSel(wire) || endsMove(wire) || done.has(wire)) continue;
     if (!wire.pts.length) continue;
     if (shieldMoves(wire.a) && shieldMoves(wire.b)) { allPts(wire); continue; } // shield to shield, both moving
     const n = wire.pts.length - 1;
