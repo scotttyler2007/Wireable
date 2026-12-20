@@ -674,7 +674,9 @@ function routeBlocks() {
   }
   return out;
 }
-const ROUTE_BEND = 5, ROUTE_NEAR = 2, ROUTE_MARGIN = 15; // a bend's cost, a step's beside a box, the search's reach
+// a bend's cost, a step's extra cost beside a box (small, REV-370: fewer bends come first; it only
+// picks between routes with as many bends), the search's reach
+const ROUTE_BEND = 5, ROUTE_NEAR = 0.25, ROUTE_MARGIN = 15;
 // The square route from A to B (as squareRoute gives it) that goes round `blocks`, found on the grid:
 // the fewest bends, then the shortest, keeping a square away from the boxes where it can. Da and Db
 // as for squareRoute. Null when A or B isn't on the grid or there's no way round within reach.
@@ -805,7 +807,8 @@ function shapeNewCable(cb, clicked, hold = null) {
   let ra = fa && run(fa, Da), rb = fb && run(fb, Db);
   // (REV-366: runs that meet head on, on one line across, are dropped too: the band jogs halfway
   // instead; only for ends that face each other, REV-369: ends that point the same way keep theirs)
-  const headOn = ra && rb && Da.x === -Db.x && Da.y === -Db.y;
+  // (REV-370: and only when each points toward the other, not away)
+  const headOn = ra && rb && Da.x === -Db.x && Da.y === -Db.y && (fb.x - fa.x) * Da.x + (fb.y - fa.y) * Da.y > 0;
   if (headOn && (rb.x - ra.x) * Da.x + (rb.y - ra.y) * Da.y <= 0) ra = rb = null;
   const bodies = [...new Set(['a', 'b'].flatMap((e) => ms.map((w) => boxDir(w[e])?.c).filter(Boolean)))].map(boxBody).filter(Boolean);
   if (!clicked || !cb.pts.length) {
