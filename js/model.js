@@ -867,11 +867,29 @@ function routeInfo() {
   for (const cb of doc.cables || []) {
     const ms = doc.wires.filter((w) => w.cable === cb.id);
     if (!ms.length || cb.pts.length < 2) continue;
-    m.set(`c${cb.id}`, { cb, ends: ms.map((w) => `${endKey(w.a)}|${endKey(w.b)}`).join(';'),
+    m.set(`c${cb.id}`, { cb, ends: ms.map((w) => `${endKey(w.a)}|${endKey(w.b)}`).join(';'), runOk: sheathRunsOk(cb, ms),
       fixed: cb.pts.some(isRefPt) || ms.some((w) => w.pts.some((p) => p.splice || isRefPt(p))),
       ...routeShape(cb.pts, bodies) });
   }
   return m;
+}
+// REV-368: whether cable cb's band runs at least SHEATH_RUN squares straight on out of each end
+// where its conductors fan out of a box (REV-363), before it turns or turns back.
+function sheathRunsOk(cb, ms) {
+  const P = cb.pts;
+  for (const [end, i0, step] of [['a', 0, 1], ['b', P.length - 1, -1]]) {
+    const D = ms.map((w) => boxDir(w[end])).find(Boolean)?.D;
+    if (!D || !fanEnd(ms, end)) continue;
+    const S = P[i0];
+    let run = 0;
+    for (let i = i0 + step; i >= 0 && i < P.length; i += step) {
+      const dx = P[i].x - S.x, dy = P[i].y - S.y, along = dx * D.x + dy * D.y;
+      if (dx * D.y - dy * D.x !== 0 || along < run) break; // off the line, or back on itself
+      run = along;
+    }
+    if (run < SHEATH_RUN) return false;
+  }
+  return true;
 }
 // A wire laid out afresh, square; its labels kept on the stretches it still has.
 function rerouteWire(w) {
@@ -896,7 +914,7 @@ function scheduleReroute() {
 // The routes in `now` that the change since `was` broke.
 const brokenRoutes = (was, now) => [...now].filter(([k, n]) => {
   const o = was.get(k);
-  return o && o.ends !== n.ends && !n.fixed && ((n.crosses && !o.crosses) || (o.square && !n.square));
+  return o && o.ends !== n.ends && !n.fixed && ((n.crosses && !o.crosses) || (o.square && !n.square) || (o.runOk && n.runOk === false));
 }).map(([, n]) => n);
 // REV-354: while a drag is on, the routes it breaks are shown re-routed at once. What each was is
 // kept (its point lists themselves, which the drag goes on moving), and put back at the start of
