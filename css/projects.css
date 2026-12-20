@@ -13,8 +13,12 @@
   width: min(820px, calc(100vw - 40px)); max-height: calc(100vh - 60px); display: flex; flex-direction: column;
   background: #fff; border-radius: 14px; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.25); overflow: hidden;
 }
-.prj-card > header { display: flex; align-items: center; justify-content: space-between; padding: 14px 20px; border-bottom: 1px solid var(--border); }
-.prj-card h2 { margin: 0; font-size: 16px; }
+.prj-card > header { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 12px 14px 12px 20px; border-bottom: 1px solid var(--border); }
+.prj-card h2 { margin: 0 8px 0 0; font-size: 16px; }
+.prj-hint { margin-left: 4px; font-size: 12px; }
+/* the projects folder (REV-378): seldom changed, so a quiet link, not a button */
+.prj-card button.prj-link { height: auto; padding: 2px 4px; border: 0; background: transparent; color: var(--muted); font-size: 12px; text-decoration: underline; text-underline-offset: 2px; }
+.prj-card button.prj-link:hover { background: transparent; color: var(--accent); }
 .prj-card .close { width: 30px; height: 30px; border: 0; border-radius: 7px; background: transparent; font-size: 20px; cursor: pointer; }
 .prj-card .close:hover { background: #f1f1ed; }
 .prj-card :where(button:not(.close, .prj-name)) {
@@ -26,7 +30,7 @@
 .prj-card button.danger { color: var(--danger); }
 .prj-card .spacer { flex: 1; }
 
-.prj-current { margin: 14px 20px 4px; padding: 12px 14px; border: 1px solid #c9d8fb; border-radius: 10px; background: #f8faff; }
+.prj-current { margin: 14px 20px 12px; padding: 12px 14px; border: 1px solid #c9d8fb; border-radius: 10px; background: #f8faff; }
 .prj-current.one-off { border-color: var(--border); background: #fafaf8; }
 .prj-current p { margin: 6px 0 10px; }
 .prj-cur-head { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
@@ -39,10 +43,7 @@
   border: 1px solid var(--border); border-radius: 7px; background: #fff; resize: vertical;
 }
 #prj-notes:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
-.prj-btns, .prj-bar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-.prj-btns { margin-top: 10px; }
-.prj-bar { padding: 12px 20px 8px; }
-.prj-bar .muted { font-size: 12px; }
+.prj-btns { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
 
 .prj-cols, .prj-row { display: grid; grid-template-columns: minmax(0, 1fr) 64px 150px auto; align-items: center; gap: 10px; padding: 0 20px; }
 .prj-cols { padding-top: 4px; padding-bottom: 4px; font-size: 10.5px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.3px; border-bottom: 1px solid var(--border); }
@@ -50,8 +51,9 @@
 .prj-row { min-height: 40px; border-radius: 8px; margin: 0 8px; padding: 0 12px; }
 .prj-row:hover { background: #f6f7f9; }
 .prj-row.on { background: var(--accent-soft); }
+/* the name fills its cell, so a click anywhere along it opens the project (REV-378) */
 .prj-name {
-  justify-self: start; max-width: 100%; padding: 4px 0; border: 0; background: transparent; cursor: pointer; text-align: left;
+  justify-self: stretch; width: 100%; max-width: 100%; padding: 4px 0; border: 0; background: transparent; cursor: pointer; text-align: left;
   font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 .prj-name:hover { color: var(--accent); }

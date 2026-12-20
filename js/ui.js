@@ -2971,6 +2971,8 @@ function bindTopbar() {
   $('#btn-zoom-out').onclick = () => zoomCenter(1 / 1.25);
   $('#btn-zoom-in').onclick = () => zoomCenter(1.25);
   $('#btn-fit').onclick = () => { fitView(); state.canvas.focus(); };
+  // REV-375: every route in the drawing tidied at once
+  $('#btn-tidy').onclick = () => { if (!tidyRoutes(state.doc.wires.map((w) => ({ t: 'wire', id: w.id })))) flash(); state.canvas.focus(); };
   $('#btn-help').onclick = actions.help;
   $('#help').addEventListener('click', (e) => { if (e.target.id === 'help' || e.target.closest('.close')) actions.help(); });
   window.addEventListener('keydown', (e) => {
