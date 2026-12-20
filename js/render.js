@@ -160,6 +160,12 @@ function compLabels(comp) {
   const scale = comp.mate ? MATE_LABEL_SCALE : isBox ? boxLabelScale(text, b) : 1;
   const font = scale === 1 ? FONTS.comp : { ...FONTS.comp, size: FONTS.comp.size * scale };
   const w = text ? measure(text, font) : 24;
+  // REV-364: a templated box's version, or a plug and jack pair's type, goes on a line of its own,
+  // small and subdued, centred under the label; the two are placed as one block
+  const ver = comp.template?.version, mtag = typeof mateTag === 'function' ? mateTag(comp) : '';
+  const vt = ver ? `v${ver}` : mtag, vw = vt ? measure(vt, FONTS.ver) : 0;
+  const subDy = vt ? labelH(font) / 2 + 6 : 0; // the label's centre to the muted line's
+  const bw = Math.max(w, vw); // the block's width
   // pin names stick out of the part's outline; the label clears them too
   let left = b.x0, right = b.x1, bottom = b.y1;
   for (const it of out) {
@@ -174,27 +180,27 @@ function compLabels(comp) {
   if (ang != null) {
     const dx = Math.cos(ang), dy = Math.sin(ang);
     const cx = ((left + right) / 2) * G, cy = ((top + bottom) / 2) * G;
-    const reachX = ((right - left) / 2) * G + 6 + w / 2, reachY = ((bottom - top) / 2) * G + (dy < 0 ? 8 : 9) * scale;
+    const reachX = ((right - left) / 2) * G + 6 + bw / 2, reachY = ((bottom - top) / 2) * G + (dy < 0 ? 8 : 9) * scale + subDy / 2;
     const s = Math.min(Math.abs(dx) > 1e-6 ? reachX / Math.abs(dx) : Infinity, Math.abs(dy) > 1e-6 ? reachY / Math.abs(dy) : Infinity);
-    x = cx + dx * s; y = cy + dy * s; align = 'center';
-  } else if (pos === 'E') { x = right * G + 6; y = ((b.y0 + b.y1) / 2) * G; align = 'left'; }
-  else if (pos === 'W') { x = left * G - 6; y = ((b.y0 + b.y1) / 2) * G; align = 'right'; }
+    x = cx + dx * s; y = cy + dy * s - subDy / 2; align = 'center';
+  } else if (pos === 'E' || pos === 'W') {
+    // beside the part: the block's near edge just clear of it, the label and its muted line centred
+    // on each other, the two together level with the part's middle
+    const s = pos === 'E' ? 1 : -1;
+    x = (pos === 'E' ? right : left) * G + s * 6; y = ((b.y0 + b.y1) / 2) * G - subDy / 2;
+    if (vt) { x += s * bw / 2; align = 'center'; } else align = pos === 'E' ? 'left' : 'right';
+  }
   else if (pos === 'S') { x = ((b.x0 + b.x1) / 2) * G; y = bottom * G + 9 * scale; align = 'center'; }
   else {
     let cx = (b.x0 + b.x1) / 2;
     if (sym.labelAt) { const a = xf(comp, sym, sym.labelAt.x, sym.labelAt.y); if (!comp.mate) cx = a.x; top = Math.min(top, a.y); }
-    x = cx * G; y = top * G - 8 * scale; align = 'center';
+    x = cx * G; y = top * G - 8 * scale - subDy; align = 'center'; // (above: its muted line goes between)
   }
   out.push({ type: 'comp', text, font, align, x, y, w, rect: rectFor(x, y, w, labelH(font), align) });
-  // a templated box shows its template version, small and subdued, after its label; a plug and
-  // receptacle pair its type (REV-226)
-  const ver = comp.template?.version, mtag = typeof mateTag === 'function' ? mateTag(comp) : '';
-  if (ver || mtag) {
-    const end = align === 'left' ? x + (text ? w : 0) : align === 'right' ? x : x + (text ? w / 2 : 0);
-    // the tag keeps its size; on a bigger label it sits on that label's baseline
-    const vt = ver ? `v${ver}` : mtag, vw = measure(vt, FONTS.ver), vx = text ? end + 6 : end - vw / 2;
-    const vy = y + 1 + (FONTS.comp.size * scale - FONTS.comp.size) * 0.35;
-    out.push({ type: 'ver', text: vt, font: FONTS.ver, align: 'left', x: vx, y: vy, w: vw, rect: rectFor(vx, vy, vw, 11, 'left') });
+  // the muted line (REV-226 for a pair's type), its own size whatever the label's
+  if (vt) {
+    const vx = align === 'left' ? x + w / 2 : align === 'right' ? x - w / 2 : x, vy = y + subDy;
+    out.push({ type: 'ver', text: vt, font: FONTS.ver, align: 'center', x: vx, y: vy, w: vw, rect: rectFor(vx, vy, vw, 11, 'center') });
   }
   return out;
 }
