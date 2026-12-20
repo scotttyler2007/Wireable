@@ -1796,7 +1796,7 @@ function refreshInspector() {
         // a free text label (REV-105): its text, which way it reads, its size; no label of its own
         const ttip = infoTip(`Type the text; ${kbd('Enter')} starts a new line, ${kbd('Esc')} leaves the field. ${kbd('Tab')} (or the turn button) turns it a quarter, through all four directions. Drag it like any part; double-click it to edit its text.`);
         html = `${titleSec(`Text label${ttip}`)}
-        ${labelSec(`<div class="field"><span>Text</span><div class="field-row">${tokWrap(`<div class="tok-field" contenteditable="true" spellcheck="true" role="textbox" aria-multiline="true" aria-label="Text" data-bind="ctext" data-multi="1" data-placeholder="Text">${tokHtml(c.text ?? '', 'text', c)}</div>`, 'ctext')}${textTurnButton(c)}</div></div>`)}
+        ${labelSec(`<div class="field"><span>Text</span>${tokWrap(`<div class="tok-field" contenteditable="true" spellcheck="true" role="textbox" aria-multiline="true" aria-label="Text" data-bind="ctext" data-multi="1" data-placeholder="Text">${tokHtml(c.text ?? '', 'text', c)}</div>`, 'ctext')}</div><div class="field-row">${textTurnButton(c)}</div>`)}
         ${sec(`${textVarsHtml()}${params}`)}
         ${sec(textStyleHtml(c))}
         ${orderRow()}
