@@ -361,27 +361,33 @@ function carryPinNodes() {
   endWas = ends;
   for (const c of doc.comps) {
     if (!Array.isArray(c.pins) || kindOf(c) !== 'box') continue;
-    const sig = `${c.x},${c.y},${c.rot || 0},${c.mir ? 1 : 0}`, odd = (c.rot || 0) % 2 !== 0;
+    const sig = `${c.x},${c.y},${c.rot || 0},${c.mir ? 1 : 0}`, odd = (c.rot || 0) % 2 !== 0, at = `${c.x},${c.y}`;
     for (const p of c.pins) {
       const P = pinWorld({ c: c.id, p: p.id });
-      if (P) now.set(`${c.id}:${p.id}`, { x: P.x, y: P.y, side: p.side, sig, odd });
+      if (P) now.set(`${c.id}:${p.id}`, { x: P.x, y: P.y, side: p.side, sig, odd, at, rot: c.rot || 0, mir: !!c.mir });
     }
   }
   const was = pinWasDoc === doc ? pinWas : null;
   pinWas = now; pinWasDoc = doc;
   if (!was) return;
-  // how a pin moved: { a (before), b (after) }, or null (it didn't, or its part moved as a whole)
+  // how a pin moved: { a (before), b (after), turn }, or null (it didn't, or its part moved as a
+  // whole). REV-372: a part turned or mirrored where it stands (an inline connector) moves its pins
+  // too, each one turned or mirrored with the part (turn), as an LRU pin that changes sides is
   const moved = (r) => {
     if (!r || isShieldPin(r)) return null;
     const k = `${r.c}:${r.p}`, a = was.get(k), b = now.get(k);
-    if (!a || !b || a.sig !== b.sig || (a.x === b.x && a.y === b.y && a.side === b.side)) return null;
+    if (!a || !b || (a.x === b.x && a.y === b.y && a.side === b.side && a.sig === b.sig)) return null;
+    if (a.sig !== b.sig) return a.at === b.at ? { a, b, turn: true } : null;
     return { a, b };
   };
   // a node's place after its pin's move: the same offset from the pin, mirrored across the box's
-  // sides if the pin changed sides
+  // sides if the pin changed sides, turned and mirrored as the part was if it turned (REV-372)
+  const toLocal = (x, y, rot, mir) => { for (let i = 0; i < rot; i++) [x, y] = [y, -x]; return [mir ? -x : x, y]; };
+  const toWorld = (x, y, rot, mir) => { if (mir) x = -x; for (let i = 0; i < rot; i++) [x, y] = [-y, x]; return [x, y]; };
   const carry = (pt, m) => {
     let dx = pt.x - m.a.x, dy = pt.y - m.a.y;
-    if (m.a.side !== m.b.side) { if (m.b.odd) dy = -dy; else dx = -dx; }
+    if (m.turn) [dx, dy] = toWorld(...toLocal(dx, dy, m.a.rot, m.a.mir), m.b.rot, m.b.mir);
+    else if (m.a.side !== m.b.side) { if (m.b.odd) dy = -dy; else dx = -dx; }
     return { ...pt, x: m.b.x + dx, y: m.b.y + dy };
   };
   const touched = new Map(); // wire -> its idle bends before (REV-322)
@@ -409,7 +415,7 @@ function carryPinNodes() {
     // pin changed sides (its nodes mirror)
     const follow = (i0, step, m, stop) => {
       const dx = w.pts[i0].x - orig[i0].x, dy = w.pts[i0].y - orig[i0].y;
-      if (m.a.side !== m.b.side || (!dx && !dy)) return;
+      if (m.a.side !== m.b.side || m.turn || (!dx && !dy)) return;
       for (const [j, ax] of squareFollow(orig, i0, step)) {
         if (stop(j)) break;
         w.pts[j] = { ...w.pts[j], x: orig[j].x + (ax === 'x' ? dx : 0), y: orig[j].y + (ax === 'y' ? dy : 0) };
@@ -431,12 +437,16 @@ function carryPinNodes() {
       // every conductor at this end moved: the end node goes with them (REV-254). Moved alike, by
       // their shared move (mirrored about their middle when they all changed sides); moved
       // differently, by the move of the conductor nearest it, kept on the grid
-      const dx = (m) => m.b.x - m.a.x, dy = (m) => m.b.y - m.a.y, flip = (m) => m.a.side !== m.b.side;
-      const alike = mv.every((m) => dx(m) === dx(mv[0]) && dy(m) === dy(mv[0]) && flip(m) === flip(mv[0]));
+      const dx = (m) => m.b.x - m.a.x, dy = (m) => m.b.y - m.a.y, flip = (m) => m.a.side !== m.b.side || !!m.turn;
+      const alike = mv.every((m) => (m.turn || (dx(m) === dx(mv[0]) && dy(m) === dy(mv[0]))) && flip(m) === flip(mv[0]));
       const pt = cb.pts[i], band = cb.pts.map((p) => ({ ...p }));
+      let M = null; // the end's move when it turned or changed sides: what its shield's ground does too (REV-372)
       if (alike && flip(mv[0])) {
         const mean = (k) => ({ x: mv.reduce((s, m) => s + m[k].x, 0) / mv.length, y: mv.reduce((s, m) => s + m[k].y, 0) / mv.length });
-        const q = carry(pt, { a: { ...mean('a'), side: 'L' }, b: { ...mean('b'), side: 'R', odd: mv[0].b.odd } });
+        // (turned with its part: about their middle, as the part turned, REV-372)
+        M = mv[0].turn ? { a: { ...mv[0].a, ...mean('a') }, b: { ...mv[0].b, ...mean('b') }, turn: true }
+          : { a: { ...mean('a'), side: 'L' }, b: { ...mean('b'), side: 'R', odd: mv[0].b.odd } };
+        const q = carry(pt, M);
         cb.pts[i] = { ...q, x: Math.round(q.x), y: Math.round(q.y) };
       } else {
         const near = alike ? mv[0] : mv.reduce((best, m) => (Math.hypot(m.a.x - pt.x, m.a.y - pt.y) < Math.hypot(best.a.x - pt.x, best.a.y - pt.y) ? m : best));
@@ -450,7 +460,8 @@ function carryPinNodes() {
         if (j === 0 || j === band.length - 1) break; // not the band's other end
         cb.pts[j] = { ...cb.pts[j], x: band[j].x + (ax === 'x' ? sx : 0), y: band[j].y + (ax === 'y' ? sy : 0) };
       }
-      const shift = (q) => ({ ...q, x: q.x + sx, y: q.y + sy });
+      // (a ground there keeps its place by the end: shifted with it, or turned or mirrored with it)
+      const shift = M ? (q) => { const r = carry(q, M); return { ...q, x: Math.round(r.x), y: Math.round(r.y) }; } : (q) => ({ ...q, x: q.x + sx, y: q.y + sy });
       for (const { w, s } of shieldWires(cb, i ? 'B' : 'A')) {
         // a ground on it follows the shield end, whatever else is wired to it (REV-357, REV-359)
         const g = groundOf(w, s === 'a' ? 'b' : 'a');
@@ -462,7 +473,7 @@ function carryPinNodes() {
         for (const o of groundWires(g)) {
           if (o.w === w || o.w.cable != null) continue;
           const m = moved(o.w[o.far]);
-          if (m && m.a.side === m.b.side && m.b.x - m.a.x === sx && m.b.y - m.a.y === sy) o.w.pts = ptsWas.get(o.w).map(shift);
+          if (m && (M ? flip(m) : m.a.side === m.b.side && m.b.x - m.a.x === sx && m.b.y - m.a.y === sy)) o.w.pts = ptsWas.get(o.w).map(shift);
           else followEnd(o.w, o.s, sx, sy);
         }
       }
@@ -763,7 +774,12 @@ function gridRoute(A, Da, B, Db, blocks) {
 function routeAround(A, Da, B, Db, bodies = []) {
   const plain = squareRoute(A, Da, B, Db, bodies), blocks = routeBlocks();
   const hits = (P) => P.some((p, i) => i && blocks.some((r) => segHitsRect(P[i - 1], p, r)));
-  if (!blocks.length || !hits(plain)) return plain;
+  // REV-372: the plain shape can come into B the wrong way, back over its own end, when the two
+  // ends point at right angles; the search below never does
+  const way = (p, q) => ({ x: Math.sign(q.x - p.x), y: Math.sign(q.y - p.y) }), C = cleanRoute(plain);
+  const back = (D, s) => D && D !== 'face' && s.x === D.x && s.y === D.y;
+  const wrongWay = C.length > 1 && (back(Da && Da !== 'face' ? { x: -Da.x, y: -Da.y } : null, way(C[0], C[1])) || back(Db, way(C[C.length - 2], C[C.length - 1])));
+  if (!wrongWay && (!blocks.length || !hits(plain))) return plain;
   const r = gridRoute(A, Da, B, Db, blocks);
   return r && r.length >= 2 ? r : plain;
 }
