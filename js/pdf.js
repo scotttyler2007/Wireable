@@ -379,20 +379,21 @@ async function pdfDrawingPages(orient) {
   } else pg.text(m + aw / 2 - 40, m + ah / 2, 'Nothing drawn yet.', { size: 10, color: PDF_MUTED });
   // the title block: the same cells as on paper
   const ty = m + ah + gap, subj = panelSubject(), rev = masterDoc().rev;
-  // the last cell shows the app's icon under its caption (REV-392); `icon` marks it
-  const ICON = 11;
+  // the last cell is the app's icon alone (REV-392), as big as the cell's height allows less a
+  // little padding, centered in the cell (REV-393); `icon` marks it
+  const ICON = tb - 14;
   const cells = [['Drawing', outName(), true], ['View', subj.name], rev ? ['Revision', rev] : null, ['Date', outDate()], ['Sheet', '1 of 1'], ['Made with', '', false, true]].filter(Boolean);
-  const pad = 9, widths = cells.map(([k, v, grow, icon]) => grow ? 0 : Math.max(pdfWidth(k.toUpperCase(), 5, false), icon ? ICON : pdfWidth(v, 7.5, true)) + pad * 2);
+  const pad = 9, widths = cells.map(([k, v, grow, icon]) => grow ? 0 : icon ? ICON + 14 : Math.max(pdfWidth(k.toUpperCase(), 5, false), pdfWidth(v, 7.5, true)) + pad * 2);
   const growW = aw - widths.reduce((a, x) => a + x, 0);
   pg.rect(m, ty, aw, tb, { stroke: PDF_RULE, lw: 0.75, r: 7 });
   let x = m;
   cells.forEach(([k, v, grow, icon], i) => {
     const w = grow ? Math.max(growW, 60) : widths[i];
     if (i) pg.line(x, ty, x, ty + tb, PDF_SOFT, 0.75);
-    pg.text(x + pad, ty + tb / 2 - 3, k.toUpperCase(), { size: 5, color: PDF_MUTED });
     const big = grow ? 10 : 7.5;
-    if (icon) pdfAppIcon(pg, x + pad, ty + tb / 2 + 0.5, ICON);
-    else pg.text(x + pad, ty + tb / 2 + big * 0.85, pdfFit(v, w - pad * 2, big, true), { size: big, bold: true, color: PDF_INK });
+    if (icon) pdfAppIcon(pg, x + (w - ICON) / 2, ty + (tb - ICON) / 2, ICON);
+    else pg.text(x + pad, ty + tb / 2 - 3, k.toUpperCase(), { size: 5, color: PDF_MUTED });
+    if (!icon) pg.text(x + pad, ty + tb / 2 + big * 0.85, pdfFit(v, w - pad * 2, big, true), { size: big, bold: true, color: PDF_INK });
     x += w;
   });
   return [pg];
