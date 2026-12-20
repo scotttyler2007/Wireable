@@ -844,12 +844,49 @@ const boxDir = (r) => (r && !isShieldPin(r) && pinOutward(r)) || null;
 // REV-356: a shield wire leaves its cable's end straight up or down, toward the wire's other end;
 // down when that's level with it (REV-374)
 const shieldDir = (r, P, Q) => (isShieldPin(r) ? { x: 0, y: Math.sign(Q.y - P.y) || 1 } : null);
+// REV-386: where several wires meet one pin only one can run straight out of it; another leaves it
+// on a 45 degree step: one square out, one across. The bend at the end of such a step on wire w's
+// `end` (on a pin it shares), or null.
+const pinShared = (r) => state.doc.wires.filter((u) => (u.a.c === r.c && u.a.p === r.p) || (u.b.c === r.c && u.b.p === r.p)).length > 1;
+function diagLead(w, end) {
+  const o = boxDir(w[end]);
+  if (!o || !w.pts.length || !pinShared(w[end])) return null;
+  const K = end === 'a' ? w.pts[0] : w.pts[w.pts.length - 1], P = o.P;
+  if (K.splice || isRefPt(K)) return null;
+  const dx = K.x - P.x, dy = K.y - P.y;
+  return dx * o.D.x + dy * o.D.y === 1 && Math.abs(dx * o.D.y - dy * o.D.x) === 1 ? { x: K.x, y: K.y } : null;
+}
+// The 45 degree step wire w's `end` should take: its own (`keep`), or, when another wire already runs
+// straight out of that pin, a new one, to the side of the wire's other end (the other side if a
+// wire there already steps that way).
+function diagStep(w, end, keep, Q) {
+  if (keep) return keep;
+  const o = boxDir(w[end]);
+  if (!o || !pinShared(w[end])) return null;
+  const others = state.doc.wires.filter((u) => u !== w && ['a', 'b'].some((e) => u[e].c === w[end].c && u[e].p === w[end].p));
+  const firstOf = (u) => { const e = u.a.c === w[end].c && u.a.p === w[end].p ? 'a' : 'b', P = wirePath(u); return e === 'a' ? P[1] : P[P.length - 2]; };
+  const rel = (X) => ({ along: (X.x - o.P.x) * o.D.x + (X.y - o.P.y) * o.D.y, perp: (X.x - o.P.x) * o.D.y - (X.y - o.P.y) * o.D.x });
+  const firsts = others.map(firstOf).filter(Boolean).map(rel);
+  if (!firsts.some((q) => q.along > 0 && q.perp === 0)) return null; // the straight-out place is free
+  let s = Math.sign(rel(Q).perp) || 1;
+  if (firsts.some((q) => q.along === 1 && Math.sign(q.perp) === s)) s = -s;
+  // perp is measured along (D.y, -D.x)
+  return { x: o.P.x + o.D.x + s * o.D.y, y: o.P.y + o.D.y - s * o.D.x };
+}
 // A wire just drawn with no bends of its own: straight out of each box pin (up or down from a shield
-// end), square between them.
-function shapeNewWire(w) {
+// end), square between them. `keep`: the 45 degree steps to keep at its ends (REV-386).
+function shapeNewWire(w, keep = {}) {
   if (w.cable != null || w.pts.length) return;
   const A = pinWorld(w.a), B = pinWorld(w.b), oa = boxDir(w.a), ob = boxDir(w.b);
   if (!A || !B) return;
+  const Ka = diagStep(w, 'a', keep.a, B), Kb = diagStep(w, 'b', keep.b, A);
+  if (Ka || Kb) {
+    const ra = Ka || (oa ? { x: A.x + oa.D.x * STRAIGHT_RUN, y: A.y + oa.D.y * STRAIGHT_RUN } : A);
+    const rb = Kb || (ob ? { x: B.x + ob.D.x * STRAIGHT_RUN, y: B.y + ob.D.y * STRAIGHT_RUN } : B);
+    const bodies = [oa, ob].filter(Boolean).map((o) => boxBody(o.c)).filter(Boolean);
+    w.pts = cleanRoute([A, ...routeAround(ra, oa?.D || shieldDir(w.a, A, B), rb, ob?.D || shieldDir(w.b, B, A), bodies), B]).slice(1, -1);
+    return;
+  }
   const Da = oa?.D || shieldDir(w.a, A, B), Db = ob?.D || shieldDir(w.b, B, A);
   // already in a straight line that leaves each box pin straight out, through no box (REV-362): left as it is
   const dx = B.x - A.x, dy = B.y - A.y;
@@ -961,7 +998,13 @@ function routeInfo() {
     if (w.cable != null) continue;
     const P = wirePath(w);
     if (P.length < 2) continue;
-    m.set(`w${w.id}`, { w, ends: `${endKey(w.a)}|${endKey(w.b)}`, fixed: w.pts.some((p) => p.splice || isRefPt(p)), ...routeShape(P, bodies) });
+    // a 45 degree step off a shared pin isn't a slant (REV-386)
+    const sh = routeShape(P, bodies);
+    if (!sh.square) {
+      const da = diagLead(w, 'a'), db = diagLead(w, 'b');
+      sh.square = P.every((p, i) => !i || p.x === P[i - 1].x || p.y === P[i - 1].y || (i === 1 && da) || (i === P.length - 1 && db));
+    }
+    m.set(`w${w.id}`, { w, ends: `${endKey(w.a)}|${endKey(w.b)}`, fixed: w.pts.some((p) => p.splice || isRefPt(p)), ...sh });
   }
   for (const cb of doc.cables || []) {
     const ms = doc.wires.filter((w) => w.cable === cb.id);
@@ -992,9 +1035,10 @@ function sheathRunsOk(cb, ms) {
 }
 // A wire laid out afresh, square; its labels kept on the stretches it still has.
 function rerouteWire(w) {
+  const keep = { a: diagLead(w, 'a'), b: diagLead(w, 'b') }; // its 45 degree steps stay (REV-386)
   w.pts = [];
   delete w.labelCopies;
-  shapeNewWire(w);
+  shapeNewWire(w, keep);
   if ((w.labelSeg || 0) > w.pts.length) w.labelSeg = w.pts.length;
 }
 function rerouteCable(cb) {
