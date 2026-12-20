@@ -803,8 +803,10 @@ function shapeNewCable(cb, clicked, hold = null) {
   // conductors, before it may bend (unless the two ends are too close, facing, for both runs)
   const run = (F, D) => (F && D && D !== 'face' ? { x: F.x + D.x * SHEATH_RUN, y: F.y + D.y * SHEATH_RUN } : null);
   let ra = fa && run(fa, Da), rb = fb && run(fb, Db);
-  // (REV-366: runs that meet head on, on one line across, are dropped too: the band jogs halfway instead)
-  if (ra && rb && (rb.x - ra.x) * Da.x + (rb.y - ra.y) * Da.y <= 0) ra = rb = null;
+  // (REV-366: runs that meet head on, on one line across, are dropped too: the band jogs halfway
+  // instead; only for ends that face each other, REV-369: ends that point the same way keep theirs)
+  const headOn = ra && rb && Da.x === -Db.x && Da.y === -Db.y;
+  if (headOn && (rb.x - ra.x) * Da.x + (rb.y - ra.y) * Da.y <= 0) ra = rb = null;
   const bodies = [...new Set(['a', 'b'].flatMap((e) => ms.map((w) => boxDir(w[e])?.c).filter(Boolean)))].map(boxBody).filter(Boolean);
   if (!clicked || !cb.pts.length) {
     pts = [...(ra ? [fa] : []), ...routeAround(ra || fa || cb.pts[0], Da, rb || fb || cb.pts[cb.pts.length - 1], Db, bodies), ...(rb ? [fb] : [])];
