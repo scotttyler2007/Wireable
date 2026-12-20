@@ -1381,6 +1381,7 @@ outlines follow its halves, so the plug's rounded corners faced the jack. A pair
 | REV-363 | **A cable's sheath runs out from its fan first:** at an end where its conductors fan out of a box, the cable's band runs at least 2 grid squares straight on from its end, away from the conductors, before it may bend; today it can turn straight up or down at the end. | Must |
 | REV-364 | **A label's muted line goes under it:** an LRU's template version and an inline connector's muted connector text go on a line of their own, centered under the part's label, and placing or turning the label takes that line into account, so it never sits over the part's outline. | Must |
 | REV-365 | **Where the muted line goes, by label side:** with the label above or below the part, its muted text (version or connector type) goes on the label's right, on its line; with the label left or right of the part, centred under it (REV-364). | Must |
+| REV-366 | **Tidy route on the AV UPDATE cable:** in N2680X, the cable from AV-HSI to the AV UPDATE inline connector comes out of an automatic route (Tidy route, or a re-route) in a bugged shape when the connector sits where it does. | Must |
 panel: cable label (with its hide, turn and move buttons), cable gauge, cable color and shield, set on every one (mixed where they differ), plus Clear
 bends and Delete cables. **Select conductors**, on one cable's panel or several, turns the selection into just their conductors, to edit as wires. |
 Must |

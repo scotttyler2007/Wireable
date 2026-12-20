@@ -634,6 +634,9 @@ function squareRoute(A, Da, B, Db, bodies = []) {
   const sa = Da ? Da[k] : Math.sign(B[k] - A[k]) || 1, toward = sa * (B[k] - A[k]) > 0;
   if (Db && Db[k]) {
     const sb = Db[k];
+    // level with each other across, coming at each other: one run straight across (REV-366: this
+    // was taken as back to back, and went round the boxes and back on itself)
+    if (A[k] === B[k] && sa === -sb) return [A, B];
     if (toward && sb * (A[k] - B[k]) > 0) { // facing each other: a jog halfway
       if (A[j] === B[j]) return [A, B];
       const m = mid(A[k], B[k]);
@@ -800,7 +803,8 @@ function shapeNewCable(cb, clicked, hold = null) {
   // conductors, before it may bend (unless the two ends are too close, facing, for both runs)
   const run = (F, D) => (F && D && D !== 'face' ? { x: F.x + D.x * SHEATH_RUN, y: F.y + D.y * SHEATH_RUN } : null);
   let ra = fa && run(fa, Da), rb = fb && run(fb, Db);
-  if (ra && rb && (rb.x - ra.x) * Da.x + (rb.y - ra.y) * Da.y < 0) ra = rb = null;
+  // (REV-366: runs that meet head on, on one line across, are dropped too: the band jogs halfway instead)
+  if (ra && rb && (rb.x - ra.x) * Da.x + (rb.y - ra.y) * Da.y <= 0) ra = rb = null;
   const bodies = [...new Set(['a', 'b'].flatMap((e) => ms.map((w) => boxDir(w[e])?.c).filter(Boolean)))].map(boxBody).filter(Boolean);
   if (!clicked || !cb.pts.length) {
     pts = [...(ra ? [fa] : []), ...routeAround(ra || fa || cb.pts[0], Da, rb || fb || cb.pts[cb.pts.length - 1], Db, bodies), ...(rb ? [fb] : [])];
