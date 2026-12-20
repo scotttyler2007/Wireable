@@ -16,10 +16,11 @@ Your work autosaves in the browser. **Save** downloads a `.wireable.json` file, 
 
 A quick diagram doesn't need a project: **New** always opens a blank one-off drawing, which keeps **Open**, **Save** and the browser autosave above. A project is for a job: one aircraft in one configuration. It holds a master drawing plus project notes and its saved views (see **Views**), and later overrides.
 
-- **Projects** in the top bar opens the project panel: **New project**, **Open from file**, and for each project **Rename**, **Duplicate** (a variant is a copy of the project), **Save to file** and **Delete**.
+- **Projects** in the menu opens the project panel: **New project** and **Open from file** in its header, and for each project **Rename**, **Duplicate** (a variant is a copy of the project), **Download** and **Delete**. Click anywhere along a project's name to open it.
 - Projects are kept in this browser (IndexedDB), and every change to the open project is saved as you work. Undo and redo work within the project's master.
-- **Save to file** writes one `.wireable-project.json` file: readable JSON, the way to back a project up or share it. A project file carries the My templates its boxes came from, which are added to My templates when it's opened.
-- In Chrome and Edge, **Save to folder** keeps a project's file in a folder on disk, updated as you work (after a reload, press **Save** or `Ctrl` `S` to let the browser write there again). **Open folder** brings in every project file in a folder.
+- **Download** saves one `.wireable-project.json` file to the browser's downloads folder: readable JSON, the way to back a project up or share it. A project file carries the My templates its boxes came from, which are added to My templates when it's opened.
+- In Chrome and Edge, the **Choose projects folder…** link in the panel's header picks a projects folder: every project file in it is brought in, and from then on a project is also kept in that folder as a file named for the project, updated as you work (the first time, press **Save** or `Ctrl` `S`; after a reload, press it again to let the browser write there). Renaming a project renames its file there. Download covers saving a copy anywhere else.
+- **Tidy** on the top bar lays out every wire and cable in the drawing afresh, square and round the parts, in one undo step (wires through a splice, and split ones, keep their routes).
 - The top bar shows **Project** beside the open project's name (edit the name there to rename it). Its **×** closes the project and returns to a blank one-off drawing. **Save** (`Ctrl` `S`) saves the project to its folder, or to a file.
 - **Make a project** (in the panel) turns the current one-off drawing into a new project's master; **Export drawing** saves the open project's master as a plain `.wireable.json` drawing.
 - Leaving a one-off drawing with unsaved changes for a project asks first: save it to a file, make it a project, or discard it.

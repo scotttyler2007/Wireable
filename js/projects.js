@@ -25,6 +25,7 @@ const PRJ_DB = 'wireable';
 const PRJ_OPEN_KEY = 'wireable.project.open'; // id of the project open when the page was left
 const PRJ_PENDING_KEY = 'wireable.project.pending'; // the open project's last changes, kept as the page closes
 const prjFolderSupported = typeof window.showDirectoryPicker === 'function';
+const HOME_FOLDER = '~projects'; // the projects folder's record in the folders store (REV-378)
 
 const prj = {
   db: null,
@@ -34,6 +35,7 @@ const prj = {
   pending: false, // the open project has changes not yet saved to IndexedDB
   loading: false, // a project's master is being loaded: loadDoc must not close it
   folder: null, // { id, dir, file } where the open project is also written, or null
+  home: null, // the projects folder (REV-378): the last folder opened, where a project with no folder file is saved
   folderState: '', // '' | 'ok' | 'needs-permission' | 'error'
   folderTimer: 0,
   list: [],
@@ -205,7 +207,15 @@ async function writeOpenToFolder(ask) {
   if (!f || !prj.current) return false;
   try {
     if (!(await folderPermission(f.dir, ask))) { prj.folderState = 'needs-permission'; refreshProjectUI(); return false; }
-    await writeToFolder(f, projectText(currentRecord()));
+    // REV-376: the file is named for the project: renamed, it's written under the new name and the
+    // file under the old name goes
+    const want = prjFileName(prj.current.name), old = f.file;
+    f.file = want;
+    try { await writeToFolder(f, projectText(currentRecord())); } catch (err) { f.file = old; throw err; }
+    if (old && old !== want) {
+      try { await f.dir.removeEntry(old); } catch { /* already gone */ }
+      try { await folderPut(f); } catch { /* kept for this visit */ }
+    }
     prj.folderState = 'ok';
   } catch (err) {
     prj.folderState = 'error';
@@ -214,26 +224,19 @@ async function writeOpenToFolder(ask) {
   refreshProjectUI();
   return prj.folderState === 'ok';
 }
-async function saveProjectToFolder(id, pickNew) {
-  if (!prjFolderSupported) return;
-  const open = prj.current?.id === id;
-  if (open) await prjSaveNow();
-  const p = open ? currentRecord() : await prjGet(id);
-  if (!p) return;
-  let f = open ? prj.folder : await folderGet(id);
+// The open project, with no folder file yet, is put in the projects folder (REV-378). False when
+// there is no projects folder or the browser won't write there.
+async function saveToHomeFolder() {
+  if (!prjFolderSupported || !prj.home || !prj.current) return false;
+  const f = { id: prj.current.id, dir: prj.home, file: prjFileName(prj.current.name) };
   try {
-    if (!f || pickNew) {
-      const dir = await window.showDirectoryPicker({ id: 'wireable-projects', mode: 'readwrite' });
-      f = { id, dir, file: prjFileName(p.name) };
-    }
-    if (!(await folderPermission(f.dir, true))) { prjAlert('The browser did not allow writing to that folder.'); return; }
-    await writeToFolder(f, projectText(p));
+    if (!(await folderPermission(f.dir, true))) return false;
+    await writeToFolder(f, projectText(currentRecord()));
     await folderPut(f);
-    if (open) { prj.folder = f; prj.folderState = 'ok'; }
-  } catch (err) {
-    if (err.name !== 'AbortError') prjAlert(`Could not save to the folder: ${err.message}`);
-  }
+    prj.folder = f; prj.folderState = 'ok';
+  } catch (err) { prjAlert(`Could not save to the projects folder: ${err.message}`); return false; }
   refreshProjectUI();
+  return true;
 }
 // Every project file in a folder is brought into this browser: new ones are added, and ones this
 // browser already has are updated when the file is newer. The folder is remembered for each.
@@ -244,6 +247,9 @@ async function openFolder() {
     if (err.name !== 'AbortError') prjAlert(`Could not open the folder: ${err.message}`);
     return;
   }
+  // it's the projects folder from now on (REV-378)
+  prj.home = dir;
+  try { await folderPut({ id: HOME_FOLDER, dir, file: '' }); } catch { /* kept for this visit only */ }
   const added = [], updated = [], kept = [], failed = [];
   for await (const [name, h] of dir.entries()) {
     if (h.kind !== 'file' || !/\.wireable-project\.json$/i.test(name)) continue;
@@ -277,7 +283,7 @@ async function leaveCurrent() {
   if (prj.current) { await prjSaveNow(); return true; }
   if (!(state.doc.comps.length && state.dirty)) return true;
   const a = await prjAsk(`"${state.fileName}" has changes that are not saved to a file. It is kept only as the browser's one-off autosave, which the next one-off drawing replaces.`, [
-    { key: 'file', label: 'Save to file' },
+    { key: 'file', label: 'Download' },
     { key: 'project', label: 'Make a project' },
     { key: 'discard', label: 'Discard', cls: 'danger' },
     { key: 'cancel', label: 'Cancel' },
@@ -392,7 +398,7 @@ async function deleteProject(id) {
   const p = await prjGet(id);
   if (!p) return;
   const a = await prjAsk(`Delete the project "${p.name}" from this browser? This cannot be undone. Any file or folder copy you saved is not affected.`, [
-    { key: 'file', label: 'Save to file first' },
+    { key: 'file', label: 'Download first' },
     { key: 'delete', label: 'Delete', cls: 'danger' },
     { key: 'cancel', label: 'Cancel' },
   ]);
@@ -418,6 +424,7 @@ async function saveOpenProject() {
   closeEditor();
   await prjSaveNow();
   if (prj.folder && (await writeOpenToFolder(true))) return;
+  if (!prj.folder && (await saveToHomeFolder())) return;
   saveProjectToFile(prj.current.id);
 }
 async function openProjectFile(file) {
@@ -511,8 +518,7 @@ function currentSectionHtml() {
     <label class="prj-notes-label" for="prj-notes">Project notes</label>
     <textarea id="prj-notes" spellcheck="true" placeholder="The aircraft, its configuration, the job, and anything the team should know.">${esc(c.notes)}</textarea>
     <div class="prj-btns">
-      <button data-pa="save-file" data-id="${esc(c.id)}">Save to file</button>
-      ${prjFolderSupported ? `<button data-pa="save-folder" data-id="${esc(c.id)}">${prj.folder ? 'Save to another folder' : 'Save to folder'}</button>` : ''}
+      <button data-pa="save-file" data-id="${esc(c.id)}" title="Download a copy as a .wireable-project.json file, to the browser's downloads folder">Download</button>
       <button data-pa="export">Export drawing</button>
       <span class="spacer"></span>
       <button data-pa="close">Close project</button>
@@ -523,6 +529,13 @@ async function renderProjectList() {
   const panel = $('#prj');
   if (!panel || panel.hidden) return;
   $('#prj-current').innerHTML = currentSectionHtml();
+  const home = $('#prj-home');
+  if (home) {
+    home.textContent = prj.home ? `Projects folder: ${prj.home.name}` : 'Choose projects folder…';
+    home.title = prj.home
+      ? `Projects are also saved in the folder "${prj.home.name}". Click to choose another, and bring in the project files in it`
+      : 'Choose a folder to keep project files in: its project files are brought in, and projects are saved there as well as in this browser';
+  }
   try { prj.list = await prjAll(); } catch { prj.list = null; }
   const list = $('#prj-list');
   if (!prj.list) { list.innerHTML = '<p class="prj-empty muted">Projects need IndexedDB, which this browser has blocked here.</p>'; return; }
@@ -537,7 +550,7 @@ async function renderProjectList() {
       <span class="prj-acts">
         <button data-pa="rename" data-id="${esc(p.id)}" title="Rename">Rename</button>
         <button data-pa="duplicate" data-id="${esc(p.id)}" title="Copy the project (a variant)">Duplicate</button>
-        <button data-pa="save-file" data-id="${esc(p.id)}" title="Download as a .wireable-project.json file">Save to file</button>
+        <button data-pa="save-file" data-id="${esc(p.id)}" title="Download a copy as a .wireable-project.json file, to the browser's downloads folder">Download</button>
         <button data-pa="delete" data-id="${esc(p.id)}" class="danger" title="Delete from this browser">Delete</button>
       </span>
     </div>`;
@@ -547,15 +560,16 @@ function bindProjectPanel() {
   document.body.insertAdjacentHTML('beforeend', `
     <div id="prj" hidden>
       <div class="prj-card" role="dialog" aria-label="Projects">
-        <header><h2>Projects</h2><button class="close icon" title="Close (Esc)">×</button></header>
-        <div id="prj-current"></div>
-        <div class="prj-bar">
+        <header>
+          <h2>Projects</h2>
           <button data-pa="new" class="primary">New project</button>
           <button data-pa="open-file">Open from file</button>
-          ${prjFolderSupported ? '<button data-pa="open-folder" title="Bring in every project file in a folder, and keep saving them there">Open folder</button>' : ''}
+          <span class="muted prj-hint">Kept in this browser, saved as you work.</span>
           <span class="spacer"></span>
-          <span class="muted">Kept in this browser, saved as you work.</span>
-        </div>
+          ${prjFolderSupported ? '<button id="prj-home" class="prj-link" data-pa="open-folder"></button>' : ''}
+          <button class="close icon" title="Close (Esc)">×</button>
+        </header>
+        <div id="prj-current"></div>
         <div class="prj-cols"><span>Project</span><span>Size</span><span>Changed</span><span></span></div>
         <div id="prj-list"></div>
       </div>
@@ -579,7 +593,6 @@ function bindProjectPanel() {
       case 'duplicate': await duplicateProject(id); break;
       case 'delete': await deleteProject(id); break;
       case 'save-file': await saveProjectToFile(id); break;
-      case 'save-folder': await saveProjectToFolder(id, true); break;
     }
     renderProjectList();
   });
@@ -610,7 +623,7 @@ function refreshProjectUI() {
   const badge = $('#prj-chip');
   if (badge) badge.hidden = !c;
   const save = $('#btn-save');
-  if (save) save.title = c ? `Save the project ${prj.folder ? 'to its folder' : 'as a .wireable-project.json file'} (Ctrl+S)` : 'Download as .wireable.json (Ctrl+S)';
+  if (save) save.title = c ? `Save the project ${prj.folder ? 'to its folder file' : prj.home ? 'to the projects folder' : 'by downloading a .wireable-project.json file'} (Ctrl+S)` : 'Download as .wireable.json (Ctrl+S)';
   const fn = $('#file-name');
   if (fn) fn.title = c ? 'Project name' : 'File name';
   const st = $('#file-status');
@@ -665,6 +678,7 @@ function initProjects() {
   if (!window.indexedDB) return;
   prjOpenDb().then(async (db) => {
     prj.db = db;
+    try { prj.home = (await folderGet(HOME_FOLDER))?.dir || null; } catch { /* none */ }
     try {
       const pending = JSON.parse(localStorage.getItem(PRJ_PENDING_KEY) || 'null');
       if (pending) {
