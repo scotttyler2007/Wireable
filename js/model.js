@@ -700,7 +700,10 @@ function routeBlocks() {
       const F = fanEnd(ms, end);
       if (!F) continue;
       const ps = ms.filter((w) => !isShieldPin(w[end])).map((w) => pinOutward(w[end])?.P).filter(Boolean);
-      const xs = [F.x, ...ps.map((p) => p.x)], ys = [F.y, ...ps.map((p) => p.y)];
+      // up to a square short of the cable's end (REV-374): the end itself stays open, for its band and
+      // the shield wires that leave it up or down
+      const D = ms.map((w) => boxDir(w[end])).find(Boolean)?.D, E = D ? { x: F.x - D.x, y: F.y - D.y } : F;
+      const xs = [E.x, ...ps.map((p) => p.x)], ys = [E.y, ...ps.map((p) => p.y)];
       out.push({ x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) });
     }
   }
@@ -805,8 +808,9 @@ function cleanRoute(ps) {
   return out;
 }
 const boxDir = (r) => (r && !isShieldPin(r) && pinOutward(r)) || null;
-// REV-356: a shield wire leaves its cable's end straight up or down, toward the wire's other end.
-const shieldDir = (r, P, Q) => (isShieldPin(r) && Q.y !== P.y ? { x: 0, y: Math.sign(Q.y - P.y) } : null);
+// REV-356: a shield wire leaves its cable's end straight up or down, toward the wire's other end;
+// down when that's level with it (REV-374)
+const shieldDir = (r, P, Q) => (isShieldPin(r) ? { x: 0, y: Math.sign(Q.y - P.y) || 1 } : null);
 // A wire just drawn with no bends of its own: straight out of each box pin (up or down from a shield
 // end), square between them.
 function shapeNewWire(w) {
@@ -817,7 +821,8 @@ function shapeNewWire(w) {
   // already in a straight line that leaves each box pin straight out, through no box (REV-362): left as it is
   const dx = B.x - A.x, dy = B.y - A.y;
   const out = (o, sx, sy) => !o || (sx * o.D.y - sy * o.D.x === 0 && sx * o.D.x + sy * o.D.y > 0);
-  if ((dx === 0 || dy === 0) && out(oa, dx, dy) && out(ob, -dx, -dy) && !routeBlocks().some((r) => segHitsRect(A, B, r))) return;
+  const level = isShieldPin(w.a) || isShieldPin(w.b) ? dx === 0 : dx === 0 || dy === 0; // (a shield's, only up or down)
+  if (level && out(oa, dx, dy) && out(ob, -dx, -dy) && !routeBlocks().some((r) => segHitsRect(A, B, r))) return;
   const ex = (P, o) => (o ? { x: P.x + o.D.x * STRAIGHT_RUN, y: P.y + o.D.y * STRAIGHT_RUN } : P);
   const bodies = [oa, ob].filter(Boolean).map((o) => boxBody(o.c)).filter(Boolean);
   w.pts = cleanRoute([A, ...routeAround(ex(A, oa), Da, ex(B, ob), Db, bodies), B]).slice(1, -1);
