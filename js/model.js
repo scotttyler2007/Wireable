@@ -1,6 +1,6 @@
 // Document model, geometry, history and persistence.
 
-const DOC_VERSION = 6;
+const DOC_VERSION = 7;
 function newDoc() {
   return { app: 'wireable', version: DOC_VERSION, comps: [], wires: [], cables: [], nextId: 1 };
 }
@@ -19,6 +19,16 @@ function normalizeDoc(doc) {
   // an LRU's own configuration and job notes are gone (REV-240): configuration is a sub-group's now
   for (const c of doc.comps) { delete c.config; delete c.jobNotes; }
   for (const c of doc.comps) c.seq = migrateSeq(c.seq, v);
+  // REV-373: a label's side is kept as the part has it unmirrored, and a turned part no longer puts
+  // its label beside it by default: older drawings keep their labels where they were drawn
+  if (v < 7) for (const c of doc.comps) {
+    const sym = resolveSeq(c.seq) && symbolFor(c);
+    if (!sym) continue;
+    let s = ['N', 'E', 'S', 'W'].includes(c.labelPos) ? c.labelPos : !sym.labelAt && (c.rot || 0) % 2 === 1 && sym.pins.length > 1 ? 'E' : null;
+    if (s && c.mir) s = { E: 'W', W: 'E', N: 'N', S: 'S' }[s];
+    if (s) c.labelPos = s;
+    if (c.mir && typeof c.labelAng === 'number') c.labelAng = ((((180 - c.labelAng) % 360) + 540) % 360) - 180;
+  }
   doc.cables = Array.isArray(doc.cables) ? doc.cables : [];
   const known = new Set(doc.comps.filter((c) => resolveSeq(c.seq)).map((c) => c.id));
   for (const cb of doc.cables) {

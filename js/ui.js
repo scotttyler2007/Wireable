@@ -1123,8 +1123,8 @@ function labelPosButton(c) {
   const hold = radial ? '; press and hold, then circle the pointer round the button, to place it anywhere round the part' : '';
   // placed round the part (REV-315): an orbit with the label on it, where it sits
   if (radial && typeof c.labelAng === 'number') {
-    const a = c.labelAng * Math.PI / 180, px = 8 + Math.cos(a) * 5.2, py = 8 + Math.sin(a) * 5.2;
-    return hideLabelButton(c, 'lhide') + `<button class="icon lpos on" data-act="labelpos" title="Label round the part at ${((Math.round(-c.labelAng) % 360) + 360) % 360}° (click to put it back above, right, below or left${hold})" aria-label="Label position: round the part">
+    const a = labelAngle(c) * Math.PI / 180, px = 8 + Math.cos(a) * 5.2, py = 8 + Math.sin(a) * 5.2;
+    return hideLabelButton(c, 'lhide') + `<button class="icon lpos on" data-act="labelpos" title="Label round the part at ${((Math.round(-labelAngle(c)) % 360) + 360) % 360}° (click to put it back above, right, below or left${hold})" aria-label="Label position: round the part">
     <svg viewBox="0 0 16 16" width="16" height="16"><circle cx="8" cy="8" r="5.2" fill="none" stroke="currentColor" stroke-width="1.3" stroke-dasharray="1.6 1.9" stroke-linecap="round"/><circle cx="8" cy="8" r="1.3" fill="currentColor"/><rect x="${(px - 2.6).toFixed(2)}" y="${(py - 1.8).toFixed(2)}" width="5.2" height="3.6" rx="1" fill="currentColor"/></svg>
   </button>`;
   }
@@ -1143,7 +1143,7 @@ function labelHoldStart(e, b) {
   const aim = () => {
     if (Math.hypot(lx - x0, ly - y0) < 4) return;
     const a = Math.round(Math.atan2(ly - y0, lx - x0) * 180 / Math.PI);
-    if (c.labelAng !== a) { c.labelAng = a; touch(); }
+    if (labelAngle(c) !== a) { setLabelAngle(c, a); touch(); }
   };
   const timer = setTimeout(() => { on = true; snap = snapshot(); b.classList.add('on'); document.body.style.cursor = 'crosshair'; aim(); }, 300);
   const move = (ev) => { lx = ev.clientX; ly = ev.clientY; if (on) aim(); };
@@ -2350,14 +2350,14 @@ const INSPECTOR_ACTIONS = {
   'm-lhide'({ items }) { const os = labelItems(items), v = !os.every((o) => o.labelHidden); if (os.length) change(() => os.forEach((o) => { if (v) o.labelHidden = true; else delete o.labelHidden; })); },
   'm-labelpos'({ items }) {
     const cs = labelItems(items).filter((o) => o.a == null);
-    if (cs.length) { const next = LABEL_SIDES[(LABEL_SIDES.indexOf(labelSide(cs[0])) + 1) % 4]; change(() => cs.forEach((c) => { c.labelPos = next; delete c.labelAng; })); }
+    if (cs.length) { const next = LABEL_SIDES[(LABEL_SIDES.indexOf(labelSide(cs[0])) + 1) % 4]; change(() => cs.forEach((c) => { setLabelSide(c, next); delete c.labelAng; })); }
   },
   labelpos({ it }) {
     const c = getComp(it.id);
     if (!c || labelHeld) return;
     // a label placed round the part goes back on the side it had (REV-315); otherwise on round
     if (typeof c.labelAng === 'number') change(() => { delete c.labelAng; });
-    else change(() => { c.labelPos = LABEL_SIDES[(LABEL_SIDES.indexOf(labelSide(c)) + 1) % 4]; });
+    else change(() => setLabelSide(c, LABEL_SIDES[(LABEL_SIDES.indexOf(labelSide(c)) + 1) % 4]));
   },
   detach({ it }) {
     const c = getComp(it.id);
