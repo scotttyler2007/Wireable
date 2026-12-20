@@ -1,7 +1,7 @@
 // PDF export (REV-133): Export PDF makes a real PDF file and opens it in a new tab, where it can be
 // saved or printed. No libraries and no server: a small PDF writer of its own.
-//  - the drawing: one Letter page, the drawing as a lossless image, the title block as vector shapes
-//    and text, the same layout printing uses (js/output.js);
+//  - the drawing: one Letter page, the drawing as vector paths and text (REV-387: drawn by the same
+//    scene code as the canvas, through PdfCtx below), the title block as vector shapes and text;
 //  - the tables: real text in Helvetica, over as many pages as they need, the column headings
 //    repeated on every page, and the name, date and page number in each page's margin.
 // Loads after output.js (it uses outDrawingCanvas, outName, the table data and names there).
@@ -62,7 +62,13 @@ function pdfFit(text, w, size, bold) {
 // ---------- a page ----------
 // Coordinates are points from the page's top left; the writer turns them round for PDF.
 class PdfPage {
-  constructor(w, h) { this.w = w; this.h = h; this.ops = []; this.images = []; }
+  constructor(w, h) { this.w = w; this.h = h; this.ops = []; this.images = []; this.gs = new Map(); }
+  // a graphics state with this opacity (fill and stroke), by name
+  alpha(a) {
+    const k = Math.round(a * 1000) / 1000;
+    if (!this.gs.has(k)) this.gs.set(k, `GS${this.gs.size + 1}`);
+    return this.gs.get(k);
+  }
   rgb(hex, op) {
     const n = parseInt(String(hex).slice(1), 16);
     return `${((n >> 16) & 255) / 255} ${((n >> 8) & 255) / 255} ${(n & 255) / 255} ${op}`;
@@ -98,6 +104,181 @@ class PdfPage {
   }
 }
 
+// ---------- the scene as vectors (REV-387) ----------
+// A stand-in for a canvas's 2D context that writes what is drawn on it into a PdfPage as PDF paths
+// and text, so the drawing comes out as vectors from the very code that draws the canvas. Points
+// are taken through the current transform as they're added (so a path keeps the transform it was
+// built under, as on a canvas); the page's points run from its top left, turned round for PDF here.
+const pdfProbe = document.createElement('canvas').getContext('2d');
+function pdfColor(v) {
+  if (typeof v !== 'string') return { rgb: [0, 0, 0], a: 1 };
+  pdfProbe.fillStyle = '#000'; pdfProbe.fillStyle = v;
+  const s = pdfProbe.fillStyle;
+  if (s[0] === '#') { const n = parseInt(s.slice(1), 16); return { rgb: [(n >> 16) & 255, (n >> 8) & 255, n & 255], a: 1 }; }
+  const m = s.match(/[\d.]+/g) || [0, 0, 0, 1];
+  return { rgb: [+m[0], +m[1], +m[2]], a: m[3] != null ? +m[3] : 1 };
+}
+class PdfCtx {
+  constructor(page) {
+    this.pg = page;
+    this.st = { m: [1, 0, 0, 1, 0, 0], fillStyle: '#000', strokeStyle: '#000', lineWidth: 1, lineCap: 'butt', lineJoin: 'miter', miterLimit: 10,
+      dash: [], lineDashOffset: 0, globalAlpha: 1, font: '10px sans-serif', textAlign: 'start', textBaseline: 'alphabetic', globalCompositeOperation: 'source-over' };
+    this.stack = [];
+    this.d = []; // the path, in page points: PDF operators
+    this.cur = null; this.start = null; // the current point and the subpath's start, local
+  }
+  // state, as properties
+  get fillStyle() { return this.st.fillStyle; } set fillStyle(v) { this.st.fillStyle = v; }
+  get strokeStyle() { return this.st.strokeStyle; } set strokeStyle(v) { this.st.strokeStyle = v; }
+  get lineWidth() { return this.st.lineWidth; } set lineWidth(v) { if (v > 0 && Number.isFinite(v)) this.st.lineWidth = v; }
+  get lineCap() { return this.st.lineCap; } set lineCap(v) { this.st.lineCap = v; }
+  get lineJoin() { return this.st.lineJoin; } set lineJoin(v) { this.st.lineJoin = v; }
+  get miterLimit() { return this.st.miterLimit; } set miterLimit(v) { this.st.miterLimit = v; }
+  get lineDashOffset() { return this.st.lineDashOffset; } set lineDashOffset(v) { this.st.lineDashOffset = v; }
+  get globalAlpha() { return this.st.globalAlpha; } set globalAlpha(v) { if (v >= 0 && v <= 1) this.st.globalAlpha = v; }
+  get font() { return this.st.font; } set font(v) { this.st.font = v; }
+  get textAlign() { return this.st.textAlign; } set textAlign(v) { this.st.textAlign = v; }
+  get textBaseline() { return this.st.textBaseline; } set textBaseline(v) { this.st.textBaseline = v; }
+  get globalCompositeOperation() { return this.st.globalCompositeOperation; } set globalCompositeOperation(v) { this.st.globalCompositeOperation = v; }
+  setLineDash(a) { this.st.dash = Array.isArray(a) ? a.slice() : []; }
+  getLineDash() { return this.st.dash.slice(); }
+  save() { this.stack.push({ ...this.st, m: this.st.m.slice(), dash: this.st.dash.slice() }); this.pg.ops.push('q'); }
+  restore() { if (!this.stack.length) return; this.st = this.stack.pop(); this.pg.ops.push('Q'); }
+  // the transform: [a b c d e f], x' = a x + c y + e, y' = b x + d y + f
+  setTransform(a, b, c, d, e, f) {
+    if (typeof a === 'object' && a) ({ a, b, c, d, e, f } = a);
+    this.st.m = [a, b, c, d, e, f];
+  }
+  resetTransform() { this.st.m = [1, 0, 0, 1, 0, 0]; }
+  getTransform() { const [a, b, c, d, e, f] = this.st.m; return new DOMMatrix([a, b, c, d, e, f]); }
+  transform(a, b, c, d, e, f) {
+    const [A, B, C, D, E, F] = this.st.m;
+    this.st.m = [A * a + C * b, B * a + D * b, A * c + C * d, B * c + D * d, A * e + C * f + E, B * e + D * f + F];
+  }
+  translate(x, y) { this.transform(1, 0, 0, 1, x, y); }
+  scale(x, y) { this.transform(x, 0, 0, y, 0, 0); }
+  rotate(t) { const c = Math.cos(t), s = Math.sin(t); this.transform(c, s, -s, c, 0, 0); }
+  // a local point on the page, in PDF's own (upward) coordinates
+  P(x, y) { const [a, b, c, d, e, f] = this.st.m; return `${(a * x + c * y + e).toFixed(3)} ${(this.pg.h - (b * x + d * y + f)).toFixed(3)}`; }
+  k() { const [a, b, c, d] = this.st.m; return Math.sqrt(Math.abs(a * d - b * c)) || 1; } // the transform's scale
+  // the path
+  beginPath() { this.d = []; this.cur = this.start = null; }
+  moveTo(x, y) { this.d.push(`${this.P(x, y)} m`); this.cur = this.start = { x, y }; }
+  lineTo(x, y) { if (!this.cur) { this.moveTo(x, y); return; } this.d.push(`${this.P(x, y)} l`); this.cur = { x, y }; }
+  closePath() { if (this.cur) { this.d.push('h'); this.cur = this.start; } }
+  bezierCurveTo(x1, y1, x2, y2, x, y) {
+    if (!this.cur) this.moveTo(x1, y1);
+    this.d.push(`${this.P(x1, y1)} ${this.P(x2, y2)} ${this.P(x, y)} c`); this.cur = { x, y };
+  }
+  quadraticCurveTo(qx, qy, x, y) {
+    const p = this.cur || { x: qx, y: qy };
+    this.bezierCurveTo(p.x + (2 / 3) * (qx - p.x), p.y + (2 / 3) * (qy - p.y), x + (2 / 3) * (qx - x), y + (2 / 3) * (qy - y), x, y);
+  }
+  arc(x, y, r, a0, a1, ccw = false) {
+    if (r < 0) return;
+    let sweep = a1 - a0;
+    if (!ccw && sweep < 0) sweep = (sweep % (2 * Math.PI)) + 2 * Math.PI;
+    if (ccw && sweep > 0) sweep = (sweep % (2 * Math.PI)) - 2 * Math.PI;
+    if (Math.abs(a1 - a0) >= 2 * Math.PI) sweep = ccw ? -2 * Math.PI : 2 * Math.PI;
+    const sx = x + r * Math.cos(a0), sy = y + r * Math.sin(a0);
+    if (this.cur) this.lineTo(sx, sy); else this.moveTo(sx, sy);
+    const n = Math.max(1, Math.ceil(Math.abs(sweep) / (Math.PI / 2) - 1e-9)), step = sweep / n, kk = (4 / 3) * Math.tan(step / 4);
+    let t = a0;
+    for (let i = 0; i < n; i++) {
+      const t1 = t + step, c0 = Math.cos(t), s0 = Math.sin(t), c1 = Math.cos(t1), s1 = Math.sin(t1);
+      this.bezierCurveTo(x + r * (c0 - kk * s0), y + r * (s0 + kk * c0), x + r * (c1 + kk * s1), y + r * (s1 - kk * c1), x + r * c1, y + r * s1);
+      t = t1;
+    }
+  }
+  ellipse(x, y, rx, ry, rot, a0, a1, ccw) {
+    const m = this.st.m.slice();
+    this.translate(x, y); this.rotate(rot); this.scale(rx, ry);
+    const cur = this.cur; this.cur = cur ? { x: 0, y: 0 } : null; // (its line in goes to the arc's start)
+    this.arc(0, 0, 1, a0, a1, ccw);
+    this.st.m = m; this.cur = null;
+  }
+  arcTo(x1, y1, x2, y2, r) {
+    const p = this.cur;
+    if (!p) { this.moveTo(x1, y1); return; }
+    const v1 = { x: p.x - x1, y: p.y - y1 }, v2 = { x: x2 - x1, y: y2 - y1 };
+    const l1 = Math.hypot(v1.x, v1.y), l2 = Math.hypot(v2.x, v2.y);
+    const cross = v1.x * v2.y - v1.y * v2.x;
+    if (!r || !l1 || !l2 || Math.abs(cross) < 1e-9) { this.lineTo(x1, y1); return; }
+    const ang = Math.acos(Math.max(-1, Math.min(1, (v1.x * v2.x + v1.y * v2.y) / (l1 * l2)))), t = r / Math.tan(ang / 2);
+    const s = { x: x1 + (v1.x / l1) * t, y: y1 + (v1.y / l1) * t }, e = { x: x1 + (v2.x / l2) * t, y: y1 + (v2.y / l2) * t };
+    // the circle's centre, off the corner along the bisector
+    const bx = v1.x / l1 + v2.x / l2, by = v1.y / l1 + v2.y / l2, bl = Math.hypot(bx, by), dc = r / Math.sin(ang / 2);
+    const cx = x1 + (bx / bl) * dc, cy = y1 + (by / bl) * dc;
+    this.lineTo(s.x, s.y);
+    this.arc(cx, cy, r, Math.atan2(s.y - cy, s.x - cx), Math.atan2(e.y - cy, e.x - cx), cross > 0);
+  }
+  rect(x, y, w, h) { this.moveTo(x, y); this.lineTo(x + w, y); this.lineTo(x + w, y + h); this.lineTo(x, y + h); this.closePath(); }
+  roundRect(x, y, w, h, r = 0) {
+    let rr = Array.isArray(r) ? (typeof r[0] === 'object' ? r[0].x : r[0]) ?? 0 : typeof r === 'object' ? r.x : r;
+    if (w < 0) { x += w; w = -w; } if (h < 0) { y += h; h = -h; }
+    rr = Math.max(0, Math.min(rr || 0, w / 2, h / 2));
+    if (!rr) { this.rect(x, y, w, h); return; }
+    this.moveTo(x + rr, y);
+    this.arcTo(x + w, y, x + w, y + h, rr); this.arcTo(x + w, y + h, x, y + h, rr);
+    this.arcTo(x, y + h, x, y, rr); this.arcTo(x, y, x + w, y, rr);
+    this.closePath();
+  }
+  // painting
+  paint(kind, style, a) {
+    const c = pdfColor(style), al = c.a * this.st.globalAlpha * (a ?? 1);
+    if (al <= 0) return null;
+    const col = c.rgb.map((v) => (v / 255).toFixed(3)).join(' ');
+    return `${al < 1 ? `/${this.pg.alpha(al)} gs ` : ''}${col} ${kind}`;
+  }
+  strokeState() {
+    const k = this.k(), caps = { butt: 0, round: 1, square: 2 }, joins = { miter: 0, round: 1, bevel: 2 };
+    const dash = this.st.dash.length ? `[${this.st.dash.map((v) => (v * k).toFixed(3)).join(' ')}] ${(this.st.lineDashOffset * k).toFixed(3)} d` : '[] 0 d';
+    return `${(this.st.lineWidth * k).toFixed(3)} w ${caps[this.st.lineCap] ?? 0} J ${joins[this.st.lineJoin] ?? 0} j ${this.st.miterLimit} M ${dash}`;
+  }
+  fill(rule) {
+    if (!this.d.length) return;
+    const p = this.paint('rg', this.st.fillStyle);
+    if (p) this.pg.ops.push(`q ${p} ${this.d.join(' ')} ${rule === 'evenodd' ? 'f*' : 'f'} Q`);
+  }
+  stroke() {
+    if (!this.d.length) return;
+    const p = this.paint('RG', this.st.strokeStyle);
+    if (p) this.pg.ops.push(`q ${p} ${this.strokeState()} ${this.d.join(' ')} S Q`);
+  }
+  clip(rule) {
+    if (!this.d.length) return;
+    this.pg.ops.push(`${this.d.join(' ')} ${rule === 'evenodd' ? 'W*' : 'W'} n`);
+  }
+  fillRect(x, y, w, h) { const d = this.d, c = this.cur, s = this.start; this.beginPath(); this.rect(x, y, w, h); this.fill(); this.d = d; this.cur = c; this.start = s; }
+  strokeRect(x, y, w, h) { const d = this.d, c = this.cur, s = this.start; this.beginPath(); this.rect(x, y, w, h); this.stroke(); this.d = d; this.cur = c; this.start = s; }
+  clearRect(x, y, w, h) { const f = this.st.fillStyle, a = this.st.globalAlpha; this.st.fillStyle = '#fff'; this.st.globalAlpha = 1; this.fillRect(x, y, w, h); this.st.fillStyle = f; this.st.globalAlpha = a; }
+  drawImage() { /* (only the screen's highlight layer, which a page doesn't have) */ }
+  // text, in Helvetica: the font's size, weight and slant from the canvas font
+  fontOf() {
+    const f = this.st.font, size = parseFloat((f.match(/([\d.]+)px/) || [0, 10])[1]);
+    const w = (f.match(/\b(bold|bolder|[5-9]00)\b/) || [])[1];
+    const bold = !!w && w !== '500', italic = /\b(italic|oblique)\b/.test(f);
+    return { size, bold, italic, name: bold ? (italic ? 'F4' : 'F2') : italic ? 'F3' : 'F1' };
+  }
+  measureText(s) { pdfProbe.font = this.st.font; return pdfProbe.measureText(s); }
+  text(s, x, y, mode) {
+    s = String(s ?? '');
+    if (!s.trim()) return;
+    const ft = this.fontOf(), w = pdfWidth(s, ft.size, ft.bold);
+    const al = this.st.textAlign, dx = al === 'center' ? -w / 2 : al === 'right' || al === 'end' ? -w : 0;
+    const bl = this.st.textBaseline;
+    const dy = bl === 'middle' ? 0.3465 * ft.size : bl === 'top' ? 0.905 * ft.size : bl === 'hanging' ? 0.8 * ft.size : bl === 'bottom' || bl === 'ideographic' ? -0.212 * ft.size : 0;
+    const [a, b, c, d, e, f] = this.st.m, ox = x + dx, oy = y + dy;
+    const E = a * ox + c * oy + e, F = b * ox + d * oy + f;
+    const tm = [a, -b, -c, d, E, this.pg.h - F].map((v) => v.toFixed(4)).join(' ');
+    const p = mode === 1 ? `${this.paint('RG', this.st.strokeStyle)} ${this.strokeState()}` : this.paint('rg', this.st.fillStyle);
+    if (!p || p.startsWith('null')) return;
+    this.pg.ops.push(`q ${p} BT /${ft.name} ${ft.size.toFixed(3)} Tf ${mode} Tr ${tm} Tm ${pdfStr(s)} Tj ET Q`);
+  }
+  fillText(s, x, y) { this.text(s, x, y, 0); }
+  strokeText(s, x, y) { this.text(s, x, y, 1); }
+}
+
 // ---------- the file ----------
 async function pdfDeflate(bytes) {
   const s = new Blob([bytes]).stream().pipeThrough(new CompressionStream('deflate'));
@@ -120,6 +301,8 @@ async function pdfBuild(pages, title) {
   const catalog = add(null), pagesObj = add(null);
   const f1 = add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>');
   const f2 = add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>');
+  const f3 = add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Oblique /Encoding /WinAnsiEncoding >>');
+  const f4 = add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-BoldOblique /Encoding /WinAnsiEncoding >>');
   const info = add(`<< /Title ${pdfStr(title)} /Producer (Wireable) /CreationDate (D:${new Date().toISOString().replace(/[-:T]/g, '').slice(0, 14)}) >>`);
   const kids = [];
   for (const pg of pages) {
@@ -128,9 +311,10 @@ async function pdfBuild(pages, title) {
       const id = add({ head: `<< /Type /XObject /Subtype /Image /Width ${im.img.w} /Height ${im.img.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /FlateDecode /Length ${im.img.data.length} >>`, data: im.img.data });
       xo.push(`/${im.name} ${id} 0 R`);
     }
-    const content = pdfBytes(pg.ops.join('\n'));
-    const cid = add({ head: `<< /Length ${content.length} >>`, data: content });
-    kids.push(add(`<< /Type /Page /Parent ${pagesObj} 0 R /MediaBox [0 0 ${pg.w} ${pg.h}] /Contents ${cid} 0 R /Resources << /Font << /F1 ${f1} 0 R /F2 ${f2} 0 R >>${xo.length ? ` /XObject << ${xo.join(' ')} >>` : ''} >> >>`));
+    const gs = [...pg.gs].map(([a, name]) => `/${name} ${add(`<< /Type /ExtGState /ca ${a} /CA ${a} >>`)} 0 R`);
+    const content = await pdfDeflate(pdfBytes(pg.ops.join('\n')));
+    const cid = add({ head: `<< /Length ${content.length} /Filter /FlateDecode >>`, data: content });
+    kids.push(add(`<< /Type /Page /Parent ${pagesObj} 0 R /MediaBox [0 0 ${pg.w} ${pg.h}] /Contents ${cid} 0 R /Resources << /Font << /F1 ${f1} 0 R /F2 ${f2} 0 R /F3 ${f3} 0 R /F4 ${f4} 0 R >>${xo.length ? ` /XObject << ${xo.join(' ')} >>` : ''}${gs.length ? ` /ExtGState << ${gs.join(' ')} >>` : ''} >> >>`));
   }
   objs[catalog - 1] = `<< /Type /Catalog /Pages ${pagesObj} 0 R >>`;
   objs[pagesObj - 1] = `<< /Type /Pages /Kids [${kids.map((k) => `${k} 0 R`).join(' ')}] /Count ${kids.length} >>`;
@@ -156,11 +340,16 @@ async function pdfDrawingPages(orient) {
   const aw = pg.w - m * 2, ah = pg.h - m * 2 - tb - gap;
   // the drawing, fitted inside its frame
   pg.rect(m, m, aw, ah, { stroke: PDF_SOFT, lw: 0.75, r: 7 });
-  const drawn = outDrawingCanvas((aw - 12) / 72, (ah - 12) / 72);
-  if (drawn) {
-    const s = Math.min((aw - 12) / drawn.cv.width, (ah - 12) / drawn.cv.height);
-    const w = drawn.cv.width * s, h = drawn.cv.height * s;
-    pg.image(await pdfCanvasImage(drawn.cv), m + (aw - w) / 2, m + (ah - h) / 2, w, h);
+  if (b) {
+    // REV-387: the scene drawn straight onto the page as vectors, fitted inside the frame
+    const pad = 1.5, w = (b.x1 - b.x0 + pad * 2) * G, h = (b.y1 - b.y0 + pad * 2) * G;
+    const s = Math.min((aw - 12) / w, (ah - 12) / h, 8 * 72 / DRAW_DPI);
+    const ox = m + (aw - w * s) / 2, oy = m + (ah - h * s) / 2;
+    const ctx = new PdfCtx(pg);
+    pg.path(`q ${m.toFixed(2)} ${(pg.h - m - ah).toFixed(2)} ${aw.toFixed(2)} ${ah.toFixed(2)} re W n`);
+    ctx.setTransform(s, 0, 0, s, ox - (b.x0 - pad) * G * s, oy - (b.y0 - pad) * G * s);
+    drawScene(ctx, { export: true });
+    pg.path('Q');
   } else pg.text(m + aw / 2 - 40, m + ah / 2, 'Nothing drawn yet.', { size: 10, color: PDF_MUTED });
   // the title block: the same cells as on paper
   const ty = m + ah + gap, subj = panelSubject(), rev = masterDoc().rev;
