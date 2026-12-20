@@ -1401,6 +1401,7 @@ outlines follow its halves, so the plug's rounded corners faced the jack. A pair
 | REV-383 | **Note flags move on half grid steps:** they're placed on half steps already; dragging or arrowing a selection of only note flags now moves them a half step at a time, so they stay on half steps. | Should |
 | REV-384 | **The project list is a table:** its headings sat out of line with their columns; the list is now an HTML table, so each heading lines up with its data, and a project's Rename, Duplicate, Download and Delete are icon buttons (named in their tooltips). | Should |
 | REV-385 | **Project notes grow with their text:** the project notes field has no resize handle; it starts at its usual height and grows as the notes get longer (up to about half the window, then it scrolls), and shrinks back when they get shorter. | Should |
+| REV-386 | **A second wire on a pin leaves it at 45 degrees:** where several wires meet one pin, only one can run straight out of it; another leaves it on a 45 degree step, one square out and one across, then runs on square. Tidy and the automatic re-route keep such a step (and lay one out for a wire whose pin already has a straight-out wire), and a 45 degree step at a shared pin is not counted as a slanted route. | Must |
 panel: cable label (with its hide, turn and move buttons), cable gauge, cable color and shield, set on every one (mixed where they differ), plus Clear
 bends and Delete cables. **Select conductors**, on one cable's panel or several, turns the selection into just their conductors, to edit as wires. |
 Must |
