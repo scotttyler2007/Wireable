@@ -541,21 +541,20 @@ async function renderProjectList() {
   const list = $('#prj-list');
   if (!prj.list) { list.innerHTML = '<p class="prj-empty muted">Projects need IndexedDB, which this browser has blocked here.</p>'; return; }
   prj.list.sort((a, b) => String(b.modified).localeCompare(String(a.modified)));
-  list.innerHTML = prj.list.length ? prj.list.map((p) => {
+  // REV-384: a table, so the headings line up with their columns; the actions are icons
+  const act = (pa, id, title, path, cls = '') => `<button class="prj-ib${cls}" data-pa="${pa}" data-id="${esc(id)}" title="${title}" aria-label="${title.split(':')[0]}"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${path}</svg></button>`;
+  list.innerHTML = prj.list.length ? `<table class="prj-table">
+    <thead><tr><th>Project</th><th class="num">Parts</th><th>Changed</th><th><span class="vh">Actions</span></th></tr></thead>
+    <tbody>${prj.list.map((p) => {
     const open = prj.current?.id === p.id;
     const parts = p.master?.comps?.length || 0;
-    return `<div class="prj-row${open ? ' on' : ''}" data-id="${esc(p.id)}">
-      <button class="prj-name" data-pa="open" data-id="${esc(p.id)}" title="${open ? 'This project is open' : 'Open this project'}">${esc(p.name)}${open ? ' <span class="prj-badge">Open</span>' : ''}</button>
-      <span class="muted">${parts} part${parts === 1 ? '' : 's'}</span>
-      <span class="muted">${esc(prjWhen(p.modified))}</span>
-      <span class="prj-acts">
-        <button data-pa="rename" data-id="${esc(p.id)}" title="Rename">Rename</button>
-        <button data-pa="duplicate" data-id="${esc(p.id)}" title="Copy the project (a variant)">Duplicate</button>
-        <button data-pa="save-file" data-id="${esc(p.id)}" title="Download a copy as a .wireable-project.json file, to the browser's downloads folder">Download</button>
-        <button data-pa="delete" data-id="${esc(p.id)}" class="danger" title="Delete from this browser">Delete</button>
-      </span>
-    </div>`;
-  }).join('') : '<p class="prj-empty muted">No projects in this browser yet. Make one with <b>New project</b>, from the current drawing with <b>Make a project</b>, or open a project file.</p>';
+    return `<tr class="${open ? 'on' : ''}" data-id="${esc(p.id)}">
+      <td><button class="prj-name" data-pa="open" data-id="${esc(p.id)}" title="${open ? 'This project is open' : 'Open this project'}">${esc(p.name)}${open ? ' <span class="prj-badge">Open</span>' : ''}</button></td>
+      <td class="num muted">${parts}</td>
+      <td class="muted">${esc(prjWhen(p.modified))}</td>
+      <td class="prj-acts">${act('rename', p.id, 'Rename', '<path d="M10.5 2.8l2.7 2.7L6 12.7l-3.3.6.6-3.3z"/><path d="M9.2 4.1l2.7 2.7"/>')}${act('duplicate', p.id, 'Duplicate: copy the project (a variant)', '<rect x="5.5" y="5.5" width="8" height="8" rx="1.8"/><path d="M10.5 3.6V3.3a1.8 1.8 0 0 0-1.8-1.8H4.3a1.8 1.8 0 0 0-1.8 1.8v4.4a1.8 1.8 0 0 0 1.8 1.8h.3"/>')}${act('save-file', p.id, "Download: a copy as a .wireable-project.json file, to the browser's downloads folder", '<path d="M8 2v8M4.8 7 8 10.2 11.2 7M2.5 12.5v.8a.7.7 0 0 0 .7.7h9.6a.7.7 0 0 0 .7-.7v-.8"/>')}${act('delete', p.id, 'Delete from this browser', '<path d="M2.5 4.2h11M6.3 4.2V2.8h3.4v1.4M4 4.2l.7 9h6.6l.7-9M6.7 6.8v4M9.3 6.8v4"/>', ' danger')}</td>
+    </tr>`;
+  }).join('')}</tbody></table>` : '<p class="prj-empty muted">No projects in this browser yet. Make one with <b>New project</b>, from the current drawing with <b>Make a project</b>, or open a project file.</p>';
 }
 function bindProjectPanel() {
   document.body.insertAdjacentHTML('beforeend', `
@@ -571,7 +570,6 @@ function bindProjectPanel() {
           <button class="close icon" title="Close (Esc)">×</button>
         </header>
         <div id="prj-current"></div>
-        <div class="prj-cols"><span>Project</span><span>Size</span><span>Changed</span><span></span></div>
         <div id="prj-list"></div>
       </div>
       <input id="prj-file" type="file" accept=".json,application/json" hidden>

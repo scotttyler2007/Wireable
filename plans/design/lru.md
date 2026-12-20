@@ -1399,6 +1399,7 @@ outlines follow its halves, so the plug's rounded corners faced the jack. A pair
 | REV-381 | **A conductor keeps its straight run when its cable's end moves:** a conductor with no bend that ran straight out of its pin only because its cable's end was in line with it slanted as soon as the cable's end moved; it now gets the bend a pin move gives it (the pin-zone rule, REV-350), as soon as the cable's end moves by any means. | Must |
 | REV-382 | **Bend points on top of each other become one:** whatever puts them there (a part, pin or cable end moved, the arrow keys, a re-route), not only dropping a dragged bend on another. | Must |
 | REV-383 | **Note flags move on half grid steps:** they're placed on half steps already; dragging or arrowing a selection of only note flags now moves them a half step at a time, so they stay on half steps. | Should |
+| REV-384 | **The project list is a table:** its headings sat out of line with their columns; the list is now an HTML table, so each heading lines up with its data, and a project's Rename, Duplicate, Download and Delete are icon buttons (named in their tooltips). | Should |
 panel: cable label (with its hide, turn and move buttons), cable gauge, cable color and shield, set on every one (mixed where they differ), plus Clear
 bends and Delete cables. **Select conductors**, on one cable's panel or several, turns the selection into just their conductors, to edit as wires. |
 Must |
