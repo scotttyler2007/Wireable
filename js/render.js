@@ -180,7 +180,7 @@ function compLabels(comp) {
   let x, y, align;
   // placed anywhere round the part (REV-315): at the angle chosen, just clear of the part and its
   // pin names, still reading level; a click on the position button puts it back on a side
-  const ang = radialLabelOk(comp) && typeof comp.labelAng === 'number' ? comp.labelAng * Math.PI / 180 : null;
+  const ang = radialLabelOk(comp) && typeof comp.labelAng === 'number' ? labelAngle(comp) * Math.PI / 180 : null;
   if (ang != null) {
     const dx = Math.cos(ang), dy = Math.sin(ang);
     const cx = ((left + right) / 2) * G, cy = ((top + bottom) / 2) * G;
@@ -229,11 +229,19 @@ const LABEL_SIDES = ['N', 'E', 'S', 'W'];
 // Parts whose label can go anywhere round them (REV-315): not an LRU or inline connector, whose
 // labels keep to their sides, nor a text label, which is its own text.
 const radialLabelOk = (c) => !!c && !isAnnot(c) && !c.mate && !symbolFor(c).box;
+// REV-373: the side is kept as the part has it unmirrored, so mirroring a part swaps a label on its
+// left or right (above and below stay); turning a part never moves its label (it used to go beside
+// a turned part by default)
+const MIRROR_SIDE = { E: 'W', W: 'E', N: 'N', S: 'S' };
 function labelSide(comp) {
-  if (LABEL_SIDES.includes(comp.labelPos)) return comp.labelPos;
-  const sym = symbolFor(comp);
-  return !sym.labelAt && (comp.rot || 0) % 2 === 1 && sym.pins.length > 1 ? 'E' : 'N';
+  const s = LABEL_SIDES.includes(comp.labelPos) ? comp.labelPos : 'N';
+  return comp.mir ? MIRROR_SIDE[s] : s;
 }
+function setLabelSide(comp, side) { comp.labelPos = comp.mir ? MIRROR_SIDE[side] : side; }
+// a label placed round the part (REV-315): its angle as drawn, mirrored with the part like a side
+const mirrorAngle = (a) => ((((180 - a) % 360) + 540) % 360) - 180;
+function labelAngle(comp) { return typeof comp.labelAng !== 'number' ? null : comp.mir ? mirrorAngle(comp.labelAng) : comp.labelAng; }
+function setLabelAngle(comp, a) { comp.labelAng = comp.mir ? mirrorAngle(a) : a; }
 
 // Wire label: LABEL_GAP off the chosen segment, rotated to it. Shielded or not, the gap is the same;
 // labels are drawn last, with a paper halo, so one on a shielded stretch reads over the shield.
