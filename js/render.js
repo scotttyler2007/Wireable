@@ -171,6 +171,8 @@ function compLabels(comp) {
   // pin names stick out of the part's outline; the label clears them too
   let left = b.x0, right = b.x1, bottom = b.y1;
   for (const it of out) {
+    // the hidden-pins note too, which an inline connector shows under its outline (REV-367)
+    if (it.type === 'hidden' && it.text) { left = Math.min(left, it.rect.x0 / G); right = Math.max(right, it.rect.x1 / G); bottom = Math.max(bottom, it.rect.y1 / G); continue; }
     if (it.type !== 'pin' || !it.text) continue;
     left = Math.min(left, (it.x - it.w / 2) / G); right = Math.max(right, (it.x + it.w / 2) / G);
     bottom = Math.max(bottom, it.y / G + 0.35);

@@ -1382,6 +1382,7 @@ outlines follow its halves, so the plug's rounded corners faced the jack. A pair
 | REV-364 | **A label's muted line goes under it:** an LRU's template version and an inline connector's muted connector text go on a line of their own, centered under the part's label, and placing or turning the label takes that line into account, so it never sits over the part's outline. | Must |
 | REV-365 | **Where the muted line goes, by label side:** with the label above or below the part, its muted text (version or connector type) goes on the label's right, on its line; with the label left or right of the part, centred under it (REV-364). | Must |
 | REV-366 | **Tidy route on the AV UPDATE cable:** in N2680X, the cable from AV-HSI to the AV UPDATE inline connector comes out of an automatic route (Tidy route, or a re-route) in a bugged shape when the connector sits where it does. | Must |
+| REV-367 | **A label clears the hidden-pins note:** an inline connector's muted "+n hidden" note, under its outline, is counted when its label is placed, so a label below the part goes under the note instead of over it. | Must |
 panel: cable label (with its hide, turn and move buttons), cable gauge, cable color and shield, set on every one (mixed where they differ), plus Clear
 bends and Delete cables. **Select conductors**, on one cable's panel or several, turns the selection into just their conductors, to edit as wires. |
 Must |
