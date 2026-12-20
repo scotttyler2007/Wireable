@@ -602,7 +602,7 @@ function pinOutward(r) {
 // REV-323: a cable the app lays out fans out of a box the way it's drawn by hand: each conductor runs
 // FAN_BEND squares straight out from its pin and bends into the cable's end, FAN_END squares out,
 // level with the middle of its conductors (the upper of the two middle ones).
-const FAN_BEND = STRAIGHT_RUN, FAN_END = 5;
+const FAN_BEND = STRAIGHT_RUN, FAN_END = 5, SHEATH_RUN = 2; // (the sheath's straight run out of its fan end, REV-363)
 // The cable end for conductors `ws` at their end `end`: a grid point, or null unless they all leave
 // the same side of one box.
 function fanEnd(ws, end) {
@@ -796,18 +796,27 @@ function shapeNewCable(cb, clicked, hold = null) {
   if (Da === 'face') Da = facing(Db, B0, A0) ? { x: -Db.x, y: -Db.y } : null;
   if (Db === 'face') Db = facing(Da, A0, B0) ? { x: -Da.x, y: -Da.y } : null;
   let pts;
+  // REV-363: at a fanned end the sheath runs SHEATH_RUN squares straight on, away from its
+  // conductors, before it may bend (unless the two ends are too close, facing, for both runs)
+  const run = (F, D) => (F && D && D !== 'face' ? { x: F.x + D.x * SHEATH_RUN, y: F.y + D.y * SHEATH_RUN } : null);
+  let ra = fa && run(fa, Da), rb = fb && run(fb, Db);
+  if (ra && rb && (rb.x - ra.x) * Da.x + (rb.y - ra.y) * Da.y < 0) ra = rb = null;
   const bodies = [...new Set(['a', 'b'].flatMap((e) => ms.map((w) => boxDir(w[e])?.c).filter(Boolean)))].map(boxBody).filter(Boolean);
-  if (!clicked || !cb.pts.length) pts = routeAround(fa || cb.pts[0], Da, fb || cb.pts[cb.pts.length - 1], Db, bodies);
-  else {
-    // a fan end joins the clicked route: it takes the place of a first point close by, else leads into it
-    const join = (F, D, U) => {
+  if (!clicked || !cb.pts.length) {
+    pts = [...(ra ? [fa] : []), ...routeAround(ra || fa || cb.pts[0], Da, rb || fb || cb.pts[cb.pts.length - 1], Db, bodies), ...(rb ? [fb] : [])];
+  } else {
+    // a fan end joins the clicked route: it takes the place of a first point close by, else leads
+    // into it (after its straight run, REV-363)
+    const join = (F, D, U, R) => {
       if (!F) return [U];
-      if (Math.max(Math.abs(U.x - F.x), Math.abs(U.y - F.y)) <= STRAIGHT_RUN) return [F];
+      const near = (P) => Math.max(Math.abs(U.x - P.x), Math.abs(U.y - P.y)) <= STRAIGHT_RUN;
+      if (R) return near(R) ? [F, R] : [F, ...squareRoute(R, D, U, null)];
+      if (near(F)) return [F];
       return squareRoute(F, D, U, null);
     };
     const mid = cb.pts.slice(1, -1), U0 = cb.pts[0], U1 = cb.pts[cb.pts.length - 1];
-    pts = cb.pts.length === 1 ? [...join(fa, Da, U0), ...join(fb, Db, U0).reverse()]
-      : [...join(fa, Da, U0), ...mid, ...join(fb, Db, U1).reverse()];
+    pts = cb.pts.length === 1 ? [...join(fa, Da, U0, ra), ...join(fb, Db, U0, rb).reverse()]
+      : [...join(fa, Da, U0, ra), ...mid, ...join(fb, Db, U1, rb).reverse()];
   }
   pts = cleanRoute(pts);
   if (pts.length < MIN_ROUTE_PTS) pts = twoRoutePts(pts[0], pts[pts.length - 1] || pts[0]);
