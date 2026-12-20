@@ -39,8 +39,8 @@
 .prj-badge.plain { background: #ecece7; color: var(--muted); }
 .prj-notes-label { display: block; margin: 10px 0 4px; font-weight: 600; }
 #prj-notes {
-  width: 100%; min-height: 64px; padding: 6px 8px; font: 12.5px/1.4 var(--font); color: var(--ink);
-  border: 1px solid var(--border); border-radius: 7px; background: #fff; resize: vertical;
+  width: 100%; min-height: 76px; max-height: 45vh; padding: 6px 8px; font: 12.5px/1.4 var(--font); color: var(--ink);
+  border: 1px solid var(--border); border-radius: 7px; background: #fff; resize: none; overflow-y: auto; box-sizing: border-box;
 }
 #prj-notes:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 .prj-btns { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
