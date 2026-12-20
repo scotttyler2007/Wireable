@@ -1384,6 +1384,7 @@ outlines follow its halves, so the plug's rounded corners faced the jack. A pair
 | REV-366 | **Tidy route on the AV UPDATE cable:** in N2680X, the cable from AV-HSI to the AV UPDATE inline connector comes out of an automatic route (Tidy route, or a re-route) in a bugged shape when the connector sits where it does. | Must |
 | REV-367 | **A label clears the hidden-pins note:** an inline connector's muted "+n hidden" note, under its outline, is counted when its label is placed, so a label below the part goes under the note instead of over it. | Must |
 | REV-368 | **A move keeps the sheath's 2-square run:** the REV-363 rule held only for new and re-routed cables. A move that left a cable square but shortened its straight run out of a fanned end below 2 squares (or turned it back over its conductors) didn't re-route it. Such a move now counts as breaking the route. | Must |
+| REV-369 | **The 2-square run holds for ends that point the same way:** in N2680X, GTN 750's pins directly below AV-HSI's (both facing right) gave cables that drop straight down from their ends: REV-366 dropped the runs whenever the two ends lined up, which it meant only for ends facing each other. | Must |
 panel: cable label (with its hide, turn and move buttons), cable gauge, cable color and shield, set on every one (mixed where they differ), plus Clear
 bends and Delete cables. **Select conductors**, on one cable's panel or several, turns the selection into just their conductors, to edit as wires. |
 Must |
