@@ -7,6 +7,7 @@
   --accent: #2563eb;
   --accent-soft: #d9e6ff; /* REV-201: stronger, was #e9f0ff */
   --danger: #c62828;
+  --panel-r: 12px; /* REV-388: every panel's and dialog's corner radius */
   --font: "Segoe UI", Inter, system-ui, -apple-system, sans-serif;
 }
 * { box-sizing: border-box; }
@@ -91,7 +92,7 @@ kbd {
   position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); z-index: 4;
   display: flex; flex-direction: column; align-items: center; gap: 5px;
   width: max-content; max-width: calc(100% - 24px); padding: 6px 12px; box-sizing: border-box;
-  background: rgba(255, 255, 255, 0.96); border: 1px solid var(--border); border-bottom: 0; border-radius: 12px 12px 0 0;
+  background: rgba(255, 255, 255, 0.96); border: 1px solid var(--border); border-bottom: 0; border-radius: var(--panel-r) var(--panel-r) 0 0;
   box-shadow: 0 -4px 18px rgba(20, 24, 28, 0.07);
   user-select: none;
 }
@@ -159,7 +160,7 @@ kbd {
 #inspector {
   position: absolute; top: var(--tabs-h, 0px); right: 0; z-index: 4; width: 288px; padding: 12px; /* REV-241: room for two action buttons abreast */
   max-height: min(calc(100% - var(--tabs-h, 0px)), var(--hud-room, 100%)); overflow-y: auto; overscroll-behavior: contain; box-sizing: border-box;
-  background: #fff; border: 1px solid var(--border); border-top: 0; border-right: 0; border-radius: 0 0 0 12px;
+  background: #fff; border: 1px solid var(--border); border-top: 0; border-right: 0; border-radius: 0 0 0 var(--panel-r);
   box-shadow: -4px 4px 18px rgba(20, 24, 28, 0.07);
 }
 /* its corners and borders are set with the other docked panels' (dockPanels, REV-124) */
@@ -195,7 +196,7 @@ kbd {
 #help[hidden] { display: none; }
 .help-card {
   width: min(860px, calc(100vw - 40px)); max-height: calc(100vh - 60px); overflow: auto;
-  background: #fff; border-radius: 14px; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.25);
+  background: #fff; border-radius: var(--panel-r); box-shadow: 0 20px 60px rgba(0, 0, 0, 0.25);
 }
 .help-card > header { position: sticky; top: 0; display: flex; align-items: center; justify-content: space-between; padding: 14px 20px; background: #fff; border-bottom: 1px solid var(--border); }
 .help-card h2 { margin: 0; font-size: 16px; }
@@ -283,7 +284,7 @@ button.link:hover { text-decoration: underline; }
 #notes-panel {
   position: absolute; top: 12px; z-index: 5; display: flex; flex-direction: column;
   height: max(160px, 33vh); max-height: calc(100% - 24px); box-sizing: border-box;
-  background: rgba(255, 255, 255, 0.98); border: 1px solid #c9d8fb; border-radius: 12px;
+  background: rgba(255, 255, 255, 0.98); border: 1px solid #c9d8fb; border-radius: var(--panel-r);
   box-shadow: 0 8px 28px rgba(20, 24, 28, 0.12);
 }
 #notes-panel[hidden] { display: none; }
