@@ -387,13 +387,14 @@ function carryPinNodes() {
   const touched = new Map(); // wire -> its idle bends before (REV-322)
   const ptsWas = new Map(doc.wires.map((w) => [w, w.pts.map((p) => ({ ...p }))])), groundsMoved = new Set();
   for (const w of doc.wires) {
-    if (!w.pts?.length) continue;
-    const L = condLayout(w), mid = L ? legSplit(w) : null, last = w.pts.length - 1;
     const ma = moved(w.a), mb = moved(w.b);
     if (!ma && !mb) continue;
-    // a ground on the end of it comes along, wire and all (REV-357)
-    const gm = !L && (ma && !mb ? { m: ma, g: loneGround(w, 'b') } : mb && !ma ? { m: mb, g: loneGround(w, 'a') } : null);
+    // a ground on the end of it comes along, wire and all (REV-357), a straight wire with no bends
+    // too (REV-361: it was skipped, so the ground stayed and the wire slanted)
+    const gm = w.cable == null && (ma && !mb ? { m: ma, g: loneGround(w, 'b') } : mb && !ma ? { m: mb, g: loneGround(w, 'a') } : null);
     if (gm?.g) { carryGround(w, gm.g, (pt) => carry(pt, gm.m)); continue; }
+    if (!w.pts?.length) continue;
+    const L = condLayout(w), mid = L ? legSplit(w) : null, last = w.pts.length - 1;
     const P0 = wirePath(w);
     if (ma && P0.length) P0[0] = { x: ma.a.x, y: ma.a.y };
     if (mb && P0.length) P0[P0.length - 1] = { x: mb.a.x, y: mb.a.y };
