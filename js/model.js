@@ -655,6 +655,102 @@ function squareRoute(A, Da, B, Db, bodies = []) {
   if (A[j] === B[j] && toward) return [A, B];
   return toward ? [A, at(B[k], A[j]), B] : [A, at(A[k], B[j]), B];
 }
+// REV-362: routes go round every LRU and inline connector, not just the ones at their own ends.
+// What a route keeps out of: each box's body and its pins out to their tips (world rectangles).
+function routeBlocks() {
+  const out = [];
+  for (const c of state.doc.comps) {
+    const b = boxBody(c);
+    if (!b) continue;
+    let { x0, y0, x1, y1 } = b;
+    for (const p of c.pins || []) {
+      const q = pinWorld({ c: c.id, p: p.id });
+      if (q) { x0 = Math.min(x0, q.x); y0 = Math.min(y0, q.y); x1 = Math.max(x1, q.x); y1 = Math.max(y1, q.y); }
+    }
+    out.push({ x0, y0, x1, y1 });
+  }
+  return out;
+}
+const ROUTE_BEND = 5, ROUTE_NEAR = 2, ROUTE_MARGIN = 15; // a bend's cost, a step's beside a box, the search's reach
+// The square route from A to B (as squareRoute gives it) that goes round `blocks`, found on the grid:
+// the fewest bends, then the shortest, keeping a square away from the boxes where it can. Da and Db
+// as for squareRoute. Null when A or B isn't on the grid or there's no way round within reach.
+function gridRoute(A, Da, B, Db, blocks) {
+  if (![A.x, A.y, B.x, B.y].every(Number.isInteger)) return null;
+  const X0 = Math.min(A.x, B.x) - ROUTE_MARGIN, Y0 = Math.min(A.y, B.y) - ROUTE_MARGIN;
+  const W = Math.max(A.x, B.x) + ROUTE_MARGIN - X0 + 1, H = Math.max(A.y, B.y) + ROUTE_MARGIN - Y0 + 1;
+  if (W * H > 60000) return null;
+  const cell = new Uint8Array(W * H); // 0 open, 1 beside a box, 2 a box
+  for (const r of blocks) {
+    for (let y = Math.max(Y0, Math.floor(r.y0) - 1); y <= Math.min(Y0 + H - 1, Math.ceil(r.y1) + 1); y++) {
+      for (let x = Math.max(X0, Math.floor(r.x0) - 1); x <= Math.min(X0 + W - 1, Math.ceil(r.x1) + 1); x++) {
+        const k = (y - Y0) * W + (x - X0), inside = x >= r.x0 && x <= r.x1 && y >= r.y0 && y <= r.y1;
+        cell[k] = Math.max(cell[k], inside ? 2 : 1);
+      }
+    }
+  }
+  const DIRS = [[1, 0], [0, 1], [-1, 0], [0, -1]];
+  const dirOf = (D) => (D ? DIRS.findIndex(([x, y]) => x === Math.sign(D.x) && y === Math.sign(D.y)) : -1);
+  const da = dirOf(Da), db = dirOf(Db), arrive = db >= 0 ? (db + 2) % 4 : -1;
+  const N = W * H * 4, g = new Float64Array(N).fill(Infinity), prev = new Int32Array(N).fill(-1);
+  const heap = []; // [f, state], a binary heap on f
+  const push = (f, s) => {
+    heap.push([f, s]);
+    for (let i = heap.length - 1; i > 0;) { const p = (i - 1) >> 1; if (heap[p][0] <= heap[i][0]) break; [heap[p], heap[i]] = [heap[i], heap[p]]; i = p; }
+  };
+  const pop = () => {
+    const top = heap[0], last = heap.pop();
+    if (heap.length) {
+      heap[0] = last;
+      for (let i = 0; ;) {
+        const l = 2 * i + 1, r = l + 1;
+        let m = i;
+        if (l < heap.length && heap[l][0] < heap[m][0]) m = l;
+        if (r < heap.length && heap[r][0] < heap[m][0]) m = r;
+        if (m === i) break;
+        [heap[m], heap[i]] = [heap[i], heap[m]]; i = m;
+      }
+    }
+    return top;
+  };
+  const hcost = (x, y) => Math.abs(B.x - x) + Math.abs(B.y - y);
+  const st = (x, y, d) => ((y - Y0) * W + (x - X0)) * 4 + d;
+  for (const d of da >= 0 ? [da] : [0, 1, 2, 3]) { const s = st(A.x, A.y, d); g[s] = 0; push(hcost(A.x, A.y), s); }
+  let best = Infinity, bestS = -1;
+  while (heap.length) {
+    const [f, s] = pop();
+    if (f >= best) break;
+    const d = s & 3, k = s >> 2, x = X0 + (k % W), y = Y0 + Math.floor(k / W), gs = g[s];
+    if (f - hcost(x, y) > gs) continue; // a stale entry
+    if (x === B.x && y === B.y) {
+      const end = arrive < 0 || d === arrive ? 0 : d === db ? Infinity : ROUTE_BEND;
+      if (gs + end < best) { best = gs + end; bestS = s; }
+      continue;
+    }
+    for (let nd = 0; nd < 4; nd++) {
+      if (nd === (d + 2) % 4) continue;
+      const nx = x + DIRS[nd][0], ny = y + DIRS[nd][1];
+      if (nx < X0 || ny < Y0 || nx >= X0 + W || ny >= Y0 + H) continue;
+      const c = cell[(ny - Y0) * W + (nx - X0)], goal = nx === B.x && ny === B.y;
+      if (c === 2 && !goal) continue;
+      const ns = st(nx, ny, nd), ng = gs + 1 + (c === 1 && !goal ? ROUTE_NEAR : 0) + (nd !== d ? ROUTE_BEND : 0);
+      if (ng < g[ns]) { g[ns] = ng; prev[ns] = s; push(ng + hcost(nx, ny), ns); }
+    }
+  }
+  if (bestS < 0) return null;
+  const pts = [];
+  for (let s = bestS; s >= 0; s = prev[s]) { const k = s >> 2; pts.push({ x: X0 + (k % W), y: Y0 + Math.floor(k / W) }); }
+  return cleanRoute(pts.reverse());
+}
+// squareRoute, unless its route runs through a box (any LRU or inline connector, REV-362): then the
+// way round them that gridRoute finds, if there is one.
+function routeAround(A, Da, B, Db, bodies = []) {
+  const plain = squareRoute(A, Da, B, Db, bodies), blocks = routeBlocks();
+  const hits = (P) => P.some((p, i) => i && blocks.some((r) => segHitsRect(P[i - 1], p, r)));
+  if (!blocks.length || !hits(plain)) return plain;
+  const r = gridRoute(A, Da, B, Db, blocks);
+  return r && r.length >= 2 ? r : plain;
+}
 // Points with repeats dropped and bends that do nothing (straight on) taken out, the ends kept.
 function cleanRoute(ps) {
   const out = [];
@@ -676,13 +772,13 @@ function shapeNewWire(w) {
   const A = pinWorld(w.a), B = pinWorld(w.b), oa = boxDir(w.a), ob = boxDir(w.b);
   if (!A || !B) return;
   const Da = oa?.D || shieldDir(w.a, A, B), Db = ob?.D || shieldDir(w.b, B, A);
-  // already in a straight line that leaves each box pin straight out: left as it is
+  // already in a straight line that leaves each box pin straight out, through no box (REV-362): left as it is
   const dx = B.x - A.x, dy = B.y - A.y;
   const out = (o, sx, sy) => !o || (sx * o.D.y - sy * o.D.x === 0 && sx * o.D.x + sy * o.D.y > 0);
-  if ((dx === 0 || dy === 0) && out(oa, dx, dy) && out(ob, -dx, -dy)) return;
+  if ((dx === 0 || dy === 0) && out(oa, dx, dy) && out(ob, -dx, -dy) && !routeBlocks().some((r) => segHitsRect(A, B, r))) return;
   const ex = (P, o) => (o ? { x: P.x + o.D.x * STRAIGHT_RUN, y: P.y + o.D.y * STRAIGHT_RUN } : P);
   const bodies = [oa, ob].filter(Boolean).map((o) => boxBody(o.c)).filter(Boolean);
-  w.pts = cleanRoute([A, ...squareRoute(ex(A, oa), Da, ex(B, ob), Db, bodies), B]).slice(1, -1);
+  w.pts = cleanRoute([A, ...routeAround(ex(A, oa), Da, ex(B, ob), Db, bodies), B]).slice(1, -1);
 }
 // A cable just drawn: each end where all its conductors leave one side of one box fans out of it
 // (REV-323), and with no route clicked (`clicked` false) its band runs square between its ends. A
@@ -701,7 +797,7 @@ function shapeNewCable(cb, clicked, hold = null) {
   if (Db === 'face') Db = facing(Da, A0, B0) ? { x: -Da.x, y: -Da.y } : null;
   let pts;
   const bodies = [...new Set(['a', 'b'].flatMap((e) => ms.map((w) => boxDir(w[e])?.c).filter(Boolean)))].map(boxBody).filter(Boolean);
-  if (!clicked || !cb.pts.length) pts = squareRoute(fa || cb.pts[0], Da, fb || cb.pts[cb.pts.length - 1], Db, bodies);
+  if (!clicked || !cb.pts.length) pts = routeAround(fa || cb.pts[0], Da, fb || cb.pts[cb.pts.length - 1], Db, bodies);
   else {
     // a fan end joins the clicked route: it takes the place of a first point close by, else leads into it
     const join = (F, D, U) => {
@@ -725,7 +821,7 @@ function shapeNewCable(cb, clicked, hold = null) {
 }
 // REV-352 (routing phase 3): a move that breaks a route re-routes it. After each edit (once a drag
 // is over) every plain wire and cable is compared with the last check: one whose ends moved, and
-// that the move left slanted where it was square or put through the body of a box it connects to,
+// that the move left slanted where it was square or put through the body of a box (any box, REV-362),
 // is laid out square again, as a new one is (REV-351). That is an undo step of its own, after the
 // move's. A Shift-move or a wire end dragged elsewhere sets state.routeFree, and nothing is re-routed
 // for it; nor is a wire with a splice or a split, nor anything in a view.
@@ -741,26 +837,26 @@ function segHitsRect(a, b, r) {
   }
   return t1 - t0 > 1e-6;
 }
-const routeBodies = (refs) => [...new Set(refs.map((r) => r && !isShieldPin(r) && getComp(r.c)).filter(Boolean))].map(boxBody).filter(Boolean);
 const routeShape = (P, bodies) => ({
   square: P.every((p, i) => !i || p.x === P[i - 1].x || p.y === P[i - 1].y),
   crosses: P.some((p, i) => i && bodies.some((b) => segHitsRect(P[i - 1], p, b))),
 });
 const endKey = (r) => { const q = pinWorld(r); return q ? `${q.x},${q.y}` : '?'; };
 function routeInfo() {
-  const m = new Map(), doc = state.doc;
+  // REV-362: a route through the body of any LRU or inline connector is broken, not only one it connects to
+  const m = new Map(), doc = state.doc, bodies = routeBlocks(); // (its pins out to their tips too)
   for (const w of doc.wires) {
     if (w.cable != null) continue;
     const P = wirePath(w);
     if (P.length < 2) continue;
-    m.set(`w${w.id}`, { w, ends: `${endKey(w.a)}|${endKey(w.b)}`, fixed: w.pts.some((p) => p.splice || isRefPt(p)), ...routeShape(P, routeBodies([w.a, w.b])) });
+    m.set(`w${w.id}`, { w, ends: `${endKey(w.a)}|${endKey(w.b)}`, fixed: w.pts.some((p) => p.splice || isRefPt(p)), ...routeShape(P, bodies) });
   }
   for (const cb of doc.cables || []) {
     const ms = doc.wires.filter((w) => w.cable === cb.id);
     if (!ms.length || cb.pts.length < 2) continue;
     m.set(`c${cb.id}`, { cb, ends: ms.map((w) => `${endKey(w.a)}|${endKey(w.b)}`).join(';'),
       fixed: cb.pts.some(isRefPt) || ms.some((w) => w.pts.some((p) => p.splice || isRefPt(p))),
-      ...routeShape(cb.pts, routeBodies(ms.flatMap((w) => [w.a, w.b]))) });
+      ...routeShape(cb.pts, bodies) });
   }
   return m;
 }
