@@ -526,10 +526,18 @@ function currentSectionHtml() {
     </div>
   </section>`;
 }
+// REV-385: the notes field is as tall as its text (no handle): never under its usual height, and
+// scrolling once it reaches its most (the CSS min- and max-height)
+function fitNotes(el = $('#prj-notes')) {
+  if (!el) return;
+  el.style.height = 'auto';
+  el.style.height = `${el.scrollHeight + el.offsetHeight - el.clientHeight}px`;
+}
 async function renderProjectList() {
   const panel = $('#prj');
   if (!panel || panel.hidden) return;
   $('#prj-current').innerHTML = currentSectionHtml();
+  fitNotes();
   const home = $('#prj-home');
   if (home) {
     home.textContent = prj.home ? `Projects folder: ${prj.home.name}` : 'Choose projects folder';
@@ -597,6 +605,7 @@ function bindProjectPanel() {
   });
   panel.addEventListener('input', (e) => {
     if (e.target.id !== 'prj-notes' || !prj.current) return;
+    fitNotes(e.target);
     prj.current.notes = e.target.value;
     prj.metaDirty = true;
     scheduleSave(); // when the page is idle (REV-380)
