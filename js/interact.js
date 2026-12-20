@@ -1346,6 +1346,8 @@ function nudge(dx, dy, mode = null) {
   const snap = snapshot(), j0 = viewJoinsAt();
   const m = mode === 'detach' ? detachSelection() : collectMovable(false, mode === 'nonodes');
   if (!m.comps.length && !m.pts.length) { revertTo(snap); return; }
+  // REV-383: only note flags: half a grid step
+  if (!m.pts.length && m.comps.every((o) => isFlag(o.c))) { dx /= 2; dy /= 2; }
   applyMove(m, dx, dy);
   if (!viewJoinsOk(j0)) { revertTo(snap); viewRefuse(); return; }
   tidyMoved(m);
@@ -2385,7 +2387,7 @@ function onPointerMove(e) {
       // moves it without the nearest wire and cable nodes a plain drag takes along (REV-93).
       if (d.mod) modDragSel(d.mod);
       const detach = down.ctrl && !viewOn(), noNodes = down.shift && !down.ctrl; // in a view nothing comes off (REV-286)
-      state.drag = { kind: 'move', start: snapP(down.w), m: detach ? null : collectMovable(false, noNodes), moved: false, detach };
+      state.drag = { kind: 'move', start: snapP(down.w), raw: { ...down.w }, m: detach ? null : collectMovable(false, noNodes), moved: false, detach };
       if (noNodes) state.routeFree = true; // a Shift-drag: nothing re-routed (REV-352)
     } else if (d.kind === 'pendingNode') {
       const h = d.hit, arr = h.t === 'cp' ? h.wire.pts : h.cable.pts, p = arr[h.i];
@@ -2516,7 +2518,9 @@ function onPointerMove(e) {
   }
   const dd = state.drag;
   if (notesDragMove(dd, w)) { /* notes.js */ } else if (dd.kind === 'move') {
-    const P = snapP(w), dx = P.x - dd.start.x, dy = P.y - dd.start.y;
+    // REV-383: only note flags moving: half a grid step at a time
+    const half = !!dd.m?.comps.length && !dd.m.pts.length && dd.m.comps.every((o) => isFlag(o.c));
+    const R = dd.raw || dd.start, P = snapP(w), dx = half ? Math.round((w.x - R.x) * 2) / 2 : P.x - dd.start.x, dy = half ? Math.round((w.y - R.y) * 2) / 2 : P.y - dd.start.y;
     if (!dd.moved) {
       if (!dx && !dy) return;
       checkpoint(); dd.moved = true;

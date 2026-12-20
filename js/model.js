@@ -205,6 +205,9 @@ function touch() {
   slotsStay(); // blank rows keep their place when what's around them is reordered (REV-264, REV-320)
   carryPinNodes();
   syncSplices();
+  // REV-382: bend points on top of each other become one, however they got there (not mid-drag: a
+  // dragged bend may pass over another)
+  if (!state.drag) collapseNodes(false);
   if (typeof viewsAfterTouch === 'function') viewsAfterTouch(); // views.js: a view's edits go to its layout or the master
   // a move that broke a route: re-routed as its own undo step (REV-352); while a drag is on, shown
   // re-routed at once, and put back to the drag's own result before the next step (REV-354)
@@ -510,8 +513,18 @@ function carryPinNodes() {
     }
   }
   for (const [w, was] of touched) tidyBends(w, was);
-  straightRuns(now, endsBefore, moved);
+  // REV-381: a cable's end that moved (by any means) counts as a move of its conductors' leads there
+  const cabNow = new Map((doc.cables || []).filter((cb) => cb.pts?.length).map((cb) => [cb.id, `${cb.pts[0].x},${cb.pts[0].y}|${cb.pts[cb.pts.length - 1].x},${cb.pts[cb.pts.length - 1].y}`]));
+  const cabBefore = cabWasDoc === doc ? cabWas : null;
+  cabWas = cabNow; cabWasDoc = doc;
+  const endMoved = (w, end) => {
+    if (w.cable == null || !cabBefore) return false;
+    const a = cabBefore.get(w.cable), b = cabNow.get(w.cable);
+    return !!a && !!b && a.split('|')[end === 'a' ? 0 : 1] !== b.split('|')[end === 'a' ? 0 : 1];
+  };
+  straightRuns(now, endsBefore, moved, null, endMoved);
 }
+let cabWas = null, cabWasDoc = null;
 
 // REV-322: a move keeps wires square. When a wire's node nearest a moving pin or part moves with
 // it, the move carries on along the wire as far as it takes to keep each straight stretch level or
@@ -1082,7 +1095,7 @@ function pinZoneRepair(w, end, o) {
   tidyBends(w, new Set(w.pts.flatMap((p, i) => (idleWas.has(p) || p === turn ? [i] : []))));
   return true;
 }
-function straightRuns(now, endsBefore, moved, only = null) {
+function straightRuns(now, endsBefore, moved, only = null, endMoved = () => false) {
   if (!endsBefore) return;
   const doc = state.doc, count = new Map();
   for (const w of doc.wires) for (const r of [w.a, w.b]) { const k = `${r.c}:${r.p}`; count.set(k, (count.get(k) || 0) + 1); }
@@ -1092,7 +1105,7 @@ function straightRuns(now, endsBefore, moved, only = null) {
     for (const end of ['a', 'b']) {
       const r = w[end], k = `${r.c}:${r.p}`;
       if (isShieldPin(r) || !now.has(k) || count.get(k) !== 1) continue;
-      if (endsBefore.get(`${w.id}:${end}`) === k && !moved(r)) continue; // not new here, and not moved
+      if (endsBefore.get(`${w.id}:${end}`) === k && !moved(r) && !endMoved(w, end)) continue; // not new here, and not moved
       const o = outward(r);
       if (!o) continue;
       if (pinZoneRepair(w, end, o)) continue;
@@ -2469,7 +2482,7 @@ function removeCp(wire, i) {
 // it along the wire (another bend, a cable's band end, the wire's own end) is removed, and so is a
 // cable route point on its neighbour (a cable keeps its two). A bend holding a splice stays; the
 // point on it goes instead. Returns true if anything was removed.
-function collapseNodes() {
+function collapseNodes(seat = true) {
   let any = false;
   for (const w of state.doc.wires) {
     for (let again = true; again;) {
@@ -2498,7 +2511,7 @@ function collapseNodes() {
     }
   }
   if (any) for (const [k, it] of state.sel) if (it.t === 'cp' || it.t === 'tp') state.sel.delete(k);
-  if (seatLooseEnds()) any = true; // and wire ends dropped on a point join it (REV-40)
+  if (seat && seatLooseEnds()) any = true; // and wire ends dropped on a point join it (REV-40)
   return any;
 }
 // Remove auto-created splices that nothing connects to any more, and tidy cables:
