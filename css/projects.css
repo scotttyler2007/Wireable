@@ -17,7 +17,7 @@
 .prj-card h2 { margin: 0 8px 0 0; font-size: 16px; }
 .prj-hint { margin-left: 4px; font-size: 12px; }
 /* the projects folder (REV-378): seldom changed, so a quiet link, not a button */
-.prj-card button.prj-link { height: auto; padding: 2px 4px; border: 0; background: transparent; color: var(--muted); font-size: 12px; text-decoration: underline; text-underline-offset: 2px; }
+.prj-card button.prj-link { flex: none; height: auto; padding: 2px 4px; border: 0; background: transparent; color: var(--muted); font-size: 12px; text-decoration: underline; text-underline-offset: 2px; }
 .prj-card button.prj-link:hover { background: transparent; color: var(--accent); }
 .prj-card .close { width: 30px; height: 30px; border: 0; border-radius: 7px; background: transparent; font-size: 20px; cursor: pointer; }
 .prj-card .close:hover { background: #f1f1ed; }

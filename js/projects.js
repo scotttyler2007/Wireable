@@ -531,7 +531,7 @@ async function renderProjectList() {
   $('#prj-current').innerHTML = currentSectionHtml();
   const home = $('#prj-home');
   if (home) {
-    home.textContent = prj.home ? `Projects folder: ${prj.home.name}` : 'Choose projects folder…';
+    home.textContent = prj.home ? `Projects folder: ${prj.home.name}` : 'Choose projects folder';
     home.title = prj.home
       ? `Projects are also saved in the folder "${prj.home.name}". Click to choose another, and bring in the project files in it`
       : 'Choose a folder to keep project files in: its project files are brought in, and projects are saved there as well as in this browser';
