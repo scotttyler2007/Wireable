@@ -672,6 +672,17 @@ function routeBlocks() {
     }
     out.push({ x0, y0, x1, y1 });
   }
+  // REV-371: and each cable's conductor fans, from the pins' tips out to the cable's end
+  for (const cb of state.doc.cables || []) {
+    const ms = state.doc.wires.filter((w) => w.cable === cb.id);
+    for (const end of ['a', 'b']) {
+      const F = fanEnd(ms, end);
+      if (!F) continue;
+      const ps = ms.filter((w) => !isShieldPin(w[end])).map((w) => pinOutward(w[end])?.P).filter(Boolean);
+      const xs = [F.x, ...ps.map((p) => p.x)], ys = [F.y, ...ps.map((p) => p.y)];
+      out.push({ x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) });
+    }
+  }
   return out;
 }
 // a bend's cost, a step's extra cost beside a box (small, REV-370: fewer bends come first; it only
@@ -803,16 +814,35 @@ function shapeNewCable(cb, clicked, hold = null) {
   let pts;
   // REV-363: at a fanned end the sheath runs SHEATH_RUN squares straight on, away from its
   // conductors, before it may bend (unless the two ends are too close, facing, for both runs)
-  const run = (F, D) => (F && D && D !== 'face' ? { x: F.x + D.x * SHEATH_RUN, y: F.y + D.y * SHEATH_RUN } : null);
-  let ra = fa && run(fa, Da), rb = fb && run(fb, Db);
-  // (REV-366: runs that meet head on, on one line across, are dropped too: the band jogs halfway
-  // instead; only for ends that face each other, REV-369: ends that point the same way keep theirs)
-  // (REV-370: and only when each points toward the other, not away)
-  const headOn = ra && rb && Da.x === -Db.x && Da.y === -Db.y && (fb.x - fa.x) * Da.x + (fb.y - fa.y) * Da.y > 0;
-  if (headOn && (rb.x - ra.x) * Da.x + (rb.y - ra.y) * Da.y <= 0) ra = rb = null;
+  const run = (F, D, n = SHEATH_RUN) => (n && F && D && D !== 'face' ? { x: F.x + D.x * n, y: F.y + D.y * n } : null);
+  // the runs of length n at the two ends, or nulls
+  const runs = (n) => {
+    const qa = fa && run(fa, Da, n), qb = fb && run(fb, Db, n);
+    // (REV-366: runs that meet head on, on one line across, are dropped too: the band jogs halfway
+    // instead; only for ends that face each other, REV-369: ends that point the same way keep theirs)
+    // (REV-370: and only when each points toward the other, not away)
+    const headOn = qa && qb && Da.x === -Db.x && Da.y === -Db.y && (fb.x - fa.x) * Da.x + (fb.y - fa.y) * Da.y > 0;
+    return headOn && (qb.x - qa.x) * Da.x + (qb.y - qa.y) * Da.y <= 0 ? [null, null] : [qa, qb];
+  };
+  const [ra, rb] = runs(SHEATH_RUN);
   const bodies = [...new Set(['a', 'b'].flatMap((e) => ms.map((w) => boxDir(w[e])?.c).filter(Boolean)))].map(boxBody).filter(Boolean);
   if (!clicked || !cb.pts.length) {
-    pts = [...(ra ? [fa] : []), ...routeAround(ra || fa || cb.pts[0], Da, rb || fb || cb.pts[cb.pts.length - 1], Db, bodies), ...(rb ? [fb] : [])];
+    // REV-371: in a tight spot the full runs can cost extra bends; shorter runs (1 square, then
+    // none) are tried too, and one is kept only when its route has fewer bends (a route through a
+    // box always loses); on a tie the longer run wins
+    const blocks = routeBlocks();
+    let best = null, bestScore = Infinity;
+    for (let n = SHEATH_RUN; n >= 0; n--) {
+      const [qa, qb] = runs(n);
+      const p = cleanRoute([...(qa ? [fa] : []), ...routeAround(qa || fa || cb.pts[0], Da, qb || fb || cb.pts[cb.pts.length - 1], Db, bodies), ...(qb ? [fb] : [])]);
+      const hit = p.some((q, i) => i && blocks.some((r) => segHitsRect(p[i - 1], q, r)));
+      // its bends, a turn right at a fanned end too (the band not leaving it straight on)
+      const off = (F, D, Q) => (F && D && D !== 'face' && Q && (Q.x - F.x) * D.y - (Q.y - F.y) * D.x !== 0 ? 1 : 0);
+      const score = (hit ? 1000 : 0) + Math.max(0, p.length - 2) + off(fa, Da, p[1]) + off(fb, Db, p[p.length - 2]);
+      if (score < bestScore) { best = p; bestScore = score; }
+      if (!fa && !fb) break; // no fanned end: nothing to shorten
+    }
+    pts = best;
   } else {
     // a fan end joins the clicked route: it takes the place of a first point close by, else leads
     // into it (after its straight run, REV-363)
