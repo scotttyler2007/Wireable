@@ -200,7 +200,8 @@ async function writeToFolder(f, text) {
 function scheduleFolderWrite() {
   if (!prj.folder) return;
   clearTimeout(prj.folderTimer);
-  prj.folderTimer = setTimeout(() => writeOpenToFolder(false), 1200);
+  // (the project was just saved at an idle moment, REV-380: its file follows straight after)
+  prj.folderTimer = setTimeout(() => writeOpenToFolder(false), 0);
 }
 async function writeOpenToFolder(ask) {
   const f = prj.folder;
@@ -600,8 +601,7 @@ function bindProjectPanel() {
     if (e.target.id !== 'prj-notes' || !prj.current) return;
     prj.current.notes = e.target.value;
     prj.metaDirty = true;
-    clearTimeout(prj.notesTimer);
-    prj.notesTimer = setTimeout(prjSaveNow, 500);
+    scheduleSave(); // when the page is idle (REV-380)
   });
   $('#prj-file').addEventListener('change', async (e) => {
     const f = e.target.files[0];
@@ -657,8 +657,7 @@ function initProjects() {
     if (prj.current && state.fileName && state.fileName !== prj.current.name) {
       prj.current.name = state.fileName;
       prj.metaDirty = true;
-      clearTimeout(prj.nameTimer);
-      prj.nameTimer = setTimeout(prjSaveNow, 500);
+      scheduleSave();
     }
     refreshProjectUI();
   });
