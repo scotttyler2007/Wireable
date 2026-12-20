@@ -158,6 +158,27 @@ const condOnly = new Set();
 const isCableSel = (cb) => !condOnly.has(cb.id) && cableMembers(cb).every(isWireSel);
 
 let saveTimer = 0;
+// REV-380: saves wait for the page to be idle: a moment after the last change, with no drag on, when
+// the browser has nothing else to do; and write only what changed since the last save
+const SAVE_QUIET_MS = 1000;
+function scheduleSave(delay = SAVE_QUIET_MS) {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(saveWhenIdle, delay);
+}
+function saveWhenIdle() {
+  if (state.drag) { saveTimer = setTimeout(saveWhenIdle, SAVE_QUIET_MS); return; } // an action still on
+  const run = () => { if (state.drag) { scheduleSave(); return; } saveTimer = 0; autosave(); };
+  if (typeof requestIdleCallback === 'function') { saveTimer = -1; requestIdleCallback(run, { timeout: 2000 }); } else run();
+}
+// a save still waiting is made now (the page is being left or hidden)
+function flushSave() {
+  if (!saveTimer) return;
+  clearTimeout(saveTimer);
+  saveTimer = 0;
+  autosave();
+}
+addEventListener('pagehide', flushSave);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushSave(); });
 // An LRU doesn't turn or mirror: only parts whose symbol is rotatable do (a plug and receptacle pair
 // does). A box mirrored or turned anyway, by a file or a script, draws its pin functions over its
 // leaders and takes the arrow keys backwards, so it becomes the same box with its sides swapped,
@@ -189,8 +210,7 @@ function touch() {
   // re-routed at once, and put back to the drag's own result before the next step (REV-354)
   if (state.drag) rerouteBroken(); else scheduleReroute();
   state.dirty = true;
-  clearTimeout(saveTimer);
-  saveTimer = setTimeout(autosave, 400);
+  scheduleSave();
   emit();
   invalidate();
 }
@@ -2691,11 +2711,12 @@ const canRedo = () => redoStack.length > 0;
 
 // ---------- persistence ----------
 const AUTOSAVE_KEY = 'wireable.autosave.v1';
+let autosavedJson = '';
 function autosave() {
-  // not with a pin drag's ghosts in the box: saved when it's dropped
-  if (state.drag?.ghosts) { clearTimeout(saveTimer); saveTimer = setTimeout(autosave, 400); return; }
   if (typeof projectAutosave === 'function' && projectAutosave()) return; // projects.js: an open project saves to IndexedDB instead
-  try { localStorage.setItem(AUTOSAVE_KEY, JSON.stringify({ fileName: state.fileName, doc: state.doc })); } catch { /* storage full or blocked */ }
+  const json = JSON.stringify({ fileName: state.fileName, doc: state.doc });
+  if (json === autosavedJson) return; // nothing changed (REV-380)
+  try { localStorage.setItem(AUTOSAVE_KEY, json); autosavedJson = json; } catch { /* storage full or blocked */ }
 }
 function loadAutosave() {
   try {

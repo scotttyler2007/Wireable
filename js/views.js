@@ -96,8 +96,7 @@ function checkViews(list) {
 function viewsChanged() {
   if (typeof prj === 'undefined' || !prj.current) return;
   prj.metaDirty = true;
-  clearTimeout(vw.saveTimer);
-  vw.saveTimer = setTimeout(() => prjSaveNow(), 300);
+  scheduleSave(); // when the page is idle (REV-380)
 }
 
 // ---------- the master's connections, as a graph ----------
