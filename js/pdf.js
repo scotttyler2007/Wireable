@@ -23,6 +23,29 @@ function pdfStr(s) {
   }
   return `(${out})`;
 }
+// Characters Helvetica lacks that the standard Symbol font has (REV-391): its codes for them.
+const PDF_SYMBOL = { 'Α': 0x41, 'Β': 0x42, 'Γ': 0x47, 'Δ': 0x44, 'Θ': 0x51, 'Λ': 0x4c, 'Π': 0x50, 'Σ': 0x53, 'Φ': 0x46, 'Ψ': 0x59, 'Ω': 0x57,
+  'α': 0x61, 'β': 0x62, 'γ': 0x67, 'δ': 0x64, 'ε': 0x65, 'θ': 0x71, 'λ': 0x6c, 'μ': 0x6d, 'π': 0x70, 'ρ': 0x72, 'σ': 0x73, 'τ': 0x74, 'φ': 0x66, 'ω': 0x77,
+  '≤': 0xa3, '≥': 0xb3, '≠': 0xb9, '≈': 0xbb, '∞': 0xa5, '√': 0xd6, '∑': 0xe5, '∆': 0x44, 'Ω': 0x57, '∂': 0xb6, '∠': 0xd0,
+  '←': 0xac, '↑': 0xad, '→': 0xae, '↓': 0xaf, '↔': 0xab, '⟷': 0xab, '⟶': 0xae, '⟵': 0xac, '⇒': 0xde, '⇐': 0xdc, '⇔': 0xdb };
+// Text as PDF show operators in font `font`: runs of the characters Helvetica lacks are shown in Symbol (/F5)
+// where it has them, then the font is set back (REV-391).
+function pdfShow(s, font, size) {
+  const out = [];
+  let run = '', sym = false;
+  const flush = () => {
+    if (!run) return;
+    out.push(sym ? `/F5 ${size} Tf <${[...run].map((ch) => PDF_SYMBOL[ch].toString(16).padStart(2, '0')).join('')}> Tj /${font} ${size} Tf` : `${pdfStr(run)} Tj`);
+    run = '';
+  };
+  for (const ch of String(s ?? '')) {
+    const isSym = PDF_SYMBOL[ch] != null;
+    if (isSym !== sym) { flush(); sym = isSym; }
+    run += ch;
+  }
+  flush();
+  return out.join(' ');
+}
 // Text widths in points, measured with Arial (Helvetica's metrics).
 const pdfMeasureCtx = document.createElement('canvas').getContext('2d');
 function pdfWidth(s, size, bold) {
@@ -75,7 +98,8 @@ class PdfPage {
   }
   text(x, y, s, { size = 7.5, bold = false, color = PDF_INK } = {}) {
     if (s === '' || s == null) return;
-    this.ops.push(`BT ${this.rgb(color, 'rg')} /${bold ? 'F2' : 'F1'} ${size} Tf ${x.toFixed(2)} ${(this.h - y).toFixed(2)} Td ${pdfStr(s)} Tj ET`);
+    const f = bold ? 'F2' : 'F1';
+    this.ops.push(`BT ${this.rgb(color, 'rg')} /${f} ${size} Tf ${x.toFixed(2)} ${(this.h - y).toFixed(2)} Td ${pdfShow(s, f, size)} ET`);
   }
   path(d) { this.ops.push(d); }
   // a rectangle, its corners rounded by r
@@ -273,7 +297,8 @@ class PdfCtx {
     const tm = [a, -b, -c, d, E, this.pg.h - F].map((v) => v.toFixed(4)).join(' ');
     const p = mode === 1 ? `${this.paint('RG', this.st.strokeStyle)} ${this.strokeState()}` : this.paint('rg', this.st.fillStyle);
     if (!p || p.startsWith('null')) return;
-    this.pg.ops.push(`q ${p} BT /${ft.name} ${ft.size.toFixed(3)} Tf ${mode} Tr ${tm} Tm ${pdfStr(s)} Tj ET Q`);
+    const sz = ft.size.toFixed(3);
+    this.pg.ops.push(`q ${p} BT /${ft.name} ${sz} Tf ${mode} Tr ${tm} Tm ${pdfShow(s, ft.name, sz)} ET Q`);
   }
   fillText(s, x, y) { this.text(s, x, y, 0); }
   strokeText(s, x, y) { this.text(s, x, y, 1); }
@@ -303,6 +328,7 @@ async function pdfBuild(pages, title) {
   const f2 = add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>');
   const f3 = add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Oblique /Encoding /WinAnsiEncoding >>');
   const f4 = add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-BoldOblique /Encoding /WinAnsiEncoding >>');
+  const f5 = add('<< /Type /Font /Subtype /Type1 /BaseFont /Symbol >>');
   const info = add(`<< /Title ${pdfStr(title)} /Producer (Wireable) /CreationDate (D:${new Date().toISOString().replace(/[-:T]/g, '').slice(0, 14)}) >>`);
   const kids = [];
   for (const pg of pages) {
@@ -314,7 +340,7 @@ async function pdfBuild(pages, title) {
     const gs = [...pg.gs].map(([a, name]) => `/${name} ${add(`<< /Type /ExtGState /ca ${a} /CA ${a} >>`)} 0 R`);
     const content = await pdfDeflate(pdfBytes(pg.ops.join('\n')));
     const cid = add({ head: `<< /Length ${content.length} /Filter /FlateDecode >>`, data: content });
-    kids.push(add(`<< /Type /Page /Parent ${pagesObj} 0 R /MediaBox [0 0 ${pg.w} ${pg.h}] /Contents ${cid} 0 R /Resources << /Font << /F1 ${f1} 0 R /F2 ${f2} 0 R /F3 ${f3} 0 R /F4 ${f4} 0 R >>${xo.length ? ` /XObject << ${xo.join(' ')} >>` : ''}${gs.length ? ` /ExtGState << ${gs.join(' ')} >>` : ''} >> >>`));
+    kids.push(add(`<< /Type /Page /Parent ${pagesObj} 0 R /MediaBox [0 0 ${pg.w} ${pg.h}] /Contents ${cid} 0 R /Resources << /Font << /F1 ${f1} 0 R /F2 ${f2} 0 R /F3 ${f3} 0 R /F4 ${f4} 0 R /F5 ${f5} 0 R >>${xo.length ? ` /XObject << ${xo.join(' ')} >>` : ''}${gs.length ? ` /ExtGState << ${gs.join(' ')} >>` : ''} >> >>`));
   }
   objs[catalog - 1] = `<< /Type /Catalog /Pages ${pagesObj} 0 R >>`;
   objs[pagesObj - 1] = `<< /Type /Pages /Kids [${kids.map((k) => `${k} 0 R`).join(' ')}] /Count ${kids.length} >>`;
@@ -353,20 +379,35 @@ async function pdfDrawingPages(orient) {
   } else pg.text(m + aw / 2 - 40, m + ah / 2, 'Nothing drawn yet.', { size: 10, color: PDF_MUTED });
   // the title block: the same cells as on paper
   const ty = m + ah + gap, subj = panelSubject(), rev = masterDoc().rev;
-  const cells = [['Drawing', outName(), true], ['View', subj.name], rev ? ['Revision', rev] : null, ['Date', outDate()], ['Sheet', '1 of 1'], ['Made with', 'Wireable']].filter(Boolean);
-  const pad = 9, widths = cells.map(([k, v, grow]) => grow ? 0 : Math.max(pdfWidth(k.toUpperCase(), 5, false), pdfWidth(v, 7.5, true)) + pad * 2);
+  // the last cell shows the app's icon under its caption (REV-392); `icon` marks it
+  const ICON = 11;
+  const cells = [['Drawing', outName(), true], ['View', subj.name], rev ? ['Revision', rev] : null, ['Date', outDate()], ['Sheet', '1 of 1'], ['Made with', '', false, true]].filter(Boolean);
+  const pad = 9, widths = cells.map(([k, v, grow, icon]) => grow ? 0 : Math.max(pdfWidth(k.toUpperCase(), 5, false), icon ? ICON : pdfWidth(v, 7.5, true)) + pad * 2);
   const growW = aw - widths.reduce((a, x) => a + x, 0);
   pg.rect(m, ty, aw, tb, { stroke: PDF_RULE, lw: 0.75, r: 7 });
   let x = m;
-  cells.forEach(([k, v, grow], i) => {
+  cells.forEach(([k, v, grow, icon], i) => {
     const w = grow ? Math.max(growW, 60) : widths[i];
     if (i) pg.line(x, ty, x, ty + tb, PDF_SOFT, 0.75);
     pg.text(x + pad, ty + tb / 2 - 3, k.toUpperCase(), { size: 5, color: PDF_MUTED });
     const big = grow ? 10 : 7.5;
-    pg.text(x + pad, ty + tb / 2 + big * 0.85, pdfFit(v, w - pad * 2, big, true), { size: big, bold: true, color: k === 'Made with' ? '#2563eb' : PDF_INK });
+    if (icon) pdfAppIcon(pg, x + pad, ty + tb / 2 + 0.5, ICON);
+    else pg.text(x + pad, ty + tb / 2 + big * 0.85, pdfFit(v, w - pad * 2, big, true), { size: big, bold: true, color: PDF_INK });
     x += w;
   });
   return [pg];
+}
+
+// Wireable's icon (icons/favicon.svg) as vectors, `s` points square, its top left at x, y (REV-392).
+function pdfAppIcon(pg, x, y, s) {
+  const c = new PdfCtx(pg), k = s / 24;
+  c.setTransform(k, 0, 0, k, x, y);
+  c.fillStyle = '#2563eb'; c.beginPath(); c.roundRect(0, 0, 24, 24, 5.5); c.fill();
+  c.translate(12, 12); c.scale(0.78, 0.78); c.translate(-12, -12);
+  c.strokeStyle = '#ffffff'; c.lineWidth = 2.2; c.lineCap = 'round'; c.lineJoin = 'round';
+  c.beginPath(); c.arc(5, 6, 2.2, 0, Math.PI * 2); c.stroke();
+  c.beginPath(); c.arc(19, 18, 2.2, 0, Math.PI * 2); c.stroke();
+  c.beginPath(); c.moveTo(7.2, 6); c.lineTo(12, 6); c.lineTo(12, 18); c.lineTo(16.8, 18); c.stroke();
 }
 
 // ---------- tables ----------
