@@ -13,7 +13,7 @@
   width: min(820px, calc(100vw - 40px)); max-height: calc(100vh - 60px); display: flex; flex-direction: column;
   background: #fff; border-radius: var(--panel-r); box-shadow: 0 20px 60px rgba(0, 0, 0, 0.25); overflow: hidden;
 }
-.prj-card > header { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 12px 14px 12px 20px; border-bottom: 1px solid var(--border); }
+.prj-card > header { flex: none; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 12px 14px 12px 20px; border-bottom: 1px solid var(--border); }
 .prj-card h2 { margin: 0 8px 0 0; font-size: 16px; }
 .prj-hint { margin-left: 4px; font-size: 12px; }
 /* the projects folder (REV-378): seldom changed, so a quiet link, not a button */
@@ -30,6 +30,9 @@
 .prj-card button.danger { color: var(--danger); }
 .prj-card .spacer { flex: 1; }
 
+/* in a short window (REV-389) the list gives up its extra rows first, down to its minimum; then the
+   open project's box shrinks, down to its own, and scrolls on its own */
+#prj-current { flex: 0 1 auto; min-height: 96px; overflow-y: auto; }
 .prj-current { margin: 14px 20px 12px; padding: 12px 14px; border: 1px solid #c9d8fb; border-radius: 10px; background: #f8faff; }
 .prj-current.one-off { border-color: var(--border); background: #fafaf8; }
 .prj-current p { margin: 6px 0 10px; }
@@ -39,14 +42,15 @@
 .prj-badge.plain { background: #ecece7; color: var(--muted); }
 .prj-notes-label { display: block; margin: 10px 0 4px; font-weight: 600; }
 #prj-notes {
-  width: 100%; min-height: 76px; max-height: 160px; /* REV-388: grows to here, then scrolls */ padding: 6px 8px; font: 12.5px/1.4 var(--font); color: var(--ink);
+  width: 100%; min-height: 76px; max-height: min(160px, 20vh); /* REV-388: grows to here, then scrolls; less in a short window (REV-389) */ padding: 6px 8px; font: 12.5px/1.4 var(--font); color: var(--ink);
   border: 1px solid var(--border); border-radius: 7px; background: #fff; resize: none; overflow-y: auto; box-sizing: border-box;
 }
 #prj-notes:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 .prj-btns { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
 
 /* stops a corner's height short of the panel's bottom, so the corner never cuts its scrollbar (REV-388) */
-#prj-list { overflow-y: auto; padding: 0 8px; margin-bottom: var(--panel-r); min-height: 60px; }
+/* always room for its headings and a few rows, however short the window (REV-389) */
+#prj-list { flex: 0 100 auto; min-height: 136px; overflow-y: auto; padding: 0 8px; margin-bottom: var(--panel-r); }
 /* the project list (REV-384): a table, headings over their own columns */
 .prj-table { width: 100%; border-collapse: separate; border-spacing: 0; table-layout: auto; }
 .prj-table th { position: sticky; top: 0; z-index: 1; background: #fff; padding: 6px 12px; text-align: left; font-size: 10.5px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.3px; border-bottom: 1px solid var(--border); white-space: nowrap; }
