@@ -507,6 +507,7 @@ function currentSectionHtml() {
     return `<section class="prj-current one-off">
       <div class="prj-cur-head"><span class="prj-badge plain">One-off drawing</span><b>${esc(state.fileName)}</b></div>
       <p class="muted">A one-off drawing keeps the top bar's New, Open, Save and the browser's autosave. Make it a project to keep it in this browser's project store, with notes and views (pictures of parts of the master, each a tab beside it).</p>
+      ${revFieldHtml()}
       <div class="prj-btns"><button data-pa="make" class="primary">Make a project</button></div>
     </section>`;
   }
@@ -516,6 +517,7 @@ function currentSectionHtml() {
   return `<section class="prj-current">
     <div class="prj-cur-head"><span class="prj-badge">Open project</span><b>${esc(c.name)}</b><span class="muted">changed ${esc(prjWhen(c.modified))}</span></div>
     ${folder}
+    ${revFieldHtml()}
     <label class="prj-notes-label" for="prj-notes">Project notes</label>
     <textarea id="prj-notes" spellcheck="true" placeholder="The aircraft, its configuration, the job, and anything the team should know.">${esc(c.notes)}</textarea>
     <div class="prj-btns">
@@ -525,6 +527,10 @@ function currentSectionHtml() {
       <button data-pa="close">Close project</button>
     </div>
   </section>`;
+}
+// REV-395: the drawing's revision (the PDF title block's and a text label's {rev}), set here too
+function revFieldHtml() {
+  return `<label class="prj-rev"><span>Revision</span><input id="prj-rev" value="${esc(masterDoc().rev || '')}" placeholder="e.g. A" autocomplete="off" spellcheck="false"></label>`;
 }
 // REV-385: the notes field is as tall as its text (no handle): never under its usual height, and
 // scrolling once it reaches its most (the CSS min- and max-height)
@@ -603,7 +609,12 @@ function bindProjectPanel() {
     }
     renderProjectList();
   });
+  // the revision: one undo step from focus to leaving the field (REV-395)
+  let revSnap = null;
+  panel.addEventListener('focusin', (e) => { if (e.target.id === 'prj-rev') revSnap = snapshot(); });
+  panel.addEventListener('change', (e) => { if (e.target.id === 'prj-rev' && revSnap != null) { pushUndoIfChanged(revSnap); revSnap = null; } });
   panel.addEventListener('input', (e) => {
+    if (e.target.id === 'prj-rev') { masterDoc().rev = e.target.value.trim(); touch(); return; }
     if (e.target.id !== 'prj-notes' || !prj.current) return;
     fitNotes(e.target);
     prj.current.notes = e.target.value;

@@ -1,6 +1,6 @@
 // Document model, geometry, history and persistence.
 
-const DOC_VERSION = 7;
+const DOC_VERSION = 8;
 function newDoc() {
   return { app: 'wireable', version: DOC_VERSION, comps: [], wires: [], cables: [], nextId: 1 };
 }
@@ -29,6 +29,8 @@ function normalizeDoc(doc) {
     if (s) c.labelPos = s;
     if (c.mir && typeof c.labelAng === 'number') c.labelAng = ((((180 - c.labelAng) % 360) + 540) % 360) - 180;
   }
+  // REV-394: the {rev} chip now puts in "Rev. A" itself; a "Rev." typed before it is dropped
+  if (v < 8) for (const c of doc.comps) if (typeof c.text === 'string') c.text = c.text.replace(/\bRev\.?[ \t]*\{rev\}/gi, '{rev}');
   doc.cables = Array.isArray(doc.cables) ? doc.cables : [];
   const known = new Set(doc.comps.filter((c) => resolveSeq(c.seq)).map((c) => c.id));
   for (const cb of doc.cables) {
@@ -1377,7 +1379,7 @@ function labelText(raw, kind, obj) {
 const TEXT_VARS = {
   file: { title: 'Drawing name', value: () => state.fileName || '' },
   date: { title: 'Date', value: () => new Date().toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) },
-  rev: { title: 'Revision', value: () => masterDoc().rev || '' }, // the drawing's, in a view too
+  rev: { title: 'Revision', value: () => (masterDoc().rev ? `Rev. ${masterDoc().rev}` : '') }, // the drawing's, in a view too (REV-394: "Rev. A")
 };
 const textLabelText = (raw) => String(raw ?? '').replace(/\n+$/, '').replace(/\{(\w+)\}/g, (m, n) => (TEXT_VARS[n] ? TEXT_VARS[n].value() : m));
 // A text label's colors (REV-111): its text, frame and leader. The first is the default.

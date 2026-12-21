@@ -14,7 +14,7 @@ Your work autosaves in the browser. **Save** downloads a `.wireable.json` file, 
 
 ## Projects
 
-A quick diagram doesn't need a project: **New** always opens a blank one-off drawing, which keeps **Open**, **Save** and the browser autosave above. A project is for a job: one aircraft in one configuration. It holds a master drawing plus project notes and its saved views (see **Views**), and later overrides.
+A quick diagram doesn't need a project: **New** always opens a blank one-off drawing, which keeps **Open**, **Save** and the browser autosave above. A project is for a job: one aircraft in one configuration. It holds a master drawing plus project notes and its saved views (see **Views**), and later overrides. The projects panel also sets the drawing's **Revision**, for a project or a one-off drawing: the PDF title block shows it, and a text label's **Revision** chip puts in "Rev. A" (nothing when the drawing has none).
 
 - **Projects** in the menu opens the project panel: **New project** and **Open from file** in its header, and for each project **Rename**, **Duplicate** (a variant is a copy of the project), **Download** and **Delete**. Click anywhere along a project's name to open it.
 - Projects are kept in this browser (IndexedDB), and every change to the open project is saved as you work. Undo and redo work within the project's master.
