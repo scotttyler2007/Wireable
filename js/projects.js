@@ -505,19 +505,14 @@ function currentSectionHtml() {
   const c = prj.current;
   if (!c) {
     return `<section class="prj-current one-off">
-      <div class="prj-cur-head"><span class="prj-badge plain">One-off drawing</span><b>${esc(state.fileName)}</b></div>
+      <div class="prj-cur-head"><span class="prj-badge plain">One-off drawing</span><b>${esc(state.fileName)}</b>${revFieldHtml()}</div>
       <p class="muted">A one-off drawing keeps the top bar's New, Open, Save and the browser's autosave. Make it a project to keep it in this browser's project store, with notes and views (pictures of parts of the master, each a tab beside it).</p>
-      ${revFieldHtml()}
       <div class="prj-btns"><button data-pa="make" class="primary">Make a project</button></div>
     </section>`;
   }
-  const folder = prj.folder
-    ? `<p class="muted prj-folder">Also saved to the folder file <b>${esc(prj.folder.file)}</b>${prj.folderState === 'needs-permission' ? ' (press Save, or <kbd>Ctrl</kbd><kbd>S</kbd>, to let the browser write there again)' : prj.folderState === 'error' ? ' (the last write failed)' : ''}.</p>`
-    : '';
   return `<section class="prj-current">
-    <div class="prj-cur-head"><span class="prj-badge">Open project</span><b>${esc(c.name)}</b><span class="muted">changed ${esc(prjWhen(c.modified))}</span></div>
-    ${folder}
-    ${revFieldHtml()}
+    <div class="prj-cur-head"><span class="prj-badge">Open project</span><b>${esc(c.name)}</b>${revFieldHtml()}</div>
+    <p class="muted prj-changed">Changed ${esc(prjWhen(c.modified))}</p>
     <label class="prj-notes-label" for="prj-notes">Project notes</label>
     <textarea id="prj-notes" spellcheck="true" placeholder="The aircraft, its configuration, the job, and anything the team should know.">${esc(c.notes)}</textarea>
     <div class="prj-btns">

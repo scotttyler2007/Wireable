@@ -1414,6 +1414,8 @@ outlines follow its halves, so the plug's rounded corners faced the jack. A pair
 | REV-396 | **A text label's leader end:** the leader ends in a dot (as now), a box, an arrow or nothing, chosen in the label's Style section. The arrow points along the leader's last stretch. | Should |
 | REV-397 | **Leader bends like a wire:** a selected label's leader can be bent: drag its line to pull a bend out, drag a bend to move it, double-click a bend to remove it. A bend dropped in line with its neighbours, or on one, goes. Clear bends (Backspace) removes them all. Bends move with the label. | Should |
 | REV-398 | **Leader starts on the frame's outline:** its near end sits on the label's rounded outline, round the corners' arcs too, whether the frame shows or not, aimed at its first bend (or its end). | Should |
+| REV-399 | **Open project head:** the folder-file note goes; the Revision field sits at the right of the head, beside the name; "changed ..." goes on its own line under the head. The one-off drawing's head has its Revision on the right too. | Should |
+| REV-400 | **The Open badge is a chip:** on the open project's row its "Open" read as a link (its background matched the row's). Badges get a white fill and a border, so they read as chips. | Should |
 panel: cable label (with its hide, turn and move buttons), cable gauge, cable color and shield, set on every one (mixed where they differ), plus Clear
 bends and Delete cables. **Select conductors**, on one cable's panel or several, turns the selection into just their conductors, to edit as wires. |
 Must |
