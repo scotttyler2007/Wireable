@@ -40,6 +40,9 @@
 .prj-cur-head b { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .prj-badge { display: inline-block; padding: 1px 8px; border-radius: 10px; background: var(--accent-soft); color: var(--accent); font-size: 11px; font-weight: 600; white-space: nowrap; }
 .prj-badge.plain { background: #ecece7; color: var(--muted); }
+.prj-rev { display: flex; align-items: center; gap: 8px; margin: 10px 0 0; font-weight: 600; }
+.prj-rev input { width: 90px; padding: 5px 8px; border: 1px solid var(--border); border-radius: 7px; background: #fff; font: 12.5px var(--font); color: var(--ink); }
+.prj-rev input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 .prj-notes-label { display: block; margin: 10px 0 4px; font-weight: 600; }
 #prj-notes {
   width: 100%; min-height: 76px; max-height: min(160px, 20vh); /* REV-388: grows to here, then scrolls; less in a short window (REV-389) */ padding: 6px 8px; font: 12.5px/1.4 var(--font); color: var(--ink);
