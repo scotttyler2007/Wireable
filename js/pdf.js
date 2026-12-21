@@ -320,7 +320,7 @@ async function pdfCanvasImage(cv) {
 // REV-402: a printer's own PDF reader can drop a page whose commands run on very long lines, so
 // a content stream breaks its lines before 200 characters, at a space outside any (text) or <hex>,
 // and a long (text) breaks with a backslash at the line's end, which PDF reads as no character.
-function pdfWrap(s, max = 200) {
+function pdfShortLines(s, max = 200) {
   let out = '', col = 0, depth = 0, hex = false;
   for (let i = 0; i < s.length; i++) {
     const ch = s[i];
@@ -357,7 +357,7 @@ async function pdfBuild(pages, title) {
       xo.push(`/${im.name} ${id} 0 R`);
     }
     const gs = [...pg.gs].map(([a, name]) => `/${name} ${add(`<< /Type /ExtGState /ca ${+(+a).toFixed(3)} /CA ${+(+a).toFixed(3)} >>`)} 0 R`);
-    const content = await pdfDeflate(pdfBytes(pdfWrap(pg.ops.join('\n'))));
+    const content = await pdfDeflate(pdfBytes(pdfShortLines(pg.ops.join('\n'))));
     const cid = add({ head: `<< /Length ${content.length} /Filter /FlateDecode >>`, data: content });
     kids.push(add(`<< /Type /Page /Parent ${pagesObj} 0 R /MediaBox [0 0 ${pg.w} ${pg.h}] /Contents ${cid} 0 R /Resources << /ProcSet [/PDF /Text${xo.length ? ' /ImageC' : ''}] /Font << /F1 ${f1} 0 R /F2 ${f2} 0 R /F3 ${f3} 0 R /F4 ${f4} 0 R /F5 ${f5} 0 R >>${xo.length ? ` /XObject << ${xo.join(' ')} >>` : ''}${gs.length ? ` /ExtGState << ${gs.join(' ')} >>` : ''} >> >>`));
   }
