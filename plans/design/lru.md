@@ -1416,6 +1416,7 @@ outlines follow its halves, so the plug's rounded corners faced the jack. A pair
 | REV-398 | **Leader starts on the frame's outline:** its near end sits on the label's rounded outline, round the corners' arcs too, whether the frame shows or not, aimed at its first bend (or its end). | Should |
 | REV-399 | **Open project head:** the folder-file note goes; the Revision field sits at the right of the head, beside the name; "changed ..." goes on its own line under the head. The one-off drawing's head has its Revision on the right too. | Should |
 | REV-400 | **The Open badge is a chip:** on the open project's row its "Open" read as a link (its background matched the row's). Badges get a white fill and a border, so they read as chips. | Should |
+| REV-401 | **A connector's body opens the connector:** clicking a connector's outline on the selected LRU picks its pins on that side (REV-342) and now opens the connector's panel, as clicking its name does. Before, a connector split across both sides showed only a pins panel. | Should |
 panel: cable label (with its hide, turn and move buttons), cable gauge, cable color and shield, set on every one (mixed where they differ), plus Clear
 bends and Delete cables. **Select conductors**, on one cable's panel or several, turns the selection into just their conductors, to edit as wires. |
 Must |

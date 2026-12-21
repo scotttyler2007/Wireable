@@ -836,8 +836,8 @@ function pickIsExactly(c, picked, key, id) {
   const drawn = boxLayout(c).rows, byHand = picked.every((x) => drawn.has(x));
   const is = (ids) => ids.length > 0 && picked.every((x) => ids.includes(x)) && ids.every((x) => picked.includes(x) || (byHand && !drawn.has(x)));
   if (is(memberPins(c, key, id))) return true;
-  // a group split across the box's sides: its pins on one side count as the group too (REV-256)
-  if (key === 'conn') return false;
+  // a group (or connector, REV-401) split across the box's sides: its pins on one side count as it
+  // too (REV-256); the pick's part still has to say it came from that part's own name or area
   const sides = new Set(c.pins.filter((p) => picked.includes(p.id)).map((p) => p.side));
   return sides.size === 1 && is(memberPins(c, key, id, [...sides][0]));
 }
