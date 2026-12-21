@@ -1,100 +1,427 @@
 /* ---------- projects (js/projects.js) ---------- */
 /* the chip in the top bar naming the open project; the file name field beside it is the project's name */
-#prj-chip { display: inline-flex; align-items: center; align-self: center; gap: 0; padding: 0 2px 0 0; border-radius: 7px; background: var(--accent-soft); }
-#prj-chip[hidden] { display: none; }
-#topbar #prj-chip button { height: 24px; padding: 0 8px; border: 0; border-radius: 6px; font: 600 11.5px var(--font); color: var(--accent); }
-#topbar #prj-chip button.icon { width: 22px; padding: 0; font-size: 15px; }
-#topbar #prj-chip button:hover { background: #dbe6ff; border-color: transparent; }
-.project-open .file-info { align-items: center; }
+#prj-chip {
+    display       : inline-flex;
+    align-items   : center;
+    align-self    : center;
+    gap           : 0;
+    padding       : 0 2px 0 0;
+    border-radius : 7px;
+    background    : var(--accent-soft);
+}
+#prj-chip[hidden] {
+    display : none;
+}
+#topbar #prj-chip button {
+    height        : 24px;
+    padding       : 0 8px;
+    border        : 0;
+    border-radius : 6px;
+    font          : 600 11.5px var(--font);
+    color         : var(--accent);
+}
+#topbar #prj-chip button.icon {
+    width     : 22px;
+    padding   : 0;
+    font-size : 15px;
+}
+#topbar #prj-chip button:hover {
+    background   : #dbe6ff;
+    border-color : transparent;
+}
+.project-open .file-info {
+    align-items : center;
+}
 
-#prj { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; background: rgba(20, 24, 28, 0.32); }
-#prj[hidden] { display: none; }
+#prj {
+    position    : fixed;
+    inset       : 0;
+    z-index     : 20;
+    display     : grid;
+    place-items : center;
+    background  : rgba(20, 24, 28, 0.32);
+}
+#prj[hidden] {
+    display : none;
+}
 .prj-card {
-  width: min(820px, calc(100vw - 40px)); max-height: calc(100vh - 60px); display: flex; flex-direction: column;
-  background: #fff; border-radius: var(--panel-r); box-shadow: 0 20px 60px rgba(0, 0, 0, 0.25); overflow: hidden;
+    width          : min(820px, calc(100vw - 40px));
+    max-height     : calc(100vh - 60px);
+    display        : flex;
+    flex-direction : column;
+    background     : #fff;
+    border-radius  : var(--panel-r);
+    box-shadow     : 0 20px 60px rgba(0, 0, 0, 0.25);
+    overflow       : hidden;
 }
-.prj-card > header { flex: none; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 12px 14px 12px 20px; border-bottom: 1px solid var(--border); }
-.prj-card h2 { margin: 0 8px 0 0; font-size: 16px; }
-.prj-hint { margin-left: 4px; font-size: 12px; }
+.prj-card > header {
+    flex          : none;
+    display       : flex;
+    align-items   : center;
+    gap           : 8px;
+    flex-wrap     : wrap;
+    padding       : 12px 14px 12px 20px;
+    border-bottom : 1px solid var(--border);
+}
+.prj-card h2 {
+    margin    : 0 8px 0 0;
+    font-size : 16px;
+}
+.prj-hint {
+    margin-left : 4px;
+    font-size   : 12px;
+}
 /* the projects folder (REV-378): seldom changed, so a quiet link, not a button */
-.prj-card button.prj-link { flex: none; height: auto; padding: 2px 4px; border: 0; background: transparent; color: var(--muted); font-size: 12px; text-decoration: underline; text-underline-offset: 2px; }
-.prj-card button.prj-link:hover { background: transparent; color: var(--accent); }
-.prj-card .close { width: 30px; height: 30px; border: 0; border-radius: 7px; background: transparent; font-size: 20px; cursor: pointer; }
-.prj-card .close:hover { background: #f1f1ed; }
-.prj-card :where(button:not(.close, .prj-name)) {
-  height: 30px; padding: 0 12px; border: 1px solid var(--border); border-radius: 7px; background: #fff; cursor: pointer; white-space: nowrap;
+.prj-card button.prj-link {
+    flex                  : none;
+    height                : auto;
+    padding               : 2px 4px;
+    border                : 0;
+    background            : transparent;
+    color                 : var(--muted);
+    font-size             : 12px;
+    text-decoration       : underline;
+    text-underline-offset : 2px;
 }
-.prj-card :where(button:not(.close, .prj-name)):hover { border-color: #c9c9c2; background: #f7f7f4; }
-.prj-card button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
-.prj-card button.primary:hover { background: #1d4fd8; border-color: #1d4fd8; color: #fff; }
-.prj-card button.danger { color: var(--danger); }
-.prj-card .spacer { flex: 1; }
+.prj-card button.prj-link:hover {
+    background : transparent;
+    color      : var(--accent);
+}
+.prj-card .close {
+    width         : 30px;
+    height        : 30px;
+    border        : 0;
+    border-radius : 7px;
+    background    : transparent;
+    font-size     : 20px;
+    cursor        : pointer;
+}
+.prj-card .close:hover {
+    background : #f1f1ed;
+}
+.prj-card :where(button:not(.close, .prj-name)) {
+    height        : 30px;
+    padding       : 0 12px;
+    border        : 1px solid var(--border);
+    border-radius : 7px;
+    background    : #fff;
+    cursor        : pointer;
+    white-space   : nowrap;
+}
+.prj-card :where(button:not(.close, .prj-name)):hover {
+    border-color : #c9c9c2;
+    background   : #f7f7f4;
+}
+.prj-card button.primary {
+    background   : var(--accent);
+    color        : #fff;
+    border-color : var(--accent);
+}
+.prj-card button.primary:hover {
+    background   : #1d4fd8;
+    border-color : #1d4fd8;
+    color        : #fff;
+}
+.prj-card button.danger {
+    color : var(--danger);
+}
+.prj-card .spacer {
+    flex : 1;
+}
 
 /* in a short window (REV-389) the list gives up its extra rows first, down to its minimum; then the
    open project's box shrinks, down to its own, and scrolls on its own */
-#prj-current { flex: 0 1 auto; min-height: 96px; overflow-y: auto; }
-.prj-current { margin: 14px 20px 12px; padding: 12px 14px; border: 1px solid #c9d8fb; border-radius: 10px; background: #f8faff; }
-.prj-current.one-off { border-color: var(--border); background: #fafaf8; }
-.prj-current p { margin: 6px 0 10px; }
-.prj-cur-head { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.prj-changed { margin: 4px 0 0; font-size: 12px; }
-.prj-cur-head b { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-/* a chip, not a link: white, with a border, so it shows on the open row's tint too (REV-400) */
-.prj-badge { display: inline-block; padding: 1px 8px; border-radius: 10px; background: #fff; border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent); color: var(--accent); font-size: 11px; font-weight: 600; white-space: nowrap; }
-.prj-badge.plain { background: #ecece7; border-color: transparent; color: var(--muted); }
-.prj-rev { display: flex; align-items: center; gap: 8px; margin: 0 0 0 auto; flex: none; font-weight: 600; font-size: 12px; } /* right of the head (REV-399) */
-.prj-rev input { width: 90px; padding: 5px 8px; border: 1px solid var(--border); border-radius: 7px; background: #fff; font: 12.5px var(--font); color: var(--ink); }
-.prj-rev input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
-.prj-notes-label { display: block; margin: 10px 0 4px; font-weight: 600; }
-#prj-notes {
-  width: 100%; min-height: 76px; max-height: min(160px, 20vh); /* REV-388: grows to here, then scrolls; less in a short window (REV-389) */ padding: 6px 8px; font: 12.5px/1.4 var(--font); color: var(--ink);
-  border: 1px solid var(--border); border-radius: 7px; background: #fff; resize: none; overflow-y: auto; box-sizing: border-box;
+#prj-current {
+    flex       : 0 1 auto;
+    min-height : 96px;
+    overflow-y : auto;
 }
-#prj-notes:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
-.prj-btns { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+.prj-current {
+    margin        : 14px 20px 12px;
+    padding       : 12px 14px;
+    border        : 1px solid #c9d8fb;
+    border-radius : 10px;
+    background    : #f8faff;
+}
+.prj-current.one-off {
+    border-color : var(--border);
+    background   : #fafaf8;
+}
+.prj-current p {
+    margin : 6px 0 10px;
+}
+.prj-cur-head {
+    display     : flex;
+    align-items : center;
+    gap         : 10px;
+    min-width   : 0;
+}
+.prj-changed {
+    margin    : 4px 0 0;
+    font-size : 12px;
+}
+.prj-cur-head b {
+    font-size     : 14px;
+    overflow      : hidden;
+    text-overflow : ellipsis;
+    white-space   : nowrap;
+}
+/* a chip, not a link: white, with a border, so it shows on the open row's tint too (REV-400) */
+.prj-badge {
+    display       : inline-block;
+    padding       : 1px 8px;
+    border-radius : 10px;
+    background    : #fff;
+    border        : 1px solid color-mix(in srgb, var(--accent) 40%, transparent);
+    color         : var(--accent);
+    font-size     : 11px;
+    font-weight   : 600;
+    white-space   : nowrap;
+}
+.prj-badge.plain {
+    background   : #ecece7;
+    border-color : transparent;
+    color        : var(--muted);
+}
+.prj-rev {
+    display     : flex;
+    align-items : center;
+    gap         : 8px;
+    margin      : 0 0 0 auto;
+    flex        : none;
+    font-weight : 600;
+    font-size   : 12px;
+}
+/* right of the head (REV-399) */
+.prj-rev input {
+    width         : 90px;
+    padding       : 5px 8px;
+    border        : 1px solid var(--border);
+    border-radius : 7px;
+    background    : #fff;
+    font          : 12.5px var(--font);
+    color         : var(--ink);
+}
+.prj-rev input:focus {
+    outline      : none;
+    border-color : var(--accent);
+    box-shadow   : 0 0 0 3px var(--accent-soft);
+}
+.prj-notes-label {
+    display     : block;
+    margin      : 10px 0 4px;
+    font-weight : 600;
+}
+#prj-notes {
+    width         : 100%;
+    min-height    : 76px;
+    max-height    : min(160px, 20vh); /* REV-388: grows to here, then scrolls; less in a short window (REV-389) */
+    padding       : 6px 8px;
+    font          : 12.5px/1.4 var(--font);
+    color         : var(--ink);
+    border        : 1px solid var(--border);
+    border-radius : 7px;
+    background    : #fff;
+    resize        : none;
+    overflow-y    : auto;
+    box-sizing    : border-box;
+}
+#prj-notes:focus {
+    outline      : none;
+    border-color : var(--accent);
+    box-shadow   : 0 0 0 3px var(--accent-soft);
+}
+.prj-btns {
+    display     : flex;
+    align-items : center;
+    gap         : 6px;
+    flex-wrap   : wrap;
+    margin-top  : 10px;
+}
 
 /* stops a corner's height short of the panel's bottom, so the corner never cuts its scrollbar (REV-388) */
 /* always room for its headings and a few rows, however short the window (REV-389) */
-#prj-list { flex: 0 100 auto; min-height: 136px; overflow-y: auto; padding: 0 8px; margin-bottom: var(--panel-r); }
+#prj-list {
+    flex          : 0 100 auto;
+    min-height    : 136px;
+    overflow-y    : auto;
+    padding       : 0 8px;
+    margin-bottom : var(--panel-r);
+}
 /* the project list (REV-384): a table, headings over their own columns */
-.prj-table { width: 100%; border-collapse: separate; border-spacing: 0; table-layout: auto; }
-.prj-table th { position: sticky; top: 0; z-index: 1; background: #fff; padding: 6px 12px; text-align: left; font-size: 10.5px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.3px; border-bottom: 1px solid var(--border); white-space: nowrap; }
-.prj-table td { height: 40px; padding: 0 12px; white-space: nowrap; }
-.prj-table td:first-child { width: 100%; max-width: 0; }
-.prj-table .num { text-align: right; }
+.prj-table {
+    width           : 100%;
+    border-collapse : separate;
+    border-spacing  : 0;
+    table-layout    : auto;
+}
+.prj-table th {
+    position       : sticky;
+    top            : 0;
+    z-index        : 1;
+    background     : #fff;
+    padding        : 6px 12px;
+    text-align     : left;
+    font-size      : 10.5px;
+    font-weight    : 600;
+    color          : var(--muted);
+    text-transform : uppercase;
+    letter-spacing : 0.3px;
+    white-space    : nowrap;
+}
+.prj-table td {
+    height      : 40px;
+    padding     : 0 12px;
+    white-space : nowrap;
+}
+.prj-table td:first-child {
+    width     : 100%;
+    max-width : 0;
+}
+.prj-table .num {
+    text-align : right;
+}
 /* a row's background is the row's own (no seams between its cells), its corners rounded */
-.prj-table tbody tr { clip-path: inset(0 round 8px); }
-.prj-table tbody tr:hover { background: #f6f7f9; }
-.prj-table tbody tr.on { background: var(--accent-soft); }
-.prj-table .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.prj-table tbody tr {
+    clip-path : inset(0 round 8px);
+}
+.prj-table tbody tr:hover {
+    background : #f6f7f9;
+}
+.prj-table tbody tr.on {
+    background : var(--accent-soft);
+}
+.prj-table .vh {
+    position : absolute;
+    width    : 1px;
+    height   : 1px;
+    overflow : hidden;
+    clip     : rect(0 0 0 0);
+}
 /* the name fills its cell, so a click anywhere along it opens the project (REV-378) */
 .prj-name {
-  justify-self: stretch; width: 100%; max-width: 100%; padding: 4px 0; border: 0; background: transparent; cursor: pointer; text-align: left;
-  font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    justify-self  : stretch;
+    width         : 100%;
+    max-width     : 100%;
+    padding       : 4px 0;
+    border        : 0;
+    background    : transparent;
+    cursor        : pointer;
+    text-align    : left;
+    font-weight   : 600;
+    overflow      : hidden;
+    text-overflow : ellipsis;
+    white-space   : nowrap;
 }
-.prj-name:hover { color: var(--accent); }
-.prj-acts { text-align: right; }
-.prj-card .prj-acts button.prj-ib { display: inline-grid; place-items: center; width: 28px; height: 28px; padding: 0; margin-left: 2px; vertical-align: middle; color: #4a5058; }
-.prj-card .prj-acts button.prj-ib.danger { color: var(--danger); }
-.prj-empty { padding: 14px 20px; margin: 0; }
+.prj-name:hover {
+    color : var(--accent);
+}
+.prj-acts {
+    text-align : right;
+}
+.prj-card .prj-acts button.prj-ib {
+    display        : inline-grid;
+    place-items    : center;
+    width          : 28px;
+    height         : 28px;
+    padding        : 0;
+    margin-left    : 2px;
+    vertical-align : middle;
+    color          : #4a5058;
+}
+.prj-card .prj-acts button.prj-ib.danger {
+    color : var(--danger);
+}
+.prj-empty {
+    padding : 14px 20px;
+    margin  : 0;
+}
 
 /* the choice dialog (unsaved drawing, delete, replace) sits above the panel */
-.prj-ask { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; background: rgba(20, 24, 28, 0.28); }
-.prj-ask-card { width: min(460px, calc(100vw - 40px)); max-height: calc(100vh - 40px); overflow-y: auto; padding: 18px 20px 16px; background: #fff; border-radius: var(--panel-r); box-shadow: 0 20px 60px rgba(0, 0, 0, 0.25); }
-.prj-ask-card p { margin: 0 0 14px; line-height: 1.5; white-space: pre-line; }
-.prj-ask-input {
-  display: block; width: 100%; height: 32px; margin: -4px 0 14px; padding: 0 9px; font: 600 13px var(--font); color: var(--ink);
-  border: 1px solid var(--border); border-radius: 7px; background: #fff;
+.prj-ask {
+    position    : fixed;
+    inset       : 0;
+    z-index     : 30;
+    display     : grid;
+    place-items : center;
+    background  : rgba(20, 24, 28, 0.28);
 }
-.prj-ask-input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
-.prj-ask-btns button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
-.prj-ask-btns button.primary:hover, .prj-ask-btns button.primary:focus-visible { background: #1d4fd8; border-color: #1d4fd8; }
-.prj-ask-btns { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+.prj-ask-card {
+    width         : min(460px, calc(100vw - 40px));
+    max-height    : calc(100vh - 40px);
+    overflow-y    : auto;
+    padding       : 18px 20px 16px;
+    background    : #fff;
+    border-radius : var(--panel-r);
+    box-shadow    : 0 20px 60px rgba(0, 0, 0, 0.25);
+}
+.prj-ask-card p {
+    margin      : 0 0 14px;
+    line-height : 1.5;
+    white-space : pre-line;
+}
+.prj-ask-input {
+    display       : block;
+    width         : 100%;
+    height        : 32px;
+    margin        : -4px 0 14px;
+    padding       : 0 9px;
+    font          : 600 13px var(--font);
+    color         : var(--ink);
+    border        : 1px solid var(--border);
+    border-radius : 7px;
+    background    : #fff;
+}
+.prj-ask-input:focus {
+    outline      : none;
+    border-color : var(--accent);
+    box-shadow   : 0 0 0 3px var(--accent-soft);
+}
+.prj-ask-btns button.primary {
+    background   : var(--accent);
+    color        : #fff;
+    border-color : var(--accent);
+}
+.prj-ask-btns button.primary:hover, .prj-ask-btns button.primary:focus-visible {
+    background   : #1d4fd8;
+    border-color : #1d4fd8;
+}
+.prj-ask-btns {
+    display         : flex;
+    flex-wrap       : wrap;
+    justify-content : flex-end;
+    gap             : 6px;
+}
 /* a button grows to fit its label, wrapping a long one (REV-159) */
-.prj-ask-btns button { min-height: 30px; max-width: 100%; padding: 5px 12px; line-height: 1.3; text-align: center; overflow-wrap: anywhere; border: 1px solid var(--border); border-radius: 7px; background: #fff; cursor: pointer; }
-.prj-ask-btns button:hover, .prj-ask-btns button:focus-visible { border-color: var(--accent); outline: none; }
-.prj-ask-btns button.danger { color: var(--danger); }
+.prj-ask-btns button {
+    min-height    : 30px;
+    max-width     : 100%;
+    padding       : 5px 12px;
+    line-height   : 1.3;
+    text-align    : center;
+    overflow-wrap : anywhere;
+    border        : 1px solid var(--border);
+    border-radius : 7px;
+    background    : #fff;
+    cursor        : pointer;
+}
+.prj-ask-btns button:hover, .prj-ask-btns button:focus-visible {
+    border-color : var(--accent);
+    outline      : none;
+}
+.prj-ask-btns button.danger {
+    color : var(--danger);
+}
 /* many choices (Add to view, New view's kinds): one per line, full width; Cancel stays at the right (REV-159) */
-.prj-ask-btns.list { flex-direction: column; align-items: stretch; }
-.prj-ask-btns.list button { text-align: left; }
-.prj-ask-btns.list button[data-k="cancel"] { align-self: flex-end; margin-top: 4px; text-align: center; }
+.prj-ask-btns.list {
+    flex-direction : column;
+    align-items    : stretch;
+}
+.prj-ask-btns.list button {
+    text-align : left;
+}
+.prj-ask-btns.list button[data-k="cancel"] {
+    align-self : flex-end;
+    margin-top : 4px;
+    text-align : center;
+}
