@@ -94,7 +94,8 @@ class PdfPage {
   }
   rgb(hex, op) {
     const n = parseInt(String(hex).slice(1), 16);
-    return `${((n >> 16) & 255) / 255} ${((n >> 8) & 255) / 255} ${(n & 255) / 255} ${op}`;
+    const f = (v) => +(v / 255).toFixed(3);
+    return `${f((n >> 16) & 255)} ${f((n >> 8) & 255)} ${f(n & 255)} ${op}`;
   }
   text(x, y, s, { size = 7.5, bold = false, color = PDF_INK } = {}) {
     if (s === '' || s == null) return;
@@ -115,10 +116,10 @@ class PdfPage {
         + `${f(x)} ${f(Y + r)} l ${f(x)} ${f(Y + r - k)} ${f(x + r - k)} ${f(Y)} ${f(x + r)} ${f(Y)} c h`;
     }
     const paint = fill && stroke ? 'B' : fill ? 'f' : 'S';
-    this.ops.push(`${fill ? this.rgb(fill, 'rg') : ''} ${stroke ? `${this.rgb(stroke, 'RG')} ${lw} w` : ''} ${d} ${paint}`);
+    this.ops.push(`${fill ? this.rgb(fill, 'rg') : ''} ${stroke ? `${this.rgb(stroke, 'RG')} ${+lw.toFixed(3)} w` : ''} ${d} ${paint}`);
   }
   line(x0, y0, x1, y1, color = PDF_LINE, lw = 0.6) {
-    this.ops.push(`${this.rgb(color, 'RG')} ${lw} w 1 J ${x0.toFixed(2)} ${(this.h - y0).toFixed(2)} m ${x1.toFixed(2)} ${(this.h - y1).toFixed(2)} l S`);
+    this.ops.push(`${this.rgb(color, 'RG')} ${+lw.toFixed(3)} w 1 J ${x0.toFixed(2)} ${(this.h - y0).toFixed(2)} m ${x1.toFixed(2)} ${(this.h - y1).toFixed(2)} l S`);
   }
   dot(x, y, r, color) { this.rect(x - r, y - r, r * 2, r * 2, { fill: color, r }); }
   image(img, x, y, w, h) {
@@ -316,6 +317,24 @@ async function pdfCanvasImage(cv) {
   for (let i = 0, j = 0; i < px.length; i += 4) { rgb[j++] = px[i]; rgb[j++] = px[i + 1]; rgb[j++] = px[i + 2]; }
   return { w: cv.width, h: cv.height, data: await pdfDeflate(rgb) };
 }
+// REV-402: a printer's own PDF reader can drop a page whose commands run on very long lines, so
+// a content stream breaks its lines before 200 characters, at a space outside any (text) or <hex>,
+// and a long (text) breaks with a backslash at the line's end, which PDF reads as no character.
+function pdfWrap(s, max = 200) {
+  let out = '', col = 0, depth = 0, hex = false;
+  for (let i = 0; i < s.length; i++) {
+    const ch = s[i];
+    if (depth && col >= max) { out += '\\\n'; col = 0; }
+    if (depth) { if (ch === '\\') { out += ch + s[++i]; col += 2; continue; } if (ch === '(') depth++; else if (ch === ')') depth--; }
+    else if (hex) { if (ch === '>') hex = false; }
+    else if (ch === '(') depth = 1;
+    else if (ch === '<' && s[i + 1] !== '<') hex = true;
+    else if (ch === ' ' && col >= max - 20) { out += '\n'; col = 0; continue; }
+    if (ch === '\n') col = 0; else col++;
+    out += ch;
+  }
+  return out;
+}
 const pdfBytes = (s) => { const b = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i) & 255; return b; };
 async function pdfBuild(pages, title) {
   const parts = [], offsets = [];
@@ -337,10 +356,10 @@ async function pdfBuild(pages, title) {
       const id = add({ head: `<< /Type /XObject /Subtype /Image /Width ${im.img.w} /Height ${im.img.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /FlateDecode /Length ${im.img.data.length} >>`, data: im.img.data });
       xo.push(`/${im.name} ${id} 0 R`);
     }
-    const gs = [...pg.gs].map(([a, name]) => `/${name} ${add(`<< /Type /ExtGState /ca ${a} /CA ${a} >>`)} 0 R`);
-    const content = await pdfDeflate(pdfBytes(pg.ops.join('\n')));
+    const gs = [...pg.gs].map(([a, name]) => `/${name} ${add(`<< /Type /ExtGState /ca ${+(+a).toFixed(3)} /CA ${+(+a).toFixed(3)} >>`)} 0 R`);
+    const content = await pdfDeflate(pdfBytes(pdfWrap(pg.ops.join('\n'))));
     const cid = add({ head: `<< /Length ${content.length} /Filter /FlateDecode >>`, data: content });
-    kids.push(add(`<< /Type /Page /Parent ${pagesObj} 0 R /MediaBox [0 0 ${pg.w} ${pg.h}] /Contents ${cid} 0 R /Resources << /Font << /F1 ${f1} 0 R /F2 ${f2} 0 R /F3 ${f3} 0 R /F4 ${f4} 0 R /F5 ${f5} 0 R >>${xo.length ? ` /XObject << ${xo.join(' ')} >>` : ''}${gs.length ? ` /ExtGState << ${gs.join(' ')} >>` : ''} >> >>`));
+    kids.push(add(`<< /Type /Page /Parent ${pagesObj} 0 R /MediaBox [0 0 ${pg.w} ${pg.h}] /Contents ${cid} 0 R /Resources << /ProcSet [/PDF /Text${xo.length ? ' /ImageC' : ''}] /Font << /F1 ${f1} 0 R /F2 ${f2} 0 R /F3 ${f3} 0 R /F4 ${f4} 0 R /F5 ${f5} 0 R >>${xo.length ? ` /XObject << ${xo.join(' ')} >>` : ''}${gs.length ? ` /ExtGState << ${gs.join(' ')} >>` : ''} >> >>`));
   }
   objs[catalog - 1] = `<< /Type /Catalog /Pages ${pagesObj} 0 R >>`;
   objs[pagesObj - 1] = `<< /Type /Pages /Kids [${kids.map((k) => `${k} 0 R`).join(' ')}] /Count ${kids.length} >>`;
