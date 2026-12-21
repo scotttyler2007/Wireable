@@ -1411,6 +1411,9 @@ outlines follow its halves, so the plug's rounded corners faced the jack. A pair
 | REV-393 | **The PDF's Wireable icon fills its cell:** the icon in the title block's last cell was too small under its caption; the caption is gone and the icon fills the cell's height less a little padding, centered in the cell, without making the title block any taller. | Should |
 | REV-394 | **The Revision chip reads "Rev. A":** a text label's {rev} chip puts in "Rev. " and the drawing's revision (nothing when it has none). Older labels that typed "Rev." before the chip drop it, so they don't read "Rev. Rev. A". | Should |
 | REV-395 | **Revision in the projects panel:** the drawing's revision can be set in the projects panel, for a project or a one-off drawing, not only from a text label's inspector. One undo step per edit. | Should |
+| REV-396 | **A text label's leader end:** the leader ends in a dot (as now), a box, an arrow or nothing, chosen in the label's Style section. The arrow points along the leader's last stretch. | Should |
+| REV-397 | **Leader bends like a wire:** a selected label's leader can be bent: drag its line to pull a bend out, drag a bend to move it, double-click a bend to remove it. A bend dropped in line with its neighbours, or on one, goes. Clear bends (Backspace) removes them all. Bends move with the label. | Should |
+| REV-398 | **Leader starts on the frame's outline:** its near end sits on the label's rounded outline, round the corners' arcs too, whether the frame shows or not, aimed at its first bend (or its end). | Should |
 panel: cable label (with its hide, turn and move buttons), cable gauge, cable color and shield, set on every one (mixed where they differ), plus Clear
 bends and Delete cables. **Select conductors**, on one cable's panel or several, turns the selection into just their conductors, to edit as wires. |
 Must |

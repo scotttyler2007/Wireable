@@ -387,7 +387,7 @@ function selectionSig() {
     const pd = bp ? JSON.stringify([bp.dir, bp.sig, bp.state, bp.req, bp.opts, !!bp.cfg, pinLinks(getComp(it.id), bp.id)]) : '';
     // several parts' shared style and dropdown values (REV-135)
     const c = it.t === 'comp' ? getComp(it.id) : null;
-    const cs = c ? `${c.labelHidden ? 'H' : ''}${kindOf(c) === 'text' ? `${c.align || ''}${c.bold ? 'b' : ''}${c.italic ? 'i' : ''}${c.frame ? 'f' : ''}${c.leader ? 'l' : ''}${c.color || ''}` : ''}${partParams(c).filter((q) => q.type === 'select').map((q) => c[q.key] || '').join('/')}` : '';
+    const cs = c ? `${c.labelHidden ? 'H' : ''}${kindOf(c) === 'text' ? `${c.align || ''}${c.bold ? 'b' : ''}${c.italic ? 'i' : ''}${c.frame ? 'f' : ''}${c.leader ? `l${c.leader.end || ''}${c.leader.pts?.length || 0}` : ''}${c.color || ''}` : ''}${partParams(c).filter((q) => q.type === 'select').map((q) => c[q.key] || '').join('/')}` : '';
     // a split and its references' hide and place (REV-326; not their text, which is being typed)
     const co = [...(w?.pts || []), ...(cb?.pts || [])].filter(isRefPt).map((p) => `${p.ref}${p.lab?.hid ? 'h' : ''}${p.lab?.pos || ''}`).join('');
     // the Primary LRU button flips at once (REV-181)
@@ -401,7 +401,7 @@ function selectionSig() {
     (box.groups || []).map((g) => [g.id, g.hidden, g.color, (g.subs || []).map((s) => [s.id, s.hidden])]),
     box.pins.map((p) => [p.id, p.dir || '', p.conn || '', p.group || '', p.sub || '', p.sig || '', p.state || '', !!p.req, p.opts || '', !!p.cfg]),
     box.links || [], [...boxLayout(box).hidden], [...boxWiredPins(box)]]) : '';
-  const joints = (box && !isPointish(box) ? jointsOf(box).size : 0) + (box ? labelSide(box) + (box.labelAng ?? '') : '') + (box && kindOf(box) === 'text' ? `${state.fileName}|${masterDoc().rev || ''}|t${box.rot || 0}${box.align || ''}${box.bold ? 'b' : ''}${box.italic ? 'i' : ''}${box.frame ? 'f' : ''}${box.leader ? 'l' : ''}${box.color || ''}` : ''); // a text label's turn button shows its direction
+  const joints = (box && !isPointish(box) ? jointsOf(box).size : 0) + (box ? labelSide(box) + (box.labelAng ?? '') : '') + (box && kindOf(box) === 'text' ? `${state.fileName}|${masterDoc().rev || ''}|t${box.rot || 0}${box.align || ''}${box.bold ? 'b' : ''}${box.italic ? 'i' : ''}${box.frame ? 'f' : ''}${box.leader ? `l${box.leader.end || ''}${box.leader.pts?.length || 0}` : ''}${box.color || ''}` : ''); // a text label's turn button shows its direction
   // a linked LRU: its template, whether it's being edited, and what's moved from the template's order
   const lru = box?.pins ? JSON.stringify([box.template?.id, box.template?.version, box.template?.name, !!box.edit, box.edit?.meta.name, movedPins(box).size, box.labelPos || '']) : '';
   const views = typeof viewInspectorSig === 'function' ? viewInspectorSig() : '';
@@ -1180,7 +1180,19 @@ function textStyleHtml(c) {
   return `${secHead('Style')}
     <div class="chip-row">${aligns}${tog('tbold', c.bold, '<b>B</b>', 'Bold')}${tog('titalic', c.italic, '<i>I</i>', 'Italic')}</div>
     <div class="chip-row">${colors}</div>
-    <div class="chip-row">${tog('tframe', c.frame, `${c.frame ? '✓ ' : ''}Frame`, 'A rounded box round the text')}${tog('tleader', c.leader, `${c.leader ? '✓ ' : ''}Leader`, 'A line from the label to a dot; select the label and drag the dot to aim it')}</div>`;
+    <div class="chip-row">${tog('tframe', c.frame, `${c.frame ? '✓ ' : ''}Frame`, 'A rounded box round the text')}${tog('tleader', c.leader, `${c.leader ? '✓ ' : ''}Leader`, 'A line from the label to an end mark; select the label and drag the end to aim it, or drag the line to bend it')}</div>
+    ${c.leader ? `<div class="chip-row">${leaderEndButtons(c.leaderEnd ?? c.leader.end ?? 'dot')}</div>` : ''}`;
+}
+// A leader's end mark (REV-396): dot, box, arrow or none
+const LEADER_END_NAMES = { dot: 'Dot', box: 'Box', arrow: 'Arrow', none: 'No mark' };
+const LEADER_END_ICON = {
+  dot: '<circle cx="12" cy="8" r="2.6" fill="currentColor" stroke="none"/>',
+  box: '<rect x="9.5" y="5.5" width="5" height="5" rx="1" fill="currentColor" stroke="none"/>',
+  arrow: '<path d="M14.5 8 9 4.8v6.4z" fill="currentColor"/>',
+  none: '',
+};
+function leaderEndButtons(on) {
+  return Object.keys(LEADER_END_NAMES).map((k) => `<button class="icon lpos${on === k ? ' on' : ''}" data-act="tlend" data-v="${k}" title="Leader end: ${LEADER_END_NAMES[k]}" aria-label="Leader end: ${LEADER_END_NAMES[k]}" aria-pressed="${on === k}"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8H${k === 'arrow' ? 10 : k === 'none' ? 14 : 12}"/>${LEADER_END_ICON[k]}</svg></button>`).join('');
 }
 // The drawing-wide variables a text label can hold (REV-110, REV-113): like any label's, each
 // field's title can be dragged into the text. The drawing's name and the date only show here; the
@@ -1708,7 +1720,7 @@ function multiHtml(items) {
     if (parts.every((c) => kindOf(c) === 'text')) {
       // the style the labels share; a style they differ in shows off, and a click sets it on all
       const same = (k) => { const v = wireVal(parts, (c) => c[k] ?? null); return v === MIXED ? undefined : v ?? undefined; };
-      body = `${params ? sec(params) : ''}${sec(textStyleHtml({ align: same('align') ?? (wireVal(parts, (c) => c.align || 'left') === MIXED ? 'mixed' : undefined), bold: same('bold'), italic: same('italic'), color: wireVal(parts, (c) => c.color || '') === MIXED ? 'mixed' : same('color'), frame: same('frame'), leader: parts.every((c) => c.leader) || undefined }))}`;
+      body = `${params ? sec(params) : ''}${sec(textStyleHtml({ align: same('align') ?? (wireVal(parts, (c) => c.align || 'left') === MIXED ? 'mixed' : undefined), bold: same('bold'), italic: same('italic'), color: wireVal(parts, (c) => c.color || '') === MIXED ? 'mixed' : same('color'), frame: same('frame'), leader: parts.every((c) => c.leader) || undefined, leaderEnd: wireVal(parts.filter((c) => c.leader), (c) => c.leader.end || 'dot') === MIXED ? 'mixed' : parts.find((c) => c.leader)?.leader.end || 'dot' }))}`;
     } else if (params) body = sec(`${secHead('Properties')}${params}`);
   }
   return `${titleSec(`${what} selected${tip}`)}${multiLabelSec(items)}${body}
@@ -1800,7 +1812,7 @@ function refreshInspector() {
         ${sec(`${textVarsHtml()}${params}`)}
         ${sec(textStyleHtml(c))}
         ${orderRow()}
-    ${actsSec(actRow('<button data-act="delete" class="danger">Delete</button>'))}`;
+    ${actsSec(c.leader?.pts?.length ? actRow('<button data-act="clear-bends" title="Remove every bend of the leader (Backspace)">Clear bends</button>') : '', actRow('<button data-act="delete" class="danger">Delete</button>'))}`;
       }
       else html = `${titleSec(title.replace(TIP_SLOT, tip))}
         ${labelSec(labelField('label', 'Label', c.label, 'comp', c, `e.g. ${r.kind === 'box' ? 'GTN 750' : 'SW1'}`, labelPosButton(c)))}
@@ -2339,6 +2351,8 @@ const INSPECTOR_ACTIONS = {
   tleader() { const cs = selTexts(), on = !cs.every((c) => c.leader); if (cs.length) change(() => cs.forEach((c) => { if (!on) delete c.leader; else if (!c.leader) c.leader = { dx: -2, dy: 2 }; })); },
 
   'clear-bends'({ items }) { if (clearBends(items) === null) flash(); },
+  // a leader's end mark (REV-396): dot is the default and isn't stored
+  tlend(_, b) { const cs = selTexts().filter((c) => c.leader); if (cs.length) change(() => cs.forEach((c) => { if (b.dataset.v === 'dot') delete c.leader.end; else c.leader.end = b.dataset.v; })); },
   'tidy-route'({ items }) { if (tidyRoutes(items) === false) flash(); },
   // reference callouts (REV-326): split and join a wire, a conductor's lead or a cable; a reference's
   // hide and place. On the panel's wire, or the selected cable

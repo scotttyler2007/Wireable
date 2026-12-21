@@ -383,6 +383,14 @@ function hitTest(w, mode = 'select') {
 
   // a selected text label's leader dot (REV-109) can be dragged
   for (const c of selectedComps()) if (c.leader && kindOf(c) === 'text' && dist(leaderEnd(c), w) < 0.4) return { t: 'leader', comp: c };
+  // its bends, then its line: dragging the line pulls a new bend out of it (REV-397)
+  for (const c of selectedComps()) {
+    if (!c.leader || kindOf(c) !== 'text') continue;
+    const bi = leaderBends(c).findIndex((p) => dist(p, w) < 0.35);
+    if (bi >= 0) return { t: 'leader', comp: c, node: bi };
+    const P = leaderPath(c), off = P.length - 1 - (c.leader.pts?.length || 0); // 1 when it starts on the outline
+    for (let k = 0; k < P.length - 1; k++) if (distSeg(w, P[k], P[k + 1]).d < 0.25) return { t: 'leader', comp: c, insert: k + 1 - off };
+  }
   // the resize handles of the one part selected (REV-148)
   const rz = resizeHit(w);
   if (rz) return rz;
@@ -1524,8 +1532,33 @@ function tidyRoutes(items = selItems()) {
   });
   return true;
 }
+// After a leader's bend or end is dropped (REV-397): a bend on its neighbour, on the end, or in line
+// between its neighbours does nothing and goes.
+function tidyLeader(c) {
+  const L = c.leader;
+  if (!L?.pts?.length) return;
+  const eq = (a, b) => a.dx === b.dx && a.dy === b.dy;
+  let pts = L.pts.filter((p, i, a) => !(i && eq(p, a[i - 1])));
+  while (pts.length && eq(pts[pts.length - 1], L)) pts.pop();
+  for (let i = 1; i < pts.length; i++) {
+    const a = pts[i - 1], p = pts[i], b = pts[i + 1] || L;
+    const cross = (p.dx - a.dx) * (b.dy - a.dy) - (p.dy - a.dy) * (b.dx - a.dx);
+    const dot = (p.dx - a.dx) * (b.dx - p.dx) + (p.dy - a.dy) * (b.dy - p.dy);
+    if (Math.abs(cross) < 1e-9 && dot >= 0) { pts.splice(i, 1); i--; }
+  }
+  if (pts.length === L.pts.length) return;
+  if (pts.length) L.pts = pts; else delete L.pts;
+  touch();
+}
 function clearBends(items = selItems()) {
   const ws = items.filter((it) => it.t === 'wire').map((it) => getWire(it.id)).filter(Boolean);
+  // a text label's leader bends go too (REV-397)
+  const ts = items.filter((it) => it.t === 'comp').map((it) => getComp(it.id)).filter((c) => c && kindOf(c) === 'text' && c.leader);
+  if (!ws.length && ts.length) {
+    if (!ts.some((c) => c.leader.pts?.length)) return null;
+    change(() => ts.forEach((c) => delete c.leader.pts));
+    return true;
+  }
   if (!ws.length) return false;
   const cables = new Set();
   for (const w of ws) { const cb = getCable(w.cable); if (cb && (isSolo(cb) || isCableSel(cb))) cables.add(cb); }
@@ -2279,7 +2312,7 @@ function pressDown(e) {
     return;
   }
   if (h.t === 'pin' || h.t === 'spin') { state.drag = { kind: 'pendingPin', hit: h }; return; }
-  if (h.t === 'leader') { state.drag = { kind: 'pendingLeader', comp: h.comp }; return; }
+  if (h.t === 'leader') { state.drag = { kind: 'pendingLeader', comp: h.comp, node: h.node, insert: h.insert }; return; }
   // a resize handle (REV-148); a note's row in a notes block picks the note, and drags it
   if (h.t === 'resize') { state.drag = { kind: 'pendingResize', comp: h.comp, axis: h.axis }; return; }
   if (notesPress(h, mode)) return;
@@ -2487,7 +2520,14 @@ function onPointerMove(e) {
       touch();
     } else if (d.kind === 'pendingLeader') {
       checkpoint();
-      state.drag = { kind: 'leader', comp: d.comp };
+      // a press on the line pulls a new bend out of it there (REV-397)
+      let node = d.node;
+      if (d.insert != null) {
+        const c = d.comp, pts = (c.leader.pts = [...(c.leader.pts || [])]);
+        node = Math.max(0, Math.min(pts.length, d.insert));
+        pts.splice(node, 0, { dx: Math.round(w.x * 2) / 2 - c.x, dy: Math.round(w.y * 2) / 2 - c.y });
+      }
+      state.drag = { kind: 'leader', comp: d.comp, node };
     } else if (d.kind === 'pendingCableLabel') {
       state.drag = startLabelDrag(d, d.cable, true);
     } else if (d.kind === 'pendingRoute') {
@@ -2538,7 +2578,8 @@ function onPointerMove(e) {
   } else if (dd.kind === 'leader') {
     // a leader's dot snaps to half a grid step (REV-109)
     const c = dd.comp, dx = Math.round(w.x * 2) / 2 - c.x, dy = Math.round(w.y * 2) / 2 - c.y;
-    if (dx !== c.leader.dx || dy !== c.leader.dy) { c.leader = { dx, dy }; touch(); }
+    const p = dd.node != null ? c.leader.pts?.[dd.node] : c.leader; // a bend (REV-397) or the end
+    if (p && (dx !== p.dx || dy !== p.dy)) { p.dx = dx; p.dy = dy; touch(); }
   } else if (dd.kind === 'label' || dd.kind === 'cblabel') {
     // a label slides along its wire (or cable), onto whichever stretch the pointer is nearest
     const o = dd.kind === 'label' ? dd.wire : dd.cable;
@@ -2684,6 +2725,7 @@ function onPointerUp(e) {
   // a click or marquee on the canvas is a pick made there: an inspector list's hold ends, so the
   // panel follows the canvas even when the pick comes out the same (REV-360)
   if (d && (d.kind.startsWith('pending') || d.kind === 'marquee') && typeof listHold !== 'undefined') listHold = null;
+  if (d && d.kind === 'leader') tidyLeader(d.comp); // REV-397
   if (d) {
     if (notesUp(d)) { /* notes.js: a note moved, a part resized */ } else if (d.kind === 'pinwire' && state.wire) {
       // dragged out of a pin: a connection finishes the wire; empty canvas places a control point
@@ -2960,6 +3002,9 @@ function onDblClick(e) {
   // a text block's resize handle: set width or fit the text (REV-170)
   const rh = resizeHit(w);
   if (rh && kindOf(rh.comp) === 'text') { toggleTextWidth(rh.comp); return; }
+  // a leader's bend: double-click removes it (REV-397)
+  const lh = hitTest(w);
+  if (lh?.t === 'leader' && lh.node != null) { change(() => { lh.comp.leader.pts.splice(lh.node, 1); if (!lh.comp.leader.pts.length) delete lh.comp.leader.pts; }); return; }
   // A black box's pin names and function labels edit the same way whether or not the box is
   // selected: double-click the text (or a pin's leader, for its name).
   for (let i = state.doc.comps.length - 1; i >= 0; i--) {

@@ -641,17 +641,54 @@ function clipOutBoxes(ctx, rects) {
   }
 }
 
-// A text label's leader (REV-109): a line from the nearest edge of the label (or its frame) to a
-// filled dot. A selected label's dot gets a blue ring: it's a handle.
+// A text label's leader (REV-109): a line from the label to its end mark: a dot, a box, an arrow or
+// nothing (REV-396), through any bends (REV-397), which are kept as offsets from the label so they
+// move with it. It starts on the label's rounded outline (the frame's, shown or not), round the
+// corners' arcs too (REV-398), aimed at its first bend or its end. A selected label's end and bends
+// get blue rings: they're handles.
+const LEADER_ENDS = ['dot', 'box', 'arrow', 'none'];
+const LEADER_CORNER = 0.3; // the frame's corner radius (symbols.js, text)
 function leaderEnd(c) { return { x: c.x + c.leader.dx, y: c.y + c.leader.dy }; }
+function leaderBends(c) { return (c.leader.pts || []).map((p) => ({ x: c.x + p.dx, y: c.y + p.dy })); }
+// where the leader leaves the label's outline toward point t; null when t is on or inside it
+function leaderStart(c, t) {
+  const b = worldBounds(c), r = Math.min(LEADER_CORNER, (b.x1 - b.x0) / 2, (b.y1 - b.y0) / 2);
+  const q = { x: clamp(t.x, b.x0 + r, b.x1 - r), y: clamp(t.y, b.y0 + r, b.y1 - r) };
+  const dx = t.x - q.x, dy = t.y - q.y, L = Math.hypot(dx, dy);
+  return L > r + 0.01 ? { x: q.x + (dx / L) * r, y: q.y + (dy / L) * r } : null;
+}
+// the leader's whole path, world grid units: outline point (if any), bends, end
+function leaderPath(c) {
+  const bs = leaderBends(c), e = leaderEnd(c), s = leaderStart(c, bs[0] || e);
+  return s ? [s, ...bs, e] : [...bs, e];
+}
 function drawLeader(ctx, c, color, sel) {
-  const e = leaderEnd(c), b = worldBounds(c);
-  const s = { x: clamp(e.x, b.x0, b.x1), y: clamp(e.y, b.y0, b.y1) };
+  const P = leaderPath(c), e = P[P.length - 1], kind = LEADER_ENDS.includes(c.leader.end) ? c.leader.end : 'dot';
+  // the way the end points: along the last stretch, or away from the label's middle
+  const b = worldBounds(c), from = P.length > 1 ? P[P.length - 2] : { x: (b.x0 + b.x1) / 2, y: (b.y0 + b.y1) / 2 };
+  let ux = e.x - from.x, uy = e.y - from.y; const ul = Math.hypot(ux, uy) || 1; ux /= ul; uy /= ul;
+  const AL = 9, AW = 4; // the arrowhead's length and half width (px)
   ctx.save();
-  ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = 1.5; ctx.lineCap = 'round';
-  if (dist(s, e) > 0.05) { ctx.beginPath(); ctx.moveTo(s.x * G, s.y * G); ctx.lineTo(e.x * G, e.y * G); ctx.stroke(); }
-  ctx.beginPath(); ctx.arc(e.x * G, e.y * G, 3, 0, Math.PI * 2); ctx.fill();
-  if (sel) { ctx.strokeStyle = COLORS.accent; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(e.x * G, e.y * G, 6.5, 0, Math.PI * 2); ctx.stroke(); }
+  ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = 1.5; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  if (P.length > 1) {
+    ctx.beginPath(); ctx.moveTo(P[0].x * G, P[0].y * G);
+    for (let i = 1; i < P.length - 1; i++) ctx.lineTo(P[i].x * G, P[i].y * G);
+    // an arrow's line stops at its head's base, so the point stays sharp
+    const back = kind === 'arrow' ? Math.min(AL - 1, ul * G) : 0;
+    ctx.lineTo(e.x * G - ux * back, e.y * G - uy * back); ctx.stroke();
+  }
+  if (kind === 'dot') { ctx.beginPath(); ctx.arc(e.x * G, e.y * G, 3, 0, Math.PI * 2); ctx.fill(); }
+  else if (kind === 'box') { roundRect(ctx, e.x * G - 3, e.y * G - 3, 6, 6, 1.2); ctx.fill(); }
+  else if (kind === 'arrow') {
+    const tx = e.x * G, ty = e.y * G, bx = tx - ux * AL, by = ty - uy * AL;
+    ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(bx - uy * AW, by + ux * AW); ctx.lineTo(bx + uy * AW, by - ux * AW); ctx.closePath();
+    ctx.lineWidth = 1; ctx.fill(); ctx.stroke();
+  }
+  if (sel) {
+    ctx.strokeStyle = COLORS.accent; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(e.x * G, e.y * G, 6.5, 0, Math.PI * 2); ctx.stroke();
+    for (const p of leaderBends(c)) { roundRect(ctx, p.x * G - 4, p.y * G - 4, 8, 8, 1.5); ctx.stroke(); }
+  }
   ctx.restore();
 }
 
