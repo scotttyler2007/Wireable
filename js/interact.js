@@ -1624,6 +1624,34 @@ function flipSwitch(c, i) {
   change(() => setSwitchPos(c, i));
   return true;
 }
+// Change a placed switch or push button to another type of its family (REV-424): its poles, double
+// throw, normally closed. Wires and pin names go to the same contact on the same pole. A change that
+// would leave a wire on a contact the new type doesn't have is refused, saying which; so is one in a
+// view (parts change on the Master tab) or on a locked part.
+function retypeSwitch(c, seq) {
+  const to = resolveSeq(seq), from = resolveSeq(c.seq);
+  if (!to || !from || to.kind !== from.kind || seq === c.seq) return;
+  if (isLocked(c)) { lockNotice(); return; }
+  if (viewOn()) { notify('Parts are changed on the Master tab.'); return; }
+  const ids = new Set(symbolFor({ ...c, seq }).pins.map((p) => p.id)), map = new Map(), lost = [];
+  for (const p of symbolFor(c).pins) {
+    const n = switchPinFor(p.id, from.params, to.params, ids);
+    if (n) map.set(p.id, n);
+    else if (state.doc.wires.some((w) => (w.a.c === c.id && w.a.p === p.id) || (w.b.c === c.id && w.b.p === p.id))) lost.push(p.id);
+  }
+  if (lost.length) {
+    const what = [...new Set(lost.map((id) => switchContactName(id, from.params, to.params)))].join(', ');
+    const type = to.name.replace(/^Push button, /, '').replace(/ switch$/, '');
+    notify(`Take the wires off ${what} first: a${/^S/.test(type) ? 'n' : ''} ${type} ${to.kind === 'push' ? 'push button' : 'switch'} has no ${/pole/.test(what) ? 'such pole' : 'such contact'}.`);
+    return;
+  }
+  change(() => {
+    for (const w of state.doc.wires) for (const r of [w.a, w.b]) if (r.c === c.id && map.has(r.p)) r.p = map.get(r.p);
+    if (c.pinLabels) c.pinLabels = Object.fromEntries(Object.entries(c.pinLabels).filter(([k]) => map.has(k)).map(([k, v]) => [map.get(k), v]));
+    c.seq = seq;
+    if (c.pos && c.pos >= switchPositions(c).length) delete c.pos;
+  });
+}
 function deleteSelection() {
   // in a view nothing is deleted from the master (REV-286): Delete takes the selection out of the
   // view instead (REV-346). Picked pins are hidden in the view, with their wires, as Hide does;
