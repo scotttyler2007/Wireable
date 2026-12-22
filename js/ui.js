@@ -1828,7 +1828,7 @@ function refreshInspector() {
       // a view's cable counts the master's conductors (REV-289)
       const n = cb ? masterConductors(cb) : 0;
       const solo = cb && isSolo(cb); // a shielded wire: still just a wire, with a shield
-      const tip = cb && !solo ? infoTip('One conductor of a cable: its own label, gauge, color, tracer and shield, like any wire. <b>Own shield</b> shields just this conductor, inside the cable\'s shield: it shows round its leads where they leave the cable, and wires connect to its outer ends. Wire onto a lead to splice into it. The cable label, gauge and shield are below, shared by every conductor. Drag along the conductor lead to bend it; drag along the cable band to add a route point. <b>Select whole cable</b> selects every conductor; <b>Add conductor</b> routes one more out of the cable.')
+      const tip = cb && !solo ? infoTip('One conductor of a cable: its own label, gauge, color, tracer and shield, like any wire. <b>Own shield</b> shields just this conductor, inside the cable\'s shield: it shows round its leads where they leave the cable, and wires connect to its outer ends. Wire onto a lead to splice into it. The cable\'s own label, gauge and shield are in the cable\'s panel: click the cable band. Drag along the conductor lead to bend it; drag along the cable band to add a route point.')
         : infoTip('Drag a segment to bend it. Double-click a bend point to remove it. Drag the label along the wire. Drag an end to move it, onto another pin, wire or empty spot. ' + kbd('Ctrl') + '-drag an end to extend: a new wire from that point. ' + kbd('Shift') + '-drag an end to move every wire end on that point together; dropped on a pin that has wires, the two sets swap. New wires drawn with this wire selected copy all of it: color, tracer, gauge, label, label position and shield.');
       html = `${titleSec(`${solo ? 'Shielded wire' : cb ? `Conductor ${w.ci + 1} <span class="muted">of ${n}</span>` : 'Wire'}${tip}`)}
         ${labelSec(labelField('wlabel', 'Label', w.label, 'wire', w, 'e.g. 22ga WHT/BLU', wireLabelButtons(w)))}
@@ -1837,7 +1837,6 @@ function refreshInspector() {
         <div class="field">${varTitle('color')}<div class="sw-grid">${swatches(w.color, 'icolor')}</div></div>
         <div class="field"><span>Tracer</span><div class="sw-grid">${swatches(w.tracer, 'itracer')}</div></div>
         ${shieldField(wireShielded(w), 'wshield-toggle', cb && !solo)}`)}
-        ${cb && !solo ? sec(`${secHead('Cable', infoTip('The cable this conductor runs in: its label, gauge, color and shield, shared by every conductor.'))}${cableFields(cb)}<button class="link" data-act="select-cable">Select whole cable</button>`) : ''}
         ${calloutSecHtml(w, false)}
         ${orderRow()}
     ${actsSec(actRow(`${cb && !solo ? '<button data-act="add-cond">Add conductor</button>' : ''}<button data-act="tidy-route" title="Lay the route out square again">Tidy route</button><button data-act="clear-bends" title="Remove every bend point (Backspace)">Clear bends</button>`), actRow(calloutButtons(w, false)), actRow(`<button data-act="delete" class="danger">${cb && !solo ? 'Delete conductor' : 'Delete'}</button>`))}`;
@@ -2275,6 +2274,8 @@ function lockInspector(el) {
   for (const f of el.querySelectorAll('[contenteditable]:not([contenteditable="false"])')) f.contentEditable = 'false';
   for (const b of el.querySelectorAll('button')) if (!b.matches(LOCK_KEEP) && !b.closest('summary')) b.disabled = true;
 }
+// Tidy every route in the drawing (the top bar's Tidy, U)
+function tidyAll() { if (!tidyRoutes(state.doc.wires.map((w) => ({ t: 'wire', id: w.id })))) flash(); }
 const INSPECTOR_ACTIONS = {
   lock() { toggleLockSel(); },
   // a plug and receptacle pair: show both halves or one (REV-226); a half with wires stays
@@ -3010,8 +3011,8 @@ function bindTopbar() {
   $('#btn-zoom-out').onclick = () => zoomCenter(1 / 1.25);
   $('#btn-zoom-in').onclick = () => zoomCenter(1.25);
   $('#btn-fit').onclick = () => { fitView(); state.canvas.focus(); };
-  // REV-375: every route in the drawing tidied at once
-  $('#btn-tidy').onclick = () => { if (!tidyRoutes(state.doc.wires.map((w) => ({ t: 'wire', id: w.id })))) flash(); state.canvas.focus(); };
+  // REV-375: every route in the drawing tidied at once; U does the same (REV-408)
+  $('#btn-tidy').onclick = () => { tidyAll(); state.canvas.focus(); };
   $('#btn-help').onclick = actions.help;
   $('#help').addEventListener('click', (e) => { if (e.target.id === 'help' || e.target.closest('.close')) actions.help(); });
   window.addEventListener('keydown', (e) => {
@@ -3115,6 +3116,7 @@ function buildHelp() {
       <div class="help-row"><span class="seq">wheel</span><span>Zoom at cursor</span></div>
       <div class="help-row"><span class="seq">middle-drag · ${kbd('Space')}+drag</span><span>Pan</span></div>
       <div class="help-row"><span class="seq">${kbd('Home')}</span><span>Fit diagram to view</span></div>
+      <div class="help-row"><span class="seq">${kbd('U')}</span><span>Tidy every route (tidy up), as the top bar's Tidy does</span></div>
       <div class="help-row"><span class="seq">${kbd('Ctrl')}${kbd('Z')} / ${kbd('Ctrl')}${kbd('Y')}</span><span>Undo / redo</span></div>
       <div class="help-row"><span class="seq">${kbd('Ctrl')}${kbd('S')} / ${kbd('Ctrl')}${kbd('O')}</span><span>Save / open file</span></div>
       <div class="help-row"><span class="seq">${kbd('Ctrl')}${kbd('A')}</span><span>Select all (one LRU selected: pick all its pins, hidden ones too)</span></div>

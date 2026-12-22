@@ -134,7 +134,7 @@ const HINT_RULES = [
   hintRule((s) => s.checks, "Click a check to go to what it's about · fix it, or acknowledge it if it's meant to be that way"),
   hintRule((s) => s.view, 'A view shows part of the master: move parts, arrange pins and route wires freely · connections are made on the Master tab'),
   hintRule((s) => s.empty, 'Pick a part from the bar on the left, or press its letter ({B} LRU, {S} switch, {G} ground) · {W} draws wires · {?} lists every key'),
-  hintRule(() => true, 'Click to pick · drag down for a box that picks what is inside, up for what it touches · {Space}+drag pans · the wheel zooms · {E} tables · {X} checks'),
+  hintRule(() => true, 'Click to pick · drag down for a box that picks what is inside, up for what it touches · {Space}+drag pans · the wheel zooms · {U} tidies every route · {E} tables · {X} checks'),
 ];
 
 // ---------- drawing it ----------
