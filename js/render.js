@@ -1242,7 +1242,19 @@ function drawOverlays(ctx) {
       ctx.restore();
     }
   }
+  // a locked part's lock (REV-403): by its top right corner while it's picked or under the pointer
+  for (const c of doc.comps) if (isLocked(c) && (isCompSel(c) || hov?.comp === c || (typeof boxPicks === 'function' && boxPicks()?.comp === c))) drawLockMark(ctx, c);
   hlEnd(ctx); // the highlights, laid over all at once (REV-220)
+}
+function drawLockMark(ctx, c) {
+  const b = worldBounds(c), s = 0.5 * G, x = (b.x1 + 0.2) * G, y = (b.y0 - 0.2) * G - s;
+  ctx.save();
+  ctx.translate(x, y); ctx.scale(s / 16, s / 16);
+  ctx.lineWidth = 1.8; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.fillStyle = COLORS.accent; ctx.strokeStyle = COLORS.accent;
+  ctx.beginPath(); ctx.moveTo(5.5, 7.5); ctx.lineTo(5.5, 5.25); ctx.arc(8, 5.25, 2.5, Math.PI, 0); ctx.lineTo(10.5, 7.5); ctx.stroke();
+  ctx.beginPath(); ctx.roundRect(3, 7.5, 10, 6.5, 1.6); ctx.fill();
+  ctx.restore();
 }
 
 // The part under the pointer while placing (one object, reused).

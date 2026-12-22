@@ -47,7 +47,8 @@ const poleOf = (pid) => /^[A-Z]+(\d+)$/.exec(pid)?.[1] ?? '';
 const COMP_LAYOUT = ['x', 'y', 'rot', 'mir', 'viewFlip'];
 // the view's own copy of these is never sent to the master; hiddenPins is the view's own hidden list (REV-155)
 // primary: the view's own primary LRU for the interconnect table (REV-160)
-const COMP_KEEP = ['viewPins', 'hiddenPins', 'primary', 'host', 'auto', 'faceAt'];
+// locked: each drawing's own locks (REV-403)
+const COMP_KEEP = ['viewPins', 'hiddenPins', 'primary', 'host', 'auto', 'faceAt', 'locked'];
 const WIRE_LAYOUT = ['pts', 'mid', 'labelSeg', 'labelT', 'labelCopies'];
 const CABLE_LAYOUT = ['pts', 'labelSeg', 'labelT', 'labelCopies'];
 
@@ -370,6 +371,7 @@ function buildViewDoc(v, M) {
       if (hid?.length) k.hiddenPins = [...hid]; else delete k.hiddenPins;
     }
     if (L.primary === c.id) k.primary = true; else delete k.primary;
+    if (L.locked?.[c.id]) k.locked = true; else delete k.locked; // the view's own lock (REV-403)
     // where the view's connector faces were moved to (REV-180)
     if (L.faces?.[c.id]) k.faceAt = structuredClone(L.faces[c.id]); else delete k.faceAt;
     if (at && Number.isFinite(at.x) && Number.isFinite(at.y)) {
@@ -428,6 +430,7 @@ function storeLayout(v, doc) {
     L.comps[c.id] = at;
     if (c.hiddenPins?.length) (L.hidden ||= {})[c.id] = [...c.hiddenPins];
     if (c.primary) L.primary = c.id;
+    if (c.locked) (L.locked ||= {})[c.id] = true;
     if (c.faceAt && Object.keys(c.faceAt).length) (L.faces ||= {})[c.id] = structuredClone(c.faceAt);
     // a box's arrangement is always the view's own (REV-163, REV-287): its pins' places, blank rows
     // and order, whatever the master does with its own
