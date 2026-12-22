@@ -161,18 +161,22 @@ function drawGlyphs(c, sym, rot = 0, mir = false, unit = G) {
 }
 
 // ---------- symbol builders ----------
+// A terminal strip's or block's poles (REV-432): one row each, a grid apart, the outline half a grid
+// out from the points. A block's two points per pole are joined by a lead (they're one conductor);
+// each pole's number sits above its row, between a block's points or off a strip point's top right.
 function terminalRows(n, xs) {
-  const x0 = xs[0] - 1, x1 = xs[xs.length - 1] + 1, top = -1.6, bottom = 2 * (n - 1) + 0.6;
+  const x0 = xs[0] - 0.5, x1 = xs[xs.length - 1] + 0.5, top = -0.5, bottom = n - 0.5;
   const pins = [];
   for (let i = 0; i < n; i++) {
-    xs.forEach((x, k) => pins.push(pin(xs.length > 1 ? `${i + 1}${'AB'[k]}` : `${i + 1}`, x, 2 * i, '')));
+    xs.forEach((x, k) => pins.push(pin(xs.length > 1 ? `${i + 1}${'AB'[k]}` : `${i + 1}`, x, i, '')));
   }
-  const mid = (xs[0] + xs[xs.length - 1]) / 2;
-  const glyphs = [...Array(n).keys()].map((i) => ({ x: mid, y: 2 * i - 0.95, s: String(i + 1), size: 0.5 }));
+  const nx = xs.length > 1 ? (xs[0] + xs[xs.length - 1]) / 2 : xs[0] + 0.3;
+  const glyphs = [...Array(n).keys()].map((i) => ({ x: nx, y: i - 0.27, s: String(i + 1), size: 0.3 }));
   return sym(pins, { x0, y0: top, x1, y1: bottom }, (c) => S(c, (c) => {
     c.rect(x0, top, x1 - x0, bottom - top);
-    for (let i = 0; i < n - 1; i++) L(c, x0, 2 * i + 0.6, x1, 2 * i + 0.6);
-  }), { center: { x: Math.round(mid), y: n - 1 }, glyphs });
+    for (let i = 0; i < n - 1; i++) L(c, x0, i + 0.5, x1, i + 0.5);
+    if (xs.length > 1) for (let i = 0; i < n; i++) L(c, xs[0], i, xs[xs.length - 1], i);
+  }), { center: { x: Math.round((xs[0] + xs[xs.length - 1]) / 2), y: Math.round((n - 1) / 2) }, glyphs });
 }
 
 const BUILDERS = {
