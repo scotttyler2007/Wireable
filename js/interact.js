@@ -662,6 +662,10 @@ function stepBack() {
 function pressSeqKey(k) {
   k = k.toUpperCase();
   const p = state.place;
+  // a part's toggle key (REV-423: a push button's D and C) flips the part being placed, even once
+  // one is placed, and keeps the rest of it (its pole count)
+  const tg = state.tool === 'place' && !p.template ? resolveSeq(p.seq)?.toggles?.find((t) => t.key === k) : null;
+  if (tg && resolveSeq(tg.seq)) { p.seq = tg.seq; p.committed = false; emit(); invalidate(); return true; }
   if (state.tool === 'place' && !p.committed && p.seq && resolveSeq(p.seq + k)) {
     p.seq += k;
     emit(); invalidate();
