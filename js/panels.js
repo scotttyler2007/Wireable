@@ -56,6 +56,8 @@ const TP_TYPES = { switch: 'Switch', rotary: 'Rotary switch', push: 'Push button
   solenoid: 'Solenoid', diode: 'Diode', source: 'Power source', battery: 'Battery', ground: 'Ground', lamp: 'Lamp', pttlamp: 'Push to test lamp',
   buzzer: 'Buzzer', horn: 'Horn', probe: 'Temp probe', motor: 'Motor', altrear: 'Alternator', jack: 'Audio jack', tblock: 'Terminal block', terminal: 'Terminal' };
 const tpTypeOf = (c) => (isMate(c) ? 'Connector' : tpIsBox(c) ? 'LRU' : TP_TYPES[kindOf(c)] || kindOf(c).replace(/^./, (x) => x.toUpperCase()));
+// The To column's heading for a far end (REV-409): its part's type, or Shield for a cable's shield
+const tpToType = (ref, c) => (isShieldPin(ref) ? 'Shield' : c && resolveSeq(c.seq) ? tpTypeOf(c) : 'Part');
 // A part that isn't an LRU, at one of its pins: "CB1 5A" or "K1 pin 86" (only parts with several pins).
 // A part's pin as the drawing names it (REV-282): its own label when it has one, else the symbol's
 // default label, else the pin's id.
@@ -359,13 +361,16 @@ function wireTableRows(subject, lruOnly = true, rank = tpPartRanks()) {
             if (pairs.has(pair)) continue;
             pairs.add(pair);
           }
-          rows.push({ w, ws: d.wires?.length ? d.wires : [w.id], key: `${w.id}>${dk}`, from, to: tpEndInfo(doc, nets, d.ref, ref), wire: tpWireInfo(w), ra: rk(c.id), rb: rk(d.ref.c), si: si(c), type: tpTypeOf(c) });
+          rows.push({ w, ws: d.wires?.length ? d.wires : [w.id], key: `${w.id}>${dk}`, from, to: tpEndInfo(doc, nets, d.ref, ref), wire: tpWireInfo(w), ra: rk(c.id), rb: rk(d.ref.c), si: si(c), type: tpTypeOf(c), toType: tpToType(d.ref, dc) });
         }
       }
     }
   }
-  // by type, From part, then To part; within a pair the From part's pin order stays (a stable sort)
-  return rows.sort((a, b) => a.si - b.si || a.ra - b.ra || a.rb - b.rb);
+  // by type, the To part's type (REV-409), From part, then To part; within a pair the From part's
+  // pin order stays (a stable sort)
+  const ti = (t) => { if (!secs.includes(t)) secs.push(t); return secs.indexOf(t); };
+  for (const r of rows) { r.ti = ti(r.toType); r.sec = `${r.type}\u0001${r.toType}`; }
+  return rows.sort((a, b) => a.si - b.si || a.ti - b.ti || a.ra - b.ra || a.rb - b.rb);
 }
 
 // ---------- HTML ----------
@@ -437,7 +442,7 @@ function tableRuns(data) {
   for (let i = 1; i < vals.length; i++) {
     for (let k = 0; k < n; k++) {
       const v = vals[i][k];
-      if (!v || v !== vals[i - 1][k] || data[i].type !== data[i - 1].type) continue; // a run stops at a type's end
+      if (!v || v !== vals[i - 1][k] || data[i].sec !== data[i - 1].sec) continue; // a run stops at a type's end
       const s = k < 8 ? k - (k % 4) : k; // the section's first column (each wire column on its own)
       if (k > s && !cont[i][k - 1]) continue;
       cont[i][k] = true;
@@ -456,11 +461,11 @@ function tableRuns(data) {
 // From, To, then Wire (REV-161)
 const WIRE_COLS = [['LRU', 'from'], ['Conn', 'from'], ['Pin', 'from'], ['Function', 'from'], ['LRU', 'to'], ['Conn', 'to'], ['Pin', 'to'], ['Function', 'to'], ['Wire', 'wire'], ['Gauge', 'wire'], ['Color', 'wire'], ['Cable, shield, pair', 'wire']];
 const WIRE_TD = ['tp-e1', '', 'tp-num', 'tp-efn', 'tp-e1', '', 'tp-num', 'tp-efn', 'tp-w1', '', '', ''];
-// The column headings, the From column titled by its rows' type (REV-281).
-const wireHeads = (type = 'LRU') => WIRE_COLS.map(([h, part], k) => (k === 0 ? type : h));
+// The column headings, the From and To columns titled by their rows' types (REV-281, REV-409).
+const wireHeads = (type = 'LRU', toType = 'LRU') => WIRE_COLS.map(([h, part], k) => (k === 0 ? type : k === 4 ? toType : h));
 function wireTableHtml(data) {
   const runs = tableRuns(data);
-  const headRow = (type) => wireHeads(type).map((h, k) => `<th class="${k === 8 ? 'tp-w1' : k === 0 || k === 4 ? 'tp-e1' : ''}${k === 0 ? ' tp-ftype' : ''}">${tpEsc(h)}</th>`).join('');
+  const headRow = (type, toType) => wireHeads(type, toType).map((h, k) => `<th class="${k === 8 ? 'tp-w1' : k === 0 || k === 4 ? 'tp-e1' : ''}${k === 0 ? ' tp-ftype' : k === 4 ? ' tp-ttype' : ''}">${tpEsc(h)}</th>`).join('');
   const rows = data.map((r, i) => {
     const cells = wireCells(r).map((v, k) => {
       const m = runs[i][k], cls = [WIRE_TD[k], (k === 3 && r.from.splice) || (k === 7 && r.to.splice) ? 'muted' : '', m ? `tp-run${m === 'end' ? ' end' : ''}` : ''].filter(Boolean).join(' ');
@@ -468,11 +473,11 @@ function wireTableHtml(data) {
       return `<td${cls ? ` class="${cls}"` : ''}${m ? ` data-v="${tpEsc(v)}"` : ''}>${m ? '' : tpEsc(v)}</td>`;
     }).join('');
     // each type after the first starts with its own headings
-    const head = i > 0 && r.type !== data[i - 1].type ? `<tr class="tp-type-head">${headRow(r.type)}</tr>` : '';
-    return `${head}<tr class="tp-wire" data-wire="${r.w.id}" data-ws="${(r.ws || [r.w.id]).join(',')}" data-type="${tpEsc(r.type)}">${cells}</tr>`;
+    const head = i > 0 && r.sec !== data[i - 1].sec ? `<tr class="tp-type-head">${headRow(r.type, r.toType)}</tr>` : '';
+    return `${head}<tr class="tp-wire" data-wire="${r.w.id}" data-ws="${(r.ws || [r.w.id]).join(',')}" data-type="${tpEsc(r.type)}" data-totype="${tpEsc(r.toType)}">${cells}</tr>`;
   }).join('');
   const groups = '<tr class="tp-cols"><th colspan="4" class="tp-e1">From</th><th colspan="4" class="tp-e1">To</th><th colspan="4" class="tp-w1">Wire</th></tr>';
-  return `<table class="tp-table tp-wires"><thead>${groups}<tr>${headRow(data[0]?.type)}</tr></thead><tbody>${rows || `<tr><td colspan="12" class="tp-empty">${tp.lruOnly ? 'No connections from LRUs in this view. Turn off <b>LRUs only</b> to list all the wiring.' : 'No connections in this view.'}</td></tr>`}</tbody></table>`;
+  return `<table class="tp-table tp-wires"><thead>${groups}<tr>${headRow(data[0]?.type, data[0]?.toType)}</tr></thead><tbody>${rows || `<tr><td colspan="12" class="tp-empty">${tp.lruOnly ? 'No connections from LRUs in this view. Turn off <b>LRUs only</b> to list all the wiring.' : 'No connections in this view.'}</td></tr>`}</tbody></table>`;
 }
 
 // ---------- the panel ----------
@@ -556,6 +561,8 @@ function tpCarry(sc = tpScroller()) {
   // the From column's heading names the type of the rows under it (REV-281)
   const ft = t.tHead?.querySelector('th.tp-ftype');
   if (ft && tr?.dataset.type && ft.textContent !== tr.dataset.type) ft.textContent = tr.dataset.type;
+  const tt = t.tHead?.querySelector('th.tp-ttype'); // and the To column's (REV-409)
+  if (tt && tr?.dataset.totype && tt.textContent !== tr.dataset.totype) tt.textContent = tr.dataset.totype;
   const show = new Set(t.querySelectorAll('tbody tr.sel'));
   if (tr) show.add(tr);
   for (const row of show) for (const td of row.querySelectorAll('td.tp-run')) { td.classList.add('tp-carry'); td.textContent = td.dataset.v || ''; }

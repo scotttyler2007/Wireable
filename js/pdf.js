@@ -623,7 +623,7 @@ function pdfPinRows(data) {
 function pdfWireRows(data) {
   const runs = tableRuns(data); // REV-166: a run's repeats drawn as a line and a down arrow
   // each type after the first starts with its own headings (REV-281)
-  const rows = data.flatMap((r, i) => [...(i > 0 && r.type !== data[i - 1].type ? [{ heads: wireHeads(r.type) }] : []), {
+  const rows = data.flatMap((r, i) => [...(i > 0 && r.sec !== data[i - 1].sec ? [{ heads: wireHeads(r.type, r.toType) }] : []), {
     mutedCols: [r.from.splice ? 3 : -1, r.to.splice ? 7 : -1],
     runs: runs[i],
     full: wireCells(r),
@@ -643,7 +643,7 @@ function pdfTableDoc(kind, orient) {
     count = tpPlural(data.length, 'LRU');
   } else {
     const data = wireTableData(subj);
-    cols = wireHeads(data[0]?.type).map((t, i) => ({ title: t, bold: i === 2 || i === 6 || i === 8 }));
+    cols = wireHeads(data[0]?.type, data[0]?.toType).map((t, i) => ({ title: t, bold: i === 2 || i === 6 || i === 8 }));
     groups = [{ title: 'From', from: 0 }, { title: 'To', from: 4 }, { title: 'Wire', from: 8 }];
     rows = pdfWireRows(data);
     count = tpPlural(data.length, 'connection');
