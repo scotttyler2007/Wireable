@@ -254,3 +254,149 @@
     background : #c9ccc6;
 }
 /* in the LRU inspector */
+
+/* ---------- challenges (REV-418): the Goals tab of Checks, and the menu's list ---------- */
+#checks-panel header:has(.chal-tabs) {
+    align-items : center;
+}
+.chal-body {
+    padding : 4px 14px 14px;
+}
+.chal-kicker {
+    margin         : 6px 0 0;
+    font-size      : 11px;
+    font-weight    : 600;
+    letter-spacing : 0.04em;
+    text-transform : uppercase;
+    color          : var(--accent);
+}
+.chal-title {
+    margin    : 2px 0 6px;
+    font-size : 16px;
+}
+.chal-blurb {
+    margin      : 0 0 10px;
+    font-size   : 12.5px;
+    line-height : 1.45;
+    color       : var(--muted);
+}
+.chal-meter {
+    height        : 6px;
+    border-radius : 3px;
+    background    : #ecece7;
+    overflow      : hidden;
+}
+.chal-meter span {
+    display       : block;
+    height        : 100%;
+    border-radius : 3px;
+    background    : var(--accent);
+    transition    : width 0.3s ease;
+}
+.chal-count {
+    margin    : 4px 0 10px;
+    font-size : 12px;
+    color     : var(--muted);
+}
+.chal-goals {
+    display    : grid;
+    gap        : 8px;
+    margin     : 0;
+    padding    : 0;
+    list-style : none;
+}
+.chal-goal {
+    display               : grid;
+    grid-template-columns : 18px 1fr;
+    gap                   : 8px;
+    font-size             : 13px;
+    line-height           : 1.4;
+}
+.chal-tick {
+    width         : 16px;
+    height        : 16px;
+    margin-top    : 1px;
+    border        : 1.5px solid #b9bcc0;
+    border-radius : 50%;
+    background    : #fff;
+}
+.chal-goal.done .chal-tick {
+    border-color : var(--accent);
+    background   : var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4.5 8.3 7 10.8l4.6-5' fill='none' stroke='%23fff' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 100% no-repeat;
+}
+.chal-goal.done .chal-text {
+    color : var(--muted);
+}
+.chal-hint-btn {
+    display       : block;
+    margin-top    : 4px;
+    padding       : 1px 8px;
+    border        : 1px solid var(--border);
+    border-radius : 6px;
+    background    : #fff;
+    color         : var(--muted);
+    font-size     : 11.5px;
+    cursor        : pointer;
+}
+.chal-hint-btn:hover {
+    color        : var(--ink);
+    border-color : #c9c9c2;
+}
+.chal-hint {
+    margin        : 4px 0 0;
+    padding       : 6px 8px;
+    border-radius : 6px;
+    background    : var(--accent-soft);
+    font-size     : 12px;
+}
+.chal-solved {
+    margin        : 12px 0 0;
+    padding       : 8px 10px;
+    border-radius : 8px;
+    background    : #e6f4ea;
+    font-size     : 13px;
+}
+.chal-next {
+    margin-left   : 6px;
+    padding       : 3px 10px;
+    border        : 0;
+    border-radius : 6px;
+    background    : var(--accent);
+    color         : #fff;
+    font-weight   : 600;
+    cursor        : pointer;
+}
+.chal-foot {
+    margin-top : 14px;
+}
+.chal-foot button {
+    padding       : 3px 10px;
+    border        : 1px solid var(--border);
+    border-radius : 6px;
+    background    : #fff;
+    color         : var(--muted);
+    cursor        : pointer;
+}
+.chal-progress {
+    display   : grid;
+    gap       : 4px;
+    padding   : 6px 10px 8px;
+    font-size : 12px;
+    color     : var(--muted);
+}
+.chal-no {
+    display         : inline-flex;
+    align-items     : center;
+    justify-content : center;
+    width           : 18px;
+    height          : 18px;
+    margin-right    : 6px;
+    border-radius   : 50%;
+    background      : #ecece7;
+    color           : var(--muted);
+    font-size       : 11px;
+}
+.chal-no.done {
+    background : var(--accent);
+    color      : #fff;
+}

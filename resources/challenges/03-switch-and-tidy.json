@@ -1,0 +1,177 @@
+{
+ "app": "wireable-challenge",
+ "format": 1,
+ "title": "Switch it and tidy up",
+ "blurb": "The nav light has a breaker, but no way to turn it off, and someone drew the wires in a hurry. Add a switch, name the wire to the light, then straighten everything out.",
+ "goals": [
+  {
+   "text": "Put a switch between the NAV breaker and the light.",
+   "test": {
+    "t": "via",
+    "from": [
+     "NAV",
+     "2"
+    ],
+    "through": {
+     "kind": "switch"
+    },
+    "to": {
+     "part": "NAV LIGHT"
+    }
+   },
+   "hint": "Press {S} for switches and place one. Delete the wire from the breaker to the light and wire through the switch instead."
+  },
+  {
+   "text": "Label the wire into the light, e.g. NAV-2.",
+   "test": {
+    "t": "wireLabel",
+    "from": [
+     "NAV LIGHT",
+     "1"
+    ]
+   },
+   "hint": "Click the wire and type its label in the panel. Drag the label along the wire to move it."
+  },
+  {
+   "text": "Make every wire run square.",
+   "test": {
+    "t": "square"
+   },
+   "hint": "Press {U} to tidy every route at once, or drag a wire to add bends yourself. With wires picked, {U} tidies just those."
+  }
+ ],
+ "doc": {
+  "app": "wireable",
+  "version": 8,
+  "comps": [
+   {
+    "id": 1,
+    "seq": "PB",
+    "x": 5,
+    "y": 10,
+    "rot": 0,
+    "mir": true,
+    "label": "BATTERY",
+    "pinLabels": {},
+    "locked": true
+   },
+   {
+    "id": 2,
+    "seq": "H",
+    "x": 25,
+    "y": 8,
+    "rot": 0,
+    "mir": false,
+    "label": "NAV LIGHT",
+    "pinLabels": {},
+    "locked": true
+   },
+   {
+    "id": 3,
+    "seq": "G",
+    "x": 1,
+    "y": 14,
+    "rot": 0,
+    "mir": false,
+    "label": "",
+    "pinLabels": {},
+    "locked": true
+   },
+   {
+    "id": 4,
+    "seq": "G",
+    "x": 31,
+    "y": 9,
+    "rot": 0,
+    "mir": false,
+    "label": "",
+    "pinLabels": {},
+    "locked": true
+   },
+   {
+    "id": 5,
+    "seq": "CB",
+    "x": 12,
+    "y": 4,
+    "rot": 0,
+    "mir": false,
+    "label": "NAV",
+    "pinLabels": {},
+    "rating": 5,
+    "locked": true
+   }
+  ],
+  "wires": [
+   {
+    "id": 6,
+    "a": {
+     "c": 1,
+     "p": "1"
+    },
+    "b": {
+     "c": 5,
+     "p": "1"
+    },
+    "pts": [],
+    "label": "",
+    "labelSeg": 0,
+    "labelT": 0.5,
+    "color": null,
+    "tracer": null
+   },
+   {
+    "id": 7,
+    "a": {
+     "c": 5,
+     "p": "2"
+    },
+    "b": {
+     "c": 2,
+     "p": "1"
+    },
+    "pts": [],
+    "label": "",
+    "labelSeg": 0,
+    "labelT": 0.5,
+    "color": null,
+    "tracer": null
+   },
+   {
+    "id": 8,
+    "a": {
+     "c": 2,
+     "p": "2"
+    },
+    "b": {
+     "c": 4,
+     "p": "1"
+    },
+    "pts": [],
+    "label": "",
+    "labelSeg": 0,
+    "labelT": 0.5,
+    "color": null,
+    "tracer": null
+   },
+   {
+    "id": 9,
+    "a": {
+     "c": 1,
+     "p": "2"
+    },
+    "b": {
+     "c": 3,
+     "p": "1"
+    },
+    "pts": [],
+    "label": "",
+    "labelSeg": 0,
+    "labelT": 0.5,
+    "color": null,
+    "tracer": null
+   }
+  ],
+  "cables": [],
+  "nextId": 10
+ }
+}

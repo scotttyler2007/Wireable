@@ -1,0 +1,23 @@
+{
+ "format": 1,
+ "challenges": [
+  {
+   "id": "01-light-it-up",
+   "file": "01-light-it-up.json",
+   "title": "Light it up",
+   "blurb": "A battery, a lamp and two grounds. Wire them into a circuit that would light the lamp. The parts are locked in place; the wires are yours."
+  },
+  {
+   "id": "02-protect-the-circuit",
+   "file": "02-protect-the-circuit.json",
+   "title": "Protect the circuit",
+   "blurb": "This lamp works, but nothing protects its wire if it shorts. Put a circuit breaker in the feed, rate it and name it."
+  },
+  {
+   "id": "03-switch-and-tidy",
+   "file": "03-switch-and-tidy.json",
+   "title": "Switch it and tidy up",
+   "blurb": "The nav light has a breaker, but no way to turn it off, and someone drew the wires in a hurry. Add a switch, name the wire to the light, then straighten everything out."
+  }
+ ]
+}

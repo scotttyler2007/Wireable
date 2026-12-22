@@ -1,0 +1,106 @@
+{
+ "app": "wireable-challenge",
+ "format": 1,
+ "title": "Light it up",
+ "blurb": "A battery, a lamp and two grounds. Wire them into a circuit that would light the lamp. The parts are locked in place; the wires are yours.",
+ "goals": [
+  {
+   "text": "Wire the battery's + to the lamp.",
+   "test": {
+    "t": "link",
+    "from": [
+     "BATTERY",
+     "1"
+    ],
+    "to": {
+     "part": "LAMP"
+    }
+   },
+   "hint": "Press {W} for the wire tool, click the battery's + circle, then a circle on the lamp. You can also drag straight out of a circle with the select tool."
+  },
+  {
+   "text": "Wire the lamp's other side to a ground.",
+   "test": {
+    "t": "via",
+    "from": [
+     "BATTERY",
+     "1"
+    ],
+    "through": {
+     "part": "LAMP"
+    },
+    "to": {
+     "kind": "ground"
+    }
+   },
+   "hint": "The current goes through the lamp and back to the battery through the airframe: wire the lamp's free circle to the ground on the right."
+  },
+  {
+   "text": "Wire the battery's − to a ground.",
+   "test": {
+    "t": "link",
+    "from": [
+     "BATTERY",
+     "2"
+    ],
+    "to": {
+     "kind": "ground"
+    }
+   },
+   "hint": "A filled circle is connected, an empty one isn't. Wire the battery's empty − circle to the ground below it."
+  }
+ ],
+ "doc": {
+  "app": "wireable",
+  "version": 8,
+  "comps": [
+   {
+    "id": 1,
+    "seq": "PB",
+    "x": 5,
+    "y": 10,
+    "rot": 0,
+    "mir": true,
+    "label": "BATTERY",
+    "pinLabels": {},
+    "locked": true
+   },
+   {
+    "id": 2,
+    "seq": "H",
+    "x": 17,
+    "y": 4,
+    "rot": 0,
+    "mir": false,
+    "label": "LAMP",
+    "pinLabels": {},
+    "locked": true
+   },
+   {
+    "id": 3,
+    "seq": "G",
+    "x": 1,
+    "y": 14,
+    "rot": 0,
+    "mir": false,
+    "label": "",
+    "pinLabels": {},
+    "locked": true
+   },
+   {
+    "id": 4,
+    "seq": "G",
+    "x": 23,
+    "y": 9,
+    "rot": 0,
+    "mir": false,
+    "label": "",
+    "pinLabels": {},
+    "locked": true
+   }
+  ],
+  "wires": [],
+  "cables": [],
+  "nextId": 5
+ }
+}
