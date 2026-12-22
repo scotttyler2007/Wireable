@@ -44,7 +44,8 @@ const SUPPLY_KINDS = new Set(['source', 'battery', 'altrear', 'terminal', 'tstri
 // two-pin part's pins are one pole.
 const SWITCH_KINDS = new Set(['switch', 'push']);
 const poleOf = (pid) => /^[A-Z]+(\d+)$/.exec(pid)?.[1] ?? '';
-const COMP_LAYOUT = ['x', 'y', 'rot', 'mir', 'viewFlip'];
+// pos: a switch's position, each view its own (REV-421)
+const COMP_LAYOUT = ['x', 'y', 'rot', 'mir', 'viewFlip', 'pos'];
 // the view's own copy of these is never sent to the master; hiddenPins is the view's own hidden list (REV-155)
 // primary: the view's own primary LRU for the interconnect table (REV-160)
 // locked: each drawing's own locks (REV-403)
@@ -378,6 +379,7 @@ function buildViewDoc(v, M) {
       k.x = at.x; k.y = at.y;
       if (at.rot != null) k.rot = at.rot;
       if (at.mir != null) k.mir = !!at.mir;
+      if (at.pos) k.pos = at.pos; else delete k.pos; // the view's own switch position (REV-421)
       // a box doesn't mirror (REV-230): a view's mirrored box shows flipped instead
       if (isBoxComp(k) && !k.mate && (k.mir || k.rot)) { if (!!k.mir !== ((k.rot || 0) % 4 === 2)) flipPins(k); delete k.mir; delete k.rot; }
       if (at.flip && isBoxComp(k)) flipPins(k);
@@ -427,6 +429,7 @@ function storeLayout(v, doc) {
     if (c.rot) at.rot = c.rot;
     if (c.mir) at.mir = true;
     if (c.viewFlip) at.flip = true;
+    if (c.pos) at.pos = c.pos;
     L.comps[c.id] = at;
     if (c.hiddenPins?.length) (L.hidden ||= {})[c.id] = [...c.hiddenPins];
     if (c.primary) L.primary = c.id;
@@ -1171,7 +1174,7 @@ function applyData(before, after) {
     if (i < 0) continue;
     const m = M.comps[i], next = structuredClone(d);
     // the master keeps its own places, hidden pins and primary (REV-164)
-    for (const k of ['x', 'y', 'rot', 'mir', ...COMP_KEEP]) { if (k in m) next[k] = structuredClone(m[k]); else delete next[k]; }
+    for (const k of ['x', 'y', 'rot', 'mir', 'pos', ...COMP_KEEP]) { if (k in m) next[k] = structuredClone(m[k]); else delete next[k]; }
     // and its own arrangement of a box (REV-163)
     if (Array.isArray(next.pins) && Array.isArray(m.pins)) applyArrangement(next, boxArrangement(m));
     if (Array.isArray(next.pins)) {

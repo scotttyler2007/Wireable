@@ -1613,6 +1613,13 @@ function toggleLockSel() {
   if (!on && typeof chalKeepsLocked === 'function' && cs.some(chalKeepsLocked)) { lockNotice('This challenge keeps its given parts locked.'); return; }
   change(() => ids.forEach((id) => { const c = getComp(id); if (on) c.locked = true; else delete c.locked; }));
 }
+// Put a switch in a position, or step it to the next one (REV-421): one undo step. A locked one stays.
+function flipSwitch(c, i) {
+  if (!switchPositions(c)) return false;
+  if (isLocked(c)) { lockNotice(); return true; }
+  change(() => setSwitchPos(c, i));
+  return true;
+}
 function deleteSelection() {
   // in a view nothing is deleted from the master (REV-286): Delete takes the selection out of the
   // view instead (REV-346). Picked pins are hidden in the view, with their wires, as Hide does;
@@ -3075,6 +3082,8 @@ function onDblClick(e) {
     case 'splice': openEditor({ kind: 'comp', id: h.comp.id }); break;
     case 'comp': case 'clabel': {
       if (kindOf(h.comp) === 'text') { focusLabelText(); break; }
+      // a switch's body flips it to its next position; its label still edits the label (REV-421)
+      if (h.t === 'comp' && flipSwitch(h.comp)) break;
       if (isNotes(h.comp)) { if (h.note != null) openNoteEditor(h.comp, h.note); break; }
       if (isFlag(h.comp)) { focusFlagText(); break; }
       if (isBox && h.t === 'comp') {
