@@ -54,12 +54,12 @@ function csvCell(v) {
 const csvLines = (rows) => rows.map((r) => r.map(csvCell).join(',')).join('\r\n');
 function pinTableCsv(data = pinTableData()) {
   const rows = [['LRU', 'Model', 'Connector', 'Connector type', 'Gender', 'Contacts', 'Mating plug', 'Backshell', 'Group', 'Sub-group',
-    'Pin', 'Function', 'As-built function', 'Direction', 'Signal type', 'State', 'Required', 'Notes', 'Voltage', 'Current', 'Recommended gauge',
+    'Pin', 'Function', 'As-built function', 'Direction', 'Signal type', ...(tp.unconnected ? ['State'] : []), 'Required', 'Notes', 'Voltage', 'Current', 'Recommended gauge',
     'Wire', 'Wire gauge', 'Wire color', 'Cable, shield, pair', 'Far end']];
   for (const L of data) for (const K of L.conns) {
     const g = K.g || {};
     const add = (r, grp, sub) => rows.push([L.name, L.model, K.g ? K.name : '', g.type ? connType(g.type)?.name || g.type : '', g.gender ? optName(CONN_GENDERS, g.gender) : '',
-      g.contacts || '', g.plug || '', g.backshell || '', grp?.name || '', sub?.name || '', r.num, r.fn.ref, r.fn.built, r.dir, r.sig, r.state, r.req ? 'yes' : '', r.notes,
+      g.contacts || '', g.plug || '', g.backshell || '', grp?.name || '', sub?.name || '', r.num, r.fn.ref, r.fn.built, r.dir, r.sig, ...(tp.unconnected ? [r.used ? '' : r.state] : []), r.req ? 'yes' : '', r.notes,
       r.volt, r.amp, r.gauge, r.wires.map((w) => w.num).join('; '), r.wires.map((w) => w.gauge).join('; '), r.wires.map((w) => w.color).join('; '),
       r.wires.map((w) => w.extra).filter(Boolean).join('; '), r.far.map((f) => f.text).join('; ')]);
     // in the box's drawn order, as the table shows them (REV-20)
@@ -74,8 +74,8 @@ function pinTableCsv(data = pinTableData()) {
   return csvLines(rows);
 }
 function wireTableCsv(data = wireTableData()) {
-  const rows = [['From type', 'From LRU or part', 'From connector', 'From pin', 'From function', 'To LRU', 'To connector', 'To pin', 'To function', 'Wire', 'Gauge', 'Color', 'Cable, shield, pair']];
-  for (const r of data) rows.push([r.type, r.from.lru, r.from.conn, r.from.pin, r.from.fn, r.to.lru, r.to.conn, r.to.pin, r.to.fn, r.wire.num, r.wire.gauge, r.wire.color, r.wire.extra]);
+  const rows = [['From type', 'From LRU or part', 'From connector', 'From pin', 'From function', 'To type', 'To LRU or part', 'To connector', 'To pin', 'To function', 'Wire', 'Gauge', 'Color', 'Cable, shield, pair']];
+  for (const r of data) rows.push([r.type, r.from.lru, r.from.conn, r.from.pin, r.from.fn, r.toType, r.to.lru, r.to.conn, r.to.pin, r.to.fn, r.wire.num, r.wire.gauge, r.wire.color, r.wire.extra]);
   return csvLines(rows);
 }
 function exportTableCsv(kind) {

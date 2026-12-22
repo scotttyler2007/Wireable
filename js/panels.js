@@ -368,12 +368,17 @@ function wireTableRows(subject, lruOnly = true, rank = tpPartRanks()) {
   }
   // by type, From part, then To part; within a pair the From part's pin order stays (a stable sort).
   // A new heading row starts wherever the From or To type changes (REV-409, REV-411)
-  for (const r of rows) r.sec = `${r.type}\u0001${r.toType}`;
+  for (const r of rows) r.sec = r.type; // the To part's type is in its cell (REV-412)
   return rows.sort((a, b) => a.si - b.si || a.ra - b.ra || a.rb - b.rb);
 }
 
 // ---------- HTML ----------
 const PIN_COLS = ['Pin', 'Function', 'Direction', 'Signal', 'State', 'Notes', 'Wire', 'Far end'];
+// REV-413: the State column is shown only with unconnected pins listed, and only they fill it
+const pinColsShown = () => (tp.unconnected ? PIN_COLS : PIN_COLS.filter((h) => h !== 'State'));
+const tpStateText = (r) => (r.used ? '' : `${r.state}${r.req ? ' (required)' : ''}`);
+// the far part's type after its name in a To cell (REV-412)
+const tpTypeTag = (t) => (t ? ` <span class="tp-ttag">· ${tpEsc(t)}</span>` : '');
 const tpCaret = (key, open) => `<button class="tp-caret${open ? ' open' : ''}" data-tp-sec="${tpEsc(key)}" title="${open ? 'Collapse' : 'Expand'}" aria-expanded="${open}"><svg viewBox="0 0 10 10" width="10" height="10"><path d="M3 2l4 3-4 3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`;
 const tpPlural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 function tpFuncHtml(fn) {
@@ -385,14 +390,14 @@ const tpWireText = (wi) => [wi.num, wi.gauge && !wi.num.includes(`${wi.gauge}ga`
 function tpPinRowHtml(r) {
   const wires = r.wires.length ? r.wires.map(tpWireText).map((t) => tpEsc(t || 'wire')).join('<br>') : r.used ? '<span class="muted">pin to pin</span>' : '';
   const far = r.far.map((f) => tpEsc(f.text)).join('<br>');
-  const st = `${tpEsc(r.state)}${r.req ? ' <span class="tp-req" title="Required for the unit to work">required</span>' : ''}`;
+  const st = r.used ? '' : `${tpEsc(r.state)}${r.req ? ' <span class="tp-req" title="Required for the unit to work">required</span>' : ''}`;
   const dim = /^(unused|nc|reserved)$/.test(r.p.state || '') ? ' dim' : '';
-  return `<tr class="tp-pin${dim}" data-pin="${r.key}"><td class="tp-num">${tpEsc(r.num)}</td><td>${tpFuncHtml(r.fn)}</td><td>${tpEsc(r.dir)}</td><td>${tpEsc(r.sig)}</td><td>${st}</td><td class="tp-notes">${tpEsc(r.notes)}</td><td>${wires}</td><td>${far}</td></tr>`;
+  return `<tr class="tp-pin${dim}" data-pin="${r.key}"><td class="tp-num">${tpEsc(r.num)}</td><td>${tpFuncHtml(r.fn)}</td><td class="tp-short">${tpEsc(r.dir)}</td><td class="tp-short">${tpEsc(r.sig)}</td>${tp.unconnected ? `<td class="tp-short">${st}</td>` : ''}<td class="tp-notes">${tpEsc(r.notes)}</td><td>${wires}</td><td>${far}</td></tr>`;
 }
 // The pin table as HTML.
 function pinTableHtml(data) {
   const open = (k) => !tp.collapsed.has(k);
-  const n = PIN_COLS.length;
+  const n = pinColsShown().length;
   const head = (cls, key, inner, attrs = '') => `<tr class="tp-h ${cls}" data-sec="${tpEsc(key)}"${attrs}><td colspan="${n}"><div class="tp-hc">${tpCaret(key, open(key))}${inner}</div></td></tr>`;
   let body = '';
   for (const L of data) {
@@ -425,7 +430,7 @@ function pinTableHtml(data) {
     body += '</tbody>';
   }
   if (!data.length) body = `<tbody><tr><td colspan="${n}" class="tp-empty">No LRUs in this view. Place one with B (a plain black box) or B B (template search).</td></tr></tbody>`;
-  return `<table class="tp-table tp-pins"><thead><tr>${PIN_COLS.map((h) => `<th>${h}</th>`).join('')}</tr></thead>${body}</table>`;
+  return `<table class="tp-table tp-pins"><thead><tr>${pinColsShown().map((h) => `<th>${h}</th>`).join('')}</tr></thead>${body}</table>`;
 }
 // Runs (REV-166): where a column has the same value in RUN_MIN or more rows in a row, the first row
 // shows it and the rest a vertical line, with a down arrow head at the run's last row. In the From
@@ -460,23 +465,25 @@ function tableRuns(data) {
 // From, To, then Wire (REV-161)
 const WIRE_COLS = [['LRU', 'from'], ['Conn', 'from'], ['Pin', 'from'], ['Function', 'from'], ['LRU', 'to'], ['Conn', 'to'], ['Pin', 'to'], ['Function', 'to'], ['Wire', 'wire'], ['Gauge', 'wire'], ['Color', 'wire'], ['Cable, shield, pair', 'wire']];
 const WIRE_TD = ['tp-e1', '', 'tp-num', 'tp-efn', 'tp-e1', '', 'tp-num', 'tp-efn', 'tp-w1', '', '', ''];
-// The column headings, the From and To columns titled by their rows' types (REV-281, REV-409).
-const wireHeads = (type = 'LRU', toType = 'LRU') => WIRE_COLS.map(([h, part], k) => (k === 0 ? type : k === 4 ? toType : h));
+// The column headings, the From column titled by its rows' type (REV-281); the To column's parts
+// are of any type, which each cell names (REV-412).
+const wireHeads = (type = 'LRU') => WIRE_COLS.map(([h, part], k) => (k === 0 ? type : k === 4 ? 'Part' : h));
 function wireTableHtml(data) {
   const runs = tableRuns(data);
-  const headRow = (type, toType) => wireHeads(type, toType).map((h, k) => `<th class="${k === 8 ? 'tp-w1' : k === 0 || k === 4 ? 'tp-e1' : ''}${k === 0 ? ' tp-ftype' : k === 4 ? ' tp-ttype' : ''}">${tpEsc(h)}</th>`).join('');
+  const headRow = (type) => wireHeads(type).map((h, k) => `<th class="${k === 8 ? 'tp-w1' : k === 0 || k === 4 ? 'tp-e1' : ''}${k === 0 ? ' tp-ftype' : ''}">${tpEsc(h)}</th>`).join('');
   const rows = data.map((r, i) => {
     const cells = wireCells(r).map((v, k) => {
       const m = runs[i][k], cls = [WIRE_TD[k], (k === 3 && r.from.splice) || (k === 7 && r.to.splice) ? 'muted' : '', m ? `tp-run${m === 'end' ? ' end' : ''}` : ''].filter(Boolean).join(' ');
       // a run's cell keeps its value, for when it's the run's top row on screen (REV-271)
-      return `<td${cls ? ` class="${cls}"` : ''}${m ? ` data-v="${tpEsc(v)}"` : ''}>${m ? '' : tpEsc(v)}</td>`;
+      const tag = k === 4 ? tpTypeTag(r.toType) : '', tt = k === 4 ? ` data-tt="${tpEsc(r.toType)}"` : '';
+      return `<td${cls ? ` class="${cls}"` : ''}${m ? ` data-v="${tpEsc(v)}"` : ''}${tt}>${m ? '' : tpEsc(v) + tag}</td>`;
     }).join('');
     // each type after the first starts with its own headings
-    const head = i > 0 && r.sec !== data[i - 1].sec ? `<tr class="tp-type-head">${headRow(r.type, r.toType)}</tr>` : '';
-    return `${head}<tr class="tp-wire" data-wire="${r.w.id}" data-ws="${(r.ws || [r.w.id]).join(',')}" data-type="${tpEsc(r.type)}" data-totype="${tpEsc(r.toType)}">${cells}</tr>`;
+    const head = i > 0 && r.sec !== data[i - 1].sec ? `<tr class="tp-type-head">${headRow(r.type)}</tr>` : '';
+    return `${head}<tr class="tp-wire" data-wire="${r.w.id}" data-ws="${(r.ws || [r.w.id]).join(',')}" data-type="${tpEsc(r.type)}">${cells}</tr>`;
   }).join('');
   const groups = '<tr class="tp-cols"><th colspan="4" class="tp-e1">From</th><th colspan="4" class="tp-e1">To</th><th colspan="4" class="tp-w1">Wire</th></tr>';
-  return `<table class="tp-table tp-wires"><thead>${groups}<tr>${headRow(data[0]?.type, data[0]?.toType)}</tr></thead><tbody>${rows || `<tr><td colspan="12" class="tp-empty">${tp.lruOnly ? 'No connections from LRUs in this view. Turn off <b>LRUs only</b> to list all the wiring.' : 'No connections in this view.'}</td></tr>`}</tbody></table>`;
+  return `<table class="tp-table tp-wires"><thead>${groups}<tr>${headRow(data[0]?.type)}</tr></thead><tbody>${rows || `<tr><td colspan="12" class="tp-empty">${tp.lruOnly ? 'No connections from LRUs in this view. Turn off <b>LRUs only</b> to list all the wiring.' : 'No connections in this view.'}</td></tr>`}</tbody></table>`;
 }
 
 // ---------- the panel ----------
@@ -560,11 +567,9 @@ function tpCarry(sc = tpScroller()) {
   // the From column's heading names the type of the rows under it (REV-281)
   const ft = t.tHead?.querySelector('th.tp-ftype');
   if (ft && tr?.dataset.type && ft.textContent !== tr.dataset.type) ft.textContent = tr.dataset.type;
-  const tt = t.tHead?.querySelector('th.tp-ttype'); // and the To column's (REV-409)
-  if (tt && tr?.dataset.totype && tt.textContent !== tr.dataset.totype) tt.textContent = tr.dataset.totype;
   const show = new Set(t.querySelectorAll('tbody tr.sel'));
   if (tr) show.add(tr);
-  for (const row of show) for (const td of row.querySelectorAll('td.tp-run')) { td.classList.add('tp-carry'); td.textContent = td.dataset.v || ''; }
+  for (const row of show) for (const td of row.querySelectorAll('td.tp-run')) { td.classList.add('tp-carry'); td.innerHTML = tpEsc(td.dataset.v || '') + (td.dataset.tt ? tpTypeTag(td.dataset.tt) : ''); }
 }
 // Where the pin table's sticky LRU and connector headings sit (REV-232): under the column headings,
 // and the connector's under the LRU's, measured since the rows' heights follow the fonts.

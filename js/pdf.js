@@ -594,7 +594,7 @@ function pdfPinRows(data) {
   rows.empty = 'No LRUs in this view.';
   const pinRow = (r) => ({
     muted: /^(unused|nc|reserved)$/.test(r.p.state || ''),
-    cells: [r.num, r.fn.built ? [r.fn.built, `ref: ${r.fn.ref || '—'}`] : r.fn.ref, r.dir, r.sig, `${r.state}${r.req ? ' (required)' : ''}`, r.notes,
+    cells: [r.num, r.fn.built ? [r.fn.built, `ref: ${r.fn.ref || '—'}`] : r.fn.ref, r.dir, r.sig, ...(tp.unconnected ? [tpStateText(r)] : []), r.notes,
       r.wires.length ? r.wires.map((w) => tpWireText(w) || 'wire') : r.used ? 'pin to pin' : '', r.far.map((f) => f.text)],
   });
   data.forEach((L) => {
@@ -623,11 +623,13 @@ function pdfPinRows(data) {
 function pdfWireRows(data) {
   const runs = tableRuns(data); // REV-166: a run's repeats drawn as a line and a down arrow
   // each type after the first starts with its own headings (REV-281)
-  const rows = data.flatMap((r, i) => [...(i > 0 && r.sec !== data[i - 1].sec ? [{ heads: wireHeads(r.type, r.toType) }] : []), {
+  // the far part's type after its name in the To cell (REV-412)
+  const cellsOf = (r) => wireCells(r).map((v, k) => (k === 4 && v && r.toType ? `${v} · ${r.toType}` : v));
+  const rows = data.flatMap((r, i) => [...(i > 0 && r.sec !== data[i - 1].sec ? [{ heads: wireHeads(r.type) }] : []), {
     mutedCols: [r.from.splice ? 3 : -1, r.to.splice ? 7 : -1],
     runs: runs[i],
-    full: wireCells(r),
-    cells: wireCells(r).map((v, k) => (runs[i][k] ? '' : v)),
+    full: cellsOf(r),
+    cells: cellsOf(r).map((v, k) => (runs[i][k] ? '' : v)),
   }]);
   rows.empty = tp.lruOnly ? 'No connections from LRUs in this view.' : 'No connections in this view.';
   return rows;
@@ -638,12 +640,12 @@ function pdfTableDoc(kind, orient) {
   let cols, groups = null, rows, count;
   if (kind === 'pins') {
     const data = pinTableData(subj);
-    cols = PIN_COLS.map((t, i) => ({ title: t, bold: i === 0 }));
+    cols = pinColsShown().map((t, i) => ({ title: t, bold: i === 0 }));
     rows = pdfPinRows(data);
     count = tpPlural(data.length, 'LRU');
   } else {
     const data = wireTableData(subj);
-    cols = wireHeads(data[0]?.type, data[0]?.toType).map((t, i) => ({ title: t, bold: i === 2 || i === 6 || i === 8 }));
+    cols = wireHeads(data[0]?.type).map((t, i) => ({ title: t, bold: i === 2 || i === 6 || i === 8 }));
     groups = [{ title: 'From', from: 0 }, { title: 'To', from: 4 }, { title: 'Wire', from: 8 }];
     rows = pdfWireRows(data);
     count = tpPlural(data.length, 'connection');
