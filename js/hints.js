@@ -105,6 +105,7 @@ const HINT_RULES = [
   hintRule((s) => s.ht === 'comp' && (s.hk === 'notes' || s.hk === 'flag') && !s.hovSel, 'Click to pick · drag to move · double-click to edit the note'),
   hintRule((s) => s.ht === 'comp' && s.hk === 'ground' && !s.hovSel, 'Click to pick the ground · drag to move it · a ground wired to a pin follows that pin when it moves'),
   hintRule((s) => s.ht === 'comp' && !!s.hc?.mate && !s.hovSel, 'Click to pick the connector · its plug and jack pins pair up: click a pair to pick both'),
+  hintRule((s) => s.ht === 'comp' && !s.hovSel && !!switchPositions(s.hc), 'Click to pick · drag to move · double-click flips it to its next position'),
   hintRule((s) => s.ht === 'comp' && !s.hovSel, 'Click to pick · drag to move · {Ctrl}+click adds it to the selection'),
 
   // what's picked
@@ -122,6 +123,7 @@ const HINT_RULES = [
   hintRule((s) => s.k1 === 'flag', 'Drag the flag to where it points · its number follows its note'),
   hintRule((s) => s.k1 === 'node', 'Drag to slide the splice along its wire · {Ctrl}+drag starts a new wire from it · {Delete} removes it'),
   hintRule((s) => s.k1 === 'ground', '{Tab} turns it · it follows the pin it is wired to · {Delete} removes it'),
+  hintRule((s) => s.c1 && !!switchPositions(s.c1), 'Double-click it to flip it to its next position, or pick one under Position in the panel · {Tab} turns it · {Shift}+{Tab} mirrors it'),
   hintRule((s) => s.c1, '{Tab} turns it · {Shift}+{Tab} mirrors it · {Ctrl}+{D} duplicates · {Ctrl}+{L} locks · {Delete} removes it'),
   hintRule((s) => s.cable && s.wires.length > 1 && s.n === s.wires.length, 'Drag along the cable to add a route point · click one conductor to change only it · {Backspace} clears its bends'),
   hintRule((s) => s.n === 1 && s.wires.length === 1 && s.wires[0].cable != null, 'A single conductor: its color and label are its own · drag it to bend its lead · {Backspace} clears its bends'),

@@ -278,7 +278,7 @@ function matePanelHtml(c, title, rot) {
   let count = stepField('Pins', null, 'matecount', String(m.order.length), '', '')
     .replace('<input ', `<input data-matecount="1" inputmode="numeric" ${t ? 'disabled title="Set by the type"' : `title="1 to ${MATE_MAX_N}"`} `);
   if (t) count = count.replace(/<button /g, '<button disabled ');
-  const show = `<div class="field"><span>Show</span><div class="chip-row">${MATE_SHOWS.map(([v, n]) => `<button class="toggle${m.show === v ? ' on' : ''}" data-act="mate-show" data-v="${v}" aria-pressed="${m.show === v}">${esc(n)}</button>`).join('')}</div></div>`;
+  const show = chipsField('Show', 'mate-show', MATE_SHOWS, m.show);
   const halves = mateShown(c).map((h) => { const g = boxConn(c, MATE_HALVES[h].conn); return g ? mateHalfSec(c, g, h) : ''; }).join('');
   return `${titleSec(title.replace(TIP_SLOT, tip))}
     ${labelSec(labelField('label', 'Label', c.label, 'comp', c, 'e.g. Adapter harness', labelPosButton(c)))}

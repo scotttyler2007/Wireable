@@ -123,16 +123,23 @@ function lampBulb(c, cx, cy) {
 const lampGlyphs = (cx, light) => { const s = lightLetter(light); return s ? [{ x: cx, y: 0, s, size: 0.42 }] : undefined; };
 // Switch contacts, shared by switches and relays: the common lead and pivot at row y, then one
 // contact (single throw, lever open upwards) or two (double throw, lever resting on the lower one).
-function spstContact(c, y) {
+// A switch's contacts and its lever (REV-421: in its position, `pos`). Single throw: 0 open, 1
+// closed. Double throw: 0 to NC (below), 1 off (centre), 2 to NO (above).
+function spstContact(c, y, pos = 0) {
   L(c, 0, y, 0.92, y); O(c, 1, y, 0.08);
-  O(c, 2, y, 0.08); L(c, 2.08, y, 3, y); L(c, 1.06, y - 0.05, 1.95, y - 0.62);
+  O(c, 2, y, 0.08); L(c, 2.08, y, 3, y);
+  if (pos) L(c, 1.08, y, 1.92, y); else L(c, 1.06, y - 0.05, 1.95, y - 0.62);
 }
-function spdtContact(c, y) {
+function spdtContact(c, y, pos = 0) {
   L(c, 0, y, 0.92, y); O(c, 1, y, 0.08);
   O(c, 2, y - 1, 0.08); O(c, 2, y + 1, 0.08);
   L(c, 2.08, y - 1, 3, y - 1); L(c, 2.08, y + 1, 3, y + 1);
-  L(c, 1.06, y + 0.06, 1.93, y + 0.9);
+  if (pos === 1) L(c, 1.08, y, 1.9, y);
+  else if (pos === 2) L(c, 1.06, y - 0.06, 1.93, y - 0.9);
+  else L(c, 1.06, y + 0.06, 1.93, y + 0.9);
 }
+// where a lever crosses x = 1.5, for the dashed link between poles
+const leverMid = (t, pos) => (t === 1 ? (pos ? 0 : -0.32) : [0.48, 0, -0.48][pos] ?? 0.48);
 
 // Letters/signs inside a symbol stay upright however the part is rotated or mirrored.
 // Call with ctx in the symbol's local frame; `unit` = screen px per grid unit (for crisp text).
@@ -314,7 +321,7 @@ const BUILDERS = {
       pins.push(pin(`C${l}`, 0, oy + m, `${pre}C`, 0.45, oy + m - 0.45));
       for (let k = 0; k < n; k++) pins.push(pin(`${l}_${k + 1}`, 3, oy + k, `${pre}${k + 1}`, 2.62, oy + k - 0.42));
     }
-    const x0 = arcX(-m); // first contact, where the lever points
+    const at = Math.min(n - 1, p.pos || 0), x0 = arcX(at - m); // the contact the lever points at (REV-421)
     const lastTop = (layers - 1) * pitch;
     return sym(pins, { x0: 0, y0: -0.75, x1: 3, y1: lastTop + n - 1 + 0.25 }, (c) => {
       for (let l = 0; l < layers; l++) {
@@ -323,12 +330,12 @@ const BUILDERS = {
           L(c, 0, py, 0.92, py); O(c, 1, py, 0.08);
           for (let k = 0; k < n; k++) { const x = arcX(k - m); O(c, x, oy + k, 0.08); L(c, x + 0.08, oy + k, 3, oy + k); }
         });
-        const dx = x0 - 1, dy = oy - py, len = Math.hypot(dx, dy), ux = dx / len, uy = dy / len;
-        arrowTo(c, 1 + ux * 0.1, py + uy * 0.1, x0 - ux * 0.13, oy - uy * 0.13, 0.2);
+        const dx = x0 - 1, dy = oy + at - py, len = Math.hypot(dx, dy), ux = dx / len, uy = dy / len;
+        arrowTo(c, 1 + ux * 0.1, py + uy * 0.1, x0 - ux * 0.13, oy + at - uy * 0.13, 0.2);
       }
       if (layers > 1) {
         // join the levers nearer the pivot so the link stays clear of the contacts
-        const t = 0.35, mx = 1 + (x0 - 1) * t, my = m * (1 - t);
+        const t = 0.35, mx = 1 + (x0 - 1) * t, my = m + (at - m) * t;
         dash(c, (c) => L(c, mx, my, mx, lastTop + my));
       }
     }, { center: { x: 1, y: Math.round((lastTop + n - 1) / 2) } });
@@ -481,19 +488,15 @@ const BUILDERS = {
     const pins = [], mids = [];
     for (let k = 0; k < np; k++) {
       const oy = k * pitch, s = np > 1 ? String(k + 1) : '';
-      if (t === 1) {
-        pins.push(pin(`A${k}`, 0, oy, '', 0.5, oy - 0.45), pin(`B${k}`, 3, oy, '', 2.5, oy - 0.45));
-        mids.push(oy - 0.32);
-      } else {
-        pins.push(pin(`C${k}`, 0, oy, 'C' + s, 0.45, oy - 0.5), pin(`NO${k}`, 3, oy - 1, 'NO' + s, 2.6, oy - 1.5), pin(`NC${k}`, 3, oy + 1, 'NC' + s, 2.6, oy + 0.5));
-        mids.push(oy + 0.48);
-      }
+      if (t === 1) pins.push(pin(`A${k}`, 0, oy, '', 0.5, oy - 0.45), pin(`B${k}`, 3, oy, '', 2.5, oy - 0.45));
+      else pins.push(pin(`C${k}`, 0, oy, 'C' + s, 0.45, oy - 0.5), pin(`NO${k}`, 3, oy - 1, 'NO' + s, 2.6, oy - 1.5), pin(`NC${k}`, 3, oy + 1, 'NC' + s, 2.6, oy + 0.5));
+      mids.push(oy + leverMid(t, p.pos || 0));
     }
     const last = (np - 1) * pitch;
     const bounds = t === 1 ? { x0: 0, y0: -0.75, x1: 3, y1: last + 0.2 } : { x0: 0, y0: -1.2, x1: 3, y1: last + 1.2 };
     return sym(pins, bounds, (c) => {
       const contact = t === 1 ? spstContact : spdtContact;
-      S(c, (c) => { for (let k = 0; k < np; k++) contact(c, k * pitch); });
+      S(c, (c) => { for (let k = 0; k < np; k++) contact(c, k * pitch, p.pos || 0); });
       if (np > 1) dash(c, (c) => L(c, 1.5, mids[0], 1.5, mids[np - 1]));
     }, { center: { x: 1, y: Math.round(last / 2) } });
   },
@@ -512,10 +515,12 @@ const BUILDERS = {
       else if (t === 1) pins.push(pin(`A${k}`, 0, oy, '', 0.5, oy - 0.45), pin(`B${k}`, 3, oy, '', 2.5, oy - 0.45));
       else pins.push(pin(`C${k}`, 0, oy, 'C' + s, 0.45, oy - 0.5), pin(`NC${k}`, 3, oy, 'NC' + s, 2.6, oy - 0.5), pin(`NO${k}`, 3, oy + 1, 'NO' + s, 2.6, oy + 1.5));
       // where this pole's moving bar(s) are: [top, bottom]
-      bars.push(t === 2 ? [oy + 0.14, oy + 0.65] : p.nc ? [oy + 0.14, oy + 0.14] : [oy - 0.35, oy - 0.35]);
+      // pressed (REV-421): the bars move down, onto the normally open contacts and off the closed ones
+      const down = !!p.pos;
+      bars.push(t === 2 ? (down ? [oy + 0.42, oy + 0.88] : [oy + 0.14, oy + 0.65]) : p.nc ? (down ? [oy + 0.45, oy + 0.45] : [oy + 0.14, oy + 0.14]) : (down ? [oy - 0.12, oy - 0.12] : [oy - 0.35, oy - 0.35]));
     }
-    const last = (np - 1) * pitch, top = t === 1 && !p.nc ? -0.85 : -0.6;
-    const bounds = { x0: 0, y0: top - 0.1, x1: 3, y1: last + (t === 2 ? 1.6 : 0.25) };
+    const rest = t === 1 && !p.nc ? -0.85 : -0.6, last = (np - 1) * pitch, top = rest + (p.pos ? 0.25 : 0);
+    const bounds = { x0: 0, y0: rest - 0.1, x1: 3, y1: last + (t === 2 ? 1.6 : 0.25) };
     const contact = (c, y) => { L(c, 0, y, 0.92, y); O(c, 1, y, 0.08); O(c, 2, y, 0.08); L(c, 2.08, y, 3, y); };
     return sym(pins, bounds, (c) => {
       S(c, (c) => {

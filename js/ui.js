@@ -387,7 +387,7 @@ function selectionSig() {
     const pd = bp ? JSON.stringify([bp.dir, bp.sig, bp.state, bp.req, bp.opts, !!bp.cfg, pinLinks(getComp(it.id), bp.id)]) : '';
     // several parts' shared style and dropdown values (REV-135)
     const c = it.t === 'comp' ? getComp(it.id) : null;
-    const cs = c ? `${c.labelHidden ? 'H' : ''}${kindOf(c) === 'text' ? `${c.align || ''}${c.bold ? 'b' : ''}${c.italic ? 'i' : ''}${c.frame ? 'f' : ''}${c.leader ? `l${c.leader.end || ''}${c.leader.pts?.length || 0}` : ''}${c.color || ''}` : ''}${partParams(c).filter((q) => q.type === 'select').map((q) => c[q.key] || '').join('/')}` : '';
+    const cs = c ? `${c.pos || 0}${c.labelHidden ? 'H' : ''}${kindOf(c) === 'text' ? `${c.align || ''}${c.bold ? 'b' : ''}${c.italic ? 'i' : ''}${c.frame ? 'f' : ''}${c.leader ? `l${c.leader.end || ''}${c.leader.pts?.length || 0}` : ''}${c.color || ''}` : ''}${partParams(c).filter((q) => q.type === 'select').map((q) => c[q.key] || '').join('/')}` : '';
     // a split and its references' hide and place (REV-326; not their text, which is being typed)
     const co = [...(w?.pts || []), ...(cb?.pts || [])].filter(isRefPt).map((p) => `${p.ref}${p.lab?.hid ? 'h' : ''}${p.lab?.pos || ''}${p.lab?.ang ?? ''}`).join(''); // and its angle round the squiggle (REV-415)
     // the Primary LRU button flips at once (REV-181)
@@ -500,6 +500,13 @@ function stepField(title, varName, bind, value, placeholder, unit) {
       <span class="step-btns"><button data-step-bind="${bind}" data-dir="1" title="Up a size" aria-label="Up">${ARROW(true)}</button><button data-step-bind="${bind}" data-dir="-1" title="Down a size" aria-label="Down">${ARROW(false)}</button></span>
     </div></div>`;
 }
+// A row of choice chips under a title, the one in use lit (REV-421): an inline connector's Show, a
+// switch's Position. `opts` are [value, name] pairs; each chip carries data-act and data-v.
+function chipsField(title, act, opts, cur) {
+  return `<div class="field"><span>${esc(title)}</span><div class="chip-row">${opts.map(([v, n]) => `<button class="toggle${String(cur) === String(v) ? ' on' : ''}" data-act="${act}" data-v="${esc(v)}" aria-pressed="${String(cur) === String(v)}">${esc(n)}</button>`).join('')}</div></div>`;
+}
+// A switch's Position row (REV-421), or ''.
+const switchPosField = (c) => { const ps = switchPositions(c); return ps ? chipsField('Position', 'switch-pos', ps.map((n, i) => [i, n]), switchPos(c)) : ''; };
 // A dropdown part value (a lamp's light color): blank first, then the options.
 function selectField(p, value) {
   const opts = [{ v: '', name: '' }, ...p.options].map((o) => `<option value="${esc(o.v)}"${(value || '') === o.v ? ' selected' : ''}>${esc(o.name)}</option>`).join('');
@@ -1792,7 +1799,7 @@ function refreshInspector() {
       const title = tp ? `${tplTitle(tp)}${TIP_SLOT}`
         : `${varTitle('part', r.name)}${TIP_SLOT}<span class="seq">${[...c.seq].map(kbd).join('')}</span>`;
       const params = partParams(c).map((p) => (p.type === 'select' ? selectField(p, c[p.key])
-        : stepField(p.title, p.key, `param:${p.key}`, c[p.key] ?? '', `e.g. ${p.from}`, p.unit))).join('');
+        : stepField(p.title, p.key, `param:${p.key}`, c[p.key] ?? '', `e.g. ${p.from}`, p.unit))).join('') + switchPosField(c);
       const tip = r.kind === 'box' ? infoTip('Hover either side of the box and click <b>+</b> (or press <kbd>+</kbd>) to add one pin: it\'s picked, and its number opens for typing. <kbd>Tab</kbd> switches between its number and function, <kbd>Enter</kbd> keeps it, <kbd>Ctrl</kbd><kbd>Enter</kbd> keeps it and adds the next one below, and <kbd>Esc</kbd> stops (a pin left with no number and no function goes). A pin needs a number or a function: one left with neither isn\'t made.<br><br>Drag a connector\'s or group\'s name up or down to move it freely (it pushes the ones below; <kbd>Shift</kbd> reorders, <kbd>Ctrl</kbd> moves it into or out of a connector).<br><br>Hover a pin and click its red <b>−</b> to remove it. Drag a pin\'s leader to move it, in or out of connectors. With pins picked, the arrow keys move the pins instead of the box.<br><br><b>Save as template</b> saves the box to My templates and makes it a linked LRU.') : '';
       // a pick made from an inspector list keeps the panel that list is in, so more rows can be
       // Ctrl- or Shift-clicked (REV-258); the panel the pick itself would show comes back once the
@@ -2301,6 +2308,8 @@ function tidyKey() {
 }
 const INSPECTOR_ACTIONS = {
   lock() { toggleLockSel(); },
+  // a switch's lever position (REV-421)
+  'switch-pos'({ it }, b) { const c = getComp(it?.id); if (c) flipSwitch(c, Number(b.dataset.v)); },
   // a plug and receptacle pair: show both halves or one (REV-226); a half with wires stays
   'mate-show'({ it }, b) {
     const c = getComp(it?.id);

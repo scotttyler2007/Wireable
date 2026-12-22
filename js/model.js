@@ -1214,14 +1214,14 @@ function straightRuns(now, endsBefore, moved, only = null, endMoved = () => fals
 function symbolFor(comp) {
   // a part's values that change its drawing (a lamp's light color) are part of the cache key
   const tx = comp.text != null ? textLabelText(comp.text) : '';
-  const key = `${comp.seq}|${comp.light || ''}|${tx}|${comp.size ?? ''}|${comp.w ?? ''}|${comp.align || ''}${comp.bold ? 'b' : ''}${comp.italic ? 'i' : ''}${comp.frame ? 'f' : ''}|${typeof notesSymKey === 'function' ? notesSymKey(comp) : ''}`;
+  const key = `${comp.seq}|${comp.pos || 0}|${comp.light || ''}|${tx}|${comp.size ?? ''}|${comp.w ?? ''}|${comp.align || ''}${comp.bold ? 'b' : ''}${comp.italic ? 'i' : ''}${comp.frame ? 'f' : ''}|${typeof notesSymKey === 'function' ? notesSymKey(comp) : ''}`;
   let s = symCache.get(comp);
   if (s && s._seq === key) return s;
   const r = resolveSeq(comp.seq);
   s = r.kind === 'box' ? buildBox(comp)
     : r.kind === 'notes' ? buildNotes(comp) : r.kind === 'flag' ? buildFlag(comp)
     : r.kind === 'text' ? buildSymbol('text', { text: tx, size: comp.size, align: comp.align, bold: comp.bold, italic: comp.italic, frame: comp.frame, w: comp.w })
-    : buildSymbol(r.kind, comp.light ? { ...r.params, light: comp.light } : r.params);
+    : buildSymbol(r.kind, comp.light || comp.pos ? { ...r.params, light: comp.light, pos: comp.pos || 0 } : r.params);
   s._seq = key;
   s.pinMap = new Map(s.pins.map((p) => [p.id, p]));
   symCache.set(comp, s);
@@ -1457,6 +1457,24 @@ const lightLetter = (v) => LIGHT_COLORS.find((o) => o.v === v)?.letter || '';
 const LIGHT = { key: 'light', title: 'Light color', type: 'select', options: LIGHT_COLORS };
 // a text label's size (REV-105)
 const TEXT_SIZE_P = { key: 'size', title: 'Text size', unit: 'px', steps: [8, 9, 10, 11, 12, 14, 16, 18, 20, 24, 28, 32, 40, 48, 64, 80, 96], from: 12 };
+// A switch's lever positions (REV-421), the first being how it's drawn by default; c.pos is the
+// index of the one it's in (left out at 0). Single throw: off or on; double throw: NC, off (centre)
+// or NO; a push button: at rest or pressed; a rotary switch: each contact in turn.
+function switchPositions(c) {
+  const r = c && resolveSeq(c.seq), p = r?.params || {};
+  if (r?.kind === 'switch') return (p.t || 1) === 1 ? ['Off', 'On'] : ['NC', 'Off', 'NO'];
+  if (r?.kind === 'push') return ['At rest', 'Pressed'];
+  if (r?.kind === 'rotary') return Array.from({ length: p.n || 4 }, (_, i) => String(i + 1));
+  return null;
+}
+const switchPos = (c) => { const n = switchPositions(c)?.length || 1; return Math.min(n - 1, Math.max(0, Math.round(c.pos || 0))); };
+// Put a switch in position i (wrapping round), or the next one.
+function setSwitchPos(c, i = switchPos(c) + 1) {
+  const n = switchPositions(c)?.length;
+  if (!n) return;
+  i = ((i % n) + n) % n;
+  if (i) c.pos = i; else delete c.pos;
+}
 const PART_PARAMS = { fuse: [RATING], breaker: [RATING], fuselink: [RATING], limiter: [RATING], lamp: [LIGHT], pttlamp: [LIGHT], text: [TEXT_SIZE_P] };
 const partParams = (c) => PART_PARAMS[kindOf(c)] || [];
 function stepNumber(v, dir, steps, from) {
