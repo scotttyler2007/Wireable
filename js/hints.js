@@ -52,7 +52,7 @@ const HINT_RULES = [
   hintRule((s) => s.flags, 'Click to place a flag for the note · each click places another · {Enter} or right-click when done'),
 
   // drags, while they're happening
-  hintRule((s) => s.drag === 'marquee' && state.drag.y1 < state.drag.y0, 'Dragging up: everything the box touches is picked'),
+  hintRule((s) => s.drag === 'marquee' && state.drag.y1 < state.drag.y0, 'Dragging up: everything the box touches is picked · drag down instead to pick only what is wholly inside · {Shift} adds to the selection'),
   hintRule((s) => s.drag === 'marquee', 'Dragging down: everything wholly inside the box is picked · drag up instead to pick what it touches · {Shift} adds to the selection'),
   hintRule((s) => s.drag === 'move' && s.nodes.length === 1, 'Bends in line with this one come along · hold {Shift} when you start to move it alone · {Esc} puts it back'),
   hintRule((s) => s.drag === 'move', 'Release to drop · wires follow the pins they are on · {Esc} puts everything back'),
