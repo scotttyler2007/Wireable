@@ -3139,6 +3139,7 @@ function onKeyDown(e) {
   if (k === 'Backspace' && !state.pick) { const r = clearBends(); if (r !== false) { e.preventDefault(); if (r === null) flash(); return; } }
   if (k === 'Delete' || k === 'Backspace') { e.preventDefault(); deleteSelection(); return; }
   if (k === 'Home') { e.preventDefault(); fitView(); return; }
+  if ((k === 'u' || k === 'U') && state.tool === 'select' && !state.drag) { e.preventDefault(); tidyAll(); return; } // REV-408
   if (k === 'Enter') { e.preventDefault(); editSelected(); return; }
   if (k === '?' || (k === '/' && e.shiftKey)) { state.actions.help?.(); return; }
   if (k === '/') { e.preventDefault(); return; } // kept for a general part search, not built yet
