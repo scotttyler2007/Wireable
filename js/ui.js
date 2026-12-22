@@ -2991,6 +2991,7 @@ async function openDemo(d) {
 // A list flyout of the top bar's menu (REV-120): beside the menu, top level with its item; the menu
 // stays. Shared by Demos and Challenges (REV-418): `load` gets the list, `row(d, i)` a row's inner
 // HTML, `head(list)` an optional line above the rows, `pick(d)` opens one.
+let flyoutAsk = 0, flyoutBtns = new Set(); // the latest flyout asked for: one still loading when another is asked for stays shut
 function bindListFlyout({ btn, id, load, row, head = () => '', pick, empty }) {
   document.body.insertAdjacentHTML('beforeend', `<div id="${id}" class="list-flyout" hidden></div>`);
   const menu = document.getElementById(id);
@@ -2998,13 +2999,26 @@ function bindListFlyout({ btn, id, load, row, head = () => '', pick, empty }) {
   const close = () => { menu.hidden = true; };
   const open = async () => {
     if (!menu.hidden) return;
+    const ask = ++flyoutAsk;
     list = await load();
+    if (ask !== flyoutAsk) return; // another item was hovered while the list loaded
     menu.innerHTML = list.length ? head(list) + list.map((d, i) => `<button data-li="${i}">${row(d, i)}</button>`).join('') : `<p class="muted">${empty}</p>`;
     if ($('#app-menu').hidden) return; // closed while the list loaded
+    // one flyout at a time (REV-434): opening this one closes any other
+    for (const m of document.querySelectorAll('.list-flyout')) if (m !== menu) m.hidden = true;
     showFlyout(menu, btn);
   };
   btn.onclick = (e) => { e.stopPropagation(); if (menu.hidden) open(); else close(); };
   btn.addEventListener('mouseenter', open);
+  // moving onto another item of the menu closes this flyout, as menus do
+  // (and stops one still loading from opening late; another flyout's button asks for its own)
+  flyoutBtns.add(btn);
+  $('#app-menu').addEventListener('mouseover', (e) => {
+    const it = e.target.closest('button');
+    if (!it || it === btn) return;
+    if (!flyoutBtns.has(it)) flyoutAsk++;
+    close();
+  });
   menu.addEventListener('click', (e) => {
     const b = e.target.closest('[data-li]');
     if (!b) return;
