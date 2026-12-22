@@ -229,7 +229,7 @@
     background     : var(--panel);
     border-bottom  : 1px solid var(--border);
 }
-.tp-table.tp-wires th.tp-ftype, .tp-table.tp-wires th.tp-ttype {
+.tp-table.tp-wires th.tp-ftype {
     color : var(--ink);
 }
 /* the LRU and connector heading rows scroll with the table (REV-274: no longer sticky, REV-232) */
@@ -248,7 +248,7 @@
     color : #8a8f95;
 }
 /* direction, signal and state are short: kept on one line so they don't double a row's height */
-.tp-pins tr.tp-pin td:nth-child(3), .tp-pins tr.tp-pin td:nth-child(4), .tp-pins tr.tp-pin td:nth-child(5) {
+.tp-pins tr.tp-pin td.tp-short {
     white-space : nowrap;
 }
 .tp-num {
@@ -258,6 +258,11 @@
 }
 .tp-notes {
     max-width : 260px;
+}
+.tp-ttag {
+    font-size   : 11px;
+    color       : var(--muted);
+    white-space : nowrap;
 }
 .tp-ref {
     margin-left : 4px;
