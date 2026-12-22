@@ -310,12 +310,11 @@ const BUILDERS = {
   }),
 
   // Rotary switch: contacts on an arc around the lever. Layers (its poles) stack vertically,
-  // their levers joined by a dashed mechanical link like a multi-pole switch. A slide switch
-  // (REV-428) is drawn the same way with its contacts in a straight column.
+  // their levers joined by a dashed mechanical link like a multi-pole switch.
   rotary: (p) => {
     const n = p.n || 4, layers = p.layers || 1, m = Math.floor((n - 1) / 2), pitch = n + 1;
     const b = Math.max(m, n - 1 - m) + 0.5, a = 1.15;
-    const arcX = (dy) => (p.straight ? 2 : 1 + a * Math.sqrt(Math.max(0, 1 - (dy / b) ** 2)));
+    const arcX = (dy) => 1 + a * Math.sqrt(Math.max(0, 1 - (dy / b) ** 2));
     const pins = [];
     for (let l = 0; l < layers; l++) {
       const oy = l * pitch, pre = layers > 1 ? String.fromCharCode(65 + l) : '';
@@ -342,7 +341,29 @@ const BUILDERS = {
     }, { center: { x: 1, y: Math.round((lastTop + n - 1) / 2) } });
   },
 
-  slide: (p) => BUILDERS.rotary({ ...p, straight: true }),
+  // Slide switch (REV-430): a row of contacts, one more than its throws, each led down to its
+  // connection point. The slider is a bar with a short stem, bridging two neighbouring contacts;
+  // each position moves it one contact along. Poles sit side by side, their sliders joined by a
+  // dashed line, as on a multi-pole switch.
+  slide: (p) => {
+    const t = p.n || 2, np = p.layers || 1, pitch = t + 2, at = Math.min(t - 1, p.pos || 0), bar = -0.18, stem = -0.65;
+    const pins = [];
+    for (let l = 0; l < np; l++) {
+      const ox = l * pitch, pre = np > 1 ? String.fromCharCode(65 + l) : '';
+      for (let k = 0; k <= t; k++) pins.push(pin(`${l}_${k + 1}`, ox + k, 1, `${pre}${k + 1}`, ox + k, 1.55));
+    }
+    const last = (np - 1) * pitch;
+    return sym(pins, { x0: -0.2, y0: stem - 0.1, x1: last + t + 0.2, y1: 1 }, (c) => {
+      S(c, (c) => {
+        for (let l = 0; l < np; l++) {
+          const ox = l * pitch;
+          for (let k = 0; k <= t; k++) { O(c, ox + k, 0, 0.08); L(c, ox + k, 0.08, ox + k, 1); }
+          L(c, ox + at - 0.15, bar, ox + at + 1.15, bar); L(c, ox + at + 0.5, bar, ox + at + 0.5, stem);
+        }
+      });
+      if (np > 1) dash(c, (c) => L(c, at + 0.5, stem, last + at + 0.5, stem));
+    }, { center: { x: Math.round((last + t) / 2), y: 0 } });
+  },
 
   // Audio jack: terminals on the left; the plug goes into the sleeve body on the right.
   // The tip contact ends in a hook, each ring in a peak, and the sleeve line climbs into the body.
