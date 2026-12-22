@@ -12,18 +12,18 @@
      {
       "t": "split",
       "from": [
-       "AUDIO PANEL",
+       "MIXER",
        "p1"
       ]
      },
      {
       "t": "link",
       "from": [
-       "AUDIO PANEL",
+       "MIXER",
        "p1"
       ],
       "to": [
-       "COM 2",
+       "STAGE BOX",
        "c1"
       ]
      }
@@ -39,18 +39,18 @@
      {
       "t": "split",
       "from": [
-       "AUDIO PANEL",
+       "MIXER",
        "p2"
       ]
      },
      {
       "t": "link",
       "from": [
-       "AUDIO PANEL",
+       "MIXER",
        "p2"
       ],
       "to": [
-       "COM 2",
+       "STAGE BOX",
        "c2"
       ]
      }
@@ -59,11 +59,11 @@
    "hint": "Pick both wires first and Split does both at once. Join puts a split wire back together."
   },
   {
-   "text": "Label the MIC wire, e.g. COM2 MIC.",
+   "text": "Label the MIC wire, e.g. STAGE MIC.",
    "test": {
     "t": "wireLabel",
     "from": [
-     "AUDIO PANEL",
+     "MIXER",
      "p1"
     ]
    },
@@ -81,14 +81,14 @@
     "y": 6,
     "rot": 0,
     "mir": false,
-    "label": "AUDIO PANEL",
+    "label": "MIXER",
     "pinLabels": {},
     "pins": [
      {
       "id": "p1",
       "side": "R",
       "label": "1",
-      "func": "COM 2 MIC",
+      "func": "STAGE MIC",
       "dir": "out",
       "row": 0
      },
@@ -96,7 +96,7 @@
       "id": "p2",
       "side": "R",
       "label": "2",
-      "func": "COM 2 AUDIO",
+      "func": "STAGE AUDIO",
       "dir": "in",
       "row": 1
      }
@@ -110,7 +110,7 @@
     "y": 6,
     "rot": 0,
     "mir": false,
-    "label": "COM 2",
+    "label": "STAGE BOX",
     "pinLabels": {},
     "pins": [
      {

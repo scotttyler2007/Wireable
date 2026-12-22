@@ -5,19 +5,19 @@
  "blurb": "Checks reads every drawing as you work and flags wiring that can't be right. This one has a red dot on it: find out why, and fix it.",
  "goals": [
   {
-   "text": "Wire the GPS's NAV OUT to the autopilot's NAV IN.",
+   "text": "Wire the SENSOR's DATA OUT to the controller's DATA IN.",
    "test": {
     "t": "link",
     "from": [
-     "GPS",
+     "SENSOR",
      "g1"
     ],
     "to": [
-     "AUTOPILOT",
+     "CONTROLLER",
      "a2"
     ]
    },
-   "hint": "Press {X} to open Checks (or click the red dot): it says two outputs are wired together. Delete that wire and wire NAV OUT to NAV IN."
+   "hint": "Press {X} to open Checks (or click the red dot): it says two outputs are wired together. Delete that wire and wire DATA OUT to DATA IN."
   },
   {
    "text": "Leave no open warnings.",
@@ -27,15 +27,15 @@
    "hint": "A warning that's meant to be that way can be acknowledged in Checks instead, with a note saying why. Here, fixing the wiring is the answer."
   },
   {
-   "text": "Wire the autopilot's HDG OUT to the GPS's NAV IN.",
+   "text": "Wire the controller's CMD OUT to the SENSOR's DATA IN.",
    "test": {
     "t": "link",
     "from": [
-     "GPS",
+     "SENSOR",
      "g2"
     ],
     "to": [
-     "AUTOPILOT",
+     "CONTROLLER",
      "a1"
     ]
    },
@@ -53,14 +53,14 @@
     "y": 6,
     "rot": 0,
     "mir": false,
-    "label": "GPS",
+    "label": "SENSOR",
     "pinLabels": {},
     "pins": [
      {
       "id": "g1",
       "side": "R",
       "label": "1",
-      "func": "NAV OUT",
+      "func": "DATA OUT",
       "dir": "out",
       "row": 0
      },
@@ -68,7 +68,7 @@
       "id": "g2",
       "side": "R",
       "label": "2",
-      "func": "NAV IN",
+      "func": "DATA IN",
       "dir": "in",
       "row": 1
      }
@@ -82,14 +82,14 @@
     "y": 6,
     "rot": 0,
     "mir": false,
-    "label": "AUTOPILOT",
+    "label": "CONTROLLER",
     "pinLabels": {},
     "pins": [
      {
       "id": "a1",
       "side": "L",
       "label": "1",
-      "func": "HDG OUT",
+      "func": "CMD OUT",
       "dir": "out",
       "row": 0
      },
@@ -97,7 +97,7 @@
       "id": "a2",
       "side": "L",
       "label": "2",
-      "func": "NAV IN",
+      "func": "DATA IN",
       "dir": "in",
       "row": 1
      }

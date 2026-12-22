@@ -2,14 +2,14 @@
  "app": "wireable-challenge",
  "format": 1,
  "title": "Size and colour",
- "blurb": "A wiring diagram tells the installer what wire to cut. Give the taxi light's wires their gauge and colour.",
+ "blurb": "A wiring diagram tells the installer what wire to cut. Give the work light's wires their gauge and colour.",
  "goals": [
   {
-   "text": "Make the wire from the TAXI breaker to the light 20 ga.",
+   "text": "Make the wire from the WORK breaker to the light 20 ga.",
    "test": {
     "t": "wireProp",
     "from": [
-     "TAXI",
+     "WORK",
      "2"
     ],
     "key": "gauge",
@@ -22,7 +22,7 @@
    "test": {
     "t": "wireProp",
     "from": [
-     "TAXI",
+     "WORK",
      "2"
     ],
     "key": "color",
@@ -35,7 +35,7 @@
    "test": {
     "t": "wireProp",
     "from": [
-     "TAXI LIGHT",
+     "WORK LIGHT",
      "2"
     ],
     "key": "color",
@@ -66,7 +66,7 @@
     "y": 4,
     "rot": 0,
     "mir": false,
-    "label": "TAXI",
+    "label": "WORK",
     "pinLabels": {},
     "rating": 10,
     "locked": true
@@ -78,7 +78,7 @@
     "y": 4,
     "rot": 0,
     "mir": false,
-    "label": "TAXI LIGHT",
+    "label": "WORK LIGHT",
     "pinLabels": {},
     "locked": true
    },

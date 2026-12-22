@@ -1,12 +1,12 @@
 {
  "app": "wireable",
- "version": 2,
+ "version": 11,
  "comps": [
   {
    "id": 1,
    "seq": "P",
-   "x": 3,
-   "y": 1,
+   "x": 13,
+   "y": 2,
    "rot": 0,
    "mir": false,
    "label": "P · {part}",
@@ -15,8 +15,8 @@
   {
    "id": 2,
    "seq": "PA",
-   "x": 12,
-   "y": 1,
+   "x": 20,
+   "y": 2,
    "rot": 0,
    "mir": false,
    "label": "PA · {part}",
@@ -24,8 +24,18 @@
   },
   {
    "id": 3,
+   "seq": "PI",
+   "x": 28,
+   "y": 2,
+   "rot": 0,
+   "mir": false,
+   "label": "PI · {part}",
+   "pinLabels": {}
+  },
+  {
+   "id": 4,
    "seq": "PB",
-   "x": 20,
+   "x": 34,
    "y": 2,
    "rot": 0,
    "mir": false,
@@ -33,9 +43,9 @@
    "pinLabels": {}
   },
   {
-   "id": 4,
+   "id": 5,
    "seq": "PB2",
-   "x": 29,
+   "x": 42,
    "y": 2,
    "rot": 0,
    "mir": false,
@@ -43,225 +53,221 @@
    "pinLabels": {}
   },
   {
-   "id": 5,
-   "seq": "PG",
-   "x": 37,
-   "y": 1,
-   "rot": 0,
-   "mir": false,
-   "label": "PG · {part}",
-   "pinLabels": {}
-  },
-  {
    "id": 6,
-   "seq": "PGA",
-   "x": 46,
-   "y": 1,
+   "seq": "PB3",
+   "x": 49,
+   "y": 2,
    "rot": 0,
    "mir": false,
-   "label": "PGA · {part}",
+   "label": "PB3 · {part}",
    "pinLabels": {}
   },
   {
    "id": 7,
-   "seq": "PG3",
-   "x": 58,
-   "y": 4,
-   "rot": 0,
-   "mir": false,
-   "label": "PG3 · {part}",
-   "pinLabels": {}
-  },
-  {
-   "id": 8,
-   "seq": "PG6",
-   "x": 70,
-   "y": 4,
-   "rot": 0,
-   "mir": false,
-   "label": "PG6 · {part}",
-   "pinLabels": {}
-  },
-  {
-   "id": 9,
-   "seq": "PG9",
-   "x": 80,
-   "y": 4,
-   "rot": 0,
-   "mir": false,
-   "label": "PG9 · {part}",
-   "pinLabels": {}
-  },
-  {
-   "id": 10,
-   "seq": "PI",
-   "x": 90,
+   "seq": "A",
+   "x": 0,
    "y": 1,
    "rot": 0,
    "mir": false,
-   "label": "PI · {part}",
-   "pinLabels": {}
+   "label": "",
+   "pinLabels": {},
+   "text": "Power",
+   "bold": true
   },
   {
-   "id": 11,
+   "id": 8,
    "seq": "C",
-   "x": 2,
-   "y": 11,
+   "x": 12,
+   "y": 7,
    "rot": 0,
    "mir": false,
    "label": "C · {part} {rating}",
    "pinLabels": {},
-   "rating": 5
+   "rating": "5A"
   },
   {
-   "id": 12,
+   "id": 9,
    "seq": "CB",
-   "x": 9,
-   "y": 11,
+   "x": 19,
+   "y": 7,
    "rot": 0,
    "mir": false,
    "label": "CB · {part} {rating}",
    "pinLabels": {},
-   "rating": 10
+   "rating": "10A"
   },
   {
-   "id": 13,
+   "id": 10,
    "seq": "CP",
-   "x": 19,
-   "y": 12,
+   "x": 29,
+   "y": 7,
    "rot": 0,
    "mir": false,
    "label": "CP · {part} {rating}",
    "pinLabels": {},
-   "rating": 5
+   "rating": "7.5A"
   },
   {
-   "id": 14,
+   "id": 11,
    "seq": "CL",
-   "x": 29,
-   "y": 11,
+   "x": 38,
+   "y": 7,
    "rot": 0,
    "mir": false,
    "label": "CL · {part} {rating}",
    "pinLabels": {},
-   "rating": 60
+   "rating": "60A"
   },
   {
-   "id": 15,
+   "id": 12,
    "seq": "CI",
-   "x": 37,
-   "y": 11,
+   "x": 47,
+   "y": 7,
    "rot": 0,
    "mir": false,
    "label": "CI · {part} {rating}",
    "pinLabels": {},
-   "rating": 40
+   "rating": "80A"
   },
   {
-   "id": 16,
-   "seq": "G",
-   "x": 1,
-   "y": 17,
+   "id": 13,
+   "seq": "A",
+   "x": 0,
+   "y": 6,
    "rot": 0,
    "mir": false,
-   "label": "G · {part}",
-   "pinLabels": {}
+   "label": "",
+   "pinLabels": {},
+   "text": "Circuit protection",
+   "bold": true
   },
   {
-   "id": 17,
-   "seq": "GC",
-   "x": 9,
-   "y": 17,
-   "rot": 0,
-   "mir": false,
-   "label": "GC · {part}",
-   "pinLabels": {}
-  },
-  {
-   "id": 18,
+   "id": 14,
    "seq": "S",
-   "x": 2,
-   "y": 24,
+   "x": 12,
+   "y": 15,
    "rot": 0,
    "mir": false,
    "label": "S · {part}",
    "pinLabels": {}
   },
   {
-   "id": 19,
+   "id": 15,
    "seq": "S2",
-   "x": 10,
-   "y": 25,
+   "x": 18,
+   "y": 15,
    "rot": 0,
    "mir": false,
    "label": "S2 · {part}",
    "pinLabels": {}
   },
   {
-   "id": 20,
-   "seq": "S12",
-   "x": 18,
-   "y": 25,
+   "id": 16,
+   "seq": "SD",
+   "x": 24,
+   "y": 15,
    "rot": 0,
    "mir": false,
-   "label": "S12 · {part}",
+   "label": "SD · {part}",
+   "pinLabels": {}
+  },
+  {
+   "id": 17,
+   "seq": "SD2",
+   "x": 31,
+   "y": 15,
+   "rot": 0,
+   "mir": false,
+   "label": "SD2 · {part}",
+   "pinLabels": {}
+  },
+  {
+   "id": 18,
+   "seq": "SM",
+   "x": 42,
+   "y": 15,
+   "rot": 0,
+   "mir": false,
+   "label": "SM · {part}",
+   "pinLabels": {}
+  },
+  {
+   "id": 19,
+   "seq": "SM2",
+   "x": 54,
+   "y": 15,
+   "rot": 0,
+   "mir": false,
+   "label": "SM2 · {part}",
+   "pinLabels": {}
+  },
+  {
+   "id": 20,
+   "seq": "SMC",
+   "x": 68,
+   "y": 15,
+   "rot": 0,
+   "mir": false,
+   "label": "SMC · {part}",
    "pinLabels": {}
   },
   {
    "id": 21,
-   "seq": "S13",
-   "x": 26,
-   "y": 26,
+   "seq": "SMD",
+   "x": 78,
+   "y": 15,
    "rot": 0,
    "mir": false,
-   "label": "S13 · {part}",
+   "label": "SMD · {part}",
    "pinLabels": {}
   },
   {
    "id": 22,
-   "seq": "S14",
-   "x": 34,
-   "y": 27,
+   "seq": "SMD2",
+   "x": 87,
+   "y": 15,
    "rot": 0,
    "mir": false,
-   "label": "S14 · {part}",
+   "label": "SMD2 · {part}",
    "pinLabels": {}
   },
   {
    "id": 23,
-   "seq": "S22",
-   "x": 42,
-   "y": 27,
+   "seq": "A",
+   "x": 0,
+   "y": 14,
    "rot": 0,
    "mir": false,
-   "label": "S22 · {part}",
-   "pinLabels": {}
+   "label": "",
+   "pinLabels": {},
+   "text": "Switches",
+   "bold": true
   },
   {
    "id": 24,
-   "seq": "S23",
-   "x": 50,
-   "y": 28,
+   "seq": "SS",
+   "x": 13,
+   "y": 24,
    "rot": 0,
    "mir": false,
-   "label": "S23 · {part}",
+   "label": "SS · {part}",
    "pinLabels": {}
   },
   {
    "id": 25,
-   "seq": "S24",
-   "x": 58,
-   "y": 30,
+   "seq": "SS23",
+   "x": 22,
+   "y": 24,
    "rot": 0,
    "mir": false,
-   "label": "S24 · {part}",
+   "label": "SS23 · {part}",
    "pinLabels": {}
   },
   {
    "id": 26,
    "seq": "SR",
-   "x": 68,
-   "y": 26,
+   "x": 32,
+   "y": 24,
    "rot": 0,
    "mir": false,
    "label": "SR · {part}",
@@ -269,69 +275,71 @@
   },
   {
    "id": 27,
-   "seq": "SR2",
-   "x": 80,
-   "y": 25,
-   "rot": 0,
-   "mir": false,
-   "label": "SR2 · {part}",
-   "pinLabels": {}
-  },
-  {
-   "id": 28,
    "seq": "SR22",
-   "x": 93,
-   "y": 26,
+   "x": 41,
+   "y": 24,
    "rot": 0,
    "mir": false,
    "label": "SR22 · {part}",
    "pinLabels": {}
   },
   {
-   "id": 29,
-   "seq": "SM",
-   "x": 108,
-   "y": 24,
-   "rot": 0,
-   "mir": false,
-   "label": "SM · {part}",
-   "pinLabels": {}
-  },
-  {
-   "id": 30,
-   "seq": "SMC",
-   "x": 5,
-   "y": 40,
-   "rot": 0,
-   "mir": false,
-   "label": "SMC · {part}",
-   "pinLabels": {}
-  },
-  {
-   "id": 31,
+   "id": 28,
    "seq": "K",
-   "x": 2,
-   "y": 48,
+   "x": 12,
+   "y": 33,
    "rot": 0,
    "mir": false,
    "label": "K · {part}",
    "pinLabels": {}
   },
   {
-   "id": 32,
+   "id": 29,
    "seq": "K4",
-   "x": 11,
-   "y": 47,
+   "x": 20,
+   "y": 33,
    "rot": 0,
    "mir": false,
    "label": "K4 · {part}",
    "pinLabels": {}
   },
   {
+   "id": 30,
+   "seq": "G",
+   "x": 27,
+   "y": 33,
+   "rot": 0,
+   "mir": false,
+   "label": "G · {part}",
+   "pinLabels": {}
+  },
+  {
+   "id": 31,
+   "seq": "GC",
+   "x": 34,
+   "y": 33,
+   "rot": 0,
+   "mir": false,
+   "label": "GC · {part}",
+   "pinLabels": {}
+  },
+  {
+   "id": 32,
+   "seq": "A",
+   "x": 0,
+   "y": 32,
+   "rot": 0,
+   "mir": false,
+   "label": "",
+   "pinLabels": {},
+   "text": "Relays and ground",
+   "bold": true
+  },
+  {
    "id": 33,
    "seq": "H",
-   "x": 2,
-   "y": 55,
+   "x": 12,
+   "y": 40,
    "rot": 0,
    "mir": false,
    "label": "H · {part}",
@@ -339,192 +347,433 @@
   },
   {
    "id": 34,
+   "seq": "H2",
+   "x": 19,
+   "y": 40,
+   "rot": 0,
+   "mir": false,
+   "label": "H2 · {part}",
+   "pinLabels": {}
+  },
+  {
+   "id": 35,
+   "seq": "HT",
+   "x": 27,
+   "y": 40,
+   "rot": 0,
+   "mir": false,
+   "label": "HT · {part}",
+   "pinLabels": {}
+  },
+  {
+   "id": 36,
    "seq": "HB",
-   "x": 8,
-   "y": 56,
+   "x": 34,
+   "y": 40,
    "rot": 0,
    "mir": false,
    "label": "HB · {part}",
    "pinLabels": {}
   },
   {
-   "id": 35,
+   "id": 37,
    "seq": "HS",
-   "x": 16,
-   "y": 55,
+   "x": 40,
+   "y": 40,
    "rot": 0,
    "mir": false,
    "label": "HS · {part}",
    "pinLabels": {}
   },
   {
-   "id": 36,
-   "seq": "A",
-   "x": 2,
-   "y": 62,
-   "rot": 0,
-   "mir": false,
-   "label": "A · {part}",
-   "pinLabels": {}
-  },
-  {
-   "id": 37,
-   "seq": "A2",
-   "x": 11,
-   "y": 62,
-   "rot": 0,
-   "mir": false,
-   "label": "A2 · {part}",
-   "pinLabels": {}
-  },
-  {
    "id": 38,
-   "seq": "A4",
-   "x": 22,
-   "y": 63,
+   "seq": "HP",
+   "x": 48,
+   "y": 40,
    "rot": 0,
    "mir": false,
-   "label": "A4 · {part}",
+   "label": "HP · {part}",
    "pinLabels": {}
   },
   {
    "id": 39,
+   "seq": "HPT",
+   "x": 60,
+   "y": 40,
+   "rot": 0,
+   "mir": false,
+   "label": "HPT · {part}",
+   "pinLabels": {}
+  },
+  {
+   "id": 40,
+   "seq": "A",
+   "x": 0,
+   "y": 40,
+   "rot": 0,
+   "mir": false,
+   "label": "",
+   "pinLabels": {},
+   "text": "Indicators and probes",
+   "bold": true
+  },
+  {
+   "id": 41,
    "seq": "M",
-   "x": 2,
-   "y": 69,
+   "x": 12,
+   "y": 48,
    "rot": 0,
    "mir": false,
    "label": "M · {part}",
    "pinLabels": {}
   },
   {
-   "id": 40,
+   "id": 42,
    "seq": "MB",
-   "x": 10,
-   "y": 69,
+   "x": 19,
+   "y": 48,
    "rot": 0,
    "mir": false,
    "label": "MB · {part}",
    "pinLabels": {}
   },
   {
-   "id": 41,
+   "id": 43,
+   "seq": "MG",
+   "x": 26,
+   "y": 48,
+   "rot": 0,
+   "mir": false,
+   "label": "MG · {part}",
+   "pinLabels": {}
+  },
+  {
+   "id": 44,
+   "seq": "MGA",
+   "x": 33,
+   "y": 48,
+   "rot": 0,
+   "mir": false,
+   "label": "MGA · {part}",
+   "pinLabels": {}
+  },
+  {
+   "id": 45,
+   "seq": "MG3",
+   "x": 44,
+   "y": 48,
+   "rot": 0,
+   "mir": false,
+   "label": "MG3 · {part}",
+   "pinLabels": {}
+  },
+  {
+   "id": 46,
+   "seq": "MG6",
+   "x": 55,
+   "y": 48,
+   "rot": 0,
+   "mir": false,
+   "label": "MG6 · {part}",
+   "pinLabels": {}
+  },
+  {
+   "id": 47,
+   "seq": "MG9",
+   "x": 64,
+   "y": 48,
+   "rot": 0,
+   "mir": false,
+   "label": "MG9 · {part}",
+   "pinLabels": {}
+  },
+  {
+   "id": 48,
+   "seq": "A",
+   "x": 0,
+   "y": 47,
+   "rot": 0,
+   "mir": false,
+   "label": "",
+   "pinLabels": {},
+   "text": "Motors and generators",
+   "bold": true
+  },
+  {
+   "id": 49,
    "seq": "R",
-   "x": 2,
-   "y": 74,
+   "x": 12,
+   "y": 57,
    "rot": 0,
    "mir": false,
    "label": "R · {part}",
    "pinLabels": {}
   },
   {
-   "id": 42,
+   "id": 50,
    "seq": "RV",
-   "x": 9,
-   "y": 74,
+   "x": 18,
+   "y": 57,
    "rot": 0,
    "mir": false,
    "label": "RV · {part}",
    "pinLabels": {}
   },
   {
-   "id": 43,
+   "id": 51,
    "seq": "RP",
-   "x": 18,
-   "y": 76,
+   "x": 26,
+   "y": 57,
    "rot": 0,
    "mir": false,
    "label": "RP · {part}",
    "pinLabels": {}
   },
   {
-   "id": 44,
+   "id": 52,
    "seq": "F",
-   "x": 2,
-   "y": 81,
+   "x": 32,
+   "y": 57,
    "rot": 0,
    "mir": false,
    "label": "F · {part}",
    "pinLabels": {}
   },
   {
-   "id": 45,
+   "id": 53,
    "seq": "FP",
-   "x": 10,
-   "y": 81,
+   "x": 38,
+   "y": 57,
    "rot": 0,
    "mir": false,
    "label": "FP · {part}",
    "pinLabels": {}
   },
   {
-   "id": 46,
+   "id": 54,
    "seq": "L",
-   "x": 3,
-   "y": 86,
+   "x": 46,
+   "y": 57,
    "rot": 0,
    "mir": false,
    "label": "L · {part}",
    "pinLabels": {}
   },
   {
-   "id": 47,
+   "id": 55,
    "seq": "LS",
-   "x": 10,
-   "y": 86,
+   "x": 52,
+   "y": 57,
    "rot": 0,
    "mir": false,
    "label": "LS · {part}",
    "pinLabels": {}
   },
   {
-   "id": 48,
+   "id": 56,
    "seq": "D",
-   "x": 2,
-   "y": 91,
+   "x": 57,
+   "y": 57,
    "rot": 0,
    "mir": false,
    "label": "D · {part}",
    "pinLabels": {}
   },
   {
-   "id": 49,
+   "id": 57,
    "seq": "DL",
-   "x": 8,
-   "y": 92,
+   "x": 62,
+   "y": 57,
    "rot": 0,
    "mir": false,
    "label": "DL · {part}",
    "pinLabels": {}
   },
   {
-   "id": 50,
+   "id": 58,
    "seq": "DZ",
-   "x": 15,
-   "y": 91,
+   "x": 68,
+   "y": 57,
    "rot": 0,
    "mir": false,
    "label": "DZ · {part}",
    "pinLabels": {}
   },
   {
-   "id": 51,
+   "id": 59,
    "seq": "DS",
-   "x": 23,
-   "y": 91,
+   "x": 75,
+   "y": 57,
    "rot": 0,
    "mir": false,
    "label": "DS · {part}",
    "pinLabels": {}
   },
   {
-   "id": 52,
-   "seq": "B",
-   "x": 1,
-   "y": 97,
+   "id": 60,
+   "seq": "A",
+   "x": 0,
+   "y": 56,
    "rot": 0,
    "mir": false,
-   "label": "B · Black box (LRU)",
+   "label": "",
+   "pinLabels": {},
+   "text": "Passive parts",
+   "bold": true
+  },
+  {
+   "id": 61,
+   "seq": "T",
+   "x": 12,
+   "y": 63,
+   "rot": 0,
+   "mir": false,
+   "label": "T · {part}",
+   "pinLabels": {}
+  },
+  {
+   "id": 62,
+   "seq": "T3",
+   "x": 19,
+   "y": 63,
+   "rot": 0,
+   "mir": false,
+   "label": "T3 · {part}",
+   "pinLabels": {}
+  },
+  {
+   "id": 63,
+   "seq": "TB3",
+   "x": 28,
+   "y": 63,
+   "rot": 0,
+   "mir": false,
+   "label": "TB3 · {part}",
+   "pinLabels": {}
+  },
+  {
+   "id": 64,
+   "seq": "JA2",
+   "x": 37,
+   "y": 63,
+   "rot": 0,
+   "mir": false,
+   "label": "JA2 · {part}",
+   "pinLabels": {}
+  },
+  {
+   "id": 65,
+   "seq": "JA",
+   "x": 45,
+   "y": 63,
+   "rot": 0,
+   "mir": false,
+   "label": "JA · {part}",
+   "pinLabels": {}
+  },
+  {
+   "id": 66,
+   "seq": "JA4",
+   "x": 53,
+   "y": 63,
+   "rot": 0,
+   "mir": false,
+   "label": "JA4 · {part}",
+   "pinLabels": {}
+  },
+  {
+   "id": 67,
+   "seq": "J",
+   "x": 63,
+   "y": 63,
+   "rot": 0,
+   "mir": false,
+   "label": "J · {part}",
+   "pinLabels": {},
+   "pins": [
+    {
+     "id": "r1",
+     "side": "L",
+     "row": 0,
+     "conn": "kJ",
+     "label": "1"
+    },
+    {
+     "id": "r2",
+     "side": "L",
+     "row": 1,
+     "conn": "kJ",
+     "label": "2"
+    },
+    {
+     "id": "r3",
+     "side": "L",
+     "row": 2,
+     "conn": "kJ",
+     "label": "3"
+    },
+    {
+     "id": "p1",
+     "side": "R",
+     "row": 0,
+     "conn": "kP",
+     "label": "1"
+    },
+    {
+     "id": "p2",
+     "side": "R",
+     "row": 1,
+     "conn": "kP",
+     "label": "2"
+    },
+    {
+     "id": "p3",
+     "side": "R",
+     "row": 2,
+     "conn": "kP",
+     "label": "3"
+    }
+   ],
+   "mate": {
+    "show": "both",
+    "type": null,
+    "order": [
+     "1",
+     "2",
+     "3"
+    ],
+    "lab": {
+     "1": "1",
+     "2": "2",
+     "3": "3"
+    },
+    "hid": [],
+    "gap": 0,
+    "next": 4
+   },
+   "conns": [
+    {
+     "id": "kJ",
+     "name": "J1",
+     "gender": "sockets"
+    },
+    {
+     "id": "kP",
+     "name": "P1",
+     "gender": "pins"
+    }
+   ],
+   "groups": [],
+   "gaps": {}
+  },
+  {
+   "id": 68,
+   "seq": "B",
+   "x": 72,
+   "y": 63,
+   "rot": 0,
+   "mir": false,
+   "label": "B · {part}",
    "pinLabels": {},
    "pins": [
     {
@@ -538,7 +787,7 @@
     {
      "id": "a2",
      "side": "L",
-     "row": 2,
+     "row": 1,
      "label": "2",
      "func": "GND"
     },
@@ -548,8 +797,8 @@
      "row": 0,
      "label": "21",
      "func": "AUDIO HI",
-     "group": "g53",
-     "dir": "out"
+     "dir": "out",
+     "conn": "g53"
     },
     {
      "id": "b2",
@@ -557,8 +806,8 @@
      "row": 1,
      "label": "22",
      "func": "AUDIO LO",
-     "group": "g53",
-     "dir": "out"
+     "dir": "out",
+     "conn": "g53"
     },
     {
      "id": "b3",
@@ -566,57 +815,74 @@
      "row": 2,
      "label": "45",
      "func": "PTT",
-     "group": "g53",
-     "dir": "in"
-    },
-    {
-     "id": "a0",
-     "side": "L",
-     "row": 1,
-     "label": "",
-     "func": ""
+     "dir": "in",
+     "conn": "g53"
     }
    ],
-   "groups": [
+   "groups": [],
+   "conns": [
     {
      "id": "g53",
-     "name": "P1001",
-     "hideUnused": false
+     "name": "P1001"
     }
    ]
   },
   {
-   "id": 54,
-   "seq": "T",
-   "x": 2,
-   "y": 106,
+   "id": 69,
+   "seq": "A",
+   "x": 0,
+   "y": 64,
    "rot": 0,
    "mir": false,
-   "label": "T · {part}",
-   "pinLabels": {}
+   "label": "",
+   "pinLabels": {},
+   "text": "Terminals and connectors",
+   "bold": true
   },
   {
-   "id": 55,
-   "seq": "T2",
-   "x": 11,
-   "y": 108,
+   "id": 70,
+   "seq": "A",
+   "x": 10,
+   "y": 71,
    "rot": 0,
    "mir": false,
-   "label": "T2 · {part}",
-   "pinLabels": {}
+   "label": "",
+   "pinLabels": {},
+   "text": "A text label"
   },
   {
-   "id": 56,
-   "seq": "TB",
-   "x": 22,
-   "y": 108,
+   "id": 72,
+   "seq": "AN",
+   "x": 16,
+   "y": 71,
    "rot": 0,
    "mir": false,
-   "label": "TB · {part}",
-   "pinLabels": {}
+   "label": "",
+   "pinLabels": {},
+   "w": 24,
+   "title": "NOTES",
+   "shape": "tri",
+   "notes": [
+    {
+     "id": 71,
+     "text": "Notes are numbered; a flag on the drawing points to its note."
+    }
+   ]
+  },
+  {
+   "id": 73,
+   "seq": "A",
+   "x": 0,
+   "y": 71,
+   "rot": 0,
+   "mir": false,
+   "label": "",
+   "pinLabels": {},
+   "text": "Text",
+   "bold": true
   }
  ],
  "wires": [],
  "cables": [],
- "nextId": 57
+ "nextId": 74
 }

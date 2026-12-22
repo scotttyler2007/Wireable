@@ -4,12 +4,12 @@
   {
    "file": "parts-showcase.wireable.json",
    "title": "Parts showcase",
-   "description": "Every part, labelled with the keys that place it. Circuit protection shows its current rating; the black box has input and output pins and a space."
+   "description": "Every part, grouped by family and labelled with the keys that place it: power, protection with ratings, every switch family, relays, indicators and probes, motors, passive parts, terminals, connectors, an LRU, text and notes."
   },
   {
    "file": "wiring-features.wireable.json",
    "title": "Wiring features",
-   "description": "Wire gauges in three widths, labels built from variables (top, centre, bottom), a splice, parts attached pin to pin, a terminal block, cables, a shield with a drain wire, and a black box with pin directions and a space."
+   "description": "Wire gauges in three widths, labels built from variables, a splice, parts attached pin to pin, a terminal block, cables, a shield with a drain wire, an inline connector, an LRU with pin directions, and a notes block with flags."
   },
   {
    "file": "automotive-starting-charging-lights.wireable.json",

@@ -1,15 +1,15 @@
 {
  "app": "wireable-challenge",
  "format": 1,
- "title": "Landing light relay",
- "blurb": "The landing light draws more current than a panel switch should carry. Let the switch work a relay, and the relay carry the light's current.",
+ "title": "Floodlight relay",
+ "blurb": "The floodlight draws more current than a panel switch should carry. Let the switch work a relay, and the relay carry the light's current.",
  "goals": [
   {
-   "text": "Wire the LDG SW switch to the relay's coil, pin 86.",
+   "text": "Wire the FLOOD SW switch to the relay's coil, pin 86.",
    "test": {
     "t": "link",
     "from": [
-     "LDG SW",
+     "FLOOD SW",
      "B0"
     ],
     "to": {
@@ -34,14 +34,14 @@
    "hint": "Wire pin 85 to the ground below."
   },
   {
-   "text": "Feed the light through the contacts: LDG LT breaker to 30, 87 to the light.",
+   "text": "Feed the light through the contacts: FLOOD breaker to 30, 87 to the light.",
    "test": {
     "t": "all",
     "of": [
      {
       "t": "link",
       "from": [
-       "LDG LT",
+       "FLOOD",
        "2"
       ],
       "to": {
@@ -56,7 +56,7 @@
        "pin": "87"
       },
       "to": [
-       "LANDING LIGHT",
+       "FLOODLIGHT",
        "1"
       ]
      }
@@ -98,7 +98,7 @@
     "y": 6,
     "rot": 0,
     "mir": false,
-    "label": "LDG LT",
+    "label": "FLOOD",
     "pinLabels": {},
     "rating": 20,
     "locked": true
@@ -110,7 +110,7 @@
     "y": 11,
     "rot": 0,
     "mir": false,
-    "label": "LDG CTL",
+    "label": "FLOOD CTL",
     "pinLabels": {},
     "rating": 2,
     "locked": true
@@ -122,7 +122,7 @@
     "y": 11,
     "rot": 0,
     "mir": false,
-    "label": "LDG SW",
+    "label": "FLOOD SW",
     "pinLabels": {},
     "locked": true
    },
@@ -133,7 +133,7 @@
     "y": 6,
     "rot": 0,
     "mir": false,
-    "label": "LANDING LIGHT",
+    "label": "FLOODLIGHT",
     "pinLabels": {},
     "locked": true
    },
