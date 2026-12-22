@@ -1434,6 +1434,7 @@ outlines follow its halves, so the plug's rounded corners faced the jack. A pair
 | REV-416 | **Interconnects headings without a gap:** table rows showed through a thin gap between the sticky heading rows. | Should |
 | REV-417 | **Split references share the part label's code:** a split end's reference is placed (sides and round), shown (its position button, with the orbit icon when placed round) and pressed and held by the same code as a part's label, not a copy of it. | Should |
 | REV-418 | **Challenges:** short hands-on drawings opened from the menu, each with a few goals that tick themselves off as the drawing meets them. The goals show in a Goals tab of the Checks panel, each with a hint behind a button; the given parts are locked and stay locked. Progress is kept and shown in the list (solved, and how many of all). Challenges 1 to 3 to start, more to follow. | Should |
+| REV-419 | **A hint for the Goals tab:** while a challenge's Goals tab is showing, the hints line says how the goals work, not what the Checks list does. | Should |
 panel: cable label (with its hide, turn and move buttons), cable gauge, cable color and shield, set on every one (mixed where they differ), plus Clear
 bends and Delete cables. **Select conductors**, on one cable's panel or several, turns the selection into just their conductors, to edit as wires. |
 Must |
