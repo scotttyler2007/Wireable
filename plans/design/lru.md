@@ -1432,6 +1432,7 @@ outlines follow its halves, so the plug's rounded corners faced the jack. A pair
 | REV-414 | **Split pieces move on their own:** a split wire's or cable's two ends no longer pull each other: dragging one break end (or a bend lined up with it) took the other end along when they were in line, so one piece's routing moved the other's. | Must |
 | REV-415 | **Split references placed like part labels, wires cut at the squiggle:** a split end's reference goes above, right, below or left of its squiggle (by default the side the stub runs toward), or anywhere round it with a press and hold of its position button, always reading level, never along the wire. Nothing of the wire, cable band, shield or highlight shows past the squiggle. | Should |
 | REV-416 | **Interconnects headings without a gap:** table rows showed through a thin gap between the sticky heading rows. | Should |
+| REV-417 | **Split references share the part label's code:** a split end's reference is placed (sides and round), shown (its position button, with the orbit icon when placed round) and pressed and held by the same code as a part's label, not a copy of it. | Should |
 panel: cable label (with its hide, turn and move buttons), cable gauge, cable color and shield, set on every one (mixed where they differ), plus Clear
 bends and Delete cables. **Select conductors**, on one cable's panel or several, turns the selection into just their conductors, to edit as wires. |
 Must |

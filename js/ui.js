@@ -1118,32 +1118,39 @@ const SIDE_TURN = { N: 0, E: 90, S: 180, W: 270 };
 // Hide label (REV-214): an eye, crossed out while the label is hidden. The label keeps its text.
 const EYE_ICON = (hidden) => `<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 8S4 3.5 8 3.5 14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8z"/><circle cx="8" cy="8" r="2"/>${hidden ? '<path d="M2.5 13.5 13.5 2.5"/>' : ''}</svg>`;
 const hideLabelButton = (o, act) => `<button class="icon lpos${o?.labelHidden ? ' on' : ''}" data-act="${act}" title="${o?.labelHidden ? 'Label hidden (click to show it)' : 'Hide the label'}" aria-label="${o?.labelHidden ? 'Show label' : 'Hide label'}" aria-pressed="${o?.labelHidden ? 'true' : 'false'}">${EYE_ICON(!!o?.labelHidden)}</button>`;
-function labelPosButton(c) {
-  const side = labelSide(c), radial = radialLabelOk(c);
-  const hold = radial ? '; press and hold, then circle the pointer round the button, to place it anywhere round the part' : '';
-  // placed round the part (REV-315): an orbit with the label on it, where it sits
-  if (radial && typeof c.labelAng === 'number') {
-    const a = labelAngle(c) * Math.PI / 180, px = 8 + Math.cos(a) * 5.2, py = 8 + Math.sin(a) * 5.2;
-    return hideLabelButton(c, 'lhide') + `<button class="icon lpos on" data-act="labelpos" title="Label round the part at ${((Math.round(-labelAngle(c)) % 360) + 360) % 360}° (click to put it back above, right, below or left${hold})" aria-label="Label position: round the part">
+// A label's position button (REV-417: a part's label and a split's reference alike): an arrow to
+// its side, or, placed round (ang, degrees as drawn, REV-315), an orbit with the label on it where it
+// sits. `act` its action, `hold` whether a press and hold places it round, `noun` and `round` name
+// the label and what it goes round in the tooltip, `attrs` more attributes.
+function labelPosButtonHtml({ act, side, ang = null, hold = true, noun = 'Label', round = 'the part', attrs = '' }) {
+  const how = hold ? `; press and hold, then circle the pointer round the button, to place it anywhere round ${round}` : '';
+  if (ang != null) {
+    const a = ang * Math.PI / 180, px = 8 + Math.cos(a) * 5.2, py = 8 + Math.sin(a) * 5.2;
+    return `<button class="icon lpos on" data-act="${act}"${attrs} title="${noun} round ${round} at ${((Math.round(-ang) % 360) + 360) % 360}° (click to put it back above, right, below or left${how})" aria-label="${noun} position: round ${round}">
     <svg viewBox="0 0 16 16" width="16" height="16"><circle cx="8" cy="8" r="5.2" fill="none" stroke="currentColor" stroke-width="1.3" stroke-dasharray="1.6 1.9" stroke-linecap="round"/><circle cx="8" cy="8" r="1.3" fill="currentColor"/><rect x="${(px - 2.6).toFixed(2)}" y="${(py - 1.8).toFixed(2)}" width="5.2" height="3.6" rx="1" fill="currentColor"/></svg>
   </button>`;
   }
-  return hideLabelButton(c, 'lhide') + `<button class="icon lpos" data-act="labelpos" title="Label ${SIDE_NAMES[side]} (click to move it round${hold})" aria-label="Label position: ${SIDE_NAMES[side]}">
+  return `<button class="icon lpos" data-act="${act}"${attrs} title="${noun} ${SIDE_NAMES[side]} (click to move it round${how})" aria-label="${noun} position: ${SIDE_NAMES[side]}">
     <svg viewBox="0 0 16 16" width="16" height="16" style="transform:rotate(${SIDE_TURN[side]}deg)"><rect x="4.5" y="8.5" width="7" height="5" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M8 7V1.8M5.6 4.2 8 1.8l2.4 2.4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
   </button>`;
 }
-// Press and hold the label's position button (REV-315): after 300 ms the press point is a pivot,
-// and the label goes round the part at the angle from it to the pointer until the button comes up.
+function labelPosButton(c) {
+  const radial = radialLabelOk(c);
+  return hideLabelButton(c, 'lhide') + labelPosButtonHtml({ act: 'labelpos', side: labelSide(c), ang: radial && typeof c.labelAng === 'number' ? labelAngle(c) : null, hold: radial });
+}
+// Press and hold a label's position button (REV-315): after 300 ms the press point is a pivot, and
+// the label goes round at the angle from it to the pointer until the button comes up. `get` and
+// `set` read and write the label's angle (degrees as drawn): a part's, or a split reference's
+// (REV-417). One undo step.
 let labelHeld = false;
-function labelHoldStart(e, b) {
-  const c = getComp(inspItems()[0]?.id);
-  if (e.button !== 0 || !radialLabelOk(c)) return;
+function labelHoldStart(e, b, get, set) {
+  if (e.button !== 0) return;
   const x0 = e.clientX, y0 = e.clientY;
   let on = false, snap = null, lx = x0, ly = y0;
   const aim = () => {
     if (Math.hypot(lx - x0, ly - y0) < 4) return;
     const a = Math.round(Math.atan2(ly - y0, lx - x0) * 180 / Math.PI);
-    if (labelAngle(c) !== a) { setLabelAngle(c, a); touch(); }
+    if (get() !== a) { set(a); touch(); }
   };
   const timer = setTimeout(() => { on = true; snap = snapshot(); b.classList.add('on'); document.body.style.cursor = 'crosshair'; aim(); }, 300);
   const move = (ev) => { lx = ev.clientX; ly = ev.clientY; if (on) aim(); };
@@ -2794,8 +2801,11 @@ function bindInspector() {
     if (now) now.value = bound(now)?.get() || '';
   }, { passive: false });
   el.addEventListener('pointerdown', (e) => {
-    const b = e.target.closest('button[data-act="labelpos"]'); if (b) labelHoldStart(e, b);
-    const cb = e.target.closest('button[data-act="co-pos"]'); if (cb) coHoldStart(e, cb, inspItems()); // REV-415
+    const b = e.target.closest('button[data-act="labelpos"]'), c = b && getComp(inspItems()[0]?.id);
+    if (b && radialLabelOk(c)) labelHoldStart(e, b, () => labelAngle(c), (a) => setLabelAngle(c, a));
+    // a split's reference, by the same code (REV-415, REV-417)
+    const cb = e.target.closest('button[data-act="co-pos"]'), pt = cb && coPtOf(cb, inspItems());
+    if (pt) labelHoldStart(e, cb, () => coAng(pt), (a) => { pt.lab = { ...pt.lab, ang: a }; });
   });
   el.addEventListener('click', (e) => {
     // a list's heading cell sorts it by that column; again, the other way (REV-294)
