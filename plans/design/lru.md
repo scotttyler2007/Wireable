@@ -1450,6 +1450,8 @@ outlines follow its halves, so the plug's rounded corners faced the jack. A pair
 | REV-432 | **Terminal strips and blocks are compact:** their poles are one grid apart, and the outline sits half a grid out from the points on each side (a grid narrower than before). A terminal block draws a lead joining each pole's two points, since they are one conductor. | Must |
 | REV-433 | **Terminal strip and block outlines have larger rounded corners**, a quarter grid in radius. | Should |
 | REV-434 | **One menu flyout at a time:** opening the Demos or Challenges list closes the other, and moving onto another item of the menu closes an open list. | Must |
+| REV-435 | **The minus sign prints in PDFs:** Helvetica has no true minus (−), so it printed as a question mark; it now comes from the Symbol font, like the other characters Helvetica lacks. | Must |
+| REV-436 | **Default pin names and marks clear their symbols:** every part was checked, in every switch position, for its default pin names and inside marks drawn over its own lines or points (with a pixel to spare). Fixed: a battery's + and − (2, 4, 7 and 9 cells: the leads are now at least 0.9 long), a multi-pole slide switch's contact names (now midway to the next lead) and a terminal strip's pole numbers (clear of the rounded top). Custom names can still run over a symbol. | Must |
 panel: cable label (with its hide, turn and move buttons), cable gauge, cable color and shield, set on every one (mixed where they differ), plus Clear
 bends and Delete cables. **Select conductors**, on one cable's panel or several, turns the selection into just their conductors, to edit as wires. |
 Must |

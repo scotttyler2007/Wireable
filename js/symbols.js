@@ -171,8 +171,8 @@ function terminalRows(n, xs) {
   for (let i = 0; i < n; i++) {
     xs.forEach((x, k) => pins.push(pin(xs.length > 1 ? `${i + 1}${'AB'[k]}` : `${i + 1}`, x, i, '')));
   }
-  const nx = xs.length > 1 ? (xs[0] + xs[xs.length - 1]) / 2 : xs[0] + 0.3;
-  const glyphs = [...Array(n).keys()].map((i) => ({ x: nx, y: i - 0.27, s: String(i + 1), size: 0.3 }));
+  const nx = xs.length > 1 ? (xs[0] + xs[xs.length - 1]) / 2 : xs[0] + 0.33;
+  const glyphs = [...Array(n).keys()].map((i) => ({ x: nx, y: i - 0.25, s: String(i + 1), size: 0.3 })); // clear of the rounded top (REV-436)
   return sym(pins, { x0, y0: top, x1, y1: bottom }, (c) => S(c, (c) => {
     rrect(c, x0, top, x1 - x0, bottom - top, TERM_R); // rounded corners (REV-433)
     for (let i = 0; i < n - 1; i++) L(c, x0, i + 0.5, x1, i + 0.5);
@@ -237,7 +237,8 @@ const BUILDERS = {
   })),
 
   battery: (p) => {
-    const n = p.n || 1, gw = (n - 1) * 0.4 + 0.15, len = Math.max(2, Math.ceil(gw + 1.4)), x0 = (len - gw) / 2;
+    // the leads either side are at least 0.9 long, so the + and − marks over them clear the plates (REV-436)
+    const n = p.n || 1, gw = (n - 1) * 0.4 + 0.15, len = Math.max(2, Math.ceil(gw + 1.8)), x0 = (len - gw) / 2;
     return sym(twoPins(len, ['+', '−']), { x0: 0, y0: -0.6, x1: len, y1: 0.6 }, (c) => S(c, (c) => {
       L(c, 0, 0, x0, 0);
       for (let i = 0; i < n; i++) {
@@ -356,7 +357,7 @@ const BUILDERS = {
     const pins = [];
     for (let l = 0; l < np; l++) {
       const ox = l * pitch, pre = np > 1 ? String.fromCharCode(65 + l) : '';
-      for (let k = 0; k <= t; k++) pins.push(pin(`${l}_${k + 1}`, ox + k, 1, `${pre}${k + 1}`, ox + k + 0.42, 0.55));
+      for (let k = 0; k <= t; k++) pins.push(pin(`${l}_${k + 1}`, ox + k, 1, `${pre}${k + 1}`, ox + k + 0.5, 0.55)); // midway to the next lead (REV-436)
     }
     const last = (np - 1) * pitch;
     return sym(pins, { x0: -0.2, y0: stem - 0.1, x1: last + t + 0.2, y1: 1 }, (c) => {
