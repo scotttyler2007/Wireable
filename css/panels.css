@@ -229,7 +229,7 @@
     background     : var(--panel);
     border-bottom  : 1px solid var(--border);
 }
-.tp-table.tp-wires th.tp-ftype {
+.tp-table.tp-wires th.tp-ftype, .tp-table.tp-wires th.tp-ttype {
     color : var(--ink);
 }
 /* the LRU and connector heading rows scroll with the table (REV-274: no longer sticky, REV-232) */

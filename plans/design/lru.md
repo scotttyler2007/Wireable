@@ -1424,6 +1424,7 @@ outlines follow its halves, so the plug's rounded corners faced the jack. A pair
 | REV-406 | **Box-select hint, dragging up:** the hint while a selection box is dragged upward also says Shift adds to the selection, as the downward one does. | Should |
 | REV-407 | **No Cable section in a conductor's panel:** a single conductor's panel no longer repeats its cable's fields (label, gauge, color, shield) and the Select whole cable link; the cable's own panel has them (click the cable's band). | Should |
 | REV-408 | **Tidy key:** U (tidy up) tidies every route, as the top bar's Tidy does (no part's key sequence uses U). | Should |
+| REV-409 | **To column named by its part type:** in the Interconnects table the To side's first heading said LRU whatever the far part was. It now names the far part's type, as the From heading does (LRU, Connector, Switch…): within each From type the rows go by To type, and each From/To pair of types starts with its own headings. | Should |
 panel: cable label (with its hide, turn and move buttons), cable gauge, cable color and shield, set on every one (mixed where they differ), plus Clear
 bends and Delete cables. **Select conductors**, on one cable's panel or several, turns the selection into just their conductors, to edit as wires. |
 Must |
