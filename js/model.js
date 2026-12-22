@@ -2839,6 +2839,7 @@ function loadDoc(doc, fileName) {
   if (doc?.app !== 'wireable' || !Array.isArray(doc.comps) || !Array.isArray(doc.wires)) throw new Error('Not a Wireable file');
   if (typeof viewsBeforeLoad === 'function') viewsBeforeLoad(); // views.js: back to the master before it is replaced
   if (typeof projectBeforeLoad === 'function') projectBeforeLoad(); // projects.js: save and close an open project first
+  if (typeof challengeBeforeLoad === 'function') challengeBeforeLoad(); // challenges.js: another drawing ends a challenge (REV-418)
   adoptDoc(doc);
   state.fileName = fileName || 'Untitled';
   state.sel.clear();

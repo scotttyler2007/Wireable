@@ -1609,6 +1609,8 @@ function toggleLockSel() {
   const cs = lockTargets();
   if (!cs.length) { if (typeof flash === 'function') flash(); return; }
   const on = cs.some((c) => !isLocked(c)), ids = cs.map((c) => c.id);
+  // a challenge's own parts stay locked (REV-418)
+  if (!on && typeof chalKeepsLocked === 'function' && cs.some(chalKeepsLocked)) { lockNotice('This challenge keeps its given parts locked.'); return; }
   change(() => ids.forEach((id) => { const c = getComp(id); if (on) c.locked = true; else delete c.locked; }));
 }
 function deleteSelection() {

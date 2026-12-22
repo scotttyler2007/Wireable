@@ -425,7 +425,11 @@ function checksPanelHtml() {
     const ws = checks.open.filter((w) => w.severity === lv);
     return ws.length ? `<details class="chk-sec chk-${lv}" data-chk-level="${lv}"${checks.folded[lv] ? '' : ' open'}><summary><span class="chk-dot ${lv}"></span>${name} (${ws.length})</summary><ul class="chk-list">${ws.map((w) => warningRowHtml(w)).join('')}</ul></details>` : '';
   }).join('');
-  return `<header><span class="chk-title">Checks</span><span class="muted">${open.length} open${acked.length ? `, ${acked.length} acknowledged` : ''}</span><button class="chk-close" data-chk-close title="Close">×</button></header>
+  // a challenge's goals share the panel, as a tab (REV-418)
+  const tabs = typeof challengeTabs === 'function' ? challengeTabs() : '';
+  const head = `<header>${tabs || '<span class="chk-title">Checks</span>'}<span class="muted">${tabs && chalShowsGoals() ? '' : `${open.length} open${acked.length ? `, ${acked.length} acknowledged` : ''}`}</span><button class="chk-close" data-chk-close title="Close">×</button></header>`;
+  if (tabs && chalShowsGoals()) return head + challengeGoalsHtml();
+  return `${head}
     <div class="chk-body">${empty}${secs}
     ${acked.length ? `<details class="chk-acked"${checks.showAcked ? ' open' : ''}><summary>Acknowledged (${acked.length})</summary><ul class="chk-list">${acked.map((w) => warningRowHtml(w)).join('')}</ul></details>` : ''}</div>`;
 }
@@ -465,6 +469,8 @@ function toggleChecksPanel(on = !checks.panel) {
 
 // Clicks in the panel.
 function onChecksClick(e) {
+  const ch = e.target.closest('[data-chal]');
+  if (ch) { e.preventDefault(); e.stopPropagation(); challengeClick(ch); return; } // REV-418
   const t = e.target.closest('[data-chk-go],[data-chk-ack],[data-chk-save],[data-chk-cancel],[data-chk-reopen],[data-chk-close]');
   if (!t) return;
   e.preventDefault(); e.stopPropagation();

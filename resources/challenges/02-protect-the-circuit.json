@@ -1,0 +1,163 @@
+{
+ "app": "wireable-challenge",
+ "format": 1,
+ "title": "Protect the circuit",
+ "blurb": "This lamp works, but nothing protects its wire if it shorts. Put a circuit breaker in the feed, rate it and name it.",
+ "goals": [
+  {
+   "text": "Put a circuit breaker between the battery's + and the lamp.",
+   "test": {
+    "t": "via",
+    "from": [
+     "BATTERY",
+     "1"
+    ],
+    "through": {
+     "kind": "breaker"
+    },
+    "to": {
+     "part": "LAMP"
+    }
+   },
+   "hint": "Press {C} for circuit protection and click to place a breaker. Then click the wire from the battery to the lamp and press {Del}, and wire the battery to one side of the breaker and the lamp to the other."
+  },
+  {
+   "text": "Rate the breaker 5 A.",
+   "test": {
+    "t": "rating",
+    "kind": "breaker",
+    "value": 5
+   },
+   "hint": "Click the breaker. Its panel on the right has a Rating field: use its arrows, or type 5."
+  },
+  {
+   "text": "Label the breaker LAMP.",
+   "test": {
+    "t": "labelled",
+    "kind": "breaker",
+    "text": "LAMP"
+   },
+   "hint": "A part's Label field is at the top of its panel, and it's ready to type in right after you place the part. {Enter} keeps it."
+  }
+ ],
+ "doc": {
+  "app": "wireable",
+  "version": 8,
+  "comps": [
+   {
+    "id": 1,
+    "seq": "PB",
+    "x": 5,
+    "y": 10,
+    "rot": 0,
+    "mir": true,
+    "label": "BATTERY",
+    "pinLabels": {},
+    "locked": true
+   },
+   {
+    "id": 2,
+    "seq": "H",
+    "x": 17,
+    "y": 4,
+    "rot": 0,
+    "mir": false,
+    "label": "LAMP",
+    "pinLabels": {},
+    "locked": true
+   },
+   {
+    "id": 3,
+    "seq": "G",
+    "x": 1,
+    "y": 14,
+    "rot": 0,
+    "mir": false,
+    "label": "",
+    "pinLabels": {},
+    "locked": true
+   },
+   {
+    "id": 4,
+    "seq": "G",
+    "x": 23,
+    "y": 9,
+    "rot": 0,
+    "mir": false,
+    "label": "",
+    "pinLabels": {},
+    "locked": true
+   }
+  ],
+  "wires": [
+   {
+    "id": 5,
+    "a": {
+     "c": 1,
+     "p": "1"
+    },
+    "b": {
+     "c": 2,
+     "p": "1"
+    },
+    "pts": [
+     {
+      "x": 15,
+      "y": 10
+     }
+    ],
+    "label": "",
+    "labelSeg": 0,
+    "labelT": 0.5,
+    "color": null,
+    "tracer": null
+   },
+   {
+    "id": 6,
+    "a": {
+     "c": 2,
+     "p": "2"
+    },
+    "b": {
+     "c": 4,
+     "p": "1"
+    },
+    "pts": [
+     {
+      "x": 23,
+      "y": 4
+     }
+    ],
+    "label": "",
+    "labelSeg": 0,
+    "labelT": 0.5,
+    "color": null,
+    "tracer": null
+   },
+   {
+    "id": 7,
+    "a": {
+     "c": 1,
+     "p": "2"
+    },
+    "b": {
+     "c": 3,
+     "p": "1"
+    },
+    "pts": [
+     {
+      "x": 1,
+      "y": 10
+     }
+    ],
+    "label": "",
+    "labelSeg": 0,
+    "labelT": 0.5,
+    "color": null,
+    "tracer": null
+   }
+  ],
+  "cables": [],
+  "nextId": 8
+ }
+}

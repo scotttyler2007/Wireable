@@ -1516,7 +1516,7 @@ button.primary {
 }
 
 /* demos menu */
-#demo-menu {
+.list-flyout {
     position      : fixed;
     z-index       : 30;
     width         : min(340px, calc(100vw - 24px));
@@ -1526,7 +1526,7 @@ button.primary {
     border-radius : 10px;
     box-shadow    : 0 10px 30px rgba(20, 24, 28, 0.14);
 }
-#demo-menu[hidden] {
+.list-flyout[hidden] {
     display : none;
 }
 /* the top bar's menu (REV-117): one item a row, its shortcut on the right in key names */
@@ -1591,7 +1591,7 @@ button.primary {
     background   : var(--accent-soft);
     border-color : transparent;
 }
-#demo-menu button {
+.list-flyout button {
     display       : grid;
     gap           : 2px;
     width         : 100%;
@@ -1602,18 +1602,18 @@ button.primary {
     background    : transparent;
     cursor        : pointer;
 }
-#demo-menu button:hover {
+.list-flyout button:hover {
     background : var(--accent-soft);
 }
-#demo-menu button b {
+.list-flyout button b {
     font-weight : 600;
     font-size   : 13px;
 }
-#demo-menu button span {
+.list-flyout button span {
     font-size : 12px;
     color     : var(--muted);
 }
-#demo-menu p {
+.list-flyout p {
     margin    : 8px 10px;
     font-size : 12px;
 }

@@ -2271,7 +2271,9 @@ function lockInspector(el) {
   const cs = lockTargets();
   if (!cs.length) return;
   const on = cs.every(isLocked), word = on ? 'Unlock' : 'Lock';
-  const btn = `<button class="icon lock-btn${on ? ' on' : ''}" data-act="lock" aria-pressed="${on}" title="${word} (Ctrl+L)" aria-label="${word}">${lockIcon(on)}</button>`;
+  // a challenge's own parts can't be unlocked (REV-418)
+  const kept = on && typeof chalKeepsLocked === 'function' && cs.some(chalKeepsLocked);
+  const btn = `<button class="icon lock-btn${on ? ' on' : ''}" data-act="lock" aria-pressed="${on}" title="${kept ? 'Locked by the challenge' : `${word} (Ctrl+L)`}" aria-label="${word}"${kept ? ' disabled' : ''}>${lockIcon(on)}</button>`;
   const title = el.querySelector('.insp-title');
   if (title) title.insertAdjacentHTML('beforeend', btn);
   else el.insertAdjacentHTML('afterbegin', sec(`<div class="insp-title">${cs.length > 1 ? `${cs.length} parts` : 'Part'}${btn}</div>`, 'title-sec'));
@@ -2951,31 +2953,38 @@ async function openDemo(d) {
     prjAlert(`Could not open the demo: ${err.message}`);
   }
 }
-function bindDemos() {
-  const btn = $('#btn-demos');
-  document.body.insertAdjacentHTML('beforeend', '<div id="demo-menu" hidden></div>');
-  const menu = $('#demo-menu');
+// A list flyout of the top bar's menu (REV-120): beside the menu, top level with its item; the menu
+// stays. Shared by Demos and Challenges (REV-418): `load` gets the list, `row(d, i)` a row's inner
+// HTML, `head(list)` an optional line above the rows, `pick(d)` opens one.
+function bindListFlyout({ btn, id, load, row, head = () => '', pick, empty }) {
+  document.body.insertAdjacentHTML('beforeend', `<div id="${id}" class="list-flyout" hidden></div>`);
+  const menu = document.getElementById(id);
+  let list = [];
   const close = () => { menu.hidden = true; };
-  // a flyout of the top bar's menu (REV-120): beside the menu, top level with its item; the menu stays
   const open = async () => {
     if (!menu.hidden) return;
-    const list = await loadDemoList();
-    menu.innerHTML = list.length
-      ? list.map((d, i) => `<button data-demo="${i}"><b>${esc(d.title)}</b><span>${esc(d.description || '')}</span></button>`).join('')
-      : '<p class="muted">Demos load when the app is served (e.g. from GitHub Pages).</p>';
+    list = await load();
+    menu.innerHTML = list.length ? head(list) + list.map((d, i) => `<button data-li="${i}">${row(d, i)}</button>`).join('') : `<p class="muted">${empty}</p>`;
     if ($('#app-menu').hidden) return; // closed while the list loaded
     showFlyout(menu, btn);
   };
   btn.onclick = (e) => { e.stopPropagation(); if (menu.hidden) open(); else close(); };
   btn.addEventListener('mouseenter', open);
   menu.addEventListener('click', (e) => {
-    const b = e.target.closest('[data-demo]');
+    const b = e.target.closest('[data-li]');
     if (!b) return;
     close(); closeAppMenu();
-    openDemo(demoList[Number(b.dataset.demo)]);
+    pick(list[Number(b.dataset.li)]);
   });
   document.addEventListener('pointerdown', (e) => { if (!menu.hidden && !menu.contains(e.target) && !btn.contains(e.target)) close(); }, true);
   window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !menu.hidden) { e.stopImmediatePropagation(); close(); } }, true);
+}
+function bindDemos() {
+  bindListFlyout({
+    btn: $('#btn-demos'), id: 'demo-menu', load: loadDemoList, pick: openDemo,
+    row: (d) => `<b>${esc(d.title)}</b><span>${esc(d.description || '')}</span>`,
+    empty: 'Demos load when the app is served (e.g. from GitHub Pages).',
+  });
 }
 
 // The top bar's menu (REV-117): the menu button opens it; a click on an item does it and closes the

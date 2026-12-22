@@ -30,6 +30,7 @@ function hintCtx() {
     hov, ht: hov?.t || '', hk: hc ? kindOf(hc) : '', hc, hovSel: !!hc && comps.includes(hc),
     n: items.length, items, comps, wires, nodes, pk, c1, k1: c1 ? kindOf(c1) : '', cable,
     locked: comps.some(isLocked) || (!!pk && isLocked(pk.comp)),
+    kept: typeof chalKeepsLocked === 'function' && (comps.some(chalKeepsLocked) || (!!pk && chalKeepsLocked(pk.comp))), // a challenge's own part (REV-418)
     view: viewOn() && typeof activeView === 'function' ? activeView()?.type || 'view' : '',
     empty: !state.doc.comps.length && !state.doc.wires.length,
     help: shown('help'), prj: shown('prj'), out: shown('out-dlg'),
@@ -98,6 +99,7 @@ const HINT_RULES = [
   hintRule((s) => s.ht === 'blead', 'Drag the pin to move it · double-click its number or function to edit it'),
   hintRule((s) => s.ht === 'facepin' || s.ht === 'faceblock', "Click to pick this contact's pin · drag the face to move it"),
   hintRule((s) => (s.ht === 'barea' || s.ht === 'clabel' || s.ht === 'plabel' || s.ht === 'flabel') && !s.hovSel, 'Click to pick the LRU · drag to move it · double-click a pin name or function to edit it'),
+  hintRule((s) => s.ht === 'comp' && s.hc && !s.hovSel && typeof chalKeepsLocked === 'function' && chalKeepsLocked(s.hc), 'Part of the challenge: it stays where it is, but it can be wired to · click to pick and inspect it'),
   hintRule((s) => s.ht === 'comp' && s.hc && !s.hovSel && isLocked(s.hc), 'Locked: click to pick and inspect it · it stays where it is · {Ctrl}+{L} unlocks it once picked'),
   hintRule((s) => s.ht === 'comp' && s.hk === 'text' && !s.hovSel, 'Click to pick the text · double-click to edit it · drag to move it'),
   hintRule((s) => s.ht === 'comp' && (s.hk === 'notes' || s.hk === 'flag') && !s.hovSel, 'Click to pick · drag to move · double-click to edit the note'),
@@ -106,6 +108,7 @@ const HINT_RULES = [
   hintRule((s) => s.ht === 'comp' && !s.hovSel, 'Click to pick · drag to move · {Ctrl}+click adds it to the selection'),
 
   // what's picked
+  hintRule((s) => s.kept && s.n === 1, 'Part of the challenge: it stays where it is and its panel is read only · it can still be wired to'),
   hintRule((s) => s.locked && s.n === 1, 'Locked: it stays where it is and its panel is read only · it can still be wired to · {Ctrl}+{L} unlocks it'),
   hintRule((s) => s.pk && s.pk.pins.length > 1, '{↑}{↓} move the pins, leaving spaces · {Shift}+{↑}{↓} reorders · {Ctrl}+{G} groups them · {Ctrl}+{J} puts them in a connector · {Delete} removes them'),
   hintRule((s) => s.pk, '{↑}{↓} move the pin, leaving a space · {Shift}+{↑}{↓} reorders · {Ctrl}+click or {Shift}+click picks more · double-click its number to edit it'),
