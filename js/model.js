@@ -1,6 +1,6 @@
 // Document model, geometry, history and persistence.
 
-const DOC_VERSION = 10;
+const DOC_VERSION = 11;
 function newDoc() {
   return { app: 'wireable', version: DOC_VERSION, comps: [], wires: [], cables: [], nextId: 1 };
 }
@@ -1464,7 +1464,7 @@ function switchPositions(c) {
   const r = c && resolveSeq(c.seq), p = r?.params || {};
   if (r?.kind === 'switch') return (p.t || 1) === 1 ? ['Off', 'On'] : ['NC', 'Off', 'NO'];
   if (r?.kind === 'push') return ['At rest', 'Pressed'];
-  if (r?.kind === 'rotary') return Array.from({ length: p.n || 4 }, (_, i) => String(i + 1));
+  if (r?.kind === 'rotary' || r?.kind === 'slide') return Array.from({ length: p.n || 4 }, (_, i) => String(i + 1));
   return null;
 }
 const switchPos = (c) => { const n = switchPositions(c)?.length || 1; return Math.min(n - 1, Math.max(0, Math.round(c.pos || 0))); };
@@ -1474,42 +1474,6 @@ function setSwitchPos(c, i = switchPos(c) + 1) {
   if (!n) return;
   i = ((i % n) + n) % n;
   if (i) c.pos = i; else delete c.pos;
-}
-// A switch's or push button's pin as [contact, pole]: A is the common of a single throw pole and B
-// its contact (the one pole, single throw push button's pins are 1 and 2); C, NO and NC a double
-// throw pole's. Contact B is the normally open one, or the closed one on a normally closed button.
-function switchContact(id, params) {
-  const m = /^(A|B|C|NO|NC)(\d+)$/.exec(id) || (id === '1' ? [, 'A', '0'] : id === '2' ? [, 'B', '0'] : null);
-  if (!m) return null;
-  return [m[1] === 'A' ? 'C' : m[1] === 'B' ? (params.nc ? 'NC' : 'NO') : m[1], Number(m[2])];
-}
-// What a refused change names (REV-424): a pole the new type doesn't have, or the contact it lacks
-const switchContactName = (id, params, to) => {
-  const [r, k] = switchContact(id, params) || ['?', 0], one = (params.p || 1) === 1;
-  if (k >= (to.p || 1)) return `pole ${k + 1}`;
-  return (params.t || 1) === 1 && r !== 'C' ? (one ? 'its contact' : `pole ${k + 1}`) : `${r === 'C' ? 'the common' : r}${one ? '' : ` of pole ${k + 1}`}`;
-};
-// Where a pin goes when its switch changes type (REV-424): the same contact on the same pole, among
-// the new type's pin ids; null when there isn't one. Single throw to single throw keeps its contact
-// even when normally closed is flipped.
-function switchPinFor(id, from, to, ids) {
-  const fc = switchContact(id, from);
-  if (!fc) return null;
-  let [r, k] = fc;
-  if ((from.t || 1) === 1 && (to.t || 1) === 1 && r !== 'C') r = to.nc ? 'NC' : 'NO';
-  let n;
-  if ((to.t || 1) === 2) n = `${r}${k}`;
-  else n = r === 'C' ? `A${k}` : r === (to.nc ? 'NC' : 'NO') ? `B${k}` : null;
-  if (n && !ids.has(n) && k === 0) n = n[0] === 'A' ? '1' : '2';
-  return n && ids.has(n) ? n : null;
-}
-// The types a placed switch or push button can become by its pole count (REV-424): the same flavor
-// with 1–4 poles, as [code, poles]. Its flavor toggles come from the catalog.
-function switchPoleSeqs(c) {
-  const r = resolveSeq(c.seq);
-  if (!r || !['switch', 'push'].includes(r.kind)) return null;
-  const base = c.seq.replace(/[1-4]$/, '');
-  return [1, 2, 3, 4].map((p) => [p === 1 ? base : `${base}${p}`, p]).filter(([s]) => resolveSeq(s)?.kind === r.kind);
 }
 const PART_PARAMS = { fuse: [RATING], breaker: [RATING], fuselink: [RATING], limiter: [RATING], lamp: [LIGHT], pttlamp: [LIGHT], text: [TEXT_SIZE_P] };
 const partParams = (c) => PART_PARAMS[kindOf(c)] || [];
