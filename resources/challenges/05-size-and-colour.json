@@ -1,0 +1,196 @@
+{
+ "app": "wireable-challenge",
+ "format": 1,
+ "title": "Size and colour",
+ "blurb": "A wiring diagram tells the installer what wire to cut. Give the taxi light's wires their gauge and colour.",
+ "goals": [
+  {
+   "text": "Make the wire from the TAXI breaker to the light 20 ga.",
+   "test": {
+    "t": "wireProp",
+    "from": [
+     "TAXI",
+     "2"
+    ],
+    "key": "gauge",
+    "value": "20"
+   },
+   "hint": "Click the wire. Its panel has a Gauge field: type 20, or use its arrows. Picking several wires and setting the gauge sets it on all of them."
+  },
+  {
+   "text": "Make that wire red.",
+   "test": {
+    "t": "wireProp",
+    "from": [
+     "TAXI",
+     "2"
+    ],
+    "key": "color",
+    "value": "RED"
+   },
+   "hint": "With the wire picked, click the red swatch under Color in its panel. With the wire tool, the swatches set the color of the next wire you draw."
+  },
+  {
+   "text": "Make the light's ground wire black.",
+   "test": {
+    "t": "wireProp",
+    "from": [
+     "TAXI LIGHT",
+     "2"
+    ],
+    "key": "color",
+    "value": "BLK"
+   },
+   "hint": "Click the wire from the light to its ground and pick the black swatch."
+  }
+ ],
+ "doc": {
+  "app": "wireable",
+  "version": 8,
+  "comps": [
+   {
+    "id": 1,
+    "seq": "PB",
+    "x": 5,
+    "y": 10,
+    "rot": 0,
+    "mir": true,
+    "label": "BATTERY",
+    "pinLabels": {},
+    "locked": true
+   },
+   {
+    "id": 2,
+    "seq": "CB",
+    "x": 12,
+    "y": 4,
+    "rot": 0,
+    "mir": false,
+    "label": "TAXI",
+    "pinLabels": {},
+    "rating": 10,
+    "locked": true
+   },
+   {
+    "id": 3,
+    "seq": "H",
+    "x": 22,
+    "y": 4,
+    "rot": 0,
+    "mir": false,
+    "label": "TAXI LIGHT",
+    "pinLabels": {},
+    "locked": true
+   },
+   {
+    "id": 4,
+    "seq": "G",
+    "x": 1,
+    "y": 14,
+    "rot": 0,
+    "mir": false,
+    "label": "",
+    "pinLabels": {},
+    "locked": true
+   },
+   {
+    "id": 5,
+    "seq": "G",
+    "x": 28,
+    "y": 8,
+    "rot": 0,
+    "mir": false,
+    "label": "",
+    "pinLabels": {},
+    "locked": true
+   }
+  ],
+  "wires": [
+   {
+    "id": 6,
+    "a": {
+     "c": 1,
+     "p": "2"
+    },
+    "b": {
+     "c": 4,
+     "p": "1"
+    },
+    "pts": [
+     {
+      "x": 1,
+      "y": 10
+     }
+    ],
+    "label": "",
+    "labelSeg": 0,
+    "labelT": 0.5,
+    "color": null,
+    "tracer": null
+   },
+   {
+    "id": 7,
+    "a": {
+     "c": 1,
+     "p": "1"
+    },
+    "b": {
+     "c": 2,
+     "p": "1"
+    },
+    "pts": [
+     {
+      "x": 10,
+      "y": 10
+     }
+    ],
+    "label": "",
+    "labelSeg": 0,
+    "labelT": 0.5,
+    "color": null,
+    "tracer": null
+   },
+   {
+    "id": 8,
+    "a": {
+     "c": 2,
+     "p": "2"
+    },
+    "b": {
+     "c": 3,
+     "p": "1"
+    },
+    "pts": [],
+    "label": "",
+    "labelSeg": 0,
+    "labelT": 0.5,
+    "color": null,
+    "tracer": null
+   },
+   {
+    "id": 9,
+    "a": {
+     "c": 3,
+     "p": "2"
+    },
+    "b": {
+     "c": 5,
+     "p": "1"
+    },
+    "pts": [
+     {
+      "x": 28,
+      "y": 4
+     }
+    ],
+    "label": "",
+    "labelSeg": 0,
+    "labelT": 0.5,
+    "color": null,
+    "tracer": null
+   }
+  ],
+  "cables": [],
+  "nextId": 10
+ }
+}

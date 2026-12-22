@@ -1,0 +1,166 @@
+{
+ "app": "wireable-challenge",
+ "format": 1,
+ "title": "Shielded cable",
+ "blurb": "The GPS talks to the autopilot over RS-232. Run the two data wires together in one shielded cable, and ground the shield at the GPS end.",
+ "goals": [
+  {
+   "text": "In a cable, wire the GPS's RS-232 OUT to the autopilot's RS-232 IN.",
+   "test": {
+    "t": "all",
+    "of": [
+     {
+      "t": "link",
+      "from": [
+       "GPS",
+       "g1"
+      ],
+      "to": [
+       "AUTOPILOT",
+       "a1"
+      ]
+     },
+     {
+      "t": "inCable",
+      "from": [
+       "GPS",
+       "g1"
+      ]
+     }
+    ]
+   },
+   "hint": "Pick the wire tool and press {2} for a 2-conductor cable. Click each conductor's start pin, lay the cable's route, then click each conductor's end pin."
+  },
+  {
+   "text": "In the same cable, wire the GPS's RS-232 IN to the autopilot's RS-232 OUT.",
+   "test": {
+    "t": "all",
+    "of": [
+     {
+      "t": "link",
+      "from": [
+       "GPS",
+       "g2"
+      ],
+      "to": [
+       "AUTOPILOT",
+       "a2"
+      ]
+     },
+     {
+      "t": "inCable",
+      "from": [
+       "GPS",
+       "g2"
+      ]
+     }
+    ]
+   },
+   "hint": "An output wires to an input. If a pair goes in crossed, Checks warns you that two outputs are tied together."
+  },
+  {
+   "text": "Shield the cable and ground its shield.",
+   "test": {
+    "t": "shieldTo",
+    "to": {
+     "kind": "ground"
+    }
+   },
+   "hint": "Click the cable's band to pick it and turn on Shielded in its panel (or pick the Shielded chip before drawing it). Then start a wire on the shield's end and end it on the ground."
+  }
+ ],
+ "doc": {
+  "app": "wireable",
+  "version": 8,
+  "comps": [
+   {
+    "id": 1,
+    "seq": "B",
+    "x": 6,
+    "y": 6,
+    "rot": 0,
+    "mir": false,
+    "label": "GPS",
+    "pinLabels": {},
+    "pins": [
+     {
+      "id": "g1",
+      "side": "R",
+      "label": "1",
+      "func": "RS-232 OUT",
+      "dir": "out",
+      "row": 0
+     },
+     {
+      "id": "g2",
+      "side": "R",
+      "label": "2",
+      "func": "RS-232 IN",
+      "dir": "in",
+      "row": 1
+     },
+     {
+      "id": "g3",
+      "side": "R",
+      "label": "3",
+      "func": "SIGNAL GROUND",
+      "dir": "gnd",
+      "row": 2
+     }
+    ],
+    "locked": true
+   },
+   {
+    "id": 2,
+    "seq": "B",
+    "x": 30,
+    "y": 6,
+    "rot": 0,
+    "mir": false,
+    "label": "AUTOPILOT",
+    "pinLabels": {},
+    "pins": [
+     {
+      "id": "a1",
+      "side": "L",
+      "label": "1",
+      "func": "RS-232 IN",
+      "dir": "in",
+      "row": 0
+     },
+     {
+      "id": "a2",
+      "side": "L",
+      "label": "2",
+      "func": "RS-232 OUT",
+      "dir": "out",
+      "row": 1
+     },
+     {
+      "id": "a3",
+      "side": "L",
+      "label": "3",
+      "func": "SIGNAL GROUND",
+      "dir": "gnd",
+      "row": 2
+     }
+    ],
+    "locked": true
+   },
+   {
+    "id": 3,
+    "seq": "G",
+    "x": 13,
+    "y": 13,
+    "rot": 0,
+    "mir": false,
+    "label": "",
+    "pinLabels": {},
+    "locked": true
+   }
+  ],
+  "wires": [],
+  "cables": [],
+  "nextId": 4
+ }
+}

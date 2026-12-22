@@ -1,0 +1,157 @@
+{
+ "app": "wireable-challenge",
+ "format": 1,
+ "title": "Build a transponder",
+ "blurb": "No template for this one: draw the transponder yourself as a black box, give it its pins, and wire it in.",
+ "goals": [
+  {
+   "text": "Place a black box with pins named POWER and GROUND.",
+   "test": {
+    "t": "lruPins",
+    "names": [
+     "POWER",
+     "GROUND"
+    ]
+   },
+   "hint": "Press {B} and click to place a black box. Hover one of its sides and click {+} to add a pin: type its number, {Tab} to its function, and {Ctrl}+{Enter} adds the next one."
+  },
+  {
+   "text": "Label it XPDR.",
+   "test": {
+    "t": "labelled",
+    "kind": "box",
+    "text": "XPDR",
+    "made": true
+   },
+   "hint": "With the box picked, type in the Label field at the top of its panel."
+  },
+  {
+   "text": "Feed its POWER pin from the XPDR breaker.",
+   "test": {
+    "t": "link",
+    "from": [
+     "XPDR",
+     "2"
+    ],
+    "to": {
+     "kind": "box",
+     "func": "POWER"
+    }
+   },
+   "hint": "Wire the XPDR breaker's free circle to the box's POWER pin."
+  },
+  {
+   "text": "Ground its GROUND pin.",
+   "test": {
+    "t": "link",
+    "from": {
+     "kind": "box",
+     "func": "GROUND"
+    },
+    "to": {
+     "kind": "ground"
+    }
+   },
+   "hint": "Wire the GROUND pin to the ground on the right. Save as template in an LRU's panel keeps it for next time."
+  }
+ ],
+ "doc": {
+  "app": "wireable",
+  "version": 8,
+  "comps": [
+   {
+    "id": 1,
+    "seq": "PB",
+    "x": 5,
+    "y": 10,
+    "rot": 0,
+    "mir": true,
+    "label": "BATTERY",
+    "pinLabels": {},
+    "locked": true
+   },
+   {
+    "id": 2,
+    "seq": "CB",
+    "x": 12,
+    "y": 4,
+    "rot": 0,
+    "mir": false,
+    "label": "XPDR",
+    "pinLabels": {},
+    "rating": 5,
+    "locked": true
+   },
+   {
+    "id": 3,
+    "seq": "G",
+    "x": 1,
+    "y": 14,
+    "rot": 0,
+    "mir": false,
+    "label": "",
+    "pinLabels": {},
+    "locked": true
+   },
+   {
+    "id": 4,
+    "seq": "G",
+    "x": 18,
+    "y": 14,
+    "rot": 0,
+    "mir": false,
+    "label": "",
+    "pinLabels": {},
+    "locked": true
+   }
+  ],
+  "wires": [
+   {
+    "id": 5,
+    "a": {
+     "c": 1,
+     "p": "2"
+    },
+    "b": {
+     "c": 3,
+     "p": "1"
+    },
+    "pts": [
+     {
+      "x": 1,
+      "y": 10
+     }
+    ],
+    "label": "",
+    "labelSeg": 0,
+    "labelT": 0.5,
+    "color": null,
+    "tracer": null
+   },
+   {
+    "id": 6,
+    "a": {
+     "c": 1,
+     "p": "1"
+    },
+    "b": {
+     "c": 2,
+     "p": "1"
+    },
+    "pts": [
+     {
+      "x": 10,
+      "y": 10
+     }
+    ],
+    "label": "",
+    "labelSeg": 0,
+    "labelT": 0.5,
+    "color": null,
+    "tracer": null
+   }
+  ],
+  "cables": [],
+  "nextId": 7
+ }
+}

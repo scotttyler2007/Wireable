@@ -1,0 +1,247 @@
+{
+ "app": "wireable-challenge",
+ "format": 1,
+ "title": "Two lights, one breaker",
+ "blurb": "Both position lights share the POS breaker. The left one is wired; feed the right one by splicing onto the left one's feed, not with a second wire from the breaker.",
+ "goals": [
+  {
+   "text": "Feed the right light from the POS breaker through a splice.",
+   "test": {
+    "t": "all",
+    "of": [
+     {
+      "t": "link",
+      "from": [
+       "POS",
+       "2"
+      ],
+      "to": [
+       "RIGHT POS",
+       "1"
+      ]
+     },
+     {
+      "t": "link",
+      "from": [
+       "POS",
+       "2"
+      ],
+      "to": {
+       "splice": true
+      }
+     }
+    ]
+   },
+   "hint": "Start a wire on the right light's empty circle and end it on the body of the wire from the breaker to the left light: ending on a wire's body makes a splice there. A wire end on the breaker's pin would stack instead, with no splice."
+  },
+  {
+   "text": "Label the right light's new wire, e.g. POS-R.",
+   "test": {
+    "t": "wireLabel",
+    "from": [
+     "RIGHT POS",
+     "1"
+    ]
+   },
+   "hint": "Click the wire and type in its Label field. Drag the splice to slide it along its wire, and {U} tidies the routes."
+  }
+ ],
+ "doc": {
+  "app": "wireable",
+  "version": 8,
+  "comps": [
+   {
+    "id": 1,
+    "seq": "PB",
+    "x": 5,
+    "y": 12,
+    "rot": 0,
+    "mir": true,
+    "label": "BATTERY",
+    "pinLabels": {},
+    "locked": true
+   },
+   {
+    "id": 2,
+    "seq": "CB",
+    "x": 12,
+    "y": 6,
+    "rot": 0,
+    "mir": false,
+    "label": "POS",
+    "pinLabels": {},
+    "rating": 5,
+    "locked": true
+   },
+   {
+    "id": 3,
+    "seq": "H",
+    "x": 22,
+    "y": 4,
+    "rot": 0,
+    "mir": false,
+    "label": "LEFT POS",
+    "pinLabels": {},
+    "locked": true
+   },
+   {
+    "id": 4,
+    "seq": "H",
+    "x": 22,
+    "y": 10,
+    "rot": 0,
+    "mir": false,
+    "label": "RIGHT POS",
+    "pinLabels": {},
+    "locked": true
+   },
+   {
+    "id": 5,
+    "seq": "G",
+    "x": 1,
+    "y": 16,
+    "rot": 0,
+    "mir": false,
+    "label": "",
+    "pinLabels": {},
+    "locked": true
+   },
+   {
+    "id": 6,
+    "seq": "G",
+    "x": 28,
+    "y": 8,
+    "rot": 0,
+    "mir": false,
+    "label": "",
+    "pinLabels": {},
+    "locked": true
+   },
+   {
+    "id": 7,
+    "seq": "G",
+    "x": 28,
+    "y": 14,
+    "rot": 0,
+    "mir": false,
+    "label": "",
+    "pinLabels": {},
+    "locked": true
+   }
+  ],
+  "wires": [
+   {
+    "id": 8,
+    "a": {
+     "c": 1,
+     "p": "2"
+    },
+    "b": {
+     "c": 5,
+     "p": "1"
+    },
+    "pts": [
+     {
+      "x": 1,
+      "y": 12
+     }
+    ],
+    "label": "",
+    "labelSeg": 0,
+    "labelT": 0.5,
+    "color": null,
+    "tracer": null
+   },
+   {
+    "id": 9,
+    "a": {
+     "c": 1,
+     "p": "1"
+    },
+    "b": {
+     "c": 2,
+     "p": "1"
+    },
+    "pts": [
+     {
+      "x": 10,
+      "y": 12
+     }
+    ],
+    "label": "",
+    "labelSeg": 0,
+    "labelT": 0.5,
+    "color": null,
+    "tracer": null
+   },
+   {
+    "id": 10,
+    "a": {
+     "c": 2,
+     "p": "2"
+    },
+    "b": {
+     "c": 3,
+     "p": "1"
+    },
+    "pts": [
+     {
+      "x": 20,
+      "y": 6
+     }
+    ],
+    "label": "",
+    "labelSeg": 0,
+    "labelT": 0.5,
+    "color": null,
+    "tracer": null
+   },
+   {
+    "id": 11,
+    "a": {
+     "c": 3,
+     "p": "2"
+    },
+    "b": {
+     "c": 6,
+     "p": "1"
+    },
+    "pts": [
+     {
+      "x": 28,
+      "y": 4
+     }
+    ],
+    "label": "",
+    "labelSeg": 0,
+    "labelT": 0.5,
+    "color": null,
+    "tracer": null
+   },
+   {
+    "id": 12,
+    "a": {
+     "c": 4,
+     "p": "2"
+    },
+    "b": {
+     "c": 7,
+     "p": "1"
+    },
+    "pts": [
+     {
+      "x": 28,
+      "y": 10
+     }
+    ],
+    "label": "",
+    "labelSeg": 0,
+    "labelT": 0.5,
+    "color": null,
+    "tracer": null
+   }
+  ],
+  "cables": [],
+  "nextId": 13
+ }
+}

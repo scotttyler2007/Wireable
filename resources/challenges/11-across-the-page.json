@@ -1,0 +1,175 @@
+{
+ "app": "wireable-challenge",
+ "format": 1,
+ "title": "Across the page",
+ "blurb": "These two units sit at opposite ends of the drawing, and their wires cross the whole page. Break them into reference callouts instead, so each end says where it goes.",
+ "goals": [
+  {
+   "text": "Split the MIC wire.",
+   "test": {
+    "t": "all",
+    "of": [
+     {
+      "t": "split",
+      "from": [
+       "AUDIO PANEL",
+       "p1"
+      ]
+     },
+     {
+      "t": "link",
+      "from": [
+       "AUDIO PANEL",
+       "p1"
+      ],
+      "to": [
+       "COM 2",
+       "c1"
+      ]
+     }
+    ]
+   },
+   "hint": "Click the wire and press Split in its panel: it breaks into two short pieces, each with a reference naming the other end. It's still one wire."
+  },
+  {
+   "text": "Split the AUDIO wire.",
+   "test": {
+    "t": "all",
+    "of": [
+     {
+      "t": "split",
+      "from": [
+       "AUDIO PANEL",
+       "p2"
+      ]
+     },
+     {
+      "t": "link",
+      "from": [
+       "AUDIO PANEL",
+       "p2"
+      ],
+      "to": [
+       "COM 2",
+       "c2"
+      ]
+     }
+    ]
+   },
+   "hint": "Pick both wires first and Split does both at once. Join puts a split wire back together."
+  },
+  {
+   "text": "Label the MIC wire, e.g. COM2 MIC.",
+   "test": {
+    "t": "wireLabel",
+    "from": [
+     "AUDIO PANEL",
+     "p1"
+    ]
+   },
+   "hint": "A split wire's label shows on both pieces. Drag a reference to move it, or use its position button to place it round the squiggle."
+  }
+ ],
+ "doc": {
+  "app": "wireable",
+  "version": 8,
+  "comps": [
+   {
+    "id": 1,
+    "seq": "B",
+    "x": 6,
+    "y": 6,
+    "rot": 0,
+    "mir": false,
+    "label": "AUDIO PANEL",
+    "pinLabels": {},
+    "pins": [
+     {
+      "id": "p1",
+      "side": "R",
+      "label": "1",
+      "func": "COM 2 MIC",
+      "dir": "out",
+      "row": 0
+     },
+     {
+      "id": "p2",
+      "side": "R",
+      "label": "2",
+      "func": "COM 2 AUDIO",
+      "dir": "in",
+      "row": 1
+     }
+    ],
+    "locked": true
+   },
+   {
+    "id": 2,
+    "seq": "B",
+    "x": 70,
+    "y": 6,
+    "rot": 0,
+    "mir": false,
+    "label": "COM 2",
+    "pinLabels": {},
+    "pins": [
+     {
+      "id": "c1",
+      "side": "L",
+      "label": "1",
+      "func": "MIC",
+      "dir": "in",
+      "row": 0
+     },
+     {
+      "id": "c2",
+      "side": "L",
+      "label": "2",
+      "func": "AUDIO",
+      "dir": "out",
+      "row": 1
+     }
+    ],
+    "locked": true
+   }
+  ],
+  "wires": [
+   {
+    "id": 4,
+    "a": {
+     "c": 1,
+     "p": "p1"
+    },
+    "b": {
+     "c": 2,
+     "p": "c1"
+    },
+    "pts": [],
+    "label": "",
+    "labelSeg": 0,
+    "labelT": 0.5,
+    "color": null,
+    "tracer": null
+   },
+   {
+    "id": 5,
+    "a": {
+     "c": 1,
+     "p": "p2"
+    },
+    "b": {
+     "c": 2,
+     "p": "c2"
+    },
+    "pts": [],
+    "label": "",
+    "labelSeg": 0,
+    "labelT": 0.5,
+    "color": null,
+    "tracer": null
+   }
+  ],
+  "cables": [],
+  "nextId": 6
+ }
+}

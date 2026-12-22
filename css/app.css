@@ -1515,11 +1515,13 @@ button.primary {
     overflow-wrap : anywhere;
 }
 
-/* demos menu */
+/* the menu's list flyouts: Demos, Challenges (REV-418); a long list scrolls inside the window (REV-420) */
 .list-flyout {
     position      : fixed;
     z-index       : 30;
     width         : min(340px, calc(100vw - 24px));
+    max-height    : calc(100vh - 8px);
+    overflow-y    : auto;
     padding       : 6px;
     background    : #fff;
     border        : 1px solid var(--border);
