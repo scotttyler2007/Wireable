@@ -2274,8 +2274,22 @@ function lockInspector(el) {
   for (const f of el.querySelectorAll('[contenteditable]:not([contenteditable="false"])')) f.contentEditable = 'false';
   for (const b of el.querySelectorAll('button')) if (!b.matches(LOCK_KEEP) && !b.closest('summary')) b.disabled = true;
 }
-// Tidy every route in the drawing (the top bar's Tidy, U)
+// Tidy every route in the drawing (the top bar's Tidy)
 function tidyAll() { if (!tidyRoutes(state.doc.wires.map((w) => ({ t: 'wire', id: w.id })))) flash(); }
+// U (REV-410): the selection's routes when something is selected (its wires and cables, and the wires
+// on its parts and picked pins), else every route
+function tidyKey() {
+  const items = selItems(), pk = typeof boxPicks === 'function' ? boxPicks() : null;
+  if (!items.length && !pk) { tidyAll(); return; }
+  const comps = new Set(items.filter((it) => it.t === 'comp').map((it) => it.id));
+  const pins = new Set();
+  if (pk) { const id = typeof pk.comp === 'object' ? pk.comp.id : pk.comp; for (const p of pk.pins) pins.add(`${id}:${p}`); }
+  const ids = new Set(items.filter((it) => it.t === 'wire').map((it) => it.id));
+  for (const w of state.doc.wires) {
+    if ([w.a, w.b].some((e) => e && (comps.has(e.c) || pins.has(`${e.c}:${e.p}`)))) ids.add(w.id);
+  }
+  if (!tidyRoutes([...ids].map((id) => ({ t: 'wire', id })))) flash();
+}
 const INSPECTOR_ACTIONS = {
   lock() { toggleLockSel(); },
   // a plug and receptacle pair: show both halves or one (REV-226); a half with wires stays
@@ -3116,7 +3130,7 @@ function buildHelp() {
       <div class="help-row"><span class="seq">wheel</span><span>Zoom at cursor</span></div>
       <div class="help-row"><span class="seq">middle-drag · ${kbd('Space')}+drag</span><span>Pan</span></div>
       <div class="help-row"><span class="seq">${kbd('Home')}</span><span>Fit diagram to view</span></div>
-      <div class="help-row"><span class="seq">${kbd('U')}</span><span>Tidy every route (tidy up), as the top bar's Tidy does</span></div>
+      <div class="help-row"><span class="seq">${kbd('U')}</span><span>Tidy up: the selection's routes, or every route when nothing is selected</span></div>
       <div class="help-row"><span class="seq">${kbd('Ctrl')}${kbd('Z')} / ${kbd('Ctrl')}${kbd('Y')}</span><span>Undo / redo</span></div>
       <div class="help-row"><span class="seq">${kbd('Ctrl')}${kbd('S')} / ${kbd('Ctrl')}${kbd('O')}</span><span>Save / open file</span></div>
       <div class="help-row"><span class="seq">${kbd('Ctrl')}${kbd('A')}</span><span>Select all (one LRU selected: pick all its pins, hidden ones too)</span></div>

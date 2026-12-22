@@ -366,11 +366,10 @@ function wireTableRows(subject, lruOnly = true, rank = tpPartRanks()) {
       }
     }
   }
-  // by type, the To part's type (REV-409), From part, then To part; within a pair the From part's
-  // pin order stays (a stable sort)
-  const ti = (t) => { if (!secs.includes(t)) secs.push(t); return secs.indexOf(t); };
-  for (const r of rows) { r.ti = ti(r.toType); r.sec = `${r.type}\u0001${r.toType}`; }
-  return rows.sort((a, b) => a.si - b.si || a.ti - b.ti || a.ra - b.ra || a.rb - b.rb);
+  // by type, From part, then To part; within a pair the From part's pin order stays (a stable sort).
+  // A new heading row starts wherever the From or To type changes (REV-409, REV-411)
+  for (const r of rows) r.sec = `${r.type}\u0001${r.toType}`;
+  return rows.sort((a, b) => a.si - b.si || a.ra - b.ra || a.rb - b.rb);
 }
 
 // ---------- HTML ----------
