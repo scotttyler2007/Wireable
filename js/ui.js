@@ -1752,7 +1752,7 @@ function refreshInspector() {
   // mid-drag the panel holds still (attachments and the like are only settled on the drop)
   if (state.drag?.conn && !el.hidden && inspSig) { syncInspectorValues(); return; }
   el.hidden = false;
-  const sig = `${selectionSig()}|${listHold ? 'hold' : ''}`; // a list's hold keeps its panel (REV-258)
+  const sig = `${selectionSig()}|${listHold ? 'hold' : ''}|${lockTargets().map((c) => (isLocked(c) ? 1 : 0)).join('')}`; // a list's hold keeps its panel (REV-258); a lock redraws it (REV-403)
   if (sig === inspSig) { syncInspectorValues(); return; }
   inspSig = sig;
   let html = '';
@@ -1869,6 +1869,7 @@ function refreshInspector() {
     for (const b of el.querySelectorAll(VIEW_NO_ACTS.map((a) => `button[data-act="${a}"]`).join(','))) b.remove();
     for (const f of el.querySelectorAll('[data-bind="matecount"], [data-step-bind="matecount"]')) { f.disabled = true; f.title = 'Pins are added and removed on the Master tab'; }
   }
+  lockInspector(el);
   orderSections(el);
   layoutActions(el);
   hideEmptySections(el);
@@ -2251,7 +2252,31 @@ function toggleTexts(key) {
   const cs = selTexts(), on = !cs.every((c) => c[key]);
   if (cs.length) change(() => cs.forEach((c) => { c[key] = on || undefined; }));
 }
+// ---------- the lock (REV-403) ----------
+// The lock button goes at the end of the panel's top row whenever the selection has a part that can
+// lock. When every such part is locked, the panel is read-only: its fields are off, and so is every
+// button but the lock and those that only pick, go somewhere or show something.
+const lockIcon = (on) => `<svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7.5" width="10" height="6.5" rx="1.6"/><path d="${on ? 'M5.5 7.5V5.25a2.5 2.5 0 0 1 5 0V7.5' : 'M5.5 7.5V5.25a2.5 2.5 0 0 1 4.85-.85'}"/></svg>`;
+const LOCK_SAFE = ['lock', 'view-new', 'view-add', 'tpl-open', 'tpl-notes', 'tpl-source', 'select-cable', 'pick-none', 'pick-conds', 'primary-on', 'primary-off', 'note-pick', 'note-selflags', 'face-pins', 'face-lru'];
+const LOCK_KEEP = [...LOCK_SAFE.map((a) => `button[data-act="${a}"]`), 'button[data-lnav]', 'button[data-cpick]', 'button[data-gpick]', 'button[data-farjump]',
+  'button[data-lall]', 'button[data-lnone]', 'button[data-lsort]', 'button.hud-back', '.insp-crumbs button', 'button.link[title^="Pick"]'].join(',');
+function lockInspector(el) {
+  el.classList.remove('is-locked');
+  const cs = lockTargets();
+  if (!cs.length) return;
+  const on = cs.every(isLocked), word = on ? 'Unlock' : 'Lock';
+  const btn = `<button class="icon lock-btn${on ? ' on' : ''}" data-act="lock" aria-pressed="${on}" title="${word} (Ctrl+L)" aria-label="${word}">${lockIcon(on)}</button>`;
+  const title = el.querySelector('.insp-title');
+  if (title) title.insertAdjacentHTML('beforeend', btn);
+  else el.insertAdjacentHTML('afterbegin', sec(`<div class="insp-title">${cs.length > 1 ? `${cs.length} parts` : 'Part'}${btn}</div>`, 'title-sec'));
+  if (!on) return;
+  el.classList.add('is-locked');
+  for (const f of el.querySelectorAll('input, select, textarea')) f.disabled = true;
+  for (const f of el.querySelectorAll('[contenteditable]:not([contenteditable="false"])')) f.contentEditable = 'false';
+  for (const b of el.querySelectorAll('button')) if (!b.matches(LOCK_KEEP) && !b.closest('summary')) b.disabled = true;
+}
 const INSPECTOR_ACTIONS = {
+  lock() { toggleLockSel(); },
   // a plug and receptacle pair: show both halves or one (REV-226); a half with wires stays
   'mate-show'({ it }, b) {
     const c = getComp(it?.id);
@@ -3094,6 +3119,7 @@ function buildHelp() {
       <div class="help-row"><span class="seq">${kbd('Ctrl')}${kbd('S')} / ${kbd('Ctrl')}${kbd('O')}</span><span>Save / open file</span></div>
       <div class="help-row"><span class="seq">${kbd('Ctrl')}${kbd('A')}</span><span>Select all (one LRU selected: pick all its pins, hidden ones too)</span></div>
       <div class="help-row"><span class="seq">${kbd('Ctrl')}${kbd('D')}</span><span>Duplicate the selection: the copies follow the mouse; click to place them, right-click or Esc to cancel</span></div>
+      <div class="help-row"><span class="seq">${kbd('Ctrl')}${kbd('L')}</span><span>Lock or unlock the selected parts: a locked part can't be moved, turned, deleted or edited, but can still be wired to</span></div>
     </div></section>`;
 }
 

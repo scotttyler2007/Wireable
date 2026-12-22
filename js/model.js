@@ -199,6 +199,7 @@ function boxUpright(c) {
 }
 
 function touch() {
+  lockKeep(); // REV-403: a locked part's change is put back, however it was made
   liveRestore(); // a drag's live re-routes come off: the drag's own result is worked on (REV-354)
   reindex();
   for (const c of state.doc.comps) boxUpright(c); // before the pins' bends are carried: REV-230
@@ -214,10 +215,49 @@ function touch() {
   // a move that broke a route: re-routed as its own undo step (REV-352); while a drag is on, shown
   // re-routed at once, and put back to the drag's own result before the next step (REV-354)
   if (state.drag) rerouteBroken(); else scheduleReroute();
+  lockSettle();
   state.dirty = true;
   scheduleSave();
   emit();
   invalidate();
+}
+
+// ---------- locked parts (REV-403) ----------
+// A part's lock (c.locked) is one state: the part keeps its place and everything it says, and the
+// app never moves it either; it can still be picked, inspected, wired to and duplicated. Each drawing
+// has its own locks (a view keeps them in its layout, views.js). Pins, wires and splices don't lock.
+// The main ways of changing a part check the lock first (moves, turns, deletes, pin moves, grounds
+// following); anything else that changes a locked part is put back by lockKeep() at the start of
+// touch(), from the copy lockSettle() kept at the end of the touch before. Changes touch() makes
+// itself (an LRU kept upright and the like) are part of the settled copy, so they stay.
+const isLocked = (c) => !!c?.locked;
+const canLock = (c) => !!c && c.id >= 0 && kindOf(c) !== 'node' && !isFreePoint(c);
+// what a lock leaves free: the tables' primary LRU is a choice of view, not a change to the part
+const lockJson = (c) => JSON.stringify(c, (k, v) => (k === 'primary' ? undefined : v));
+let lockSeen = { doc: null, map: new Map() };
+function lockSettle() {
+  lockSeen = { doc: state.doc, map: new Map(state.doc.comps.filter(isLocked).map((c) => [c.id, lockJson(c)])) };
+}
+function lockKeep() {
+  const doc = state.doc;
+  if (lockSeen.doc !== doc) return; // a drawing loaded, undone or switched to: nothing to compare
+  let kept = 0;
+  for (const [id, json] of lockSeen.map) {
+    const i = doc.comps.findIndex((c) => c.id === id);
+    if (i < 0) { doc.comps.push(JSON.parse(json)); kept++; continue; }
+    const c = doc.comps[i];
+    if (!c.locked || lockJson(c) === json) continue; // unlocked, or unchanged
+    const back = JSON.parse(json);
+    if (c.primary) back.primary = c.primary;
+    doc.comps[i] = back; kept++;
+  }
+  if (kept) lockNotice();
+}
+let lockNoticeAt = 0;
+function lockNotice(text = 'Locked parts stay as they are. Unlock with Ctrl+L.') {
+  if (Date.now() - lockNoticeAt < 2500) return;
+  lockNoticeAt = Date.now();
+  if (typeof notify === 'function') notify(text);
 }
 
 // ---------- the slot array (REV-320) ----------
@@ -561,7 +601,7 @@ function followEnd(w, s, dx, dy) {
 function loneGround(w, far) {
   if (!w || w.cable != null) return null;
   const g = getComp(w[far].c);
-  if (!g || g.host != null || kindOf(g) !== 'ground') return null;
+  if (!g || g.host != null || kindOf(g) !== 'ground' || isLocked(g)) return null; // (a locked ground stays: REV-403)
   return state.doc.wires.some((x) => x !== w && (x.a.c === g.id || x.b.c === g.id)) ? null : g;
 }
 // REV-359: the ground part on the end of wire w (its end `far`), however many wires it has; null if
@@ -569,7 +609,7 @@ function loneGround(w, far) {
 function groundOf(w, far) {
   if (!w || w.cable != null) return null;
   const g = getComp(w[far].c);
-  return g && g.host == null && kindOf(g) === 'ground' ? g : null;
+  return g && g.host == null && kindOf(g) === 'ground' && !isLocked(g) ? g : null;
 }
 // The wires on ground g: [{ w, s, far }], s the wire's end on the ground, far its other end.
 function groundWires(g) {

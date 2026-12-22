@@ -1421,6 +1421,40 @@ button.primary {
 #inspector .insp-title > .info-i, #inspector .insp-title > .seq, #inspector .insp-title > .ver, #inspector .insp-title > .src {
     flex : none;
 }
+/* the lock (REV-403): at the end of the title's line, always; filled in accent when locked */
+#inspector .insp-title > .lock-btn {
+    flex          : none;
+    width         : 26px;
+    height        : 26px;
+    margin-left   : auto;
+    padding       : 0;
+    display       : grid;
+    place-items   : center;
+    border        : 1px solid var(--border);
+    border-radius : 6px;
+    background    : #fff;
+    color         : var(--muted);
+    cursor        : pointer;
+}
+#inspector .insp-title > .lock-btn:hover {
+    border-color : var(--accent);
+    color        : var(--accent);
+}
+#inspector .insp-title > .lock-btn.on {
+    border-color : var(--accent);
+    background   : var(--accent);
+    color        : #fff;
+}
+/* a locked part's panel: read only */
+#inspector.is-locked :is(input, select, textarea, button):disabled {
+    opacity : 0.45;
+    cursor  : not-allowed;
+}
+#inspector.is-locked .tok-field[contenteditable="false"] {
+    color      : var(--muted);
+    background : color-mix(in srgb, var(--border) 25%, #fff);
+    cursor     : not-allowed;
+}
 /* a pick's path under the title: each part stays whole and wraps alone */
 #inspector .insp-crumbs {
     margin-top  : -4px;

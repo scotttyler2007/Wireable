@@ -1076,6 +1076,11 @@ function collectMovable(solo = false, noNodes = false) {
     const c = (it.t === 'comp' || it.t === 'bpin') && getComp(it.id);
     if (c && !picked.includes(c)) picked.push(c);
   }
+  // REV-403: a locked part stays put, and so does a part joined pin to pin with one (moving it
+  // would pull the two apart)
+  const lockedLeft = picked.filter(isLocked).length;
+  const free = picked.filter((c) => !isLocked(c) && (solo || ![...attachedCluster([c])].some(isLocked)));
+  picked.length = 0; picked.push(...free);
   for (const c of solo ? picked : attachedCluster(picked)) { comps.push({ c, x: c.x, y: c.y }); compIds.add(c.id); }
   // (`ax`: the point moves one way only, to keep its wire square, REV-322; a full move wins)
   const add = (key, arr, i, ax) => { if (ax && pts.has(key)) return; pts.set(key, { arr, i, x: arr[i].x, y: arr[i].y, ...(ax ? { ax } : {}) }); };
@@ -1100,7 +1105,7 @@ function collectMovable(solo = false, noNodes = false) {
     const it = nodes[0], o = it.t === 'cp' ? getWire(it.id) : getCable(it.id);
     if (o?.pts[it.i]) for (const n of alignedNext(o.pts, it.i, it.t === 'cp' ? o : null)) add(`${it.t === 'cp' ? 'p' : 'q'}${o.id}:${n.i}`, o.pts, n.i, n.ax);
   }
-  const take = (c) => { if (c && !compIds.has(c.id)) { comps.push({ c, x: c.x, y: c.y }); compIds.add(c.id); } };
+  const take = (c) => { if (c && !isLocked(c) && !compIds.has(c.id)) { comps.push({ c, x: c.x, y: c.y }); compIds.add(c.id); } };
   // the wires the move reshapes, with the bends that already did nothing (REV-322: tidyMoved)
   const before = new Map();
   for (const w of state.doc.wires) if (w.pts.length && (compIds.has(w.a.c) || compIds.has(w.b.c))) before.set(w, idleBends(w));
@@ -1121,7 +1126,7 @@ function collectMovable(solo = false, noNodes = false) {
     if (!again) break;
     for (const wire of state.doc.wires) if (endsMove(wire)) wire.pts.forEach((_, i) => { if (!pts.has(`p${wire.id}:${i}`)) add(`p${wire.id}:${i}`, wire.pts, i); });
   }
-  return { comps, pts: [...pts.values()], before };
+  return { comps, pts: [...pts.values()], before, lockedLeft };
 }
 // After a move (REV-322): the bends it left doing nothing on the wires it reshaped go. True if any did.
 function tidyMoved(m) {
@@ -1279,7 +1284,7 @@ function detachSelection() {
     }
     delete s.host;
   }
-  const ids = new Set(selectedComps().filter((c) => !c.auto && !c.host).map((c) => c.id));
+  const ids = new Set(selectedComps().filter((c) => !c.auto && !c.host && !isLocked(c)).map((c) => c.id)); // (a locked part stays on: REV-403)
   // what moves whole: a selected plain wire, or a conductor of a wholly selected cable
   const wMoves = (w) => (w.cable == null ? isWireSel(w) : !!getCable(w.cable) && isCableSel(getCable(w.cable)));
   const wiresAt = (id) => state.doc.wires.filter((w) => w.a.c === id || w.b.c === id);
@@ -1353,7 +1358,7 @@ function nudge(dx, dy, mode = null) {
   if (mode === 'detach' && viewOn()) mode = null; // nothing comes off anything in a view (REV-286)
   const snap = snapshot(), j0 = viewJoinsAt();
   const m = mode === 'detach' ? detachSelection() : collectMovable(false, mode === 'nonodes');
-  if (!m.comps.length && !m.pts.length) { revertTo(snap); return; }
+  if (!m.comps.length && !m.pts.length) { revertTo(snap); if (m.lockedLeft) lockNotice(); return; }
   // REV-383: only note flags: half a grid step
   if (!m.pts.length && m.comps.every((o) => isFlag(o.c))) { dx /= 2; dy /= 2; }
   applyMove(m, dx, dy);
@@ -1372,8 +1377,9 @@ function transformSel(fn, mirror = false) {
   // one part at a time: turning several, each about its own centre, rarely makes sense (REV-134)
   if (inspItems().length > 1) { if (typeof flash === 'function') flash(); return; }
   // a text label turns but is never mirrored: it would read backwards (REV-105)
-  const ids = selectedComps().filter((c) => symbolFor(c).rotatable && !(mirror && kindOf(c) === 'text')).map((c) => c.id);
-  if (!ids.length) return;
+  const turnable = selectedComps().filter((c) => symbolFor(c).rotatable && !(mirror && kindOf(c) === 'text'));
+  const ids = turnable.filter((c) => !isLocked(c)).map((c) => c.id); // (a locked part doesn't turn: REV-403)
+  if (!ids.length) { if (turnable.length) lockNotice(); return; }
   if (viewOn()) { // not if it would take apart parts the master joins (REV-286)
     const snap = snapshot(), j0 = viewJoinsAt();
     ids.forEach((id) => fn(getComp(id))); reindex();
@@ -1429,6 +1435,7 @@ function duplicateSel() {
   for (const c of doc.comps.filter((o) => comps.has(o))) {
     const n = JSON.parse(JSON.stringify(c));
     n.id = nid(c.id); n.x += DUP_STEP; n.y += DUP_STEP;
+    delete n.locked; // a copy starts unlocked (REV-403)
     if (n.host != null) { if (wireIds.has(n.host)) n.host = nid(n.host); else delete n.host; }
     made.comps.push(n);
   }
@@ -1582,10 +1589,31 @@ function clearBends(items = selItems()) {
   });
   return true;
 }
+// Lock or unlock (REV-403): the parts in the selection that can lock (a pick of pins counts as its
+// part). If any is unlocked they all lock, else they all unlock. One undo step.
+function lockTargets() {
+  const out = [];
+  for (const it of selItems()) {
+    if (it.t !== 'comp' && it.t !== 'bpin') continue;
+    const c = getComp(it.id);
+    if (canLock(c) && !out.includes(c)) out.push(c);
+  }
+  return out;
+}
+function toggleLockSel() {
+  const cs = lockTargets();
+  if (!cs.length) { if (typeof flash === 'function') flash(); return; }
+  const on = cs.some((c) => !isLocked(c)), ids = cs.map((c) => c.id);
+  change(() => ids.forEach((id) => { const c = getComp(id); if (on) c.locked = true; else delete c.locked; }));
+}
 function deleteSelection() {
   // in a view nothing is deleted from the master (REV-286): Delete takes the selection out of the
   // view instead (REV-346). Picked pins are hidden in the view, with their wires, as Hide does;
   // parts and wires are removed from the view, as Remove from view does. Bend points still go.
+  // REV-403: a locked part stays, and so do its pins
+  const lockedSel = selItems().filter((it) => (it.t === 'comp' || it.t === 'bpin') && isLocked(getComp(it.id)));
+  if (boxPicks() && isLocked(boxPicks().comp)) { lockNotice(); return; }
+  if (lockedSel.length && viewOn()) { lockNotice(); return; }
   if (viewOn()) {
     const pk = boxPicks();
     if (pk?.pins?.length) { pinsHideShow({ t: 'comp', id: pk.comp.id }, 'sel'); return; }
@@ -1599,7 +1627,7 @@ function deleteSelection() {
   const compIds = new Set(), wireIds = new Set(), cps = new Map(), tps = new Map();
   const push = (m, id, i) => { if (!m.has(id)) m.set(id, []); m.get(id).push(i); };
   for (const it of selItems()) {
-    if (it.t === 'comp') compIds.add(it.id);
+    if (it.t === 'comp') { if (!isLocked(getComp(it.id))) compIds.add(it.id); }
     else if (it.t === 'wire') wireIds.add(it.id);
     else if (it.t === 'cp') push(cps, it.id, it.i);
     else if (it.t === 'tp') push(tps, it.id, it.i);
@@ -1622,6 +1650,8 @@ function deleteSelection() {
   cleanupNodes();
   state.sel.clear();
   touch();
+  const kept = new Set(lockedSel.filter((it) => it.t === 'comp').map((it) => it.id)).size;
+  if (kept) notify(`${kept} locked part${kept > 1 ? 's' : ''} kept. Unlock with Ctrl+L to delete.`);
 }
 // Esc, and a right-click: cancel or finish the current action. With nothing in progress, Esc clears
 // the picked pins first and then the selection; a right-click (`all`) clears the selection at once.
@@ -1740,6 +1770,7 @@ function selectedBoxPins() {
 function arrowPins(k, rehome = false, reorder = false) {
   const sp = selectedBoxPins();
   if (!sp) return false;
+  if (isLocked(sp.comp)) { lockNotice(); return true; } // a locked box's pins stay (REV-403)
   // a pick on both sides (a connector or group split across the box) moves as a drag does: the
   // half on the side clicked, else the side of the first pin picked (REV-179)
   const sideOf = (id) => sp.comp.pins.find((p) => p.id === id)?.side;
@@ -2853,7 +2884,7 @@ function marqueeSelect(r, crossing) {
     const b = worldBounds(c);
     const hit = crossing ? b.x0 <= r.x1 && b.x1 >= r.x0 && b.y0 <= r.y1 && b.y1 >= r.y0
       : inside({ x: b.x0, y: b.y0 }) && inside({ x: b.x1, y: b.y1 });
-    if (hit) state.sel.set(`c${c.id}`, { t: 'comp', id: c.id });
+    if (hit && !isLocked(c)) state.sel.set(`c${c.id}`, { t: 'comp', id: c.id }); // (a locked part is clicked to pick it: REV-403)
   }
   const pick = (wire) => state.sel.set(`w${wire.id}`, { t: 'wire', id: wire.id });
   for (const wire of state.doc.wires) {
@@ -3069,6 +3100,7 @@ function onKeyDown(e) {
     else if (kl === 'o') { e.preventDefault(); state.actions.open?.(); }
     else if (kl === 'a') { e.preventDefault(); selectAll(); }
     else if (kl === 'd') { e.preventDefault(); duplicateSel(); }
+    else if (kl === 'l') { e.preventDefault(); toggleLockSel(); }
     else if (kl === 'g') { e.preventDefault(); if (e.shiftKey) ungroupPicked(); else groupPicked(); }
     else if (kl === 'j') { e.preventDefault(); if (e.shiftKey) unconnectPicked(); else connectPicked(); }
     // Ctrl + arrows: picked pins re-home one place (LRU-210); anything else moves alone, detached
