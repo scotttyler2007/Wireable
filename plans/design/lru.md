@@ -1448,6 +1448,7 @@ outlines follow its halves, so the plug's rounded corners faced the jack. A pair
 | REV-430 | **Slide switch symbol:** a row of contacts, one more than its throws, each with its lead down to its connection point; the slider is a bar with a short stem that bridges two neighbouring contacts, and each position moves it one contact along. More poles sit side by side, their sliders joined by a dashed line. It replaces the rotary look of REV-428. | Must |
 | REV-431 | **Slide switch contact numbers sit off the top right of each point:** under the points they were in the path of a wire coming in. | Must |
 | REV-432 | **Terminal strips and blocks are compact:** their poles are one grid apart, and the outline sits half a grid out from the points on each side (a grid narrower than before). A terminal block draws a lead joining each pole's two points, since they are one conductor. | Must |
+| REV-433 | **Terminal strip and block outlines have larger rounded corners**, a quarter grid in radius. | Should |
 panel: cable label (with its hide, turn and move buttons), cable gauge, cable color and shield, set on every one (mixed where they differ), plus Clear
 bends and Delete cables. **Select conductors**, on one cable's panel or several, turns the selection into just their conductors, to edit as wires. |
 Must |
