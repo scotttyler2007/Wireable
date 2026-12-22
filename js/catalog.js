@@ -47,28 +47,27 @@ for (let n = 2; n <= 9; n++) {
 }
 Object.assign(SEQS.get('SR2'), { helpKeys: ['S', 'R', '2–9'], helpName: 'Rotary switch, 2–9 positions' });
 Object.assign(SEQS.get('SR22'), { helpKeys: ['S', 'R', 'n', '1–4'], helpName: 'Rotary switch, 1–4 layers' });
-// Momentary (push button) switches take the switch family's throws and poles (REV-47): SM, then the
-// throw (1 single, 2 double), then the poles (1–4). A single throw contact is normally open, or
-// normally closed (SMC…), picked with the Normally closed toggle in the bar rather than its own
-// chip (C still types it). A double throw one has both contacts, like the push to test lamp's.
+// Momentary (push button) switches (REV-423): SM, then the pole count (1–4). D (double throw) and
+// C (normally closed) are toggles: their keys, or their chips in the bar, flip the button being
+// placed and keep its pole count. Single throw is normally open unless C is on; a double throw one
+// has both contacts, like the push to test lamp's. Codes: SM, SMC, SMD, then the poles (SMC2…).
 const pushName = (t, p, nc) => `Push button, ${poleName(p)}${t === 1 ? 'ST' : 'DT'}${t === 1 ? (nc ? ', normally closed' : ', normally open') : ''}`;
-def('SM', 'push', {}, 'Push button, normally open', 'Momentary');
-def('SM1', 'push', {}, 'Push button, normally open', 'Single throw', false);
-def('SM2', 'push', { t: 2 }, pushName(2, 1), 'Double throw');
-def('SMC', 'push', { nc: true }, 'Push button, normally closed', 'Norm. closed');
-def('SMC1', 'push', { nc: true }, 'Push button, normally closed', 'Single throw', false);
-for (const p of [1, 2, 3, 4]) {
-  def(`SM1${p}`, 'push', p > 1 ? { p } : {}, pushName(1, p), `${p} pole${p > 1 ? 's' : ''}`, p > 1);
-  def(`SMC1${p}`, 'push', p > 1 ? { nc: true, p } : { nc: true }, pushName(1, p, true), `${p} pole${p > 1 ? 's' : ''}`, false);
-  def(`SM2${p}`, 'push', p > 1 ? { t: 2, p } : { t: 2 }, pushName(2, p), `${p} pole${p > 1 ? 's' : ''}`, p > 1);
+const PUSH_FLAVORS = [['', {}], ['C', { nc: true }], ['D', { t: 2 }]];
+for (const [f, fp] of PUSH_FLAVORS) {
+  const t = fp.t || 1;
+  def(`SM${f}`, 'push', fp, pushName(t, 1, fp.nc), f === 'C' ? 'Norm. closed' : f === 'D' ? 'Double throw' : 'Momentary', !f || undefined);
+  for (const p of [1, 2, 3, 4]) def(`SM${f}${p}`, 'push', p > 1 ? { ...fp, p } : fp, pushName(t, p, fp.nc), `${p} pole${p > 1 ? 's' : ''}`, !f && p === 2);
 }
-// The toggle between each normally open part and its normally closed twin (a toggle chip in the bar,
-// REV-47); the twin's key (C) is not offered as a chip of its own.
-for (const [no, nc] of [['SM', 'SMC'], ['SM1', 'SMC1'], ...[1, 2, 3, 4].map((p) => [`SM1${p}`, `SMC1${p}`])]) {
-  SEQS.get(no).toggle = { label: 'Normally closed', seq: nc, on: false };
-  SEQS.get(nc).toggle = { label: 'Normally closed', seq: no, on: true };
+// The toggles: each code's D and C chips (and keys) lead to its twin with the same poles
+for (const [f] of PUSH_FLAVORS) for (const n of ['', '1', '2', '3', '4']) {
+  const poles = n === '1' ? '' : n, seq = `SM${f}${n}`;
+  SEQS.get(seq).toggles = [
+    { key: 'D', label: 'Double throw', seq: `SM${f === 'D' ? '' : 'D'}${poles}`, on: f === 'D' },
+    { key: 'C', label: 'Normally closed', seq: `SM${f === 'C' ? '' : 'C'}${poles}`, on: f === 'C' },
+  ];
 }
-SEQS.get('SMC').viaToggle = true;
+SEQS.get('SMC').viaToggle = true; SEQS.get('SMD').viaToggle = true;
+Object.assign(SEQS.get('SM2'), { helpKeys: ['S', 'M', '1–4'], helpName: 'Push button, 1–4 poles (D: double throw, C: normally closed)' });
 
 // P = power sources
 def('P', 'source', { type: 'dc' }, 'DC power source', 'Power');
@@ -177,6 +176,12 @@ function migrateSeq(seq, version) {
   }
   // version 5 -> 6: J on its own was a TRS audio jack; it's now the plug and receptacle (REV-226)
   if (version < 6 && seq === 'J') seq = 'JA3';
+  // version 8 -> 9: push buttons were SM, then the throw (1 or 2), then the poles; the throw is now
+  // the D toggle and the poles follow SM directly (REV-423)
+  if (version < 9) {
+    const m = /^SM(C?)([12])?([1-4])?$/.exec(seq);
+    if (m) { const p = Number(m[3] || 1); seq = `SM${m[2] === '2' ? 'D' : m[1]}${p > 1 ? p : ''}`; }
+  }
   return seq;
 }
 

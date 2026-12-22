@@ -98,6 +98,9 @@ const HINT_RULES = [
   hintRule((s) => s.ht === 'chead', "Click to pick this connector's pins on this side and open the connector's panel · drag its name to move it"),
   hintRule((s) => s.ht === 'blead', 'Drag the pin to move it · double-click its number or function to edit it'),
   hintRule((s) => s.ht === 'facepin' || s.ht === 'faceblock', "Click to pick this contact's pin · drag the face to move it"),
+  // a part's own pin names and label (REV-422): the LRU hint below is only for LRUs
+  hintRule((s) => s.ht === 'plabel' && s.hk !== 'box' && !s.hovSel, "Click to pick the part · drag from the pin's circle to draw a wire · double-click the name to edit it"),
+  hintRule((s) => s.ht === 'clabel' && s.hk !== 'box' && !s.hovSel, 'Click to pick the part · double-click to edit its label · the panel sets which side of the part it sits'),
   hintRule((s) => (s.ht === 'barea' || s.ht === 'clabel' || s.ht === 'plabel' || s.ht === 'flabel') && !s.hovSel, 'Click to pick the LRU · drag to move it · double-click a pin name or function to edit it'),
   hintRule((s) => s.ht === 'comp' && s.hc && !s.hovSel && typeof chalKeepsLocked === 'function' && chalKeepsLocked(s.hc), 'Part of the challenge: it stays where it is, but it can be wired to · click to pick and inspect it'),
   hintRule((s) => s.ht === 'comp' && s.hc && !s.hovSel && isLocked(s.hc), 'Locked: click to pick and inspect it · it stays where it is · {Ctrl}+{L} unlocks it once picked'),

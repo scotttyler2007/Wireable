@@ -217,8 +217,9 @@ function hudSpec() {
   if (state.tool === 'place') {
     const seq = state.place.seq, r = resolveSeq(seq), done = state.place.committed;
     const chips = [...countChip(seq), ...(done ? [] : optionChips(seq))];
-    // a part's on/off option (REV-47): a toggle chip, the same look as Shielded
-    if (r?.toggle) chips.push(`<button class="toggle${r.toggle.on ? ' on' : ''}" data-toggleseq="${esc(r.toggle.seq)}" aria-pressed="${r.toggle.on}">${r.toggle.on ? '✓ ' : ''}${esc(r.toggle.label)}</button>`);
+    // a part's on/off options (REV-47, REV-423): toggle chips with their keys, the same look as Shielded;
+    // they work after a part is placed too, for the next one
+    for (const tg of r?.toggles || []) chips.push(`<button class="toggle${tg.on ? ' on' : ''}" data-toggleseq="${esc(tg.seq)}" aria-pressed="${tg.on}">${kbd(tg.key)}${tg.on ? '✓ ' : ''}${esc(tg.label)}</button>`);
     if (r?.kind === 'box' && !done) chips.push(`<button data-templates="1">${kbd('B')}From a template</button>`);
     // a plain black box is picked up with B; B again opens the template search (REV-150)
     return { keys: [...seq], name: r?.name, status: done ? 'placed · click for another' : '',
@@ -340,7 +341,7 @@ function bindHUD() {
       if (/[0-9]$/.test(p.seq) && d >= 0 && d <= 9 && resolveSeq(alt)) { p.seq = alt; p.committed = false; emit(); invalidate(); }
     }
     else if (b.dataset.cshield) { state.cableShield = !state.cableShield; emit(); }
-    else if (b.dataset.toggleseq && state.tool === 'place' && resolveSeq(b.dataset.toggleseq)) { state.place.seq = b.dataset.toggleseq; emit(); invalidate(); }
+    else if (b.dataset.toggleseq && state.tool === 'place' && resolveSeq(b.dataset.toggleseq)) { state.place.seq = b.dataset.toggleseq; state.place.committed = false; emit(); invalidate(); }
     focusCanvas();
   });
 }
