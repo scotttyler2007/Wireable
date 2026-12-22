@@ -1,0 +1,184 @@
+{
+ "app": "wireable-challenge",
+ "format": 1,
+ "title": "The wing comes off",
+ "blurb": "The wing light's wire has to come apart when the wing is removed. Put a plug and jack in it.",
+ "goals": [
+  {
+   "text": "Run the light's feed through an inline connector.",
+   "test": {
+    "t": "via",
+    "from": [
+     "NAV",
+     "2"
+    ],
+    "through": {
+     "mate": true
+    },
+    "to": {
+     "part": "WING LIGHT"
+    }
+   },
+   "hint": "Press {J} and place a connector: its plug and jack pins pair up across the middle. Delete the feed wire, then wire the breaker to a pin on one side and the light to its partner on the other."
+  },
+  {
+   "text": "Label the connector WING.",
+   "test": {
+    "t": "labelled",
+    "kind": "box",
+    "text": "WING",
+    "made": true
+   },
+   "hint": "Click the connector and type its label. Show in its panel draws the plug, the jack or both."
+  }
+ ],
+ "doc": {
+  "app": "wireable",
+  "version": 8,
+  "comps": [
+   {
+    "id": 1,
+    "seq": "PB",
+    "x": 5,
+    "y": 10,
+    "rot": 0,
+    "mir": true,
+    "label": "BATTERY",
+    "pinLabels": {},
+    "locked": true
+   },
+   {
+    "id": 2,
+    "seq": "CB",
+    "x": 12,
+    "y": 4,
+    "rot": 0,
+    "mir": false,
+    "label": "NAV",
+    "pinLabels": {},
+    "rating": 5,
+    "locked": true
+   },
+   {
+    "id": 3,
+    "seq": "H",
+    "x": 34,
+    "y": 4,
+    "rot": 0,
+    "mir": false,
+    "label": "WING LIGHT",
+    "pinLabels": {},
+    "locked": true
+   },
+   {
+    "id": 4,
+    "seq": "G",
+    "x": 1,
+    "y": 14,
+    "rot": 0,
+    "mir": false,
+    "label": "",
+    "pinLabels": {},
+    "locked": true
+   },
+   {
+    "id": 5,
+    "seq": "G",
+    "x": 40,
+    "y": 8,
+    "rot": 0,
+    "mir": false,
+    "label": "",
+    "pinLabels": {},
+    "locked": true
+   }
+  ],
+  "wires": [
+   {
+    "id": 6,
+    "a": {
+     "c": 1,
+     "p": "2"
+    },
+    "b": {
+     "c": 4,
+     "p": "1"
+    },
+    "pts": [
+     {
+      "x": 1,
+      "y": 10
+     }
+    ],
+    "label": "",
+    "labelSeg": 0,
+    "labelT": 0.5,
+    "color": null,
+    "tracer": null
+   },
+   {
+    "id": 7,
+    "a": {
+     "c": 1,
+     "p": "1"
+    },
+    "b": {
+     "c": 2,
+     "p": "1"
+    },
+    "pts": [
+     {
+      "x": 10,
+      "y": 10
+     }
+    ],
+    "label": "",
+    "labelSeg": 0,
+    "labelT": 0.5,
+    "color": null,
+    "tracer": null
+   },
+   {
+    "id": 8,
+    "a": {
+     "c": 2,
+     "p": "2"
+    },
+    "b": {
+     "c": 3,
+     "p": "1"
+    },
+    "pts": [],
+    "label": "",
+    "labelSeg": 0,
+    "labelT": 0.5,
+    "color": null,
+    "tracer": null
+   },
+   {
+    "id": 9,
+    "a": {
+     "c": 3,
+     "p": "2"
+    },
+    "b": {
+     "c": 5,
+     "p": "1"
+    },
+    "pts": [
+     {
+      "x": 40,
+      "y": 4
+     }
+    ],
+    "label": "",
+    "labelSeg": 0,
+    "labelT": 0.5,
+    "color": null,
+    "tracer": null
+   }
+  ],
+  "cables": [],
+  "nextId": 10
+ }
+}

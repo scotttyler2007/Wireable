@@ -21,36 +21,62 @@ function chalMarkSolved(id) {
 }
 
 // ---------- goal tests ----------
-// What a goal names: a pin, as ["BATTERY", "1"] (a part by its label: the given parts are locked, so
-// their labels stay put); a part, as { part: "LAMP" }; or any part of a kind, as { kind: "ground" }.
+// What a goal names (REV-420): a pin, as ["BATTERY", "1"] (a part by its label: the given parts are
+// locked, so their labels stay put), or a description of parts and pins, every key optional:
+// { part: "LAMP" } a part by its label, { kind: "ground" } any part of a kind, { splice: true } a
+// splice, { mate: true } an inline connector, { made: true } one you placed (not given), and of their
+// pins { pin: "85" } by id or { func: "POWER" } an LRU pin by its name or function.
 const chalComp = (label) => state.doc.comps.find((x) => (x.label || '').trim() === label);
-const chalNetOf = (N, r) => { const c = chalComp(r[0]); return c ? N.netOf({ c: c.id, p: String(r[1]) }) : null; };
+const chalIs = (s, c) => (!s.part || (c.label || '').trim() === s.part) && (!s.kind || kindOf(c) === s.kind)
+  && (!s.splice || (kindOf(c) === 'node' && c.host != null)) && (!s.mate || !!c.mate) && (!s.made || !chal.given.has(c.id));
+const chalBoxPin = (c, p) => (c.pins || []).find((q) => q.id === p);
+const chalPinIs = (s, c, p) => chalIs(s, c) && (!s.pin || p === String(s.pin))
+  && (!s.func || [chalBoxPin(c, p)?.label, chalBoxPin(c, p)?.func].some((t) => (t || '').trim().toUpperCase() === s.func.toUpperCase()));
+// every pin a spec names, as refs
+const chalRefs = (s) => {
+  if (Array.isArray(s)) { const c = chalComp(s[0]); return c ? [{ c: c.id, p: String(s[1]) }] : []; }
+  return state.doc.comps.filter((c) => chalIs(s, c)).flatMap((c) => symbolFor(c).pins.filter((q) => chalPinIs(s, c, q.id)).map((q) => ({ c: c.id, p: q.id })));
+};
+const chalNets = (N, s) => chalRefs(s).map((r) => N.netOf(r)).filter(Boolean);
 // a net's [part, pin] pairs
 const chalPins = (net) => [...net.keys].map((k) => { const i = k.indexOf(':'); return [getComp(Number(k.slice(0, i))), k.slice(i + 1)]; }).filter(([c]) => c);
-const chalIs = (spec, c) => (spec.kind ? kindOf(c) === spec.kind : (c.label || '').trim() === spec.part);
-// whether a net reaches what `spec` names
-const chalReaches = (N, net, spec) => (Array.isArray(spec) ? net === chalNetOf(N, spec) : chalPins(net).some(([c]) => chalIs(spec, c)));
+// whether a net reaches what `s` names
+const chalReaches = (net, s) => (Array.isArray(s) ? chalRefs(s).some((r) => net.keys.has(`${r.c}:${r.p}`)) : chalPins(net).some(([c, p]) => chalPinIs(s, c, p)));
+// the wires on a spec's pins' circuits
+const chalWires = (N, s) => chalNets(N, s).flatMap((n) => n.wires);
 const CHAL_TESTS = {
-  // a pin wired (through any wires, splices and terminals) to a pin, a part, or a part of a kind
-  link: (g, N) => { const a = chalNetOf(N, g.from); return !!a && chalReaches(N, a, g.to); },
-  // a pin wired through a part (a lamp, a breaker, a switch) to what `to` names: one of the part's
-  // pins on the near side, another on the far side
-  via: (g, N) => {
-    const a = chalNetOf(N, g.from);
-    if (!a) return false;
-    return chalPins(a).some(([c, p]) => chalIs(g.through, c) && symbolFor(c).pins.some((q) => {
-      const b = q.id !== p && N.netOf({ c: c.id, p: q.id });
-      return b && b !== a && chalReaches(N, b, g.to);
-    }));
-  },
+  // a pin wired (through any wires, splices and terminals) to what `to` names
+  link: (g, N) => chalNets(N, g.from).some((a) => chalReaches(a, g.to)),
+  // a pin wired through a part (a lamp, a breaker, a switch, an inline connector) to what `to` names:
+  // one of the part's pins on the near side, another on the far side (through an inline connector,
+  // the pin's partner across the plug and jack)
+  via: (g, N) => chalNets(N, g.from).some((a) => chalPins(a).some(([c, p]) => chalIs(g.through, c)
+    && (c.mate ? [matePairId(c, p)].filter(Boolean) : symbolFor(c).pins.map((q) => q.id)).some((q) => {
+      const b = q !== p && N.netOf({ c: c.id, p: q });
+      return b && b !== a && chalReaches(b, g.to);
+    }))),
+  // every test in `of` passes
+  all: (g, N) => g.of.every((t) => !!CHAL_TESTS[t.t]?.(t, N)),
+  // a wire on these pins' circuits has this gauge or color (key: "gauge" | "color")
+  wireProp: (g, N) => chalWires(N, g.from).some((w) => String(w[g.key] ?? '').toUpperCase() === String(g.value).toUpperCase()),
+  // a wire on these pins' circuits is in a cable
+  inCable: (g, N) => chalWires(N, g.from).some((w) => w.cable != null),
+  // a wire on these pins' circuits is split into a reference callout
+  split: (g, N) => chalWires(N, g.from).some((w) => w.pts.some(isRefPt)),
+  // a shield (a cable's, or a conductor's own) wired to a part of a kind (a ground)
+  shieldTo: (g, N) => [...state.doc.cables.map((cb) => cb.id), ...state.doc.wires.filter((w) => w.shield).map((w) => w.id)]
+    .some((id) => ['A', 'B'].some((e) => { const n = N.netOf({ c: id, p: `shield:${e}` }); return n && chalReaches(n, g.to); })),
+  // an LRU you placed with pins of these names (or functions)
+  lruPins: (g) => state.doc.comps.some((c) => kindOf(c) === 'box' && !c.mate && !chal.given.has(c.id)
+    && g.names.every((nm) => (c.pins || []).some((p) => [p.label, p.func].some((t) => (t || '').trim().toUpperCase() === nm.toUpperCase())))),
   // a part of a kind with this rating
   rating: (g) => state.doc.comps.some((c) => kindOf(c) === g.kind && Number(c.rating) === g.value),
   // a part of a kind whose label says this
-  labelled: (g) => state.doc.comps.some((c) => kindOf(c) === g.kind && (c.label || '').toLowerCase().includes(g.text.toLowerCase())),
-  // every wire runs square and clear of the parts
-  square: () => state.doc.wires.length > 0 && [...routeInfo().values()].every((r) => r.square && !r.crosses),
-  // a wire on this pin's circuit has a label
-  wireLabel: (g, N) => !!chalNetOf(N, g.from)?.wires.some((w) => (w.label || '').trim()),
+  labelled: (g) => state.doc.comps.some((c) => kindOf(c) === g.kind && (!g.made || !chal.given.has(c.id)) && (c.label || '').toLowerCase().includes(g.text.toLowerCase())),
+  // every wire runs square (level and upright stretches, or a 45 degree step off a shared pin)
+  square: () => state.doc.wires.length > 0 && [...routeInfo().values()].every((r) => r.square),
+  // a wire on these pins' circuits has a label
+  wireLabel: (g, N) => chalWires(N, g.from).some((w) => (w.label || '').trim()),
   // no open warnings in Checks
   noWarnings: () => !checks.open.some((w) => w.severity === 'warning'),
 };
@@ -81,6 +107,7 @@ async function openChallenge(meta) {
   chal.cur = { id: meta.id, n, meta, title: data.title, blurb: data.blurb || '', goals: data.goals || [] };
   chal.given = new Set(state.doc.comps.filter(isLocked).map((c) => c.id));
   chal.done = []; chal.shown = new Set(); chal.tab = 'goals';
+  recomputeChecks(); // this drawing's checks, not the last one's, for a goal that reads them
   chalEvaluate();
   toggleChecksPanel(true);
 }

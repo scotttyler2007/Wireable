@@ -1,0 +1,130 @@
+{
+ "app": "wireable-challenge",
+ "format": 1,
+ "title": "Clear the warnings",
+ "blurb": "Checks reads every drawing as you work and flags wiring that can't be right. This one has a red dot on it: find out why, and fix it.",
+ "goals": [
+  {
+   "text": "Wire the GPS's NAV OUT to the autopilot's NAV IN.",
+   "test": {
+    "t": "link",
+    "from": [
+     "GPS",
+     "g1"
+    ],
+    "to": [
+     "AUTOPILOT",
+     "a2"
+    ]
+   },
+   "hint": "Press {X} to open Checks (or click the red dot): it says two outputs are wired together. Delete that wire and wire NAV OUT to NAV IN."
+  },
+  {
+   "text": "Leave no open warnings.",
+   "test": {
+    "t": "noWarnings"
+   },
+   "hint": "A warning that's meant to be that way can be acknowledged in Checks instead, with a note saying why. Here, fixing the wiring is the answer."
+  },
+  {
+   "text": "Wire the autopilot's HDG OUT to the GPS's NAV IN.",
+   "test": {
+    "t": "link",
+    "from": [
+     "GPS",
+     "g2"
+    ],
+    "to": [
+     "AUTOPILOT",
+     "a1"
+    ]
+   },
+   "hint": "Outputs drive inputs. Checks also notes an input with nothing driving it."
+  }
+ ],
+ "doc": {
+  "app": "wireable",
+  "version": 8,
+  "comps": [
+   {
+    "id": 1,
+    "seq": "B",
+    "x": 6,
+    "y": 6,
+    "rot": 0,
+    "mir": false,
+    "label": "GPS",
+    "pinLabels": {},
+    "pins": [
+     {
+      "id": "g1",
+      "side": "R",
+      "label": "1",
+      "func": "NAV OUT",
+      "dir": "out",
+      "row": 0
+     },
+     {
+      "id": "g2",
+      "side": "R",
+      "label": "2",
+      "func": "NAV IN",
+      "dir": "in",
+      "row": 1
+     }
+    ],
+    "locked": true
+   },
+   {
+    "id": 2,
+    "seq": "B",
+    "x": 30,
+    "y": 6,
+    "rot": 0,
+    "mir": false,
+    "label": "AUTOPILOT",
+    "pinLabels": {},
+    "pins": [
+     {
+      "id": "a1",
+      "side": "L",
+      "label": "1",
+      "func": "HDG OUT",
+      "dir": "out",
+      "row": 0
+     },
+     {
+      "id": "a2",
+      "side": "L",
+      "label": "2",
+      "func": "NAV IN",
+      "dir": "in",
+      "row": 1
+     }
+    ],
+    "locked": true
+   }
+  ],
+  "wires": [
+   {
+    "id": 3,
+    "a": {
+     "c": 1,
+     "p": "g1"
+    },
+    "b": {
+     "c": 2,
+     "p": "a1"
+    },
+    "pts": [],
+    "label": "",
+    "labelSeg": 0,
+    "labelT": 0.5,
+    "color": null,
+    "tracer": null
+   }
+  ],
+  "cables": [],
+  "nextId": 4
+ }
+}

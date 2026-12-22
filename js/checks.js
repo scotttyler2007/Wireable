@@ -348,6 +348,7 @@ function recomputeChecks() {
   checks.open = checks.list.filter((w) => !isAcked(w));
   refreshChecksUI();
   invalidate();
+  if (typeof chalQueue === 'function') chalQueue(); // a challenge goal may read the checks (REV-420)
 }
 function scheduleChecks() {
   clearTimeout(checks.timer);
