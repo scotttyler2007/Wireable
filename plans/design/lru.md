@@ -1446,6 +1446,7 @@ outlines follow its halves, so the plug's rounded corners faced the jack. A pair
 | REV-428 | **Slide switch, and rotary switches by poles and throws:** S S is a slide switch: the first number is its poles (1 to 4), the second its throws (2 to 6), so S S 2 3 is a DP3T slide switch. A rotary switch (S R) now takes the same order: poles (1 to 4, its layers), then throws (2 to 9, its positions). Older files are upgraded when opened. | Must |
 | REV-429 | **Double throw push button has four points:** two on the left and two on the right, one pair per contact, so the symbol is the same on both sides. The left jumper to one common point is gone; a wire on the old common stays on the top left point. | Must |
 | REV-430 | **Slide switch symbol:** a row of contacts, one more than its throws, each with its lead down to its connection point; the slider is a bar with a short stem that bridges two neighbouring contacts, and each position moves it one contact along. More poles sit side by side, their sliders joined by a dashed line. It replaces the rotary look of REV-428. | Must |
+| REV-431 | **Slide switch contact numbers sit off the top right of each point:** under the points they were in the path of a wire coming in. | Must |
 panel: cable label (with its hide, turn and move buttons), cable gauge, cable color and shield, set on every one (mixed where they differ), plus Clear
 bends and Delete cables. **Select conductors**, on one cable's panel or several, turns the selection into just their conductors, to edit as wires. |
 Must |

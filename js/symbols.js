@@ -342,7 +342,8 @@ const BUILDERS = {
   },
 
   // Slide switch (REV-430): a row of contacts, one more than its throws, each led down to its
-  // connection point. The slider is a bar with a short stem, bridging two neighbouring contacts;
+  // connection point, its number off the point's top right, clear of a wire's path (REV-431).
+  // The slider is a bar with a short stem, bridging two neighbouring contacts;
   // each position moves it one contact along. Poles sit side by side, their sliders joined by a
   // dashed line, as on a multi-pole switch.
   slide: (p) => {
@@ -350,7 +351,7 @@ const BUILDERS = {
     const pins = [];
     for (let l = 0; l < np; l++) {
       const ox = l * pitch, pre = np > 1 ? String.fromCharCode(65 + l) : '';
-      for (let k = 0; k <= t; k++) pins.push(pin(`${l}_${k + 1}`, ox + k, 1, `${pre}${k + 1}`, ox + k, 1.55));
+      for (let k = 0; k <= t; k++) pins.push(pin(`${l}_${k + 1}`, ox + k, 1, `${pre}${k + 1}`, ox + k + 0.42, 0.55));
     }
     const last = (np - 1) * pitch;
     return sym(pins, { x0: -0.2, y0: stem - 0.1, x1: last + t + 0.2, y1: 1 }, (c) => {
