@@ -1455,6 +1455,7 @@ outlines follow its halves, so the plug's rounded corners faced the jack. A pair
 | REV-437 | **Parts showcase has every part:** the demo is rebuilt with every part in the catalog, grouped by family in tight rows with a heading each, each labelled with its keys and name. | Should |
 | REV-438 | **Demos refreshed:** the wiring features demo gains an inline connector, a notes block with flags, and terminal inputs lined up with the smaller terminal block; the demo list describes what each shows. | Should |
 | REV-439 | **Challenges in general electrical terms:** no aviation wording or part names; lights, controllers, sensors, modems and floodlights instead. Ids stay, so progress is kept. | Should |
+| REV-440 | **Tidy routes part pins the way they point:** a battery, breaker or other part's pin leaves straight out from its symbol, toward a far end in front of it (not a ground, nor a pin several wires share); an LRU pin's straight run is cut short when the pin it faces is closer, so the jog still fits. | Must |
 panel: cable label (with its hide, turn and move buttons), cable gauge, cable color and shield, set on every one (mixed where they differ), plus Clear
 bends and Delete cables. **Select conductors**, on one cable's panel or several, turns the selection into just their conductors, to edit as wires. |
 Must |

@@ -883,6 +883,24 @@ function cleanRoute(ps) {
   return out;
 }
 const boxDir = (r) => (r && !isShieldPin(r) && pinOutward(r)) || null;
+// REV-440: the way a part's pin points out (a battery's end, a breaker's side): toward the edge of
+// its symbol's bounds nearest to it, side edges winning a tie, turned and mirrored with the part.
+// null for a box pin (boxDir's), a shield, or a pin with no nearest edge (a terminal's one point);
+// with `Q` (the wire's far end), null too unless Q is out in front of it: a part's body isn't
+// something routes go round, so a wire to a point behind the pin chooses its own way, as before.
+// Not for a ground (wired from any side) or a pin several wires share (only one can run straight
+// out of it, REV-386).
+function partPinDir(r, P, Q) {
+  const c = r && !isShieldPin(r) && getComp(r.c), sym = c && symbolFor(c), sp = sym?.pinMap.get(r.p);
+  if (!sp || sym.box || kindOf(c) === 'ground' || pinShared(r)) return null;
+  const b = sym.bounds, d = [[sp.x - b.x0, -1, 0], [b.x1 - sp.x, 1, 0], [sp.y - b.y0, 0, -1], [b.y1 - sp.y, 0, 1]];
+  const m = Math.min(...d.map((e) => e[0])), near = d.filter((e) => Math.abs(e[0] - m) < 1e-6);
+  const side = near.filter((e) => e[1]), pick = side.length === 1 ? side[0] : side.length ? null : near.length === 1 ? near[0] : null;
+  if (!pick) return null;
+  const a = xf(c, sym, sp.x, sp.y), q = xf(c, sym, sp.x + pick[1], sp.y + pick[2]);
+  const D = { x: Math.round(q.x - a.x), y: Math.round(q.y - a.y) };
+  return !Q || D.x * (Q.x - P.x) + D.y * (Q.y - P.y) > 0 ? D : null;
+}
 // REV-356: a shield wire leaves its cable's end straight up or down, toward the wire's other end;
 // down when that's level with it (REV-374)
 const shieldDir = (r, P, Q) => (isShieldPin(r) ? { x: 0, y: Math.sign(Q.y - P.y) || 1 } : null);
@@ -926,18 +944,26 @@ function shapeNewWire(w, keep = {}) {
     const ra = Ka || (oa ? { x: A.x + oa.D.x * STRAIGHT_RUN, y: A.y + oa.D.y * STRAIGHT_RUN } : A);
     const rb = Kb || (ob ? { x: B.x + ob.D.x * STRAIGHT_RUN, y: B.y + ob.D.y * STRAIGHT_RUN } : B);
     const bodies = [oa, ob].filter(Boolean).map((o) => boxBody(o.c)).filter(Boolean);
-    w.pts = cleanRoute([A, ...routeAround(ra, oa?.D || shieldDir(w.a, A, B), rb, ob?.D || shieldDir(w.b, B, A), bodies), B]).slice(1, -1);
+    w.pts = cleanRoute([A, ...routeAround(ra, oa?.D || shieldDir(w.a, A, B) || partPinDir(w.a, A, B), rb, ob?.D || shieldDir(w.b, B, A) || partPinDir(w.b, B, A), bodies), B]).slice(1, -1);
     return;
   }
-  const Da = oa?.D || shieldDir(w.a, A, B), Db = ob?.D || shieldDir(w.b, B, A);
+  const Da = oa?.D || shieldDir(w.a, A, B) || partPinDir(w.a, A, B), Db = ob?.D || shieldDir(w.b, B, A) || partPinDir(w.b, B, A);
   // already in a straight line that leaves each box pin straight out, through no box (REV-362): left as it is
   const dx = B.x - A.x, dy = B.y - A.y;
   const out = (o, sx, sy) => !o || (sx * o.D.y - sy * o.D.x === 0 && sx * o.D.x + sy * o.D.y > 0);
   const level = isShieldPin(w.a) || isShieldPin(w.b) ? dx === 0 : dx === 0 || dy === 0; // (a shield's, only up or down)
   if (level && out(oa, dx, dy) && out(ob, -dx, -dy) && !routeBlocks().some((r) => segHitsRect(A, B, r))) return;
-  const ex = (P, o) => (o ? { x: P.x + o.D.x * STRAIGHT_RUN, y: P.y + o.D.y * STRAIGHT_RUN } : P);
+  // a box pin's straight run, cut short (REV-440) where the other end faces it closer than that, so
+  // the jog between them still fits: two squares short of the far pin, the jog a square in front of it
+  const facing = (D, E) => D && E && D.x === -E.x && D.y === -E.y;
+  const ex = (P, o, Q, Do) => {
+    if (!o) return P;
+    let n = STRAIGHT_RUN;
+    if (facing(o.D, Do)) { const room = o.D.x * (Q.x - P.x) + o.D.y * (Q.y - P.y); while (n > 1 && room - n < 2) n--; }
+    return { x: P.x + o.D.x * n, y: P.y + o.D.y * n };
+  };
   const bodies = [oa, ob].filter(Boolean).map((o) => boxBody(o.c)).filter(Boolean);
-  w.pts = cleanRoute([A, ...routeAround(ex(A, oa), Da, ex(B, ob), Db, bodies), B]).slice(1, -1);
+  w.pts = cleanRoute([A, ...routeAround(ex(A, oa, B, Db), Da, ex(B, ob, A, Da), Db, bodies), B]).slice(1, -1);
 }
 // A cable just drawn: each end where all its conductors leave one side of one box fans out of it
 // (REV-323), and with no route clicked (`clicked` false) its band runs square between its ends. A
