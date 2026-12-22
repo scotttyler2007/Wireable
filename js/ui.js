@@ -389,7 +389,7 @@ function selectionSig() {
     const c = it.t === 'comp' ? getComp(it.id) : null;
     const cs = c ? `${c.labelHidden ? 'H' : ''}${kindOf(c) === 'text' ? `${c.align || ''}${c.bold ? 'b' : ''}${c.italic ? 'i' : ''}${c.frame ? 'f' : ''}${c.leader ? `l${c.leader.end || ''}${c.leader.pts?.length || 0}` : ''}${c.color || ''}` : ''}${partParams(c).filter((q) => q.type === 'select').map((q) => c[q.key] || '').join('/')}` : '';
     // a split and its references' hide and place (REV-326; not their text, which is being typed)
-    const co = [...(w?.pts || []), ...(cb?.pts || [])].filter(isRefPt).map((p) => `${p.ref}${p.lab?.hid ? 'h' : ''}${p.lab?.pos || ''}`).join('');
+    const co = [...(w?.pts || []), ...(cb?.pts || [])].filter(isRefPt).map((p) => `${p.ref}${p.lab?.hid ? 'h' : ''}${p.lab?.pos || ''}${p.lab?.ang ?? ''}`).join(''); // and its angle round the squiggle (REV-415)
     // the Primary LRU button flips at once (REV-181)
     return co + (c?.primary ? 'P' : '') + (cb ? `${cb.id}${cb.shield ? 's' : ''}${cableMembers(cb).length}:${cb.pts.length}${cl}g${cb.gauge || ''}` : '') + wl + pd + cs;
   }).join(',');
@@ -2793,7 +2793,10 @@ function bindInspector() {
     const now = el.querySelector(`input[data-bind="${CSS.escape(input.dataset.bind)}"]`);
     if (now) now.value = bound(now)?.get() || '';
   }, { passive: false });
-  el.addEventListener('pointerdown', (e) => { const b = e.target.closest('button[data-act="labelpos"]'); if (b) labelHoldStart(e, b); });
+  el.addEventListener('pointerdown', (e) => {
+    const b = e.target.closest('button[data-act="labelpos"]'); if (b) labelHoldStart(e, b);
+    const cb = e.target.closest('button[data-act="co-pos"]'); if (cb) coHoldStart(e, cb, inspItems()); // REV-415
+  });
   el.addEventListener('click', (e) => {
     // a list's heading cell sorts it by that column; again, the other way (REV-294)
     const srt = e.target.closest('[data-lsort]');

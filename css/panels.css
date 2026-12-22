@@ -205,6 +205,8 @@
     border-bottom  : 1px solid var(--border);
 }
 .tp-table.tp-wires thead tr.tp-cols th {
+    box-sizing     : border-box;
+    height         : 21px; /* a set height, so the row under it can't leave a gap (REV-416) */
     padding-bottom : 0;
     border-bottom  : 0;
     color          : var(--ink);
@@ -213,7 +215,7 @@
     letter-spacing : 0;
 }
 .tp-table.tp-wires thead tr + tr th {
-    top : 21px;
+    top : 20px; /* a pixel over the row above, so no table row shows between them (REV-416) */
 }
 /* the first header row's height (REV-215) */
 /* a part type's own headings, where its rows start (REV-281): like the column headings, not sticky */

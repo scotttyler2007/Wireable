@@ -1210,6 +1210,7 @@ function alignedNext(pts, i, w = null) {
   for (const j of [i - 1, i + 1]) {
     const q = pts[j];
     if (!q || (leg != null && (j < leg) !== (i < leg)) || (q.x !== p.x && q.y !== p.y)) continue;
+    if (isRefPt(p) && isRefPt(q)) continue; // a split's two ends are separate pieces (REV-414)
     out.push({ i: j, ax: q.x === p.x && q.y === p.y ? null : q.y === p.y ? 'y' : 'x' });
   }
   return out;

@@ -345,19 +345,64 @@ function traceSquiggle(ctx, E, d, h) {
     if (k) ctx.lineTo(x, y); else ctx.moveTo(x, y);
   }
 }
+// REV-415: a reference sits as a part's label does: above, right, below or left of its squiggle
+// (lab.pos; none: the side its stub runs toward), or anywhere round it (lab.ang, degrees), always
+// reading level, just clear of the squiggle.
+const coSide = (end) => (CO_SIDES.includes(end.pt.lab?.pos) ? end.pt.lab.pos : Math.abs(end.d.x) >= Math.abs(end.d.y) ? (end.d.x > 0 ? 'E' : 'W') : end.d.y > 0 ? 'S' : 'N');
+const coAng = (pt) => (typeof pt.lab?.ang === 'number' ? pt.lab.ang : null);
+// The squiggle's bounds (grid units): `clear` across the line, its sway along it.
+function squiggleBox(E, d, h) {
+  const n = { x: -d.y, y: d.x }, amp = Math.min(0.22, h * 0.4);
+  const xs = [-1, 1].flatMap((s) => [-1, 1].map((t) => E.x + n.x * h * s + d.x * amp * t)), ys = [-1, 1].flatMap((s) => [-1, 1].map((t) => E.y + n.y * h * s + d.y * amp * t));
+  return { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
+}
 // The label beside a split end: { x, y (world px), align, w, rect }.
 function calloutLabelLayout(end, text, clear) {
-  const { E, d, pt } = end, pos = CO_SIDES.includes(pt.lab?.pos) ? pt.lab.pos : null;
-  const w = measure(text, FONTS.wire), gap = clear + 0.35;
+  const b = squiggleBox(end.E, end.d, clear), w = measure(text, FONTS.wire), ang = coAng(end.pt);
   let x, y, align;
-  if (pos === 'N') { x = E.x; y = E.y - gap - 0.15; align = 'center'; }
-  else if (pos === 'S') { x = E.x; y = E.y + gap + 0.15; align = 'center'; }
-  else if (pos === 'E') { x = E.x + gap; y = E.y; align = 'left'; }
-  else if (pos === 'W') { x = E.x - gap; y = E.y; align = 'right'; }
-  else if (Math.abs(d.x) >= Math.abs(d.y)) { x = E.x + d.x * gap; y = E.y + d.y * gap; align = d.x > 0 ? 'left' : 'right'; }
-  else { x = E.x + d.x * gap; y = E.y + d.y * (gap + 0.15); align = 'center'; }
-  x *= G; y *= G;
+  if (ang != null) {
+    // round the squiggle, as a part's label goes round the part (REV-315)
+    const a = ang * Math.PI / 180, dx = Math.cos(a), dy = Math.sin(a);
+    const cx = ((b.x0 + b.x1) / 2) * G, cy = ((b.y0 + b.y1) / 2) * G;
+    const reachX = ((b.x1 - b.x0) / 2) * G + 6 + w / 2, reachY = ((b.y1 - b.y0) / 2) * G + (dy < 0 ? 8 : 9);
+    const s = Math.min(Math.abs(dx) > 1e-6 ? reachX / Math.abs(dx) : Infinity, Math.abs(dy) > 1e-6 ? reachY / Math.abs(dy) : Infinity);
+    x = cx + dx * s; y = cy + dy * s; align = 'center';
+  } else {
+    const side = coSide(end);
+    if (side === 'N') { x = ((b.x0 + b.x1) / 2) * G; y = b.y0 * G - 8; align = 'center'; }
+    else if (side === 'S') { x = ((b.x0 + b.x1) / 2) * G; y = b.y1 * G + 9; align = 'center'; }
+    else if (side === 'E') { x = b.x1 * G + 6; y = ((b.y0 + b.y1) / 2) * G; align = 'left'; }
+    else { x = b.x0 * G - 6; y = ((b.y0 + b.y1) / 2) * G; align = 'right'; }
+  }
   return { x, y, align, w, rect: rectFor(x, y, w, LINE_H.wire, align) };
+}
+// REV-415: nothing of a split wire or cable shows past its squiggle. Clips ctx to leave out, at
+// each split end among `runs`' ends, what lies beyond the squiggle, the squiggle's own curve the
+// edge. Returns whether it clipped (the caller restores).
+function clipPastSquiggles(ctx, runs) {
+  const at0 = runs.filter((r) => r.length > 1).flatMap((r) => [r[0], r[r.length - 1]]).filter(isRefPt);
+  if (!at0.length) return false;
+  const m = new Map(calloutItems().map((it) => [`${it.end.E.x},${it.end.E.y}`, it]));
+  const ends = at0.map((p) => m.get(`${p.x},${p.y}`)).filter(Boolean);
+  if (!ends.length) return false;
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(-1e7, -1e7, 2e7, 2e7);
+  for (const it of ends) {
+    const { E, d } = it.end, h = it.clear, n = { x: -d.y, y: d.x }, amp = Math.min(0.22, h * 0.4), N = 16, wide = h + 1, far = h + 2;
+    const at = (x, y) => [x * G, y * G];
+    ctx.moveTo(...at(E.x - n.x * wide, E.y - n.y * wide));
+    for (let k = 0; k <= N; k++) {
+      const s = -1 + (2 * k) / N, along = amp * Math.sin(Math.PI * s);
+      ctx.lineTo(...at(E.x + n.x * h * s + d.x * along, E.y + n.y * h * s + d.y * along));
+    }
+    ctx.lineTo(...at(E.x + n.x * wide, E.y + n.y * wide));
+    ctx.lineTo(...at(E.x + n.x * wide + d.x * far, E.y + n.y * wide + d.y * far));
+    ctx.lineTo(...at(E.x - n.x * wide + d.x * far, E.y - n.y * wide + d.y * far));
+    ctx.closePath();
+  }
+  ctx.clip('evenodd');
+  return true;
 }
 // Every split's ends and labels on the drawing: [{ o, isCable, end, text, L }].
 function calloutItems() {
@@ -432,10 +477,14 @@ function calloutSecHtml(o, isCable) {
   const ends = calloutPts(o, isCable);
   if (!ends.length) return '';
   const rows = ends.map(({ pt, o: x, isCable: cab }, k) => {
-    const lab = pt.lab || {}, pos = CO_SIDES.includes(lab.pos) ? lab.pos : null;
-    const sideName = pos ? SIDE_NAMES[pos] : 'straight on';
+    const lab = pt.lab || {}, end = coEndOf(x, pt, cab), side = end ? coSide(end) : 'E', ang = coAng(pt);
     const eye = `<button class="icon lpos${lab.hid ? ' on' : ''}" data-act="co-hide" data-co="${k}" title="${lab.hid ? 'Reference hidden (click to show it)' : 'Hide the reference'}" aria-pressed="${!!lab.hid}">${EYE_ICON(!!lab.hid)}</button>`;
-    const posBtn = `<button class="icon lpos${pos ? ' on' : ''}" data-act="co-pos" data-co="${k}" title="Reference ${sideName} (click to move it round: straight on, above, right, below, left)" aria-label="Reference position: ${sideName}"><svg viewBox="0 0 16 16" width="16" height="16" style="transform:rotate(${pos ? SIDE_TURN[pos] : 90}deg)"><rect x="4.5" y="8.5" width="7" height="5" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M8 7V1.8M5.6 4.2 8 1.8l2.4 2.4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`;
+    const hold = '; press and hold, then circle the pointer round the button, to place it anywhere round the squiggle';
+    let posBtn;
+    if (ang != null) {
+      const a = ang * Math.PI / 180, px = 8 + Math.cos(a) * 5.2, py = 8 + Math.sin(a) * 5.2;
+      posBtn = `<button class="icon lpos on" data-act="co-pos" data-co="${k}" title="Reference round the squiggle at ${((Math.round(-ang) % 360) + 360) % 360}° (click to put it back above, right, below or left${hold})" aria-label="Reference position: round the squiggle"><svg viewBox="0 0 16 16" width="16" height="16"><circle cx="8" cy="8" r="5.2" fill="none" stroke="currentColor" stroke-width="1.3" stroke-dasharray="1.6 1.9" stroke-linecap="round"/><circle cx="8" cy="8" r="1.3" fill="currentColor"/><rect x="${(px - 2.6).toFixed(2)}" y="${(py - 1.8).toFixed(2)}" width="5.2" height="3.6" rx="1" fill="currentColor"/></svg></button>`;
+    } else posBtn = `<button class="icon lpos" data-act="co-pos" data-co="${k}" title="Reference ${SIDE_NAMES[side]} (click to move it round: above, right, below, left${hold})" aria-label="Reference position: ${SIDE_NAMES[side]}"><svg viewBox="0 0 16 16" width="16" height="16" style="transform:rotate(${SIDE_TURN[side]}deg)"><rect x="4.5" y="8.5" width="7" height="5" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M8 7V1.8M5.6 4.2 8 1.8l2.4 2.4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`;
     const title = pt.ref === 'a' ? 'The reference on the piece from end A' : 'The reference on the piece from end B';
     const bind = `coref:${k}`, obj = { o: x, pt, isCable: cab };
     return `<div class="field"><span class="field-title" title="${title}">${pt.ref === 'a' ? 'Piece A' : 'Piece B'}<button class="inline-btn" data-act="autolabel" data-for="${bind}" title="Auto reference: add ${esc(CO_DEFAULT)}" aria-label="Auto reference">${AUTO_ICON}</button></span><div class="field-row">${tokWrap(`<div class="tok-field" contenteditable="true" spellcheck="false" role="textbox" aria-label="${pt.ref === 'a' ? 'Piece A' : 'Piece B'} reference" data-bind="${bind}" data-placeholder="No reference">${tokHtml(coRaw(pt), 'ref', obj)}</div>`, bind)}</div><div class="field-row label-btns">${eye}${posBtn}</div></div>`;
@@ -456,7 +505,48 @@ function calloutAct(act, o, isCable, k) {
   const e = ends[k];
   if (!e) return;
   if (act === 'co-hide') change(() => { e.pt.lab = { ...e.pt.lab, hid: !e.pt.lab?.hid }; });
-  if (act === 'co-pos') change(() => { const cur = CO_SIDES.indexOf(e.pt.lab?.pos), nx = cur + 1; e.pt.lab = { ...e.pt.lab, pos: nx < CO_SIDES.length ? CO_SIDES[nx] : undefined }; if (!e.pt.lab.pos) delete e.pt.lab.pos; });
+  if (act === 'co-pos') {
+    if (labelHeld) return;
+    const end = coEndOf(e.o, e.pt, e.isCable), side = end ? coSide(end) : 'N';
+    // placed round the squiggle: back on the side it had; otherwise on round (REV-415)
+    change(() => {
+      const lab = { ...e.pt.lab };
+      if (coAng(e.pt) != null) { delete lab.ang; lab.pos = side; } else lab.pos = CO_SIDES[(CO_SIDES.indexOf(side) + 1) % 4];
+      e.pt.lab = lab;
+    });
+  }
+}
+// A split end's place on the drawing (calloutEnds), for the reference at pt.
+function coEndOf(o, pt, isCable) {
+  const P = isCable ? cableSpine(o) : wirePath(o);
+  return calloutEnds(P).find((x) => x.pt === pt || (x.pt.x === pt.x && x.pt.y === pt.y && x.pt.ref === pt.ref)) || null;
+}
+// Press and hold a reference's position button (REV-415): after 300 ms the press point is a pivot,
+// and the reference goes round its squiggle at the angle from it to the pointer, as a part's label does.
+function coHoldStart(e, b, items) {
+  if (e.button !== 0) return;
+  const cb = selectedCable(items), whole = cb && isCableSel(cb) && items.length === cableMembers(cb).length && items.length > 1;
+  const w = !whole && getWire(items[0]?.id), k = Number(b.dataset.co);
+  const en = whole ? calloutPts(cb, true)[k] : w ? calloutPts(w, false)[k] : null;
+  if (!en) return;
+  const x0 = e.clientX, y0 = e.clientY;
+  let on = false, snap = null, lx = x0, ly = y0;
+  const aim = () => {
+    if (Math.hypot(lx - x0, ly - y0) < 4) return;
+    const a = Math.round(Math.atan2(ly - y0, lx - x0) * 180 / Math.PI);
+    if (coAng(en.pt) !== a) { en.pt.lab = { ...en.pt.lab, ang: a }; touch(); }
+  };
+  const timer = setTimeout(() => { on = true; snap = snapshot(); b.classList.add('on'); document.body.style.cursor = 'crosshair'; aim(); }, 300);
+  const move = (ev) => { lx = ev.clientX; ly = ev.clientY; if (on) aim(); };
+  const up = () => {
+    clearTimeout(timer);
+    document.removeEventListener('pointermove', move); document.removeEventListener('pointerup', up); document.removeEventListener('pointercancel', up);
+    if (!on) return;
+    document.body.style.cursor = '';
+    labelHeld = true; setTimeout(() => { labelHeld = false; }, 0);
+    pushUndoIfChanged(snap);
+  };
+  document.addEventListener('pointermove', move); document.addEventListener('pointerup', up); document.addEventListener('pointercancel', up);
 }
 // A reference's chip field (`coref:K`, the K-th split end shown): its text, and what it labels.
 function corefOf(bind, items) {
