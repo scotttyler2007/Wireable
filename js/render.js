@@ -392,7 +392,12 @@ function strokeShield(ctx, cb) {
   // a split cable's shield is drawn round each piece (REV-326)
   if (!Array.isArray(cb) && !cb.run && cableCallout(cb) >= 0) {
     const P = cableSpine(cb);
-    for (const run of splitRuns(P, calloutSegs(P))) if (run.length > 1) strokeShield(ctx, { run, R: SHIELD_R });
+    for (const run of splitRuns(P, calloutSegs(P))) {
+      if (run.length < 2) continue;
+      const cut = clipPastSquiggles(ctx, [run]); // nothing past the squiggle (REV-415)
+      strokeShield(ctx, { run, R: SHIELD_R });
+      if (cut) ctx.restore();
+    }
     return;
   }
   const period = SHIELD_DASH[0] + SHIELD_DASH[1];
@@ -590,14 +595,16 @@ function drawBundle(ctx, cb, highlight) {
   // a split cable is drawn as its two pieces (REV-326)
   const runs = splitRuns(P, calloutSegs(P)).filter((r) => r.length > 1);
   const trace = (c) => { c.beginPath(); for (const r of runs) { c.moveTo(r[0].x * G, r[0].y * G); for (let i = 1; i < r.length; i++) c.lineTo(r[i].x * G, r[i].y * G); } };
-  trace(ctx);
-  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   if (highlight) {
     const [c, col] = hlOn(ctx);
-    c.save(); trace(c); c.lineCap = 'round'; c.lineJoin = 'round'; c.strokeStyle = col; c.lineWidth = W + 8; c.stroke(); c.restore();
+    c.save(); const cut = clipPastSquiggles(c, runs); trace(c); c.lineCap = 'round'; c.lineJoin = 'round'; c.strokeStyle = col; c.lineWidth = W + 8; c.stroke(); if (cut) c.restore(); c.restore();
   }
+  const cut = clipPastSquiggles(ctx, runs); // nothing past a split's squiggle (REV-415)
+  trace(ctx);
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   ctx.strokeStyle = COLORS.casing; ctx.lineWidth = W; ctx.stroke();
   ctx.strokeStyle = colorHex(cb.color || 'WHT') || '#ffffff'; ctx.lineWidth = W - 3.2 * W / (CABLE_W_S * G); ctx.stroke();
+  if (cut) ctx.restore();
 }
 // A cable conductor is drawn as its two leads: `pts` split around the stretches `hidden` (a segment
 // index, or a list of them: inside the bundle, and each split, REV-326; -1 or [] for none).
@@ -789,11 +796,15 @@ function drawScene(ctx, opts = {}) {
       if (run.length < 2) continue;
       if (selected || hovered) {
         const [c, col] = hlOn(ctx);
+        const cut = clipPastSquiggles(c, [run]); // nothing past a split's squiggle (REV-415)
         tracePath(c, run);
         c.strokeStyle = col;
         c.lineWidth = 10; c.lineCap = 'round'; c.lineJoin = 'round'; c.stroke();
+        if (cut) c.restore();
       }
+      const cut = clipPastSquiggles(ctx, [run]);
       drawWire(ctx, w, run);
+      if (cut) ctx.restore();
     }
   }
 
