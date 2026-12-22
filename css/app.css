@@ -1421,6 +1421,38 @@ button.primary {
 #inspector .insp-title > .info-i, #inspector .insp-title > .seq, #inspector .insp-title > .ver, #inspector .insp-title > .src {
     flex : none;
 }
+/* the hints line (REV-404): at the top of the drawing, out of the panels' way (hints.js places it) */
+#hints {
+    position       : fixed;
+    transform      : translateX(-50%);
+    width          : max-content;
+    padding        : 5px 12px;
+    border         : 1px solid var(--border);
+    border-radius  : 999px;
+    background     : color-mix(in srgb, #fff 92%, transparent);
+    box-shadow     : 0 1px 3px rgb(0 0 0 / 6%);
+    color          : var(--muted);
+    font-size      : 12.5px;
+    line-height    : 1.5;
+    text-align     : center;
+    pointer-events : none;
+    z-index        : 4;
+    display        : -webkit-box;
+    -webkit-box-orient : vertical;
+    -webkit-line-clamp : 2;
+    overflow       : hidden;
+}
+#hints.over {
+    z-index : 21;
+}
+#hints:empty, #hints[hidden] {
+    display : none;
+}
+#hints kbd {
+    min-width : 18px;
+    height    : 18px;
+    font-size : 10.5px;
+}
 /* the lock (REV-403): at the end of the title's line, always; filled in accent when locked */
 #inspector .insp-title > .lock-btn {
     flex          : none;
