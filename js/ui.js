@@ -1555,7 +1555,7 @@ function lruPanelHtml(c, title, rot) {
     ${lruChildLists(c)}
     ${jointsHtml(c)}
     ${orderRow()}
-    ${actsSec(actRow(acts), hideShowRow(c, c.pins.map((p) => p.id)), actRow(primaryBtn(c)), actRow(rot ? '<button data-act="rotate">Rotate</button><button data-act="mirror">Mirror</button>' : ''), actRow('<button data-act="delete" class="danger">Delete</button>'))}`;
+    ${actsSec(actRow(acts), hideShowRow(c, c.pins.map((p) => p.id)), actRow(primaryBtn(c)), actRow(rot ? '<button data-act="rotate">Rotate</button><button data-act="mirror">Mirror</button>' : '<button data-act="mirror" title="Swap the connectors to the other sides; the box stays where it is (Shift+Tab)">Mirror</button>'), actRow('<button data-act="delete" class="danger">Delete</button>'))}`;
 }
 // ---- Compare with template (LRU-2) ----
 // A dialog listing a linked LRU's differences from its template: this job's overrides, each with
@@ -3107,7 +3107,7 @@ function buildHelp() {
       <div class="help-row"><span class="seq">${kbd('Ctrl')}-click · ${kbd('Shift')}-click</span><span>Toggle one item in the selection · add it to the selection</span></div>
       <div class="help-row"><span class="seq">right-click</span><span>Cancel or finish what you are doing; with nothing going on, clear the selection</span></div>
       <div class="help-row"><span class="seq">${kbd('Enter')}</span><span>Edit label of selection (picked pins: their text; ${kbd('Ctrl')}${kbd('Enter')} goes to the next)</span></div>
-      <div class="help-row"><span class="seq">${kbd('Tab')} ${kbd('Shift')}${kbd('Tab')}</span><span>Rotate / mirror the part being placed, or the one selected part</span></div>
+      <div class="help-row"><span class="seq">${kbd('Tab')} ${kbd('Shift')}${kbd('Tab')}</span><span>Rotate / mirror the part being placed, or the one selected part (an LRU only mirrors: its connectors swap sides)</span></div>
       <div class="help-row"><span class="seq">${kbd('←')}${kbd('→')}${kbd('↑')}${kbd('↓')}</span><span>Nudge selection (box pins picked: move the pins)</span></div>
       <div class="help-row"><span class="seq">${kbd('Del')}</span><span>Delete selection (picked pins first)</span></div>
       <div class="help-row"><span class="seq">${kbd('Backspace')}</span><span>Clear the selected wires', conductors' and cables' bend points (deletes when no wire is selected)</span></div>

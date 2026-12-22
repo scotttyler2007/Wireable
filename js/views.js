@@ -1479,12 +1479,6 @@ function viewPinWires(c, ids, show) {
   rebuildActive();
 }
 // An interconnect view's unit turned round: its pins on the other side, in this view only.
-function flipInView() {
-  const it = soleSel(), c = it?.t === 'comp' && getComp(it.id);
-  if (!vw.id || !isBoxComp(c)) return;
-  change(() => { flipPins(c); });
-  state.canvas.focus();
-}
 
 // ---------- inspector ----------
 function viewInspectorSig() { return `${vw.id || ''}:${projectViews().length}`; }
@@ -1498,7 +1492,6 @@ function viewInspectorHtml(items) {
   if (projectViews().some((x) => x.id !== vw.id)) b.push('<button data-act="view-add" title="Add the selection to another view">Add to view…</button>');
   if (v) b.push('<button data-act="view-remove" title="Take the selection out of this view (the master keeps it)">Remove from view</button>');
   const sole = soleSel(), box = sole?.t === 'comp' && isBoxComp(getComp(sole.id));
-  if (v && box) b.push('<button data-act="view-flip" title="Show this LRU\'s pins on the other side, in this view only">Turn round</button>');
   const tip = infoTip(v
     ? `<b>${esc(VIEW_TYPES[v.type].name)}</b>: ${esc(VIEW_TYPES[v.type].about)}.<br><br>Moves stay in this view; text and pin data go to the master. Moving units and bending wires changes this view only. Text and pin data you change here (labels, functions, pin and connector fields, groups) change the master. Parts, wires, pins and connections are added, deleted and connected on the <b>Master</b> tab.<br><br>The selection is shared with the master and every view.`
     : 'A view is a picture of part of the master, saved in the project as a tab: an <b>interconnect diagram</b> of LRUs, a <b>connector face</b> or a <b>power and ground map</b>. Select LRUs, a connector (click its name to pick its pins) or wires, then <b>New view</b> (<kbd>V</kbd>). It always shows the master as it is now, in its own arrangement.');
@@ -1512,7 +1505,6 @@ Object.assign(INSPECTOR_ACTIONS, {
   'view-new'() { newView(); },
   'view-add'() { addToView(); },
   'view-remove'() { removeFromView(); },
-  'view-flip'() { flipInView(); },
 });
 
 // ---------- tables (LRU-160) ----------

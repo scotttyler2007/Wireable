@@ -1377,7 +1377,8 @@ function transformSel(fn, mirror = false) {
   // one part at a time: turning several, each about its own centre, rarely makes sense (REV-134)
   if (inspItems().length > 1) { if (typeof flash === 'function') flash(); return; }
   // a text label turns but is never mirrored: it would read backwards (REV-105)
-  const turnable = selectedComps().filter((c) => symbolFor(c).rotatable && !(mirror && kindOf(c) === 'text'));
+  // an LRU doesn't turn, but mirrors: its pins swap sides where it stands (REV-405, boxUpright)
+  const turnable = selectedComps().filter((c) => (symbolFor(c).rotatable || (mirror && lruMirrors(c))) && !(mirror && kindOf(c) === 'text'));
   const ids = turnable.filter((c) => !isLocked(c)).map((c) => c.id); // (a locked part doesn't turn: REV-403)
   if (!ids.length) { if (turnable.length) lockNotice(); return; }
   if (viewOn()) { // not if it would take apart parts the master joins (REV-286)
@@ -1390,7 +1391,10 @@ function transformSel(fn, mirror = false) {
   change(() => ids.forEach((id) => fn(getComp(id))));
 }
 const rotateSel = (dir = 1) => transformSel((c) => { c.rot = ((c.rot || 0) + dir + 4) % 4; });
-const mirrorSel = () => transformSel((c) => { c.mir = !c.mir; }, true);
+const lruMirrors = (c) => kindOf(c) === 'box' && !c.mate;
+// an LRU's label on its left or right swaps too, as a mirrored part's does (REV-373): boxUpright
+// takes the mirror off at once, so the label's side is swapped here
+const mirrorSel = () => transformSel((c) => { if (lruMirrors(c) && (c.labelPos === 'E' || c.labelPos === 'W')) c.labelPos = c.labelPos === 'E' ? 'W' : 'E'; c.mir = !c.mir; }, true);
 // Duplicate (Ctrl D, REV-114): copies of the selected parts, wires and cables, two grid steps down
 // and right, selected in their place. Wires between copied parts come along (with the splices and
 // free points they need); a wire to a part left behind doesn't. A cable comes along only with all
