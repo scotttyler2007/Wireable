@@ -1,32 +1,32 @@
 {
  "app": "wireable-challenge",
  "format": 1,
- "title": "The wing comes off",
- "blurb": "The wing light's wire has to come apart when the wing is removed. Put a plug and jack in it.",
+ "title": "The lid comes off",
+ "blurb": "The dome light sits in a lid that comes off for service. Put a plug and jack in its wire so it can come apart.",
  "goals": [
   {
    "text": "Run the light's feed through an inline connector.",
    "test": {
     "t": "via",
     "from": [
-     "NAV",
+     "DOME",
      "2"
     ],
     "through": {
      "mate": true
     },
     "to": {
-     "part": "WING LIGHT"
+     "part": "DOME LIGHT"
     }
    },
    "hint": "Press {J} and place a connector: its plug and jack pins pair up across the middle. Delete the feed wire, then wire the breaker to a pin on one side and the light to its partner on the other."
   },
   {
-   "text": "Label the connector WING.",
+   "text": "Label the connector LID.",
    "test": {
     "t": "labelled",
     "kind": "box",
-    "text": "WING",
+    "text": "LID",
     "made": true
    },
    "hint": "Click the connector and type its label. Show in its panel draws the plug, the jack or both."
@@ -54,7 +54,7 @@
     "y": 4,
     "rot": 0,
     "mir": false,
-    "label": "NAV",
+    "label": "DOME",
     "pinLabels": {},
     "rating": 5,
     "locked": true
@@ -66,7 +66,7 @@
     "y": 4,
     "rot": 0,
     "mir": false,
-    "label": "WING LIGHT",
+    "label": "DOME LIGHT",
     "pinLabels": {},
     "locked": true
    },

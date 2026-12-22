@@ -2,28 +2,28 @@
  "app": "wireable-challenge",
  "format": 1,
  "title": "Two lights, one breaker",
- "blurb": "Both position lights share the POS breaker. The left one is wired; feed the right one by splicing onto the left one's feed, not with a second wire from the breaker.",
+ "blurb": "Both lamps share the LAMPS breaker. The left one is wired; feed the right one by splicing onto the left one's feed, not with a second wire from the breaker.",
  "goals": [
   {
-   "text": "Feed the right light from the POS breaker through a splice.",
+   "text": "Feed the right light from the LAMPS breaker through a splice.",
    "test": {
     "t": "all",
     "of": [
      {
       "t": "link",
       "from": [
-       "POS",
+       "LAMPS",
        "2"
       ],
       "to": [
-       "RIGHT POS",
+       "RIGHT LAMP",
        "1"
       ]
      },
      {
       "t": "link",
       "from": [
-       "POS",
+       "LAMPS",
        "2"
       ],
       "to": {
@@ -35,11 +35,11 @@
    "hint": "Start a wire on the right light's empty circle and end it on the body of the wire from the breaker to the left light: ending on a wire's body makes a splice there. A wire end on the breaker's pin would stack instead, with no splice."
   },
   {
-   "text": "Label the right light's new wire, e.g. POS-R.",
+   "text": "Label the right light's new wire, e.g. LAMP-R.",
    "test": {
     "t": "wireLabel",
     "from": [
-     "RIGHT POS",
+     "RIGHT LAMP",
      "1"
     ]
    },
@@ -68,7 +68,7 @@
     "y": 6,
     "rot": 0,
     "mir": false,
-    "label": "POS",
+    "label": "LAMPS",
     "pinLabels": {},
     "rating": 5,
     "locked": true
@@ -80,7 +80,7 @@
     "y": 4,
     "rot": 0,
     "mir": false,
-    "label": "LEFT POS",
+    "label": "LEFT LAMP",
     "pinLabels": {},
     "locked": true
    },
@@ -91,7 +91,7 @@
     "y": 10,
     "rot": 0,
     "mir": false,
-    "label": "RIGHT POS",
+    "label": "RIGHT LAMP",
     "pinLabels": {},
     "locked": true
    },

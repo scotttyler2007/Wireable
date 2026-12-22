@@ -1,23 +1,23 @@
 {
  "app": "wireable-challenge",
  "format": 1,
- "title": "Wire up a radio",
- "blurb": "An LRU is a box of pins, each with a number and a function. Hook up the COM RADIO by reading what each pin is for.",
+ "title": "Wire up a controller",
+ "blurb": "A black box (LRU) is a box of pins, each with a number and a function. Hook up the CONTROLLER by reading what each pin is for.",
  "goals": [
   {
-   "text": "Feed the radio's POWER pin from the COM breaker.",
+   "text": "Feed the controller's POWER pin from the CTRL breaker.",
    "test": {
     "t": "link",
     "from": [
-     "COM",
+     "CTRL",
      "2"
     ],
     "to": [
-     "COM RADIO",
+     "CONTROLLER",
      "r1"
     ]
    },
-   "hint": "Each pin's function is written inside the box, its number outside by the pin. Wire the COM breaker's free circle to pin 1."
+   "hint": "Each pin's function is written inside the box, its number outside by the pin. Wire the CTRL breaker's free circle to pin 1."
   },
   {
    "text": "Feed its PANEL LIGHTS pin from the PANEL LT breaker.",
@@ -28,7 +28,7 @@
      "2"
     ],
     "to": [
-     "COM RADIO",
+     "CONTROLLER",
      "r2"
     ]
    },
@@ -39,14 +39,14 @@
    "test": {
     "t": "link",
     "from": [
-     "COM RADIO",
+     "CONTROLLER",
      "r3"
     ],
     "to": {
      "kind": "ground"
     }
    },
-   "hint": "Wire pin 3 to the ground below the radio. Press {E} to open the tables: the Pins table lists every pin and where it goes."
+   "hint": "Wire pin 3 to the ground below the controller. Press {E} to open the tables: the Pins table lists every pin and where it goes."
   }
  ],
  "doc": {
@@ -82,7 +82,7 @@
     "y": 6,
     "rot": 0,
     "mir": false,
-    "label": "COM",
+    "label": "CTRL",
     "pinLabels": {},
     "rating": 5,
     "locked": true
@@ -106,7 +106,7 @@
     "y": 6,
     "rot": 0,
     "mir": false,
-    "label": "COM RADIO",
+    "label": "CONTROLLER",
     "pinLabels": {},
     "pins": [
      {

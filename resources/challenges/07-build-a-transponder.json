@@ -1,8 +1,8 @@
 {
  "app": "wireable-challenge",
  "format": 1,
- "title": "Build a transponder",
- "blurb": "No template for this one: draw the transponder yourself as a black box, give it its pins, and wire it in.",
+ "title": "Build a sensor",
+ "blurb": "No template for this one: draw the sensor yourself as a black box, give it its pins, and wire it in.",
  "goals": [
   {
    "text": "Place a black box with pins named POWER and GROUND.",
@@ -16,21 +16,21 @@
    "hint": "Press {B} and click to place a black box. Hover one of its sides and click {+} to add a pin: type its number, {Tab} to its function, and {Ctrl}+{Enter} adds the next one."
   },
   {
-   "text": "Label it XPDR.",
+   "text": "Label it SENSOR.",
    "test": {
     "t": "labelled",
     "kind": "box",
-    "text": "XPDR",
+    "text": "SENSOR",
     "made": true
    },
    "hint": "With the box picked, type in the Label field at the top of its panel."
   },
   {
-   "text": "Feed its POWER pin from the XPDR breaker.",
+   "text": "Feed its POWER pin from the SENSOR breaker.",
    "test": {
     "t": "link",
     "from": [
-     "XPDR",
+     "SENSOR",
      "2"
     ],
     "to": {
@@ -38,7 +38,7 @@
      "func": "POWER"
     }
    },
-   "hint": "Wire the XPDR breaker's free circle to the box's POWER pin."
+   "hint": "Wire the SENSOR breaker's free circle to the box's POWER pin."
   },
   {
    "text": "Ground its GROUND pin.",
@@ -77,7 +77,7 @@
     "y": 4,
     "rot": 0,
     "mir": false,
-    "label": "XPDR",
+    "label": "SENSOR",
     "pinLabels": {},
     "rating": 5,
     "locked": true

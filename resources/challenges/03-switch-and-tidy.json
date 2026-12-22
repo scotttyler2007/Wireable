@@ -2,31 +2,31 @@
  "app": "wireable-challenge",
  "format": 1,
  "title": "Switch it and tidy up",
- "blurb": "The nav light has a breaker, but no way to turn it off, and someone drew the wires in a hurry. Add a switch, name the wire to the light, then straighten everything out.",
+ "blurb": "The porch light has a breaker, but no way to turn it off, and someone drew the wires in a hurry. Add a switch, name the wire to the light, then straighten everything out.",
  "goals": [
   {
-   "text": "Put a switch between the NAV breaker and the light.",
+   "text": "Put a switch between the PORCH breaker and the light.",
    "test": {
     "t": "via",
     "from": [
-     "NAV",
+     "PORCH",
      "2"
     ],
     "through": {
      "kind": "switch"
     },
     "to": {
-     "part": "NAV LIGHT"
+     "part": "PORCH LIGHT"
     }
    },
    "hint": "Press {S} for switches and place one. Delete the wire from the breaker to the light and wire through the switch instead."
   },
   {
-   "text": "Label the wire into the light, e.g. NAV-2.",
+   "text": "Label the wire into the light, e.g. PORCH-2.",
    "test": {
     "t": "wireLabel",
     "from": [
-     "NAV LIGHT",
+     "PORCH LIGHT",
      "1"
     ]
    },
@@ -62,7 +62,7 @@
     "y": 8,
     "rot": 0,
     "mir": false,
-    "label": "NAV LIGHT",
+    "label": "PORCH LIGHT",
     "pinLabels": {},
     "locked": true
    },
@@ -95,7 +95,7 @@
     "y": 4,
     "rot": 0,
     "mir": false,
-    "label": "NAV",
+    "label": "PORCH",
     "pinLabels": {},
     "rating": 5,
     "locked": true

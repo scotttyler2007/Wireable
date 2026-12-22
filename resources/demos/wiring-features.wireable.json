@@ -1,6 +1,6 @@
 {
  "app": "wireable",
- "version": 2,
+ "version": 11,
  "comps": [
   {
    "id": 1,
@@ -10,7 +10,8 @@
    "rot": 1,
    "mir": false,
    "label": "BAT",
-   "pinLabels": {}
+   "pinLabels": {},
+   "labelPos": "E"
   },
   {
    "id": 2,
@@ -140,7 +141,7 @@
   {
    "id": 20,
    "seq": "H",
-   "x": 48,
+   "x": 55,
    "y": 2,
    "rot": 0,
    "mir": false,
@@ -150,7 +151,7 @@
   {
    "id": 22,
    "seq": "G",
-   "x": 49,
+   "x": 56,
    "y": 2,
    "rot": 0,
    "mir": false,
@@ -171,7 +172,7 @@
    "id": 24,
    "seq": "T",
    "x": -1,
-   "y": 14,
+   "y": 15,
    "rot": 0,
    "mir": false,
    "label": "IN 1",
@@ -193,7 +194,7 @@
    "id": 28,
    "seq": "T",
    "x": -1,
-   "y": 18,
+   "y": 17,
    "rot": 0,
    "mir": false,
    "label": "IN 3",
@@ -216,8 +217,8 @@
      "row": 0,
      "label": "1",
      "func": "IN A",
-     "group": "g31",
-     "dir": "in"
+     "dir": "in",
+     "conn": "g31"
     },
     {
      "id": "b",
@@ -225,8 +226,8 @@
      "row": 1,
      "label": "2",
      "func": "IN B",
-     "group": "g31",
-     "dir": "in"
+     "dir": "in",
+     "conn": "g31"
     },
     {
      "id": "c",
@@ -234,8 +235,8 @@
      "row": 2,
      "label": "3",
      "func": "IN C",
-     "group": "g31",
-     "dir": "in"
+     "dir": "in",
+     "conn": "g31"
     },
     {
      "id": "o1",
@@ -243,8 +244,8 @@
      "row": 0,
      "label": "7",
      "func": "OUT HI",
-     "group": "g32",
-     "dir": "out"
+     "dir": "out",
+     "conn": "g32"
     },
     {
      "id": "o2",
@@ -252,8 +253,8 @@
      "row": 1,
      "label": "8",
      "func": "OUT LO",
-     "group": "g32",
-     "dir": "out"
+     "dir": "out",
+     "conn": "g32"
     },
     {
      "id": "sh",
@@ -261,36 +262,27 @@
      "row": 2,
      "label": "9",
      "func": "SHIELD",
-     "group": "g32"
+     "conn": "g32"
     },
     {
      "id": "sn",
      "side": "R",
-     "row": 4,
+     "row": 3,
      "label": "10",
      "func": "SENSE",
-     "group": "g32",
-     "dir": "in"
-    },
-    {
-     "id": "sp",
-     "side": "R",
-     "row": 3,
-     "label": "",
-     "func": "",
-     "group": "g32"
+     "dir": "in",
+     "conn": "g32"
     }
    ],
-   "groups": [
+   "groups": [],
+   "conns": [
     {
      "id": "g31",
-     "name": "J1",
-     "hideUnused": false
+     "name": "J1"
     },
     {
      "id": "g32",
-     "name": "J2",
-     "hideUnused": false
+     "name": "J2"
     }
    ]
   },
@@ -338,15 +330,104 @@
    "pinLabels": {}
   },
   {
-   "id": 45,
-   "seq": "N",
-   "x": 44,
-   "y": 16,
+   "id": 47,
+   "seq": "J",
+   "x": 47,
+   "y": 0,
    "rot": 0,
    "mir": false,
    "label": "",
    "pinLabels": {},
-   "auto": true
+   "pins": [
+    {
+     "id": "r1",
+     "side": "L",
+     "row": 0,
+     "conn": "kJ",
+     "label": "1"
+    },
+    {
+     "id": "p1",
+     "side": "R",
+     "row": 0,
+     "conn": "kP",
+     "label": "1"
+    }
+   ],
+   "mate": {
+    "show": "both",
+    "type": null,
+    "order": [
+     "1"
+    ],
+    "lab": {
+     "1": "1"
+    },
+    "hid": [],
+    "gap": 0,
+    "next": 2
+   },
+   "conns": [
+    {
+     "id": "kJ",
+     "name": "J5",
+     "gender": "sockets"
+    },
+    {
+     "id": "kP",
+     "name": "P5",
+     "gender": "pins"
+    }
+   ],
+   "groups": [],
+   "gaps": {}
+  },
+  {
+   "id": 51,
+   "seq": "AN",
+   "x": -1,
+   "y": 20,
+   "rot": 0,
+   "mir": false,
+   "label": "",
+   "pinLabels": {},
+   "w": 24,
+   "title": "NOTES",
+   "shape": "tri",
+   "notes": [
+    {
+     "id": 49,
+     "text": "Terminal block poles join their two points: one conductor in, one out."
+    },
+    {
+     "id": 50,
+     "text": "Ground the shield at the control unit end only."
+    }
+   ]
+  },
+  {
+   "id": 52,
+   "seq": "A~",
+   "x": 6,
+   "y": 14,
+   "rot": 0,
+   "mir": false,
+   "label": "",
+   "pinLabels": {},
+   "note": 49,
+   "text": ""
+  },
+  {
+   "id": 53,
+   "seq": "A~",
+   "x": 34.5,
+   "y": 11.5,
+   "rot": 0,
+   "mir": false,
+   "label": "",
+   "pinLabels": {},
+   "note": 50,
+   "text": ""
   }
  ],
  "wires": [
@@ -483,8 +564,8 @@
     "p": "87"
    },
    "b": {
-    "c": 20,
-    "p": "1"
+    "c": 47,
+    "p": "r1"
    },
    "pts": [],
    "label": "{color}",
@@ -555,14 +636,20 @@
     "c": 30,
     "p": "a"
    },
-   "pts": [],
+   "pts": [
+    {
+     "x": 16,
+     "y": 14
+    }
+   ],
    "label": "",
    "labelSeg": 0,
    "labelT": 0.5,
    "color": "WHT",
    "tracer": null,
    "cable": 33,
-   "ci": 0
+   "ci": 0,
+   "mid": 0
   },
   {
    "id": 35,
@@ -581,7 +668,8 @@
    "color": "WHT",
    "tracer": "BLU",
    "cable": 33,
-   "ci": 1
+   "ci": 1,
+   "mid": 0
   },
   {
    "id": 36,
@@ -593,14 +681,20 @@
     "c": 30,
     "p": "c"
    },
-   "pts": [],
+   "pts": [
+    {
+     "x": 16,
+     "y": 16
+    }
+   ],
    "label": "",
    "labelSeg": 0,
    "labelT": 0.5,
    "color": "WHT",
    "tracer": "ORN",
    "cable": 33,
-   "ci": 2
+   "ci": 2,
+   "mid": 0
   },
   {
    "id": 40,
@@ -658,24 +752,22 @@
    "tracer": null
   },
   {
-   "id": 46,
+   "id": 48,
    "a": {
-    "c": 39,
-    "p": "shield:A"
+    "c": 47,
+    "p": "p1"
    },
    "b": {
-    "c": 45,
+    "c": 20,
     "p": "1"
    },
    "pts": [],
-   "label": "",
+   "label": "{color}",
    "labelSeg": 0,
    "labelT": 0.5,
-   "color": "WHT",
-   "tracer": "ORN",
-   "cable": 39,
-   "ci": 2,
-   "mid": 0
+   "color": "GRN",
+   "tracer": null,
+   "gauge": "20"
   }
  ],
  "cables": [
@@ -687,7 +779,7 @@
      "y": 15
     },
     {
-     "x": 15,
+     "x": 14,
      "y": 15
     }
    ],
@@ -719,5 +811,5 @@
    "labelSide": -1
   }
  ],
- "nextId": 47
+ "nextId": 54
 }

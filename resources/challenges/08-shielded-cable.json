@@ -2,28 +2,28 @@
  "app": "wireable-challenge",
  "format": 1,
  "title": "Shielded cable",
- "blurb": "The GPS talks to the autopilot over RS-232. Run the two data wires together in one shielded cable, and ground the shield at the GPS end.",
+ "blurb": "The MODEM talks to the CONTROLLER over RS-232. Run the two data wires together in one shielded cable, and ground the shield at the modem end.",
  "goals": [
   {
-   "text": "In a cable, wire the GPS's RS-232 OUT to the autopilot's RS-232 IN.",
+   "text": "In a cable, wire the MODEM's RS-232 OUT to the controller's RS-232 IN.",
    "test": {
     "t": "all",
     "of": [
      {
       "t": "link",
       "from": [
-       "GPS",
+       "MODEM",
        "g1"
       ],
       "to": [
-       "AUTOPILOT",
+       "CONTROLLER",
        "a1"
       ]
      },
      {
       "t": "inCable",
       "from": [
-       "GPS",
+       "MODEM",
        "g1"
       ]
      }
@@ -32,25 +32,25 @@
    "hint": "Pick the wire tool and press {2} for a 2-conductor cable. Click each conductor's start pin, lay the cable's route, then click each conductor's end pin."
   },
   {
-   "text": "In the same cable, wire the GPS's RS-232 IN to the autopilot's RS-232 OUT.",
+   "text": "In the same cable, wire the MODEM's RS-232 IN to the controller's RS-232 OUT.",
    "test": {
     "t": "all",
     "of": [
      {
       "t": "link",
       "from": [
-       "GPS",
+       "MODEM",
        "g2"
       ],
       "to": [
-       "AUTOPILOT",
+       "CONTROLLER",
        "a2"
       ]
      },
      {
       "t": "inCable",
       "from": [
-       "GPS",
+       "MODEM",
        "g2"
       ]
      }
@@ -80,7 +80,7 @@
     "y": 6,
     "rot": 0,
     "mir": false,
-    "label": "GPS",
+    "label": "MODEM",
     "pinLabels": {},
     "pins": [
      {
@@ -117,7 +117,7 @@
     "y": 6,
     "rot": 0,
     "mir": false,
-    "label": "AUTOPILOT",
+    "label": "CONTROLLER",
     "pinLabels": {},
     "pins": [
      {
