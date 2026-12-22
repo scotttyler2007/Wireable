@@ -134,6 +134,8 @@ const HINT_RULES = [
 
   // nothing in particular
   hintRule((s) => s.tables, 'Click a row to find it on the drawing · {↑}{↓} steps through the rows · the header buttons switch tables and export them'),
+  // a challenge's Goals tab (REV-419)
+  hintRule((s) => s.checks && typeof chalShowsGoals === 'function' && chalShowsGoals(), 'Goals tick themselves off as the drawing meets them · Hint shows how to do one · the Checks tab beside it lists the usual checks'),
   hintRule((s) => s.checks, "Click a check to go to what it's about · fix it, or acknowledge it if it's meant to be that way"),
   hintRule((s) => s.view, 'A view shows part of the master: move parts, arrange pins and route wires freely · connections are made on the Master tab'),
   hintRule((s) => s.empty, 'Pick a part from the bar on the left, or press its letter ({B} LRU, {S} switch, {G} ground) · {W} draws wires · {?} lists every key'),
