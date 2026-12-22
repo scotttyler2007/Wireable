@@ -177,29 +177,12 @@ function compLabels(comp) {
     left = Math.min(left, (it.x - it.w / 2) / G); right = Math.max(right, (it.x + it.w / 2) / G);
     bottom = Math.max(bottom, it.y / G + 0.35);
   }
-  let x, y, align;
-  // placed anywhere round the part (REV-315): at the angle chosen, just clear of the part and its
-  // pin names, still reading level; a click on the position button puts it back on a side
+  // placed anywhere round the part (REV-315), or on its side; a symbol's own label spot sets where a
+  // label above it centres
   const ang = radialLabelOk(comp) && typeof comp.labelAng === 'number' ? labelAngle(comp) * Math.PI / 180 : null;
-  if (ang != null) {
-    const dx = Math.cos(ang), dy = Math.sin(ang);
-    const cx = ((left + right) / 2) * G, cy = ((top + bottom) / 2) * G;
-    const reachX = ((right - left) / 2) * G + 6 + bw / 2, reachY = ((bottom - top) / 2) * G + (dy < 0 ? 8 : 9) * scale + subDy / 2;
-    const s = Math.min(Math.abs(dx) > 1e-6 ? reachX / Math.abs(dx) : Infinity, Math.abs(dy) > 1e-6 ? reachY / Math.abs(dy) : Infinity);
-    x = cx + dx * s; y = cy + dy * s - subDy / 2; align = 'center';
-  } else if (pos === 'E' || pos === 'W') {
-    // beside the part: the block's near edge just clear of it, the label and its muted line centred
-    // on each other, the two together level with the part's middle
-    const s = pos === 'E' ? 1 : -1;
-    x = (pos === 'E' ? right : left) * G + s * 6; y = ((b.y0 + b.y1) / 2) * G - subDy / 2;
-    if (under) { x += s * bw / 2; align = 'center'; } else align = pos === 'E' ? 'left' : 'right';
-  }
-  else if (pos === 'S') { x = ((b.x0 + b.x1) / 2) * G; y = bottom * G + 9 * scale; align = 'center'; }
-  else {
-    let cx = (b.x0 + b.x1) / 2;
-    if (sym.labelAt) { const a = xf(comp, sym, sym.labelAt.x, sym.labelAt.y); if (!comp.mate) cx = a.x; top = Math.min(top, a.y); }
-    x = cx * G; y = top * G - 8 * scale; align = 'center';
-  }
+  let nx = (b.x0 + b.x1) / 2;
+  if (ang == null && pos === 'N' && sym.labelAt) { const a = xf(comp, sym, sym.labelAt.x, sym.labelAt.y); if (!comp.mate) nx = a.x; top = Math.min(top, a.y); }
+  const { x, y, align } = labelAround({ left, right, top, bottom, cx: (b.x0 + b.x1) / 2, cy: (b.y0 + b.y1) / 2, nx }, pos, ang, w, { scale, under, bw, subDy });
   out.push({ type: 'comp', text, font, align, x, y, w, rect: rectFor(x, y, w, labelH(font), align) });
   // the muted line (REV-226 for a pair's type), its own size whatever the label's
   if (under) {
@@ -214,6 +197,31 @@ function compLabels(comp) {
   return out;
 }
 
+// Where a label goes round an outline (REV-417): a part's label, and a split's reference round its
+// squiggle (REV-415), placed by this one function. `o`: the outline's extent in grid units (left,
+// right, top, bottom: the label clears all of it), cx the x a label below centres on, nx the one a
+// label above does (a symbol's own spot), cy the y a label beside it centres on. `side` N/E/S/W, or
+// `ang` (radians) for anywhere round it (REV-315), still reading level, just clear of the outline.
+// `w` the label's width (px). A label beside it with a muted line under it (under, REV-365) is
+// placed as one block, bw wide and subDy from the label's centre to the line's.
+function labelAround(o, side, ang, w, { scale = 1, under = false, bw = w, subDy = 0 } = {}) {
+  if (ang != null) {
+    const dx = Math.cos(ang), dy = Math.sin(ang);
+    const cx = ((o.left + o.right) / 2) * G, cy = ((o.top + o.bottom) / 2) * G;
+    const reachX = ((o.right - o.left) / 2) * G + 6 + bw / 2, reachY = ((o.bottom - o.top) / 2) * G + (dy < 0 ? 8 : 9) * scale + subDy / 2;
+    const s = Math.min(Math.abs(dx) > 1e-6 ? reachX / Math.abs(dx) : Infinity, Math.abs(dy) > 1e-6 ? reachY / Math.abs(dy) : Infinity);
+    return { x: cx + dx * s, y: cy + dy * s - subDy / 2, align: 'center' };
+  }
+  if (side === 'E' || side === 'W') {
+    // beside it: the block's near edge just clear, the label and its muted line centred on each
+    // other, the two together level with the middle
+    const s = side === 'E' ? 1 : -1;
+    const x = (side === 'E' ? o.right : o.left) * G + s * 6, y = o.cy * G - subDy / 2;
+    return under ? { x: x + s * bw / 2, y, align: 'center' } : { x, y, align: side === 'E' ? 'left' : 'right' };
+  }
+  if (side === 'S') return { x: o.cx * G, y: o.bottom * G + 9 * scale, align: 'center' };
+  return { x: (o.nx ?? o.cx) * G, y: o.top * G - 8 * scale, align: 'center' };
+}
 // Text along a segment, never upside down. Labels sit on the "upper" side of a sloped or level
 // segment, and on the right of a vertical one. Returns the angle and the unit offset direction.
 function labelFrame(a, b) {
