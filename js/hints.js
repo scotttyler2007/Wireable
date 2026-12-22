@@ -126,7 +126,6 @@ const HINT_RULES = [
   hintRule((s) => s.k1 === 'flag', 'Drag the flag to where it points · its number follows its note'),
   hintRule((s) => s.k1 === 'node', 'Drag to slide the splice along its wire · {Ctrl}+drag starts a new wire from it · {Delete} removes it'),
   hintRule((s) => s.k1 === 'ground', '{Tab} turns it · it follows the pin it is wired to · {Delete} removes it'),
-  hintRule((s) => s.c1 && !!switchPositions(s.c1) && !!switchPoleSeqs(s.c1), 'Double-click it to flip it to its next position, or pick one under Position in the panel · Poles and Type there change the switch, its wires kept · {Tab} turns it · {Shift}+{Tab} mirrors it'),
   hintRule((s) => s.c1 && !!switchPositions(s.c1), 'Double-click it to flip it to its next position, or pick one under Position in the panel · {Tab} turns it · {Shift}+{Tab} mirrors it'),
   hintRule((s) => s.c1, '{Tab} turns it · {Shift}+{Tab} mirrors it · {Ctrl}+{D} duplicates · {Ctrl}+{L} locks · {Delete} removes it'),
   hintRule((s) => s.cable && s.wires.length > 1 && s.n === s.wires.length, 'Drag along the cable to add a route point · click one conductor to change only it · {Backspace} clears its bends'),

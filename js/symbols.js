@@ -309,12 +309,13 @@ const BUILDERS = {
     S(c, (c) => O(c, 1.5, 0, 0.38));
   }),
 
-  // Rotary switch: contacts on an arc around the lever. Layers stack vertically,
-  // their levers joined by a dashed mechanical link like a multi-pole switch.
+  // Rotary switch: contacts on an arc around the lever. Layers (its poles) stack vertically,
+  // their levers joined by a dashed mechanical link like a multi-pole switch. A slide switch
+  // (REV-428) is drawn the same way with its contacts in a straight column.
   rotary: (p) => {
     const n = p.n || 4, layers = p.layers || 1, m = Math.floor((n - 1) / 2), pitch = n + 1;
     const b = Math.max(m, n - 1 - m) + 0.5, a = 1.15;
-    const arcX = (dy) => 1 + a * Math.sqrt(Math.max(0, 1 - (dy / b) ** 2));
+    const arcX = (dy) => (p.straight ? 2 : 1 + a * Math.sqrt(Math.max(0, 1 - (dy / b) ** 2)));
     const pins = [];
     for (let l = 0; l < layers; l++) {
       const oy = l * pitch, pre = layers > 1 ? String.fromCharCode(65 + l) : '';
@@ -340,6 +341,8 @@ const BUILDERS = {
       }
     }, { center: { x: 1, y: Math.round((lastTop + n - 1) / 2) } });
   },
+
+  slide: (p) => BUILDERS.rotary({ ...p, straight: true }),
 
   // Audio jack: terminals on the left; the plug goes into the sleeve body on the right.
   // The tip contact ends in a hook, each ring in a peak, and the sleeve line climbs into the body.
@@ -513,7 +516,9 @@ const BUILDERS = {
       const oy = k * pitch, s = np > 1 ? String(k + 1) : '';
       if (one) pins.push(...twoPins(3));
       else if (t === 1) pins.push(pin(`A${k}`, 0, oy, '', 0.5, oy - 0.45), pin(`B${k}`, 3, oy, '', 2.5, oy - 0.45));
-      else pins.push(pin(`C${k}`, 0, oy, 'C' + s, 0.45, oy - 0.5), pin(`NC${k}`, 3, oy, 'NC' + s, 2.6, oy - 0.5), pin(`NO${k}`, 3, oy + 1, 'NO' + s, 2.6, oy + 1.5));
+      // double throw (REV-429): each contact has its own pair of points, the same on both sides; the
+      // top left point keeps the old common's id, so a wire on it stays
+      else pins.push(pin(`C${k}`, 0, oy, 'NC' + s, 0.4, oy - 0.5), pin(`NC${k}`, 3, oy, 'NC' + s, 2.6, oy - 0.5), pin(`CO${k}`, 0, oy + 1, 'NO' + s, 0.4, oy + 1.5), pin(`NO${k}`, 3, oy + 1, 'NO' + s, 2.6, oy + 1.5));
       // where this pole's moving bar(s) are: [top, bottom]
       // pressed (REV-421): the bars move down, onto the normally open contacts and off the closed ones
       const down = !!p.pos;
@@ -527,7 +532,7 @@ const BUILDERS = {
         for (let k = 0; k < np; k++) {
           const oy = k * pitch, [b0, b1] = bars[k];
           contact(c, oy);
-          if (t === 2) { L(c, 0.5, oy, 0.5, oy + 1, 0.92, oy + 1); O(c, 1, oy + 1, 0.08); O(c, 2, oy + 1, 0.08); L(c, 2.08, oy + 1, 3, oy + 1); }
+          if (t === 2) contact(c, oy + 1);
           L(c, 0.8, b0, 2.2, b0);
           if (b1 !== b0) { L(c, 0.8, b1, 2.2, b1); L(c, 1.5, b0, 1.5, b1); }
         }

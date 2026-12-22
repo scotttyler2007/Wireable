@@ -145,45 +145,74 @@ function swatches(current, attr, allowNone = true) {
   return items.map(([code, name, hex]) =>
     `<button class="sw${current === code ? ' on' : ''}" data-${attr}="${code ?? ''}" title="${esc(code ? `${code} · ${name}` : 'Plain (no color)')}"${hex ? ` style="--c:${hex}"` : ''}>${code ? '' : '<span class="none"></span>'}</button>`).join('');
 }
+// The first run of digit options after a sequence: consecutive digits that count the same thing
+// ("2 poles", "3 poles", ...), as { lo, hi, i, j } (i and j index nextOptions), or null.
+function digitRun(seq, opts = nextOptions(seq), from = 0) {
+  const noun = (x) => (/^[0-9]+\s/.test(x.hint) ? rangeNoun(x.hint).toLowerCase().replace(/s$/, '') : null);
+  for (let i = from; i < opts.length; i++) {
+    if (!/^[0-9]$/.test(opts[i].key)) continue;
+    let j = i;
+    while (j + 1 < opts.length && /^[0-9]$/.test(opts[j + 1].key) && Number(opts[j + 1].key) === Number(opts[j].key) + 1
+      && noun(opts[j + 1]) && noun(opts[j + 1]) === noun(opts[j])) j++;
+    if (j > i) return { lo: Number(opts[i].key), hi: Number(opts[j].key), i, j, noun: rangeNoun(opts[j].hint) };
+  }
+  return null;
+}
+// An option that places the same thing as the sequence before it (S1 is S)
+const placesSame = (seq, k) => { const a = resolveSeq(seq), b = resolveSeq(seq + k); return !!(a && b && a.kind === b.kind && JSON.stringify(a.params) === JSON.stringify(b.params)); };
 // The options after a key sequence, as bar chips. The bar's row already shows what the sequence
 // places, so an option that would place the same thing is left out; and a run of digit options
-// becomes one chip, e.g. [2]–[9] Poles (its click picks the first).
+// becomes one chip, e.g. [2]–[9] Poles (its click picks the first). A run that has its stepper
+// (countChips) isn't repeated here.
 function optionChips(seq) {
-  const cur = resolveSeq(seq), same = (k) => { const r = resolveSeq(seq + k); return r && cur && r.kind === cur.kind && JSON.stringify(r.params) === JSON.stringify(cur.params); };
-  const opts = nextOptions(seq);
-  const out = [];
+  const opts = nextOptions(seq), out = [], counted = countLevels(seq).some((l) => l.prefix === seq);
   for (let i = 0; i < opts.length; i++) {
-    const o = opts[i];
-    if (SEQS.get(seq + o.key)?.viaToggle) continue; // offered as a toggle instead (REV-47)
-    let j = i;
-    // a run: consecutive digits that count the same thing ("2 poles", "3 poles", ...)
-    const noun = (x) => (/^[0-9]+\s/.test(x.hint) ? rangeNoun(x.hint).toLowerCase().replace(/s$/, '') : null);
-    if (/^[0-9]$/.test(o.key)) {
-      while (j + 1 < opts.length && /^[0-9]$/.test(opts[j + 1].key) && Number(opts[j + 1].key) === Number(opts[j].key) + 1
-        && noun(opts[j + 1]) && noun(opts[j + 1]) === noun(opts[j])) j++;
-    }
-    if (j > i) { // a run of digits stays whole, even if one of them is the current default
-      const first = opts.slice(i, j + 1).find((x) => !same(x.key)) || o;
-      out.push(`<button data-key="${esc(first.key)}">${kbd(o.key)}–${kbd(opts[j].key)}${esc(rangeNoun(opts[j].hint))}</button>`);
-      i = j;
-    } else if (!same(o.key)) {
+    const o = opts[i], run = /^[0-9]$/.test(o.key) ? digitRun(seq, opts, i) : null;
+    if (run && run.i === i) { // a run of digits stays whole, even if one of them is the current default
+      if (!counted) {
+        const first = opts.slice(i, run.j + 1).find((x) => !placesSame(seq, x.key)) || o;
+        out.push(`<button data-key="${esc(first.key)}">${kbd(o.key)}–${kbd(opts[run.j].key)}${esc(run.noun)}</button>`);
+      }
+      i = run.j;
+    } else if (!placesSame(seq, o.key)) {
       out.push(`<button data-key="${esc(o.key)}">${kbd(o.key)}${esc(o.hint)}</button>`);
     }
   }
   return out;
 }
-// After a count is typed (PB4, T6...), the bar keeps that count's run, highlighted: typing another
-// digit, or clicking the chip, changes the count without starting over.
-function countChip(seq) {
-  if (!/[0-9]$/.test(seq)) return [];
-  const parent = seq.slice(0, -1), d = Number(seq.at(-1));
-  let lo = 0, hi = 0;
-  const run = optionChips(parent).find((h) => {
-    const m = h.match(/<kbd>([0-9])<\/kbd>–<kbd>([0-9])<\/kbd>/);
-    if (m && d >= Number(m[1]) && d <= Number(m[2])) { lo = Number(m[1]); hi = Number(m[2]); return true; }
-    return false;
-  });
-  return run ? [stepper(run.replace('<button ', '<button class="on" '), d, lo, hi, 'data-step')] : [];
+// The counts a sequence offers (REV-427), one per digit step from the family's letters on, as
+// [{ prefix, lo, hi, noun, d, typed }]: d is the digit typed at that step, or else the count the part
+// has without it (the option that places the same: S is S1, one pole). A step with neither ends the
+// list. A slide switch has two: S S, then its poles, then its throws.
+function countLevels(seq) {
+  const base = seq.replace(/[0-9]+$/, ''), typed = seq.slice(base.length), out = [];
+  let cur = base;
+  for (let i = 0; i < 4; i++) {
+    const run = digitRun(cur);
+    if (!run) break;
+    let d = i < typed.length ? Number(typed[i]) : null;
+    if (d == null) for (let k = run.lo; k <= run.hi; k++) if (placesSame(cur, k)) { d = k; break; }
+    if (d == null || d < run.lo || d > run.hi) break;
+    out.push({ prefix: cur, lo: run.lo, hi: run.hi, noun: run.noun, d, typed: i < typed.length });
+    cur += d;
+  }
+  return out;
+}
+// Each count as a stepper, from the start (REV-427): its range and value, with − and + either side.
+// Its chip shows the count the part has; a number key or the stepper changes it.
+function countChips(seq) {
+  return countLevels(seq).map((l, i) => stepper(`<button class="${l.typed ? 'on' : ''}" data-lset="${i}:${l.d}">${kbd(l.lo)}–${kbd(l.hi)}${esc(resolveSeq(l.prefix + l.d)?.hint || l.noun)}</button>`, l.d, l.lo, l.hi, `data-lstep="${i}" data-dir`));
+}
+// Set the i-th count of the part being placed (REV-427). The counts after it are kept when the new
+// sequence still has them.
+function setCountLevel(i, d) {
+  const p = state.place, lv = countLevels(p.seq)[i];
+  if (!lv || d < lv.lo || d > lv.hi) return;
+  const rest = p.seq.slice(p.seq.replace(/[0-9]+$/, '').length).slice(i + 1);
+  let seq = lv.prefix + d;
+  if (rest && resolveSeq(seq + rest)) seq += rest;
+  if (!resolveSeq(seq)) return;
+  p.seq = seq; p.committed = false; emit(); invalidate();
 }
 // A count chip with − and + buttons either side, so a count can be changed without the keyboard.
 function stepper(chip, n, lo, hi, attr) {
@@ -216,10 +245,7 @@ function hudSpec() {
   }
   if (state.tool === 'place') {
     const seq = state.place.seq, r = resolveSeq(seq), done = state.place.committed;
-    const chips = [...countChip(seq), ...(done ? [] : optionChips(seq))];
-    // a part's on/off options (REV-47, REV-423): toggle chips with their keys, the same look as Shielded;
-    // they work after a part is placed too, for the next one
-    for (const tg of r?.toggles || []) chips.push(`<button class="toggle${tg.on ? ' on' : ''}" data-toggleseq="${esc(tg.seq)}" aria-pressed="${tg.on}">${kbd(tg.key)}${tg.on ? '✓ ' : ''}${esc(tg.label)}</button>`);
+    const chips = [...countChips(seq), ...(done ? [] : optionChips(seq))];
     if (r?.kind === 'box' && !done) chips.push(`<button data-templates="1">${kbd('B')}From a template</button>`);
     // a plain black box is picked up with B; B again opens the template search (REV-150)
     return { keys: [...seq], name: r?.name, status: done ? 'placed · click for another' : '',
@@ -334,14 +360,13 @@ function bindHUD() {
     else if ('wtracer' in b.dataset) { state.wireTracer = b.dataset.wtracer || null; emit(); }
     else if ('cn' in b.dataset) setCableN(Number(b.dataset.cn));
     else if ('cstep' in b.dataset) setCableN(clamp(state.cableN + Number(b.dataset.cstep), 2, 9));
-    else if ('step' in b.dataset) {
-      // one more or fewer of the count just typed (the bar only shows these within its range)
-      // replaces the count itself (a digit key could instead extend the sequence: SR3 then 2 = 2 layers)
-      const p = state.place, d = Number(p.seq.at(-1)) + Number(b.dataset.step), alt = p.seq.slice(0, -1) + d;
-      if (/[0-9]$/.test(p.seq) && d >= 0 && d <= 9 && resolveSeq(alt)) { p.seq = alt; p.committed = false; emit(); invalidate(); }
+    else if ('lstep' in b.dataset) {
+      // one more or fewer of a count (REV-427): its stepper's − and +
+      const i = Number(b.dataset.lstep), lv = countLevels(state.place.seq)[i];
+      if (lv) setCountLevel(i, lv.d + Number(b.dataset.dir));
     }
+    else if (b.dataset.lset) { const [i, d] = b.dataset.lset.split(':').map(Number); setCountLevel(i, d); }
     else if (b.dataset.cshield) { state.cableShield = !state.cableShield; emit(); }
-    else if (b.dataset.toggleseq && state.tool === 'place' && resolveSeq(b.dataset.toggleseq)) { state.place.seq = b.dataset.toggleseq; state.place.committed = false; emit(); invalidate(); }
     focusCanvas();
   });
 }
@@ -388,7 +413,7 @@ function selectionSig() {
     const pd = bp ? JSON.stringify([bp.dir, bp.sig, bp.state, bp.req, bp.opts, !!bp.cfg, pinLinks(getComp(it.id), bp.id)]) : '';
     // several parts' shared style and dropdown values (REV-135)
     const c = it.t === 'comp' ? getComp(it.id) : null;
-    const cs = c ? `${c.seq}${c.pos || 0}${c.labelHidden ? 'H' : ''}${kindOf(c) === 'text' ? `${c.align || ''}${c.bold ? 'b' : ''}${c.italic ? 'i' : ''}${c.frame ? 'f' : ''}${c.leader ? `l${c.leader.end || ''}${c.leader.pts?.length || 0}` : ''}${c.color || ''}` : ''}${partParams(c).filter((q) => q.type === 'select').map((q) => c[q.key] || '').join('/')}` : '';
+    const cs = c ? `${c.pos || 0}${c.labelHidden ? 'H' : ''}${kindOf(c) === 'text' ? `${c.align || ''}${c.bold ? 'b' : ''}${c.italic ? 'i' : ''}${c.frame ? 'f' : ''}${c.leader ? `l${c.leader.end || ''}${c.leader.pts?.length || 0}` : ''}${c.color || ''}` : ''}${partParams(c).filter((q) => q.type === 'select').map((q) => c[q.key] || '').join('/')}` : '';
     // a split and its references' hide and place (REV-326; not their text, which is being typed)
     const co = [...(w?.pts || []), ...(cb?.pts || [])].filter(isRefPt).map((p) => `${p.ref}${p.lab?.hid ? 'h' : ''}${p.lab?.pos || ''}${p.lab?.ang ?? ''}`).join(''); // and its angle round the squiggle (REV-415)
     // the Primary LRU button flips at once (REV-181)
@@ -503,22 +528,11 @@ function stepField(title, varName, bind, value, placeholder, unit) {
 }
 // A row of choice chips under a title, the one in use lit (REV-421): an inline connector's Show, a
 // switch's Position. `opts` are [value, name] pairs; each chip carries data-act and data-v.
-// cur is the value that's on, or a list of them (a row of independent toggles)
 function chipsField(title, act, opts, cur) {
-  const on = (v) => (Array.isArray(cur) ? cur.map(String).includes(String(v)) : String(cur) === String(v));
-  return `<div class="field"><span>${esc(title)}</span><div class="chip-row">${opts.map(([v, n]) => `<button class="toggle${on(v) ? ' on' : ''}" data-act="${act}" data-v="${esc(v)}" aria-pressed="${on(v)}">${esc(n)}</button>`).join('')}</div></div>`;
+  return `<div class="field"><span>${esc(title)}</span><div class="chip-row">${opts.map(([v, n]) => `<button class="toggle${String(cur) === String(v) ? ' on' : ''}" data-act="${act}" data-v="${esc(v)}" aria-pressed="${String(cur) === String(v)}">${esc(n)}</button>`).join('')}</div></div>`;
 }
 // A switch's Position row (REV-421), or ''.
 const switchPosField = (c) => { const ps = switchPositions(c); return ps ? chipsField('Position', 'switch-pos', ps.map((n, i) => [i, n]), switchPos(c)) : ''; };
-// A placed switch's or push button's Poles and Type rows (REV-424): each chip is the code it becomes.
-// The Type toggles are the catalog's, the ones the bar shows while placing.
-function switchTypeFields(c) {
-  const poles = switchPoleSeqs(c);
-  if (!poles) return '';
-  const tg = resolveSeq(c.seq)?.toggles || [];
-  return chipsField('Poles', 'switch-seq', poles.map(([s, p]) => [s, p]), poles.find(([, p]) => p === (resolveSeq(c.seq).params.p || 1))?.[0])
-    + (tg.length ? chipsField('Type', 'switch-seq', tg.map((t) => [t.seq, t.label]), tg.filter((t) => t.on).map((t) => t.seq)) : '');
-}
 // A dropdown part value (a lamp's light color): blank first, then the options.
 function selectField(p, value) {
   const opts = [{ v: '', name: '' }, ...p.options].map((o) => `<option value="${esc(o.v)}"${(value || '') === o.v ? ' selected' : ''}>${esc(o.name)}</option>`).join('');
@@ -1811,7 +1825,7 @@ function refreshInspector() {
       const title = tp ? `${tplTitle(tp)}${TIP_SLOT}`
         : `${varTitle('part', r.name)}${TIP_SLOT}<span class="seq">${[...c.seq].map(kbd).join('')}</span>`;
       const params = partParams(c).map((p) => (p.type === 'select' ? selectField(p, c[p.key])
-        : stepField(p.title, p.key, `param:${p.key}`, c[p.key] ?? '', `e.g. ${p.from}`, p.unit))).join('') + switchTypeFields(c) + switchPosField(c);
+        : stepField(p.title, p.key, `param:${p.key}`, c[p.key] ?? '', `e.g. ${p.from}`, p.unit))).join('') + switchPosField(c);
       const tip = r.kind === 'box' ? infoTip('Hover either side of the box and click <b>+</b> (or press <kbd>+</kbd>) to add one pin: it\'s picked, and its number opens for typing. <kbd>Tab</kbd> switches between its number and function, <kbd>Enter</kbd> keeps it, <kbd>Ctrl</kbd><kbd>Enter</kbd> keeps it and adds the next one below, and <kbd>Esc</kbd> stops (a pin left with no number and no function goes). A pin needs a number or a function: one left with neither isn\'t made.<br><br>Drag a connector\'s or group\'s name up or down to move it freely (it pushes the ones below; <kbd>Shift</kbd> reorders, <kbd>Ctrl</kbd> moves it into or out of a connector).<br><br>Hover a pin and click its red <b>−</b> to remove it. Drag a pin\'s leader to move it, in or out of connectors. With pins picked, the arrow keys move the pins instead of the box.<br><br><b>Save as template</b> saves the box to My templates and makes it a linked LRU.') : '';
       // a pick made from an inspector list keeps the panel that list is in, so more rows can be
       // Ctrl- or Shift-clicked (REV-258); the panel the pick itself would show comes back once the
@@ -2322,7 +2336,6 @@ const INSPECTOR_ACTIONS = {
   lock() { toggleLockSel(); },
   // a switch's lever position (REV-421)
   'switch-pos'({ it }, b) { const c = getComp(it?.id); if (c) flipSwitch(c, Number(b.dataset.v)); },
-  'switch-seq'({ it }, b) { const c = getComp(it?.id); if (c) retypeSwitch(c, b.dataset.v); },
   // a plug and receptacle pair: show both halves or one (REV-226); a half with wires stays
   'mate-show'({ it }, b) {
     const c = getComp(it?.id);

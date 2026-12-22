@@ -662,14 +662,16 @@ function stepBack() {
 function pressSeqKey(k) {
   k = k.toUpperCase();
   const p = state.place;
-  // a part's toggle key (REV-423: a push button's D and C) flips the part being placed, even once
-  // one is placed, and keeps the rest of it (its pole count)
-  const tg = state.tool === 'place' && !p.template ? resolveSeq(p.seq)?.toggles?.find((t) => t.key === k) : null;
-  if (tg && resolveSeq(tg.seq)) { p.seq = tg.seq; p.committed = false; emit(); invalidate(); return true; }
   if (state.tool === 'place' && !p.committed && p.seq && resolveSeq(p.seq + k)) {
     p.seq += k;
     emit(); invalidate();
     return true;
+  }
+  // A letter after a count (REV-426) is the option of the step before the count, and keeps the
+  // count when the family has it: S M 2 then D is a two-pole double throw push button (SMD2).
+  if (state.tool === 'place' && !p.committed && /^[A-Z]$/.test(k) && /[0-9]$/.test(p.seq)) {
+    const m = /^(.*?)([0-9]+)$/.exec(p.seq), alt = m[1] + k + m[2];
+    if (resolveSeq(alt)) { p.seq = alt; emit(); invalidate(); return true; }
   }
   // A count can be retyped: a digit that doesn't extend the sequence replaces the digit before it
   // (a mistyped battery cell count, say), even after a part has been placed.
@@ -1623,34 +1625,6 @@ function flipSwitch(c, i) {
   if (isLocked(c)) { lockNotice(); return true; }
   change(() => setSwitchPos(c, i));
   return true;
-}
-// Change a placed switch or push button to another type of its family (REV-424): its poles, double
-// throw, normally closed. Wires and pin names go to the same contact on the same pole. A change that
-// would leave a wire on a contact the new type doesn't have is refused, saying which; so is one in a
-// view (parts change on the Master tab) or on a locked part.
-function retypeSwitch(c, seq) {
-  const to = resolveSeq(seq), from = resolveSeq(c.seq);
-  if (!to || !from || to.kind !== from.kind || seq === c.seq) return;
-  if (isLocked(c)) { lockNotice(); return; }
-  if (viewOn()) { notify('Parts are changed on the Master tab.'); return; }
-  const ids = new Set(symbolFor({ ...c, seq }).pins.map((p) => p.id)), map = new Map(), lost = [];
-  for (const p of symbolFor(c).pins) {
-    const n = switchPinFor(p.id, from.params, to.params, ids);
-    if (n) map.set(p.id, n);
-    else if (state.doc.wires.some((w) => (w.a.c === c.id && w.a.p === p.id) || (w.b.c === c.id && w.b.p === p.id))) lost.push(p.id);
-  }
-  if (lost.length) {
-    const what = [...new Set(lost.map((id) => switchContactName(id, from.params, to.params)))].join(', ');
-    const type = to.name.replace(/^Push button, /, '').replace(/ switch$/, '');
-    notify(`Take the wires off ${what} first: a${/^S/.test(type) ? 'n' : ''} ${type} ${to.kind === 'push' ? 'push button' : 'switch'} has no ${/pole/.test(what) ? 'such pole' : 'such contact'}.`);
-    return;
-  }
-  change(() => {
-    for (const w of state.doc.wires) for (const r of [w.a, w.b]) if (r.c === c.id && map.has(r.p)) r.p = map.get(r.p);
-    if (c.pinLabels) c.pinLabels = Object.fromEntries(Object.entries(c.pinLabels).filter(([k]) => map.has(k)).map(([k, v]) => [map.get(k), v]));
-    c.seq = seq;
-    if (c.pos && c.pos >= switchPositions(c).length) delete c.pos;
-  });
 }
 function deleteSelection() {
   // in a view nothing is deleted from the master (REV-286): Delete takes the selection out of the

@@ -30,40 +30,42 @@ def('CL', 'fuselink', {}, 'Fusible link', 'Fusible link');
 def('CI', 'limiter', {}, 'Current limiter', 'Current limiter');
 
 const poleName = (p) => (p === 1 ? 'SP' : p === 2 ? 'DP' : `${p}P`);
-// A switch family (REV-423, REV-425): its letters, then 1–4 for the poles. Each flavor (D double
-// throw, C normally closed) is a toggle: its key, or its chip in the bar, flips the part being
-// placed (or a placed one, from its panel) to its twin with the same poles. Codes are the letters,
-// then the flavor letter, then the poles: S, S2, SD, SD3, SMC2…
-function switchFamily(pre, kind, flavors, name, hint, help) {
-  for (const [f, fp, , short] of flavors) {
+const throwName = (t) => (t === 1 ? 'ST' : t === 2 ? 'DT' : `${t}T`);
+const polesHint = (p) => `${p} pole${p > 1 ? 's' : ''}`;
+// A switch family (REV-425, REV-426): its letters, then 1–4 for the poles. Its flavors (D double
+// throw, C normally closed) are ordinary options of the first step, each with its own 1–4 poles:
+// S, S2, SD, SD3, SM, SMC2, SMD4…
+function poleFamily(pre, kind, flavors, name, help) {
+  for (const [f, fp, hint] of flavors) {
     const t = fp.t || 1;
-    def(`${pre}${f}`, kind, fp, name(t, 1, fp.nc), f ? short : hint, !f || undefined);
-    for (const p of [1, 2, 3, 4]) def(`${pre}${f}${p}`, kind, p > 1 ? { ...fp, p } : fp, name(t, p, fp.nc), `${p} pole${p > 1 ? 's' : ''}`, !f && p === 2);
+    def(`${pre}${f}`, kind, fp, name(t, 1, fp.nc), hint, !f);
+    for (const p of [1, 2, 3, 4]) def(`${pre}${f}${p}`, kind, p > 1 ? { ...fp, p } : fp, name(t, p, fp.nc), polesHint(p), !f && p === 2);
   }
-  for (const [f] of flavors) for (const n of ['', '1', '2', '3', '4']) {
-    const poles = n === '1' ? '' : n;
-    SEQS.get(`${pre}${f}${n}`).toggles = flavors.filter(([g]) => g).map(([g, , label]) => ({ key: g, label, seq: `${pre}${f === g ? '' : g}${poles}`, on: f === g }));
-  }
-  for (const [f] of flavors) if (f) SEQS.get(`${pre}${f}`).viaToggle = true;
   Object.assign(SEQS.get(`${pre}2`), help);
 }
-const DOUBLE_THROW = ['D', { t: 2 }, 'Double throw', 'Double throw'];
-switchFamily('S', 'switch', [['', {}], DOUBLE_THROW], (t, p) => `${poleName(p)}${t === 1 ? 'ST' : 'DT'} switch`, 'Switch',
-  { helpKeys: ['S', '1–4'], helpName: 'Switch, 1–4 poles (D: double throw)' });
-// Rotary: SR, then the position count (2–9), then the layer count (1–4).
-const rotaryName = (n, l) => `Rotary switch, ${n} positions${l > 1 ? `, ${l} layers` : ''}`;
-def('SR', 'rotary', { n: 4, layers: 1 }, rotaryName(4, 1), 'Rotary');
-for (let n = 2; n <= 9; n++) {
-  def(`SR${n}`, 'rotary', { n, layers: 1 }, rotaryName(n, 1), `${n} positions`, n === 2);
-  for (let l = 1; l <= 4; l++) def(`SR${n}${l}`, 'rotary', { n, layers: l }, rotaryName(n, l), `${l} layer${l > 1 ? 's' : ''}`, n === 2 && l === 2);
+const DOUBLE_THROW = ['D', { t: 2 }, 'Double throw'];
+poleFamily('S', 'switch', [['', {}, 'Switch'], DOUBLE_THROW], (t, p) => `${poleName(p)}${throwName(t)} switch`,
+  { helpKeys: ['S', '1–4'], helpName: 'Switch, 1–4 poles (S D: double throw)' });
+// Momentary (push button) switches (REV-423): single throw is normally open, or normally closed
+// (C); a double throw one (D) has both contacts, each with its own pair of points (REV-429).
+const pushName = (t, p, nc) => `Push button, ${poleName(p)}${throwName(t)}${t === 1 ? (nc ? ', normally closed' : ', normally open') : ''}`;
+poleFamily('SM', 'push', [['', {}, 'Momentary'], DOUBLE_THROW, ['C', { nc: true }, 'Normally closed']], pushName,
+  { helpKeys: ['S', 'M', '1–4'], helpName: 'Push button, 1–4 poles (S M D: double throw, S M C: normally closed)' });
+// Switches with more throws (REV-428): their letters, then the poles (1–4), then the throws. A
+// rotary switch's poles are its layers and its throws its positions (2–9); a slide switch's
+// throws are 2–6. Each step's default places the same as the step before it.
+function throwFamily(pre, kind, word, hint, dt, maxT) {
+  const name = (p, t) => `${word} switch, ${poleName(p)}${throwName(t)}`;
+  def(pre, kind, { n: dt, layers: 1 }, name(1, dt), hint);
+  for (let p = 1; p <= 4; p++) {
+    def(`${pre}${p}`, kind, { n: dt, layers: p }, name(p, dt), polesHint(p), p === 2);
+    for (let t = 2; t <= maxT; t++) def(`${pre}${p}${t}`, kind, { n: t, layers: p }, name(p, t), `${t} throws`, p === 2 && t === 3);
+  }
+  Object.assign(SEQS.get(`${pre}2`), { helpKeys: [...pre, '1–4'], helpName: `${word} switch, 1–4 poles` });
+  Object.assign(SEQS.get(`${pre}23`), { helpKeys: [...pre, 'p', `2–${maxT}`], helpName: `${word} switch, then 2–${maxT} throws` });
 }
-Object.assign(SEQS.get('SR2'), { helpKeys: ['S', 'R', '2–9'], helpName: 'Rotary switch, 2–9 positions' });
-Object.assign(SEQS.get('SR22'), { helpKeys: ['S', 'R', 'n', '1–4'], helpName: 'Rotary switch, 1–4 layers' });
-// Momentary (push button) switches (REV-423): single throw is normally open unless C is on; a
-// double throw one has both contacts, like the push to test lamp's.
-const pushName = (t, p, nc) => `Push button, ${poleName(p)}${t === 1 ? 'ST' : 'DT'}${t === 1 ? (nc ? ', normally closed' : ', normally open') : ''}`;
-switchFamily('SM', 'push', [['', {}], DOUBLE_THROW, ['C', { nc: true }, 'Normally closed', 'Norm. closed']], pushName, 'Momentary',
-  { helpKeys: ['S', 'M', '1–4'], helpName: 'Push button, 1–4 poles (D: double throw, C: normally closed)' });
+throwFamily('SR', 'rotary', 'Rotary', 'Rotary', 4, 9);
+throwFamily('SS', 'slide', 'Slide', 'Slide', 2, 6);
 
 // P = power sources
 def('P', 'source', { type: 'dc' }, 'DC power source', 'Power');
@@ -173,16 +175,22 @@ function migrateSeq(seq, version) {
   // version 5 -> 6: J on its own was a TRS audio jack; it's now the plug and receptacle (REV-226)
   if (version < 6 && seq === 'J') seq = 'JA3';
   // version 8 -> 9: push buttons were SM, then the throw (1 or 2), then the poles; the throw is now
-  // the D toggle and the poles follow SM directly (REV-423)
+  // the D option and the poles follow SM directly (REV-423)
   if (version < 9) {
     const m = /^SM(C?)([12])?([1-4])?$/.exec(seq);
     if (m) { const p = Number(m[3] || 1); seq = `SM${m[2] === '2' ? 'D' : m[1]}${p > 1 ? p : ''}`; }
   }
   // version 9 -> 10: switches were S, then the throw (1 or 2), then the poles; the throw is now the
-  // D toggle and the poles follow S directly, as on the push buttons (REV-425)
+  // D option and the poles follow S directly, as on the push buttons (REV-425)
   if (version < 10) {
     const m = /^S([12])?([1-4])?$/.exec(seq);
     if (m) { const p = Number(m[2] || 1); seq = `S${m[1] === '2' ? 'D' : ''}${p > 1 ? p : ''}`; }
+  }
+  // version 10 -> 11: rotary switches were SR, then the positions, then the layers; now the poles
+  // (its layers) come first, then the throws (its positions), as on the slide switch (REV-428)
+  if (version < 11) {
+    const m = /^SR([2-9])([1-4])?$/.exec(seq);
+    if (m) seq = `SR${m[2] || 1}${m[1]}`;
   }
   return seq;
 }
