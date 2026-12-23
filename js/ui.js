@@ -827,17 +827,19 @@ const lruChildLists = (c) => {
 };
 // Hide unused and Show unused (REV-151), for these pins (the whole LRU's, or the picked ones): each
 // with how many pins it would change, greyed out when none. Nothing else hides a pin.
-// In a view, "unused" means no wire in the master, and the list is the view's own (REV-155).
+// In a view, "unused" means connected to nothing the view shows (REV-441), and what's hidden is the
+// view's own (REV-155).
 const hideWiredPins = (c) => (typeof viewWiredPins === 'function' ? viewWiredPins(c) : boxWiredPins(c));
 // Three buttons (REV-177), each on what's picked (a pin, a sub-group, a group, a connector: any pick),
 // else on all the LRU's pins:
 //  - Hide: the picked pins. On the master a pin with a wire stays (a wire never dangles); in a view
 //    any pin can go, and its wires leave the view with it.
-//  - Hide unused: those with no wire (in a view, no wire in the master).
-//  - Show hidden: those hidden, back again (in a view, with the wires Hide took out).
+//  - Hide unused: those with no wire (in a view, none in the view).
+//  - Show hidden: those hidden, back again (in a view, any pin of the LRU, with its wires to what the
+//    view shows).
 const pinsInView = (c) => !!c.viewPins && typeof vw !== 'undefined' && !!vw.id;
 function hideTargets(c, ids, how) {
-  const wired = hideWiredPins(c), hs = hiddenSet(c) || new Set();
+  const wired = hideWiredPins(c), hs = pinsNotShown(c);
   if (how === 'show') return ids.filter((id) => hs.has(id));
   if (how === 'unused') return ids.filter((id) => !wired.has(id) && !hs.has(id));
   const onBox = boxWiredPins(c); // 'sel'
@@ -845,7 +847,6 @@ function hideTargets(c, ids, how) {
 }
 function hideShowRow(c, ids) {
   const picked = ids.length !== c.pins.length, scope = picked ? 'the picked' : "the LRU's";
-  if (c.viewPins) ids = ids.filter((id) => c.viewPins.includes(id)); // a view's own pins only
   const n = (how) => hideTargets(c, ids, how).length, btn = (act, how, label, tip) => {
     const k = n(how);
     return `<button data-act="${act}" title="${tip}"${k ? '' : ' disabled'}>${label}${k ? ` (${k})` : ''}</button>`;
@@ -2038,7 +2039,10 @@ function pinsHideShow(it, how) {
   const pk = boxPicks();
   // Hide takes the picked pins only, never the whole LRU's when the pick was emptied (REV-296)
   let ids = pk && pk.comp === c ? pk.pins : how === 'sel' ? [] : c.pins.map((p) => p.id);
-  if (c.viewPins) ids = ids.filter((id) => c.viewPins.includes(id));
+  setPinsShown(c, ids, how);
+}
+// Hide or show these pins of c, as one undo step (how: hideTargets).
+function setPinsShown(c, ids, how) {
   const list = hideTargets(c, ids, how);
   if (!list.length) { flash(); return; }
   const snap = snapshot();
@@ -2046,7 +2050,7 @@ function pinsHideShow(it, how) {
   // the pick stays as it was (hidden pins too), so Show hidden is right there to bring them back
   pushUndoIfChanged(snap); touch();
   // in a view, a pin hidden takes its wires out of the view, and one shown brings them back
-  if (pinsInView(c) && how !== 'unused') viewPinWires(c, list, how === 'show');
+  if (pinsInView(c)) viewPinWires(c, list, how === 'show');
 }
 function pickedPinsOf(it) {
   const c = it && getComp(it.id), pk = boxPicks();
@@ -2075,7 +2079,6 @@ function syncHideCount() {
   const sb = document.querySelector('#inspector button[data-act="pins-show"]');
   if (sb) {
     let sids = pk && pk.comp === c ? pk.pins : c.pins.map((p) => p.id);
-    if (c.viewPins) sids = sids.filter((id) => c.viewPins.includes(id));
     const k = hideTargets(c, sids, 'show').length, label = `Show hidden${k ? ` (${k})` : ''}`;
     if (sb.textContent !== label) sb.textContent = label;
     sb.disabled = !k;
@@ -2084,11 +2087,9 @@ function syncHideCount() {
   if (!b) return;
   if (!b.dataset.orig) b.dataset.orig = b.dataset.act;
   let ids = pk && pk.comp === c ? pk.pins : [];
-  if (c.viewPins) ids = ids.filter((id) => c.viewPins.includes(id));
   let act = 'pins-hidesel', label, k;
   if (!ids.length && b.dataset.orig === 'pins-hide') {
-    const all = c.viewPins ? c.pins.map((p) => p.id).filter((id) => c.viewPins.includes(id)) : c.pins.map((p) => p.id);
-    act = 'pins-hide'; k = hideTargets(c, all, 'unused').length; label = `Hide unused${k ? ` (${k})` : ''}`;
+    act = 'pins-hide'; k = hideTargets(c, c.pins.map((p) => p.id), 'unused').length; label = `Hide unused${k ? ` (${k})` : ''}`;
   } else { k = hideTargets(c, ids, 'sel').length; label = `Hide${k ? ` (${k})` : ''}`; }
   if (b.dataset.act !== act) b.dataset.act = act;
   if (b.textContent !== label) b.textContent = label;
@@ -2253,9 +2254,8 @@ const ORDER_BTNS = [
   ['z-front', 'M8 13.5v-8M4.5 9 8 5.5 11.5 9M3.5 2.5h9', 'Bring to front (Ctrl+Shift+])'],
 ];
 // Arrange only matters where something overlaps (REV-97): a selected part over or under another
-// part, or wires (which stack among themselves). Layer order is the master's, so not in a view.
+// part, or wires (which stack among themselves). A view has its own layer order (REV-443).
 function arrangeApplies() {
-  if (typeof vw !== 'undefined' && vw.id) return false;
   if (boxPicks()) return false; // layer order is the LRU's, not its pins' (REV-186)
   if (selectedWires().length) return true;
   const cs = selectedComps();
@@ -2277,9 +2277,7 @@ function ensureBaseSections(el, items) {
     add(sec(`<label class="field"><span>Label</span><input disabled placeholder="${esc(why)}" aria-label="Label (not available)"></label>`, 'label-sec off'));
   }
   if (!has('order-sec') && !boxPicks()) { // with pins picked, no Arrange at all: it's the LRU's (REV-192)
-    const view = typeof vw !== 'undefined' && vw.id;
-    const why = view ? 'Layer order is set in the whole drawing, not in a view.'
-      : boxPicks() ? "Layer order is the whole LRU's, not its pins'."
+    const why = boxPicks() ? "Layer order is the whole LRU's, not its pins'."
       : selectedComps().some((c) => !isPointish(c)) || selectedWires().length ? 'Nothing overlaps the selection.'
       : 'Only parts and wires have a layer order.';
     add(arrangeSec(why));
