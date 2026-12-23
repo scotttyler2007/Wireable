@@ -1041,7 +1041,7 @@ function shapeNewCable(cb, clicked, hold = null) {
 // that the move left slanted where it was square or put through the body of a box (any box, REV-362),
 // is laid out square again, as a new one is (REV-351). That is an undo step of its own, after the
 // move's. A Shift-move or a wire end dragged elsewhere sets state.routeFree, and nothing is re-routed
-// for it; nor is a wire with a splice or a split, nor anything in a view.
+// for it; nor is a wire with a splice or a split. A view's routes are kept square the same way (REV-444).
 let routeMark = null, routeMarkDoc = null, rerouteTimer = 0;
 // Whether segment a-b passes through the inside of rectangle r (not just along its edge).
 function segHitsRect(a, b, r) {
@@ -1141,7 +1141,7 @@ function liveRestore() {
 }
 function reroutePreview() {
   const was = routeMarkDoc === state.doc ? routeMark : null;
-  if (!was || state.routeFree || (typeof viewOn === 'function' && viewOn())) return;
+  if (!was || state.routeFree) return;
   const bad = brokenRoutes(was, routeInfo());
   if (!bad.length) return;
   const saved = new Map(), keep = (o) => { if (!saved.has(o)) saved.set(o, Object.fromEntries(LIVE_KEYS.map((k) => [k, o[k]]))); };
@@ -1159,7 +1159,7 @@ function rerouteBroken() {
   const now = routeInfo(), was = routeMarkDoc === state.doc ? routeMark : null, free = state.routeFree;
   state.routeFree = false;
   routeMark = now; routeMarkDoc = state.doc;
-  if (!was || free || (typeof viewOn === 'function' && viewOn())) return;
+  if (!was || free) return;
   const bad = brokenRoutes(was, now);
   if (!bad.length) return;
   const snap = snapshot();
@@ -2174,8 +2174,24 @@ function setHiddenPins(c, ids) {
   const keep = new Set(c.pins.map((p) => p.id)), list = [...new Set(ids)].filter((id) => keep.has(id));
   if (list.length) c.hiddenPins = list; else delete c.hiddenPins;
 }
-const hidePins = (c, ids) => setHiddenPins(c, [...(c.hiddenPins || []), ...ids]);
-const showPins = (c, ids) => { const out = new Set(ids); setHiddenPins(c, (c.hiddenPins || []).filter((id) => !out.has(id))); };
+// In a view (c.viewPins: the pins it's about), c.shownPins lists the others shown by hand (REV-441).
+function setShownPins(c, ids) { if (ids.length) c.shownPins = [...new Set(ids)]; else delete c.shownPins; }
+function hidePins(c, ids) {
+  setHiddenPins(c, [...(c.hiddenPins || []), ...ids]);
+  if (c.shownPins) setShownPins(c, c.shownPins.filter((id) => !ids.includes(id)));
+}
+function showPins(c, ids) {
+  const out = new Set(ids);
+  setHiddenPins(c, (c.hiddenPins || []).filter((id) => !out.has(id)));
+  if (c.viewPins) setShownPins(c, [...(c.shownPins || []), ...ids.filter((id) => !c.viewPins.includes(id))]);
+}
+// The pins not drawn now, the way Hide and Show count them: the hidden list, or in a view every pin
+// the view isn't showing (REV-441).
+function pinsNotShown(c) {
+  if (!c.viewPins) return hiddenSet(c) || new Set();
+  const wired = boxWiredPins(c);
+  return new Set(c.pins.filter((p) => pinHidden(c, p, wired)).map((p) => p.id));
+}
 // The old ways of hiding (the box's "Hide unused pins", a connector's, group's or sub-group's
 // "Hide"), still in older files and templates: the pins they hid, unwired, go on the list, and the
 // settings go.
@@ -2204,12 +2220,15 @@ function syncHiddenPins() {
 // Is this pin hidden? (On the box's list and not wired.)
 function pinHidden(c, p, wired) {
   if (p.ghost) return false; // where a dragged pin was, drawn faintly while it's dragged (LRU-202)
-  // a box in a view shows the pins the view is about (c.viewPins, see js/views.js), less the ones on
-  // the view's own hidden list (REV-155), and its wired ones
+  // a box in a view shows the pins the view is about (c.viewPins, see js/views.js) and those shown by
+  // hand (c.shownPins, REV-441), less the ones on the view's own hidden list (REV-155), and its wired ones
   // a plug and receptacle pair's halves keep their rows together (REV-226): a pin shows while its
   // mating pin does
   const q = c.mate ? matePairId(c, p.id) : null;
-  if (c.viewPins) return (!c.viewPins.includes(p.id) || !!hiddenSet(c)?.has(p.id)) && !wired.has(p.id) && !(q && (c.viewPins.includes(q) && !hiddenSet(c)?.has(q) || wired.has(q)));
+  if (c.viewPins) {
+    const on = (id) => wired.has(id) || ((c.viewPins.includes(id) || !!c.shownPins?.includes(id)) && !hiddenSet(c)?.has(id));
+    return !on(p.id) && !(q && on(q));
+  }
   return !!hiddenSet(c)?.has(p.id) && !wired.has(p.id) && !(q && wired.has(q));
 }
 // Does anything on the box hide pins? (Then the wired pins are needed to tell which show.)

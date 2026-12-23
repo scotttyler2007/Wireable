@@ -574,10 +574,11 @@ function selectAll() {
 // Views (REV-286): a view arranges the master and never changes its connections. Parts move, pins
 // and their connectors and groups move and reorder, wires and cables route freely; nothing that
 // would connect or disconnect anything starts: no new wires or parts, no wire end pulled off or put
-// on, nothing detached or deleted (a bend point can go), and no move that would put one part's pin
-// on another's, or take apart parts the master joins pin to pin.
+// on, nothing detached or deleted (a bend point can go, and so can the view's own texts and notes,
+// REV-445), and no turn that would take apart parts the master joins pin to pin.
 const viewOn = () => typeof vw !== 'undefined' && !!vw.id;
 const VIEW_CONN = 'Connections are made on the Master tab: a view moves parts and routes wires, but never connects or disconnects anything.';
+const VIEW_PARTS = 'Parts and wires are added on the Master tab. A view takes texts and notes of its own (A).';
 function viewRefuse(why = VIEW_CONN) {
   if (!viewOn()) return false;
   if (typeof viewHint === 'function') viewHint(why); else flash();
@@ -586,7 +587,7 @@ function viewRefuse(why = VIEW_CONN) {
 const viewJoinsOk = (start = null) => !viewOn() || typeof viewJointsOk !== 'function' || viewJointsOk(start);
 const viewJoinsAt = () => (viewOn() && typeof viewJoinsNow === 'function' ? viewJoinsNow() : null);
 function setTool(t) {
-  if ((t === 'wire' || t === 'conductor' || t === 'place') && viewRefuse('Parts and wires are added on the Master tab: a view shows the master and arranges it.')) return;
+  if ((t === 'wire' || t === 'conductor' || (t === 'place' && !isAnnot({ seq: state.place.seq }))) && viewRefuse(VIEW_PARTS)) return;
   if (t === 'wire' && state.tool !== 'wire') copySelectedWireStyle();
   // menus start fresh every time: the wire tool always opens on a plain wire
   if (t === 'wire') { state.cableN = 0; state.cableShield = false; state.cableDraft = null; }
@@ -700,6 +701,8 @@ function pressSeqKey(k) {
 // Pick up a part to place: `seq`, or a templated box. Rotation and mirroring carry over while the
 // family stays the same.
 function enterPlace(seq, template = null) {
+  // a view takes texts and notes of its own (REV-445), no parts
+  if (!isAnnot({ seq }) && viewRefuse(VIEW_PARTS)) return;
   state.wire = null;
   state.cableDraft = null;
   state.cond = null;
@@ -1350,7 +1353,6 @@ function restack(arr, isSel, how) {
   return out;
 }
 function reorderSel(how) {
-  if (typeof vw !== 'undefined' && vw.id) { if (typeof viewHint === 'function') viewHint('Layer order is set on the Master tab.'); return; }
   const comps = new Set(selectedComps()), wires = new Set(selectedWires());
   const cables = new Set([...wires].filter((w) => w.cable != null).map((w) => getCable(w.cable)).filter(Boolean));
   if (!comps.size && !wires.size) { flash(); return; }
@@ -1409,7 +1411,7 @@ const mirrorSel = () => transformSel((c) => { if (lruMirrors(c) && (c.labelPos =
 const DUP_STEP = 2;
 function duplicateSel() {
   if (state.tool !== 'select' || state.drag || state.dup) return;
-  if (viewRefuse('Parts and wires are added on the Master tab: a view shows the master and arranges it.')) return;
+  if ((selectedWires().length || !selectedComps().every(isAnnot)) && viewRefuse(VIEW_PARTS)) return;
   const doc = state.doc, comps = new Set(selectedComps().filter((c) => !isFreePoint(c) && !c.edit));
   const wireIds = new Set(selectedWires().map((w) => w.id));
   // wires selected themselves are copied even when what they connect to isn't (REV-344): their
@@ -1637,7 +1639,8 @@ function deleteSelection() {
   if (viewOn()) {
     const pk = boxPicks();
     if (pk?.pins?.length) { pinsHideShow({ t: 'comp', id: pk.comp.id }, 'sel'); return; }
-    if (selItems().some((it) => it.t === 'comp' || it.t === 'wire')) { removeFromView(); return; }
+    // (the view's own texts and notes are deleted: REV-445)
+    if (!viewOwnSel() && selItems().some((it) => it.t === 'comp' || it.t === 'wire')) { removeFromView(); return; }
   }
   if (deletePickedPins()) return; // picked pins go before the box they're on
   if (deleteSelNote()) return; // and a picked note before its notes block
@@ -1905,6 +1908,7 @@ function removePins(c, ids) {
 }
 // The same as one undo step (a shake if nothing changed: the pins were already hidden).
 function removePinsUndoable(c, ids) {
+  if (viewOn()) { setPinsShown(c, ids, 'sel'); return; } // in a view a pin is only hidden (REV-441)
   const snap = snapshot();
   removePins(c, ids);
   if (snapshot() !== snap) { pushUndo(snap); touch(); } else { flash(); emit(); invalidate(); }

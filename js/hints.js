@@ -116,7 +116,7 @@ const HINT_RULES = [
   hintRule((s) => s.locked && s.n === 1, 'Locked: it stays where it is and its panel is read only · it can still be wired to · {Ctrl}+{L} unlocks it'),
   hintRule((s) => s.pk && s.pk.pins.length > 1, '{↑}{↓} move the pins, leaving spaces · {Shift}+{↑}{↓} reorders · {Ctrl}+{G} groups them · {Ctrl}+{J} puts them in a connector · {Delete} removes them'),
   hintRule((s) => s.pk, '{↑}{↓} move the pin, leaving a space · {Shift}+{↑}{↓} reorders · {Ctrl}+click or {Shift}+click picks more · double-click its number to edit it'),
-  hintRule((s) => s.k1 === 'box' && s.view, 'In a view, an LRU shows only the pins this view needs · move it and its pins freely · {Shift}+{Tab} mirrors it here only · {Delete} takes it out of this view'),
+  hintRule((s) => s.k1 === 'box' && s.view, 'In a view, an LRU starts with the pins this view needs · Hide and Show hidden in the panel work on any pin · move it and its pins freely · {Shift}+{Tab} mirrors it here only · {Delete} takes it out of this view'),
   hintRule((s) => s.k1 === 'box' && s.c1?.edit, 'Editing the template: add, remove and arrange its pins, then Save in the panel · changes go to every LRU made from it'),
   hintRule((s) => s.k1 === 'box' && s.c1?.template, 'Click a connector or group name to pick its pins · {Shift}+{Tab} mirrors it, swapping its sides · {V} makes a view of it · {Ctrl}+{L} locks it · the panel compares it with its template'),
   hintRule((s) => s.k1 === 'box' && !!s.c1?.mate, 'Drag to move · {Tab} turns it · {Shift}+{Tab} mirrors it · Show in the panel draws the plug, the jack or both'),
@@ -142,7 +142,7 @@ const HINT_RULES = [
   // a challenge's Goals tab (REV-419)
   hintRule((s) => s.checks && typeof chalShowsGoals === 'function' && chalShowsGoals(), 'Goals tick themselves off as the drawing meets them · Hint shows how to do one · the Checks tab beside it lists the usual checks'),
   hintRule((s) => s.checks, "Click a check to go to what it's about · fix it, or acknowledge it if it's meant to be that way"),
-  hintRule((s) => s.view, 'A view shows part of the master: move parts, arrange pins and route wires freely · connections are made on the Master tab'),
+  hintRule((s) => s.view, 'A view shows part of the master: move, hide and show parts and pins, route wires and add texts ({A}) freely · connections are made on the Master tab'),
   hintRule((s) => s.empty, 'Pick a part from the bar on the left, or press its letter ({B} LRU, {S} switch, {G} ground) · {W} draws wires · {?} lists every key'),
   hintRule(() => true, 'Click to pick · drag down for a box that picks what is inside, up for what it touches · {Space}+drag pans · the wheel zooms · {U} tidies every route · {E} tables · {X} checks'),
 ];
