@@ -184,8 +184,13 @@ class PdfCtx {
   translate(x, y) { this.transform(1, 0, 0, 1, x, y); }
   scale(x, y) { this.transform(x, 0, 0, y, 0, 0); }
   rotate(t) { const c = Math.cos(t), s = Math.sin(t); this.transform(c, s, -s, c, 0, 0); }
-  // a local point on the page, in PDF's own (upward) coordinates
-  P(x, y) { const [a, b, c, d, e, f] = this.st.m; return `${(a * x + c * y + e).toFixed(3)} ${(this.pg.h - (b * x + d * y + f)).toFixed(3)}`; }
+  // a local point on the page, in PDF's own (upward) coordinates. Held to within a page's size of the
+  // page (REV-447): the scene's "everywhere" clips reach millions of points out, which a screen reader
+  // copes with but a printer's own numbers can't hold.
+  P(x, y) {
+    const [a, b, c, d, e, f] = this.st.m, { w, h } = this.pg, near = (v, n) => Math.min(2 * n, Math.max(-n, v)).toFixed(3);
+    return `${near(a * x + c * y + e, w)} ${near(h - (b * x + d * y + f), h)}`;
+  }
   k() { const [a, b, c, d] = this.st.m; return Math.sqrt(Math.abs(a * d - b * c)) || 1; } // the transform's scale
   // the path
   beginPath() { this.d = []; this.cur = this.start = null; }
@@ -258,7 +263,9 @@ class PdfCtx {
   }
   strokeState() {
     const k = this.k(), caps = { butt: 0, round: 1, square: 2 }, joins = { miter: 0, round: 1, bevel: 2 };
-    const dash = this.st.dash.length ? `[${this.st.dash.map((v) => (v * k).toFixed(3)).join(' ')}] ${(this.st.lineDashOffset * k).toFixed(3)} d` : '[] 0 d';
+    // the dash's start as the same place within its first repeat: PDF wants it 0 or more (REV-447)
+    const D = this.st.dash, len = D.reduce((n, v) => n + v, 0) * (D.length % 2 ? 2 : 1), at = len ? ((this.st.lineDashOffset % len) + len) % len : 0;
+    const dash = D.length ? `[${D.map((v) => (v * k).toFixed(3)).join(' ')}] ${(at * k).toFixed(3)} d` : '[] 0 d';
     return `${(this.st.lineWidth * k).toFixed(3)} w ${caps[this.st.lineCap] ?? 0} J ${joins[this.st.lineJoin] ?? 0} j ${this.st.miterLimit} M ${dash}`;
   }
   fill(rule) {
