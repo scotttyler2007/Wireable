@@ -1462,6 +1462,7 @@ outlines follow its halves, so the plug's rounded corners faced the jack. A pair
 | REV-444 | **Views re-route broken wires:** a move in a view that slants a square wire or runs it through an LRU re-routes it, as on the master (REV-352, REV-354). | Should |
 | REV-445 | **Texts and notes in views:** text labels, notes blocks and flags can be placed, copied and deleted in a view. They belong to that view; the master and other views don't get them. | Should |
 | REV-446 | **Remove from view can be undone:** taking something out of a view, or hiding a wired pin, is an undo step; before, it cleared the view's undo history. | Must |
+| REV-447 | **PDF coordinates stay near the page:** the N2680X power view's PDF hung the printer. Where lines are kept off an LRU's body, or a split wire is cut at its break, the drawing is clipped by a shape reaching millions of points past the page, far over the size PDF readers must handle (about 32,767). Points are now held to within one page's size of the page, and a dash pattern never starts at a negative offset. | Must |
 panel: cable label (with its hide, turn and move buttons), cable gauge, cable color and shield, set on every one (mixed where they differ), plus Clear
 bends and Delete cables. **Select conductors**, on one cable's panel or several, turns the selection into just their conductors, to edit as wires. |
 Must |
